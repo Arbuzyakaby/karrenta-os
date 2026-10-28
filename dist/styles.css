@@ -1,11 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap');
 
 :root {
-  font-family: 'DM Sans', 'Segoe UI Variable', 'Segoe UI', sans-serif;
+  font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif;
   font-synthesis: none;
   color: #2e4038;
   --ink: #2e4038;
-  --muted: #758278;
+  --muted: #5d7057;
   --line: rgba(61, 81, 65, .1);
   --accent: #5d7966;
   --surface: rgba(247, 249, 240, .88);
@@ -30,7 +30,8 @@ button .icon { pointer-events: none; flex-shrink: 0; }
 .icon { width: 19px; height: 19px; flex-shrink: 0; vertical-align: middle; }
 button:where(:not(:disabled)):hover { background-color: var(--hover); }
 button { transition: background-color .15s, transform .2s, opacity .2s; }
-.desktop { width: 100%; height: 100%; position: relative; isolation: isolate; background: #9eafa0; color: var(--ink); filter: brightness(var(--screen-brightness)); }
+.desktop { width: 100%; height: 100%; position: relative; isolation: isolate; background: #9eafa0; color: var(--ink); }
+.screen-dimmer { position: fixed; inset: 0; z-index: 4000; pointer-events: none; background: #000; opacity: calc(1 - var(--screen-brightness)); }
 .desktop::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--wallpaper-image, url('./wallpaper.png')) center center / cover; transition: filter .7s; }
 .desktop::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(52, 75, 59, .06), transparent 45%), linear-gradient(0deg, rgba(33, 58, 45, .08), transparent 30%); }
 .desktop[data-wallpaper="sand"]::before { filter: sepia(.48) saturate(.75) hue-rotate(334deg); }
@@ -851,4 +852,110 @@ input[type="range"] { accent-color: #8ea67b; cursor: pointer; height: 4px; }
 @media (max-width: 699px) {
   .window { min-width: 0; min-height: 0; }
   .resize-edge { display: none; }
+}
+
+/* Text is painted above the material, at its native pixel size. */
+.glass::before { z-index: -1; mix-blend-mode: normal; opacity: .09; }
+.window { background-color: rgba(246, 248, 237, .94); animation: none; transform: none; }
+.window-notes { background-color: rgba(251, 250, 237, .97); }
+.window-terminal { background-color: rgba(36, 53, 40, .97); }
+.window-app-label { font-size: 12px; color: #4d6045; }
+.menubar .tray-time { font-size: 12px; }
+.desktop-shortcut { font-size: 12px; }
+.sidebar-link { font-size: 12px; color: #53694b; }
+.sidebar-link.selected { color: #324d2b; }
+.sidebar-group-label { font-size: 11px; color: #66775d; }
+.file-breadcrumb > span { font-size: 12px; color: #53684a; }
+.files-heading h1 { font-size: 24px; color: #263e2c; }
+.files-heading p { font-size: 12px; line-height: 1.6; color: #66775d; }
+.new-button { font-size: 11px; color: #53684a; }
+.file-search { height: 36px; }
+.file-search input { font-size: 12px; color: #364d2e; }
+.file-search input::placeholder { color: #728268; }
+.section-heading h2 { font-size: 12px; color: #53684a; }
+.file-name { font-size: 12px; color: #425c38; }
+.file-meta { font-size: 11px; color: #66775d; }
+.recent-heading button { font-size: 11px; color: #66775d; }
+.recent-file-info > span { font-size: 11px; color: #425c38; }
+.recent-file-info small { font-size: 10px; color: #66775d; }
+.file-status { min-height: 30px; font-size: 10px; color: #66775d; }
+.storage-info { font-size: 10px; color: #66775d; }
+.storage-info small { font-size: 9px; opacity: 1; }
+.note-title { font-size: 23px; color: #3d5030; }
+.note-body { font-size: 14px; line-height: 1.75; color: #4f5e3e; }
+.note-date, .note-footer { font-size: 11px; color: #6d795b; }
+.note-autosave { font-size: 10px; color: #6d795b; }
+.notes-sidebar b { font-size: 12px; }
+.notes-sidebar button span { font-size: 10px; color: #6d795b; }
+.browser-start h1 { font-size: 30px; color: #2c432d; }
+.browser-start > p, .internal-page > p:not(.small-muted) { font-size: 13px; color: #63765a; }
+.browser-label, .browser-start-footer { font-size: 11px; color: #63765a; }
+.browser-shortcuts button { font-size: 11px; color: #536b47; }
+.browser-search input { font-size: 13px; }
+.address-bar input { font-size: 12px; color: #4c6341; }
+.browser-tab { font-size: 11px; }
+.guide-items h2 { font-size: 14px; }
+.guide-items p { font-size: 12px; color: #63765a; }
+.settings-description, .settings-help, .settings-range, .profile-field { font-size: 12px; color: #63765a; }
+.settings-row { font-size: 13px; }
+.settings-row small, .material-caption, .wallpaper-choice > span:last-child { font-size: 11px; color: #63765a; }
+.settings-profile small { font-size: 11px; color: #63765a; }
+.settings-profile b { font-size: 13px; }
+.calendar-day { font-size: 14px; color: #536b47; }
+.calendar-grid .weekday { font-size: 12px; color: #63765a; }
+.calendar-agenda > div, .agenda-date { font-size: 12px; }
+.calendar-agenda small { font-size: 11px; color: #63765a; }
+.terminal-layout { font-size: 13px; }
+.terminal-prompt { font-size: 12px; }
+.track-title h1 { font-size: 18px; }
+.track-title p, .music-playlist > p, .track-time, .playlist-track small, .music-footnote { font-size: 11px; color: #63765a; }
+.playlist-track b { font-size: 12px; }
+.launcher-app { font-size: 12px; color: #526b46; }
+.launcher-search input { font-size: 13px; }
+.control-tile span { font-size: 12px; }
+.control-tile small { font-size: 10px; opacity: 1; }
+.popup-title h2 { font-size: 15px; }
+.system-menu button { font-size: 12px; }
+.notification-card b { font-size: 12px; }
+.notification-card p { font-size: 12px; color: #63765a; }
+.small-muted { font-size: 11px; color: #63765a; }
+.dark .window-app-label, .dark .sidebar-link, .dark .file-breadcrumb > span,
+.dark .files-heading h1, .dark .file-name, .dark .recent-file-info > span,
+.dark .note-title, .dark .browser-start h1, .dark .browser-shortcuts button,
+.dark .address-bar input, .dark .calendar-day, .dark .launcher-app { color: #dde8d1; }
+.dark .sidebar-link.selected { color: #f3f8eb; }
+.dark .sidebar-group-label, .dark .files-heading p, .dark .file-meta,
+.dark .recent-heading button, .dark .recent-file-info small, .dark .file-status,
+.dark .storage-info, .dark .note-date, .dark .note-footer, .dark .note-autosave,
+.dark .notes-sidebar button span, .dark .browser-start > p, .dark .browser-label,
+.dark .browser-start-footer, .dark .settings-description, .dark .settings-help,
+.dark .settings-range, .dark .profile-field, .dark .settings-row small,
+.dark .material-caption, .dark .wallpaper-choice > span:last-child,
+.dark .calendar-grid .weekday, .dark .calendar-agenda small, .dark .track-title p,
+.dark .music-playlist > p, .dark .track-time, .dark .playlist-track small,
+.dark .music-footnote, .dark .small-muted { color: #bacbad; }
+.dark .note-body { color: #d1ddbd; }
+@container app-window (max-width: 570px) {
+  .settings-sidebar .sidebar-link { font-size: 0; }
+  .files-heading h1 { font-size: 22px; }
+  .settings-row { font-size: 12px; }
+}
+@container app-window (max-width: 470px) {
+  .new-button { font-size: 0; }
+  .file-status > span:last-child { font-size: 0; }
+  .file-breadcrumb > span { font-size: 11px; }
+  .note-title { font-size: 22px; }
+  .note-body { font-size: 14px; }
+  .note-date, .note-footer { font-size: 10px; }
+  .browser-start h1 { font-size: 25px; }
+  .browser-shortcuts button { font-size: 11px; }
+  .terminal-layout, .terminal-prompt { font-size: 11px; }
+}
+@container app-window (max-width: 350px) {
+  .files-heading h1 { font-size: 20px; }
+  .files-heading p { font-size: 11px; }
+  .file-name { font-size: 11px; }
+  .file-meta { font-size: 10px; }
+  .file-scroll { padding-left: 10px; padding-right: 10px; }
+  .settings-description { font-size: 11px; }
 }
