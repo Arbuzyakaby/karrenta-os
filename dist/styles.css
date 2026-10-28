@@ -720,3 +720,135 @@ input[type="range"] { accent-color: #8ea67b; cursor: pointer; height: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Application layouts follow the window, independently of the screen width. */
+.app-content { container-type: inline-size; container-name: app-window; }
+.window { min-width: 320px; min-height: 300px; }
+.window-calculator { min-width: 290px; min-height: 360px; }
+.file-sidebar, .settings-sidebar, .notes-sidebar { overflow-y: auto; min-height: 0; }
+.file-sidebar > .sidebar-link, .file-sidebar > .sidebar-group-label { flex-shrink: 0; }
+.folder-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.document-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.browser-start { min-height: 100%; }
+.calc-keys { grid-template-rows: repeat(5, minmax(30px, 1fr)); }
+.calc-display input { font-size: clamp(28px, 12cqi, 64px); }
+.resize-edge { position: absolute; z-index: 8; touch-action: none; user-select: none; }
+.resize-n { height: 6px; top: 0; left: 14px; right: 14px; cursor: ns-resize; }
+.resize-s { height: 6px; bottom: 0; left: 14px; right: 14px; cursor: ns-resize; }
+.resize-w { width: 6px; left: 0; top: 14px; bottom: 14px; cursor: ew-resize; }
+.resize-e { width: 6px; right: 0; top: 14px; bottom: 14px; cursor: ew-resize; }
+.resize-nw, .resize-ne, .resize-sw, .resize-se { width: 16px; height: 16px; }
+.resize-nw { top: 0; left: 0; cursor: nwse-resize; }
+.resize-ne { top: 0; right: 0; cursor: nesw-resize; }
+.resize-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.resize-se { bottom: 0; right: 0; cursor: nwse-resize; border-radius: 0 0 12px; }
+.resize-se::after { content: ''; position: absolute; width: 7px; height: 7px; border-right: 1px solid #788b6266; border-bottom: 1px solid #788b6266; bottom: 5px; right: 5px; border-radius: 1px; }
+.resize-se:hover::after, .resize-se:focus-visible::after { border-color: #6e8e54; }
+.window.maximized .resize-edge { display: none; }
+.desktop.is-resizing, .desktop.is-resizing * { cursor: var(--resize-cursor) !important; user-select: none !important; }
+.desktop.is-resizing iframe { pointer-events: none; }
+.window.resizing { transition: none; }
+.window.resizing::after { content: attr(data-size); position: absolute; z-index: 10; bottom: 13px; right: 21px; pointer-events: none; font-size: 10px; font-variant-numeric: tabular-nums; background: #edf4e5ef; color: #637c52; padding: 5px 8px; border: 1px solid #fffff8b3; border-radius: 5px; box-shadow: 0 2px 10px #40593318; }
+.dark .window.resizing::after { background: #31492def; color: #ceddc1; border-color: #b2c79a3b; }
+
+@container app-window (max-width: 680px) {
+  .file-sidebar { width: 52px; padding: 19px 6px 10px; }
+  .file-sidebar .sidebar-group-label, .file-sidebar .sidebar-link span, .storage-info { display: none; }
+  .file-sidebar .sidebar-link { padding: 10px 11px; margin-bottom: 7px; }
+  .file-scroll { padding-left: 22px; padding-right: 22px; }
+  .files-heading h1 { font-size: 21px; }
+  .folder-grid { gap: 10px; }
+  .folder-illustration { width: 59px; height: 42px; }
+  .file-toolbar { padding-left: 6px; padding-right: 12px; }
+  .settings-content { padding-left: 24px; padding-right: 24px; }
+}
+@container app-window (max-width: 570px) {
+  .settings-sidebar { width: 50px; padding: 20px 5px; }
+  .settings-profile { display: none; }
+  .settings-sidebar .sidebar-link { font-size: 0; padding: 11px; margin-bottom: 10px; }
+  .settings-sidebar .sidebar-link .icon { width: 18px; height: 18px; }
+  .settings-content { padding: 23px 20px; }
+  .music-layout { flex-direction: column; overflow-y: auto; }
+  .music-player { width: 100%; padding: 22px 30px; }
+  .album-art { width: min(100%, 270px); aspect-ratio: 1.3; align-self: center; flex-shrink: 0; }
+  .music-playlist { border-left: 0; border-top: 1px solid var(--line); padding: 23px 25px; flex: none; }
+  .music-footnote { padding-top: 22px; }
+  .browser-start { padding: 25px 18px 20px; }
+  .browser-start h1 { font-size: 25px; }
+  .browser-search { width: 100%; max-width: 410px; }
+  .browser-shortcuts { gap: 22px; }
+  .internal-page { padding: 28px; }
+  .calendar-layout { padding: 24px; }
+  .calendar-heading h1 { font-size: 19px; }
+}
+@container app-window (max-width: 470px) {
+  .file-scroll { padding: 20px 15px; }
+  .files-heading h1 { font-size: 19px; }
+  .files-heading p { font-size: 9px; line-height: 1.7; }
+  .new-button { padding: 7px; font-size: 0; }
+  .new-button .icon { width: 15px; height: 15px; }
+  .folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .document-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recent-grid .recent-file:last-child { display: block; }
+  .file-toolbar-actions { gap: 0; }
+  .file-toolbar-actions .icon-button { width: 24px; }
+  .file-breadcrumb > span { margin-left: 4px; gap: 5px; font-size: 10px; }
+  .file-breadcrumb > span > .icon { display: none; }
+  .file-breadcrumb .icon-button { width: 23px; }
+  .file-status { padding: 0 12px; font-size: 8px; }
+  .file-status > span:last-child { font-size: 0; }
+  .file-status > span:last-child .icon { width: 12px; height: 12px; }
+  .file-more { opacity: .65; }
+  .note-editor { padding: 13px 24px 0; }
+  .notes-sidebar { width: 120px; }
+  .with-sidebar .note-title { font-size: 16px; }
+  .with-sidebar .note-editor { padding-left: 14px; padding-right: 14px; }
+  .notes-toolbar { padding: 7px 12px; }
+  .note-footer { font-size: 8px; padding-left: 17px; padding-right: 17px; }
+  .calendar-heading { flex-direction: column; align-items: flex-start; gap: 13px; }
+  .calendar-heading > div:last-child { align-self: flex-end; }
+  .calendar-grid { gap: 5px; }
+  .calendar-agenda small { font-size: 8px; }
+  .browser-toolbar { gap: 0; padding: 7px 6px; }
+  .browser-toolbar .icon-button { width: 25px; }
+  .browser-toolbar .icon-button:last-child { display: none; }
+  .browser-shortcuts { gap: 15px; }
+  .browser-shortcuts button { font-size: 8px; }
+  .browser-start > p { font-size: 10px; }
+  .browser-search input { font-size: 10px; }
+  .browser-orb { width: 52px; height: 52px; }
+  .browser-orb .icon { width: 34px; height: 34px; }
+  .settings-content > h1 { font-size: 21px; }
+  .settings-row { font-size: 10px; }
+  .settings-row small, .material-caption { font-size: 8px; }
+  .wallpaper-thumb { height: 65px; }
+  .trash-layout { padding: 24px 20px; }
+  .trash-heading { flex-direction: column; align-items: flex-start; }
+  .gallery-stage { padding: 0 12px; }
+  .gallery-arrow.left { left: 19px; }.gallery-arrow.right { right: 19px; }
+  .terminal-layout { padding: 17px 13px; font-size: 10px; }
+  .terminal-prompt { gap: 6px; font-size: 9px; }
+}
+@container app-window (max-width: 350px) {
+  .files-heading h1 { font-size: 18px; }
+  .file-sidebar { width: 46px; padding-left: 3px; padding-right: 3px; }
+  .file-scroll { padding-left: 12px; padding-right: 12px; }
+  .file-toolbar { padding-right: 6px; }
+  .file-name { font-size: 10px; }
+  .folder-illustration { width: 54px; height: 38px; }
+  .note-title { font-size: 19px; }
+  .note-body { font-size: 11px; }
+  .note-footer > span:last-child { display: none; }
+  .browser-shortcuts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px 30px; }
+  .browser-start h1 { font-size: 22px; }
+  .browser-start > p { max-width: 230px; line-height: 1.8; }
+  .settings-content { padding: 21px 15px; }
+  .wallpaper-grid { gap: 9px; }
+  .settings-description { font-size: 9px; }
+  .system-spec > span { flex-direction: column; gap: 5px; }
+}
+@media (max-width: 699px) {
+  .window { min-width: 0; min-height: 0; }
+  .resize-edge { display: none; }
+}

@@ -6,6 +6,6 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "check": "node --check dist/app.js && node --check dist/apps.js && node --check dist/icons.js && node --check server.mjs"
+    "check": "node --check dist/app.js && node --check dist/apps.js && node --check dist/icons.js && node --check dist/window-geometry.js && node --check server.mjs"
   }
 }

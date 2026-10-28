@@ -1,5 +1,6 @@
 import { icon, appIcon, apps, esc } from './icons.js';
 import { initApps, renderApp, bindApp, launchApp, cleanupApp } from './apps.js';
+import { fitBounds, resizeBounds } from './window-geometry.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = $('#desktop');
@@ -27,6 +28,7 @@ let saved;
 try { saved = JSON.parse(localStorage.getItem(STORAGE)); } catch { /* Use a fresh desktop if saved data is damaged. */ }
 const state = saved?.notes && saved?.files ? saved : structuredClone(initial);
 state.settings = { ...initial.settings, ...state.settings };
+state.windowLayout ||= {};
 let storageWarning = false;
 function persist() {
   try { localStorage.setItem(STORAGE, JSON.stringify(state)); }
@@ -78,6 +80,56 @@ const preferred = {
   settings: [760, 550], music: [660, 480], calendar: [600, 540], calculator: [325, 475],
   terminal: [720, 460], trash: [620, 450], about: [530, 460],
 };
+function minimumSize(id) { return { width: id === 'calculator' ? 290 : 320, height: id === 'calculator' ? 360 : 300 }; }
+function viewportSize() { return { width: innerWidth, height: innerHeight }; }
+function readBounds(el) { return { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }; }
+function setBounds(el, bounds) {
+  for (const key of ['left', 'top', 'width', 'height']) el.style[key] = Math.round(bounds[key]) + 'px';
+  el.dataset.size = `${Math.round(bounds.width)} × ${Math.round(bounds.height)}`;
+}
+function rememberWindow(id) {
+  const win = windows.get(id);
+  if (!win || win.maximized || innerWidth < 700) return;
+  const { left, top, width, height } = readBounds(win.el);
+  state.windowLayout[id] = { left, top, width, height };
+  persist();
+}
+function bindResize(id, win) {
+  win.el.querySelectorAll('[data-resize]').forEach(handle => {
+    const edge = handle.dataset.resize;
+    handle.addEventListener('pointerdown', event => {
+      if (win.maximized || innerWidth < 700 || event.button !== 0) return;
+      event.preventDefault(); event.stopPropagation(); focusWindow(id);
+      win.el.style.animation = 'none';
+      const rect = readBounds(win.el);
+      const x = event.clientX, y = event.clientY;
+      const controller = new AbortController();
+      const signal = controller.signal;
+      handle.setPointerCapture(event.pointerId);
+      win.el.classList.add('resizing'); desktop.classList.add('is-resizing');
+      desktop.style.setProperty('--resize-cursor', getComputedStyle(handle).cursor);
+      const move = e => setBounds(win.el, resizeBounds(rect, edge, e.clientX - x, e.clientY - y, viewportSize(), minimumSize(id)));
+      const finish = () => {
+        controller.abort(); win.el.classList.remove('resizing'); desktop.classList.remove('is-resizing');
+        desktop.style.removeProperty('--resize-cursor'); rememberWindow(id);
+      };
+      handle.addEventListener('pointermove', move, { signal });
+      handle.addEventListener('pointerup', finish, { signal });
+      handle.addEventListener('pointercancel', finish, { signal });
+      handle.addEventListener('lostpointercapture', finish, { signal });
+    });
+    handle.addEventListener('keydown', event => {
+      if (win.maximized || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      win.el.style.animation = 'none';
+      const step = event.shiftKey ? 40 : 10;
+      const dx = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
+      const dy = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
+      setBounds(win.el, resizeBounds(readBounds(win.el), 'se', dx, dy, viewportSize(), minimumSize(id)));
+      rememberWindow(id);
+    });
+  });
+}
 function openApp(id, params = {}) {
   if (!apps[id] || shuttingDown) return;
   closeOverlay();
@@ -95,11 +147,24 @@ function openApp(id, params = {}) {
   const left = id === 'files' ? Math.max(185, innerWidth * .205) : id === 'notes' ? Math.min(innerWidth - w - 45, innerWidth * .67) : (innerWidth - w) / 2 + (offset % 70);
   const top = id === 'files' ? Math.max(120, innerHeight * .195) : id === 'notes' ? Math.max(200, innerHeight * .35) : Math.max(65, (innerHeight - h) / 2 - 15 + (offset % 55));
   el.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(10, Math.min(left, innerWidth - w - 10))}px;top:${Math.min(top, innerHeight - h - 105)}px;z-index:${++z}`;
+  if (!small && state.windowLayout[id]) setBounds(el, fitBounds(state.windowLayout[id], viewportSize(), minimumSize(id)));
   el.innerHTML = `<div class="window-titlebar"><div class="window-app-label">${icon(apps[id].icon)}<span>${apps[id].title}</span></div><div class="window-controls"><button data-window="minimize" aria-label="Свернуть">${icon('minus')}</button><button data-window="maximize" aria-label="Развернуть">${icon('maximize')}</button><button data-window="close" class="close-window" aria-label="Закрыть">${icon('close')}</button></div></div><div class="app-content"></div><div class="resize-handle" aria-hidden="true"></div>`;
+  el.querySelector('.resize-handle').remove();
+  for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
+    const handle = document.createElement('div');
+    handle.className = `resize-edge resize-${edge}`;
+    handle.dataset.resize = edge;
+    if (edge === 'se') {
+      handle.tabIndex = 0; handle.setAttribute('role', 'button');
+      handle.setAttribute('aria-label', 'Изменить размер окна');
+      handle.title = 'Изменить размер · стрелки: 10 px, Shift + стрелки: 40 px';
+    } else handle.setAttribute('aria-hidden', 'true');
+    el.append(handle);
+  }
   $('#windows').append(el);
   const win = { el, minimized: false, maximized: false, restore: null };
   windows.set(id, win);
-  el.addEventListener('pointerdown', () => { if (focused !== id) focusWindow(id); });
+  el.addEventListener('pointerdown', () => { el.style.animation = 'none'; if (focused !== id) focusWindow(id); });
   el.querySelectorAll('[data-window]').forEach(button => button.addEventListener('click', () => {
     if (button.dataset.window === 'close') closeWindow(id);
     if (button.dataset.window === 'minimize') minimizeWindow(id);
@@ -110,30 +175,18 @@ function openApp(id, params = {}) {
   titlebar.addEventListener('pointerdown', event => {
     if (event.target.closest('button') || win.maximized || innerWidth < 700) return;
     event.preventDefault();
-    const x = event.clientX, y = event.clientY, rect = el.getBoundingClientRect();
+    el.style.animation = 'none';
+    const x = event.clientX, y = event.clientY, rect = readBounds(el);
     titlebar.setPointerCapture(event.pointerId);
     const move = e => {
       el.style.left = Math.max(0, Math.min(innerWidth - 120, rect.left + e.clientX - x)) + 'px';
       el.style.top = Math.max(42, Math.min(innerHeight - 130, rect.top + e.clientY - y)) + 'px';
     };
     titlebar.addEventListener('pointermove', move);
-    titlebar.addEventListener('pointerup', () => titlebar.removeEventListener('pointermove', move), { once: true });
+    titlebar.addEventListener('pointerup', () => { titlebar.removeEventListener('pointermove', move); rememberWindow(id); }, { once: true });
     titlebar.addEventListener('pointercancel', () => titlebar.removeEventListener('pointermove', move), { once: true });
   });
-  const handle = el.querySelector('.resize-handle');
-  handle.addEventListener('pointerdown', event => {
-    if (win.maximized) return;
-    event.preventDefault();
-    const x = event.clientX, y = event.clientY, rect = el.getBoundingClientRect();
-    handle.setPointerCapture(event.pointerId);
-    const move = e => {
-      el.style.width = Math.max(id === 'calculator' ? 300 : 340, Math.min(innerWidth - rect.left - 8, rect.width + e.clientX - x)) + 'px';
-      el.style.height = Math.max(280, Math.min(innerHeight - rect.top - 100, rect.height + e.clientY - y)) + 'px';
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', () => handle.removeEventListener('pointermove', move), { once: true });
-    handle.addEventListener('pointercancel', () => handle.removeEventListener('pointermove', move), { once: true });
-  });
+  bindResize(id, win);
   refresh(id);
   focusWindow(id);
   if (small) maximizeWindow(id);
@@ -275,13 +328,9 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('contextmenu', contextMenu);
 window.addEventListener('resize', () => {
-  windows.forEach(w => {
-    const rect = w.el.getBoundingClientRect();
-    if (!w.maximized) {
-      w.el.style.width = Math.min(rect.width, innerWidth - 16) + 'px';
-      w.el.style.left = Math.max(8, Math.min(rect.left, innerWidth - Math.min(rect.width, innerWidth - 16) - 8)) + 'px';
-      w.el.style.top = Math.max(44, Math.min(rect.top, innerHeight - 180)) + 'px';
-    }
+  if (innerWidth < 700) return;
+  windows.forEach((w, id) => {
+    if (!w.maximized) setBounds(w.el, fitBounds(readBounds(w.el), viewportSize(), minimumSize(id)));
   });
 });
 
