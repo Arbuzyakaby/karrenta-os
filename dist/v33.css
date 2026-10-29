@@ -74,7 +74,9 @@
 
 /* ---------- Ползунки ---------- */
 #desktop input[type="range"] {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; padding: 0; background: transparent; cursor: pointer; accent-color: var(--k-accent);
+  -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; padding: 0; cursor: pointer; accent-color: var(--k-accent);
+  /* Общие стили полей ввода из прошлых версий не должны рисовать у ползунка фон и рамку. */
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
   --fill: 50%;
 }
 #desktop input[type="range"]::-webkit-slider-runnable-track {
@@ -92,8 +94,15 @@
 #desktop input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); box-shadow: 0 0 0 6px var(--k-accent-soft), 0 1px 4px #1d2b2640; }
 #desktop input[type="range"]:focus-visible { outline: none; }
 #desktop input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-accent) 35%, transparent), 0 1px 4px #1d2b2640; }
-#desktop .custom-range, #desktop .settings-range { display: block; margin: 0; padding: 14px 16px; }
+#desktop .custom-range, #desktop .settings-range { display: block; margin: 0; padding: 12px 0; }
+#desktop .settings-v33 .settings-card > :is(.custom-range, .settings-range) { padding: 14px 16px; }
 #desktop .custom-range > span, #desktop .settings-range > span { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: calc(13px * var(--text-size, 1)); color: var(--ink); }
+#desktop .settings-range > span { justify-content: flex-start; }
+#desktop .settings-range > span .icon { width: 16px; height: 16px; opacity: .7; }
+#desktop .custom-range > span, #desktop .settings-range > span { background: none; border: 0; box-shadow: none; }
+#desktop .settings-v33 .settings-card > :is(.custom-range, .settings-range, .custom-select) { margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#desktop .settings-v33 .settings-card > * + :is(.custom-range, .settings-range, .custom-select) { border-top: 1px solid var(--k-line); }
+#desktop .settings-v33 .settings-card > .custom-select { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 10px 16px; box-sizing: border-box; }
 #desktop .custom-range output, #desktop .settings-range output {
   min-width: 42px; padding: 2px 8px; border-radius: 99px; text-align: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
   color: var(--k-accent); background: var(--k-accent-soft);

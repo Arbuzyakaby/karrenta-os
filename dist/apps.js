@@ -628,7 +628,9 @@ export function bindApp(id, root) {
     root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
   }
   if(id==='notes') { bindNoteChecks(root); bindNoteKeys(root); }
-  if(id==='settings') root.querySelectorAll('.settings-page > .settings-row').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (n?.classList.contains('settings-row')) { const next = n.nextElementSibling; card.append(n); n = next; } });
+  // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
+  const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
+  if(id==='settings') root.querySelectorAll('.settings-page > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
   if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
