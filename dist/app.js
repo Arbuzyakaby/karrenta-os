@@ -109,7 +109,7 @@ function focusWindow(id) {
 }
 const preferred = {
   files: [810, 590], notes: [410, 440], browser: [930, 610], gallery: [790, 550],
-  settings: [760, 550], music: [660, 480], calendar: [600, 540], calculator: [325, 475],
+  settings: [760, 550], music: [660, 480], calendar: [600, 540], calculator: [325, 475], agent: [520, 620],
   terminal: [720, 460], trash: [620, 450], about: [530, 460],
   tasks:[640,620],focus:[580,650],paint:[820,620],windows:[780,650],
 };

@@ -3,15 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBridge } from './bridge.mjs';
+import { createAgent } from './agent.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), 'dist');
 const port = Number(process.env.PORT || 4173);
+try { process.loadEnvFile(resolve(root, '..', '.env')); } catch { /* Файла .env нет: ключ можно задать в окружении. */ }
 const bridge = createBridge({folder: resolve(root, '..', 'Karrenta Shared'), port});
+const agent = createAgent({port});
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png':'image/png', '.zip':'application/zip' };
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     if(await bridge(req,res,url)) return;
+    if(await agent(req,res,url)) return;
     const pathname = decodeURIComponent(url.pathname);
     const path = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     if (!path.startsWith(root + sep)) { res.writeHead(403); return res.end('Forbidden'); }

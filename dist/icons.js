@@ -59,6 +59,7 @@ const paths = {
   link: '<path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/>',
   brush: '<path d="m10 14 8-11a2 2 0 0 1 3 3L10 17m-1-3c-5-1-3 6-7 6 7 4 12-1 7-6Z"/>',
   layout: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/>',
+  spark: '<path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6"/>',
 };
 export function icon(name, cls = '') { return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.file}</svg>`; }
 export const apps = {
@@ -77,6 +78,7 @@ export const apps = {
   focus: { title: 'Фокус', icon: 'timer', color: 'cream' },
   paint: { title: 'Альбом', icon: 'brush', color: 'coral' },
   windows: { title: 'Связь с Windows', icon: 'windows', color: 'blue' },
+  agent: { title: 'Агент', icon: 'spark', color: 'sage' },
 };
 export function appIcon(id, cls = '') { const a = apps[id] || apps.files; return `<span class="app-icon ${a.color} ${cls}">${icon(a.icon)}</span>`; }
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));

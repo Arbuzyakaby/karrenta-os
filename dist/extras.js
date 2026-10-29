@@ -2,7 +2,7 @@ import { icon, esc } from './icons.js';
 import { focusRemaining, completeFocus } from './focus-clock.js';
 
 let api, ticker;
-const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}};
+const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{messages:[],busy:false,error:''}};
 let bridgeToken = '';
 const taskGroups = {all:'Все задачи',today:'На сегодня',done:'Выполненные'};
 const clock = seconds => `${String(Math.floor(Math.max(0,seconds)/60)).padStart(2,'0')}:${String(Math.max(0,seconds)%60).padStart(2,'0')}`;
@@ -52,7 +52,12 @@ function renderPaint() {
   const p=ui.paint;
   return `<div class="paint-layout"><div class="paint-toolbar"><div class="paint-colors">${['#42684b','#9ab08b','#d2b079','#c67f6a','#788ba5','#393d3a','#ffffff'].map(color=>`<button data-extra="paint-color" data-id="${color}" style="--swatch:${color}" class="${p.color===color?'selected':''}" aria-label="Цвет ${color}"></button>`).join('')}<input type="color" aria-label="Свой цвет" value="${p.color}" data-extra-field="paint-color"></div><label class="brush-size">Кисть <input type="range" min="1" max="36" value="${p.size}" data-extra-field="paint-size" aria-label="Размер кисти"></label></div><div class="paint-stage"><canvas width="1200" height="800" aria-label="Холст для рисования" tabindex="0"></canvas></div><footer class="paint-footer"><span>Альбом <small>1200 × 800</small></span><div><button class="icon-button" data-extra="paint-undo" aria-label="Отменить штрих">${icon('back')}</button><button class="icon-button" data-extra="paint-clear" aria-label="Очистить холст">${icon('trash')}</button><button class="soft-button" data-extra="paint-save">${icon('save')}В галерею</button></div></footer></div>`;
 }
-export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint})[id]?.();}
+function renderAgent() {
+  const a=ui.agent;
+  const log=a.messages.length?a.messages.map(m=>`<div class="agent-message ${m.role}"><span>${m.role==='user'?'Вы':'Агент'}</span><p style="white-space:pre-wrap">${esc(m.content)}</p></div>`).join(''):'<p class="agent-empty">Спросите что-нибудь. Ответы приходят из вашего аккаунта OpenRouter.</p>';
+  return `<div class="agent-layout extra-page"><header class="extra-heading"><div><span class="section-kicker">Помощник</span><h1>Агент</h1><p>${a.busy?'Думаю…':'Напишите вопрос ниже.'}</p></div><button class="icon-button" data-extra="agent-clear" aria-label="Очистить диалог">${icon('refresh')}</button></header><div class="agent-log" aria-live="polite">${log}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-form" data-extra-form="agent"><input name="message" aria-label="Сообщение агенту" autocomplete="off" ${a.busy?'disabled':''} required><button class="primary-button" type="submit" ${a.busy?'disabled':''}>Отправить</button></form></div>`;
+}
+export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint,agent:renderAgent})[id]?.();}
 async function bridge(path,options={}) {
   const res=await fetch('/bridge/'+path,{...options,headers:{'Content-Type':'application/json','X-Karrenta-Token':bridgeToken,...options.headers},signal:AbortSignal.timeout(10000)});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Не удалось подключиться');return data;
@@ -91,6 +96,7 @@ export async function extraClick(action,key,root) {
     }catch(error){w.error=error.name==='TimeoutError'?'Сервер не отвечает. Запустите Start-Karrenta.cmd.':error.message;}
     finally{w.busy=false;api.refresh('windows');}
   }
+  if(action==='agent-clear'){ui.agent.messages=[];ui.agent.error='';api.refresh('agent');}
   if(action==='paint-color'){ui.paint.color=key;api.refresh('paint');}
   if(action==='paint-undo'){if(ui.paint.history.length){paintImage=ui.paint.history.pop();api.refresh('paint');}}
   if(action==='paint-clear'){const canvas=root.querySelector('canvas');ui.paint.history.push(canvas.toDataURL());paintImage=null;api.refresh('paint');}
@@ -101,6 +107,18 @@ export async function extraClick(action,key,root) {
 }
 export async function extraSubmit(form,element) {
   const data=new FormData(element);
+  if(form==='agent'){
+    const a=ui.agent, text=String(data.get('message')||'').trim();
+    if(!text||a.busy)return;
+    a.messages.push({role:'user',content:text});a.busy=true;a.error='';api.refresh('agent');
+    try{
+      const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:a.messages}),signal:AbortSignal.timeout(65000)});
+      const reply=await res.json();if(!res.ok)throw new Error(reply.error||'Агент не ответил');
+      a.messages.push({role:'assistant',content:reply.reply||'(пустой ответ)'});
+    }catch(error){a.error=error.name==='TimeoutError'?'Агент отвечает слишком долго.':error.message;}
+    finally{a.busy=false;api.refresh('agent');}
+    return;
+  }
   if(form==='task'){const title=String(data.get('title')).trim();if(!title)return;api.state.tasks.unshift({id:crypto.randomUUID(),title,due:String(data.get('due')||''),priority:data.has('priority'),done:false});changed();}
   if(form==='bridge-export'){
     const note=api.state.notes.find(n=>n.id===data.get('note'));if(!note)return;
@@ -109,6 +127,7 @@ export async function extraSubmit(form,element) {
 }
 export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);}
 export function bindExtra(id,root) {
+  if(id==='agent'){const log=root.querySelector('.agent-log');if(log)log.scrollTop=log.scrollHeight;return;}
   if(id!=='paint')return;
   const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
   ctx.fillStyle='#fcfbf4';ctx.fillRect(0,0,canvas.width,canvas.height);
