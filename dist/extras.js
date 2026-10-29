@@ -2,7 +2,7 @@ import { icon, esc, apps } from './icons.js';
 import { focusRemaining, completeFocus } from './focus-clock.js';
 
 let api, ticker;
-const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{log:[],history:[],busy:false,error:''}};
+const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{busy:false,error:'',draft:'',showChats:false,loading:false}};
 let bridgeToken = '';
 const taskGroups = {all:'Все задачи',today:'На сегодня',done:'Выполненные'};
 const clock = seconds => `${String(Math.floor(Math.max(0,seconds)/60)).padStart(2,'0')}:${String(Math.max(0,seconds)%60).padStart(2,'0')}`;
@@ -53,58 +53,140 @@ function renderPaint() {
   return `<div class="paint-layout"><div class="paint-toolbar"><div class="paint-colors">${['#42684b','#9ab08b','#d2b079','#c67f6a','#788ba5','#393d3a','#ffffff'].map(color=>`<button data-extra="paint-color" data-id="${color}" style="--swatch:${color}" class="${p.color===color?'selected':''}" aria-label="Цвет ${color}"></button>`).join('')}<input type="color" aria-label="Свой цвет" value="${p.color}" data-extra-field="paint-color"></div><label class="brush-size">Кисть <input type="range" min="1" max="36" value="${p.size}" data-extra-field="paint-size" aria-label="Размер кисти"></label></div><div class="paint-stage"><canvas width="1200" height="800" aria-label="Холст для рисования" tabindex="0"></canvas></div><footer class="paint-footer"><span>Альбом <small>1200 × 800</small></span><div><button class="icon-button" data-extra="paint-undo" aria-label="Отменить штрих">${icon('back')}</button><button class="icon-button" data-extra="paint-clear" aria-label="Очистить холст">${icon('trash')}</button><button class="soft-button" data-extra="paint-save">${icon('save')}В галерею</button></div></footer></div>`;
 }
 const agentApps=['files','browser','notes','gallery','music','calendar','calculator','terminal','settings','trash','tasks','focus','paint','windows','about'];
-const agentSuggestions=['Посчитай 12 × (3 + 4)','Создай заметку «Идеи на неделю»','Добавь задачу: позвонить маме','Открой Калькулятор'];
-const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена'};
+const agentSuggestions=['Какое сегодня число?','Посчитай 12 × (3 + 4)','Создай заметку «Идеи на неделю»','Добавь задачу: позвонить маме','Запусти фокус на 25 минут'];
+const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус'};
+const agentLimit=8000;
+let agentConfig=null, agentAbort=null;
 const agentText=(value,max)=>String(value??'').slice(0,max);
+const agentSave=()=>api.persist();
 const agentTrim=history=>{while(history.length>30||(history.length&&history[0].role!=='user'))history.shift();return history;};
 function parseArgs(text){try{const value=JSON.parse(text||'{}');return value&&typeof value==='object'?value:{};}catch{return {};}}
+function agentStore(){api.state.agent||={chats:[],active:'',model:''};return api.state.agent;}
+function newAgentChat(){const s=agentStore();const chat={id:crypto.randomUUID(),title:'Новый чат',updated:Date.now(),log:[],history:[]};s.chats.unshift(chat);s.chats=s.chats.slice(0,30);s.active=chat.id;return chat;}
+function agentChat(){const s=agentStore();return s.chats.find(chat=>chat.id===s.active)||s.chats[0]||newAgentChat();}
+function agentGrow(el){el.style.height='auto';el.style.height=`${Math.min(el.scrollHeight,150)}px`;}
+function agentInline(text){return text.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<em>$2</em>');}
+function agentMarkdown(source){
+  const code=[];
+  const text=esc(source).replace(/```[^\n]*\n?([\s\S]*?)```/g,(_,body)=>{code.push(body.replace(/\n$/,''));return `\u0000${code.length-1}\u0000`;});
+  let html='',list='';
+  const flush=()=>{if(list){html+=`</${list}>`;list='';}};
+  for(const raw of text.split('\n')){
+    const line=raw.trimEnd();let match;
+    if((match=line.match(/^\u0000(\d+)\u0000$/))){flush();html+=`<pre><code>${code[Number(match[1])]}</code></pre>`;}
+    else if((match=line.match(/^#{1,3}\s+(.*)/))){flush();html+=`<h4>${agentInline(match[1])}</h4>`;}
+    else if((match=line.match(/^[-*]\s+(.*)/))){if(list!=='ul'){flush();html+='<ul>';list='ul';}html+=`<li>${agentInline(match[1])}</li>`;}
+    else if((match=line.match(/^\d+\.\s+(.*)/))){if(list!=='ol'){flush();html+='<ol>';list='ol';}html+=`<li>${agentInline(match[1])}</li>`;}
+    else if(!line){flush();}
+    else{flush();html+=`<p>${agentInline(line)}</p>`;}
+  }
+  flush();
+  return html;
+}
+async function loadAgentConfig(){
+  if(agentConfig||ui.agent.loading)return;
+  ui.agent.loading=true;
+  try{agentConfig=await (await fetch('/agent/config',{signal:AbortSignal.timeout(5000)})).json();}
+  catch{agentConfig={configured:false,models:[],defaultModel:''};ui.agent.error='Сервер агента не отвечает. Запустите Start-Karrenta.cmd.';}
+  finally{ui.agent.loading=false;api.refresh('agent');}
+}
 function agentTool(name,args) {
   if(name==='open_app'){if(!agentApps.includes(args.app))throw new Error('Нет такого приложения');api.open(args.app);return {label:apps[args.app].title,result:{opened:args.app}};}
   if(name==='calc_type'){api.open('calculator');api.calculator.type(agentText(args.expression,80));api.refresh('calculator');const state=api.calculator.state();return {label:state.expression||'пусто',result:state};}
   if(name==='calc_evaluate'){api.open('calculator');api.calculator.evaluate();api.refresh('calculator');const state=api.calculator.state();return {label:state.result,result:state};}
   if(name==='note_list')return {label:`${api.state.notes.length} шт.`,result:api.state.notes.slice(0,30).map(n=>({id:n.id,title:n.title,preview:(n.body||'').slice(0,120)}))};
+  if(name==='note_search'){const query=agentText(args.query,120).trim().toLowerCase();if(!query)throw new Error('Пустой запрос');const found=api.state.notes.filter(n=>`${n.title} ${n.body||''}`.toLowerCase().includes(query)).slice(0,10);return {label:`найдено ${found.length}`,result:found.map(n=>({id:n.id,title:n.title,preview:(n.body||'').slice(0,120)}))};}
+  if(name==='note_read'){const note=api.state.notes.find(n=>n.id===args.id);if(!note)throw new Error('Заметка не найдена');return {label:note.title,result:{id:note.id,title:note.title,body:(note.body||'').slice(0,6000)}};}
   if(name==='note_create'){const note={id:crypto.randomUUID(),title:agentText(args.title,120).trim()||'Заметка',body:agentText(args.body,4000),updated:Date.now()};api.state.notes.unshift(note);api.selectNote(note.id);api.persist();api.open('notes');api.refresh('notes');return {label:note.title,result:{id:note.id,title:note.title}};}
   if(name==='note_write'){const note=api.state.notes.find(n=>n.id===args.id);if(!note)throw new Error('Заметка не найдена');const text=agentText(args.text,4000);const body=args.mode==='append'&&note.body?`${note.body}\n${text}`:text;note.body=body.slice(0,20000);note.updated=Date.now();const file=note.fileId&&api.state.files.find(f=>f.id===note.fileId);if(file)file.content=note.body;api.selectNote(note.id);api.persist();api.open('notes');api.refresh('notes');return {label:note.title,result:{id:note.id,length:note.body.length}};}
   if(name==='task_list')return {label:'невыполненные',result:api.state.tasks.filter(t=>!t.done).slice(0,30).map(t=>({id:t.id,title:t.title,due:t.due,priority:t.priority}))};
   if(name==='task_add'){const title=agentText(args.title,200).trim();if(!title)throw new Error('Пустая задача');const due=/^\d{4}-\d{2}-\d{2}$/.test(args.due||'')?args.due:'';const task={id:crypto.randomUUID(),title,due,priority:args.priority===true,done:false};api.state.tasks.unshift(task);api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:title,result:{id:task.id,title}};}
+  if(name==='task_complete'){const task=api.state.tasks.find(t=>t.id===args.id);if(!task)throw new Error('Задача не найдена');task.done=true;api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:task.title,result:{id:task.id,done:true}};}
+  if(name==='focus_start'){const minutes=Number(args.minutes);if(![5,25,50].includes(minutes))throw new Error('Фокус бывает на 5, 25 или 50 минут');const f=api.state.focus;f.mode=minutes===5?'break':minutes===50?'long':'focus';f.duration=minutes*60;f.remaining=f.duration;f.endAt=Date.now()+f.duration*1000;api.persist();api.open('focus');api.refresh('focus');api.widgets?.();return {label:`${minutes} мин`,result:{started:true,minutes}};}
   throw new Error('Неизвестный инструмент');
 }
 async function agentRequest(history) {
-  const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history}),signal:AbortSignal.timeout(65000)});
+  const s=agentStore();
+  const signal=AbortSignal.any?AbortSignal.any([agentAbort.signal,AbortSignal.timeout(65000)]):agentAbort.signal;
+  const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history,model:s.model||agentConfig?.defaultModel,now:new Date().toISOString(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}),signal});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Агент не ответил');return data;
 }
 async function agentSend(text) {
-  const a=ui.agent;if(!text||a.busy)return;
-  const base=a.history.length;
-  a.log.push({role:'user',text});a.history.push({role:'user',content:text});
-  a.busy=true;a.error='';api.refresh('agent');
+  const a=ui.agent, chat=agentChat();
+  if(!text||a.busy)return;
+  if(!agentConfig?.configured){a.error='Ключ OpenRouter не задан: добавьте OPENROUTER_API_KEY в .env и перезапустите сервер.';api.refresh('agent');return;}
+  const base=chat.history.length;
+  chat.log.push({role:'user',text,at:Date.now()});chat.history.push({role:'user',content:text});
+  if(chat.title==='Новый чат')chat.title=text.slice(0,48);
+  chat.updated=Date.now();
+  a.busy=true;a.error='';a.draft='';agentAbort=new AbortController();api.refresh('agent');
   try{
     for(let round=0;round<4;round++){
-      const reply=await agentRequest(agentTrim(a.history));
+      const reply=await agentRequest(agentTrim(chat.history));
       const said=reply.reply||'';
-      if(said)a.log.push({role:'assistant',text:said});
-      if(!reply.tool_calls?.length){a.history.push({role:'assistant',content:said||'(пустой ответ)'});return;}
-      a.history.push({role:'assistant',content:said,tool_calls:reply.tool_calls});
+      if(said)chat.log.push({role:'assistant',text:said,at:Date.now()});
+      if(!reply.tool_calls?.length){chat.history.push({role:'assistant',content:said||'(пустой ответ)'});return;}
+      chat.history.push({role:'assistant',content:said,tool_calls:reply.tool_calls});
       for(const call of reply.tool_calls){
         let outcome;
         try{
           const {label,result}=agentTool(call.function.name,parseArgs(call.function.arguments));
           outcome={ok:true,result};
-          a.log.push({role:'action',ok:true,text:`${agentLabels[call.function.name]}: ${label}`});
-        }catch(error){outcome={ok:false,error:error.message};a.log.push({role:'action',ok:false,text:`Не получилось: ${error.message}`});}
-        a.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(outcome)});
+          chat.log.push({role:'action',ok:true,text:`${agentLabels[call.function.name]}: ${label}`});
+        }catch(error){outcome={ok:false,error:error.message};chat.log.push({role:'action',ok:false,text:`Не получилось: ${error.message}`});}
+        chat.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(outcome)});
       }
       api.refresh('agent');
     }
-    a.log.push({role:'assistant',text:'Действий получилось слишком много, я остановился. Напишите, что делать дальше.'});
-  }catch(error){a.history.length=base;a.error=error.name==='TimeoutError'?'Агент отвечает слишком долго.':error.message;}
-  finally{a.busy=false;api.refresh('agent');}
+    chat.log.push({role:'note',text:'Действий получилось слишком много, я остановился. Напишите, что делать дальше.'});
+  }catch(error){
+    chat.history.length=base;
+    if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено.'});
+    else a.error=error.name==='TimeoutError'?'Агент отвечает слишком долго.':error.message;
+  }
+  finally{a.busy=false;agentAbort=null;chat.updated=Date.now();agentSave();api.refresh('agent');}
+}
+function agentRetry() {
+  const chat=agentChat(), i=chat.log.map(m=>m.role).lastIndexOf('user');
+  if(i<0||ui.agent.busy)return;
+  const text=chat.log[i].text, j=chat.history.map(m=>m.role).lastIndexOf('user');
+  chat.log=chat.log.slice(0,i);chat.history=j>=0?chat.history.slice(0,j):[];
+  agentSend(text);
+}
+function agentAction(action,key) {
+  const a=ui.agent, s=agentStore();
+  if(action==='agent-suggest')return agentSend(key);
+  if(action==='agent-stop')return agentAbort?.abort();
+  if(action==='agent-retry')return agentRetry();
+  a.error='';
+  if(action==='agent-new')newAgentChat();
+  if(action==='agent-open-chat')s.active=key;
+  if(action==='agent-delete-chat'){if(!confirm('Удалить этот чат? Заметки и задачи не пострадают.'))return;s.chats=s.chats.filter(chat=>chat.id!==key);if(s.active===key)s.active=s.chats[0]?.id||'';if(!s.chats.length)newAgentChat();}
+  if(action==='agent-toggle-chats')a.showChats=!a.showChats;
+  if(action==='agent-clear'){const chat=agentChat();Object.assign(chat,{title:'Новый чат',log:[],history:[]});}
+  if(action==='agent-copy'){const message=agentChat().log[Number(key)];navigator.clipboard?.writeText(message?.text||'').then(()=>api.toast('Скопировано'),()=>api.toast('Не удалось скопировать'));}
+  agentSave();api.refresh('agent');
 }
 function renderAgent() {
-  const a=ui.agent;
-  const items=a.log.map(m=>m.role==='action'?`<div class="agent-action ${m.ok?'':'failed'}">${esc(m.text)}</div>`:`<div class="agent-message ${m.role}"><span>${m.role==='user'?'Вы':'Агент'}</span><p>${esc(m.text)}</p></div>`).join('');
-  const empty=`<div class="agent-empty"><p>Спросите что-нибудь или попросите сделать: посчитать, написать заметку, добавить задачу, открыть приложение.</p><div class="agent-suggestions">${agentSuggestions.map(s=>`<button class="soft-button" type="button" data-extra="agent-suggest" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
-  return `<div class="agent-layout extra-page"><header class="extra-heading"><div><span class="section-kicker">Помощник</span><h1>Агент</h1><p>${a.busy?'Выполняю…':'Отвечает, считает, пишет заметки и задачи, открывает приложения.'}</p></div><button class="icon-button" data-extra="agent-clear" aria-label="Очистить диалог">${icon('refresh')}</button></header><div class="agent-log" aria-live="polite">${a.log.length?items:empty}${a.busy?'<div class="agent-thinking">Агент работает…</div>':''}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-form" data-extra-form="agent"><input name="message" aria-label="Сообщение агенту" autocomplete="off" placeholder="Напишите сообщение…" ${a.busy?'disabled':''} required><button class="primary-button" type="submit" ${a.busy?'disabled':''}>Отправить</button></form></div>`;
+  const a=ui.agent, s=agentStore(), chat=agentChat(), cfg=agentConfig;
+  if(!cfg&&!a.loading)loadAgentConfig();
+  const selected=s.model||cfg?.defaultModel;
+  const models=(cfg?.models||[]).map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.label)}</option>`).join('');
+  const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(new Date(c.updated).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
+  const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
+  const items=chat.log.map((m,i)=>{
+    if(m.role==='action')return `<div class="agent-action ${m.ok?'':'failed'}">${esc(m.text)}</div>`;
+    if(m.role==='note')return `<p class="agent-note">${esc(m.text)}</p>`;
+    if(m.role==='user')return `<div class="agent-message user"><span class="agent-who">Вы</span><div class="agent-body"><p>${esc(m.text)}</p></div></div>`;
+    const retry=i===chat.log.length-1&&i>lastUser&&!a.busy?`<button type="button" class="agent-tool" data-extra="agent-retry">Ответить заново</button>`:'';
+    return `<div class="agent-message assistant"><span class="agent-who">Агент</span><div class="agent-body">${agentMarkdown(m.text)}</div><div class="agent-tools"><button type="button" class="agent-tool" data-extra="agent-copy" data-id="${i}">Копировать</button>${retry}</div></div>`;
+  }).join('');
+  const empty=`<div class="agent-empty"><p>Спросите что-нибудь или попросите сделать: посчитать, написать заметку, добавить задачу, запустить фокус.</p><div class="agent-suggestions">${agentSuggestions.map(text=>`<button class="agent-chip" type="button" data-extra="agent-suggest" data-id="${esc(text)}">${esc(text)}</button>`).join('')}</div></div>`;
+  const banner=cfg&&!cfg.configured?'<div class="agent-banner">Ключ OpenRouter не задан. Добавьте OPENROUTER_API_KEY в файл .env в папке проекта и перезапустите сервер.</div>':'';
+  const thinking=a.busy?'<div class="agent-thinking"><i></i><i></i><i></i><span>Агент работает</span></div>':'';
+  const locked=a.busy||(cfg&&!cfg.configured);
+  const send=a.busy?'<button class="agent-send stop" type="button" data-extra="agent-stop">Стоп</button>':`<button class="agent-send" type="submit" ${locked?'disabled':''}>Отправить</button>`;
+  return `<div class="agent-app ${a.showChats?'with-chats':''}">${a.showChats?`<aside class="agent-sidebar"><button class="agent-new" type="button" data-extra="agent-new">+ Новый чат</button><div class="agent-chat-list">${chats}</div></aside>`:''}<section class="agent-main"><header class="agent-top"><button class="icon-button" type="button" data-extra="agent-toggle-chats" aria-label="Список чатов">${icon('list')}</button><div class="agent-title"><b>${esc(chat.title)}</b><small>${a.busy?'Выполняю…':'Агент KarrentaOS'}</small></div><button class="icon-button" type="button" data-extra="agent-clear" aria-label="Очистить чат">${icon('refresh')}</button></header>${banner}<div class="agent-log" aria-live="polite">${chat.log.length?items:empty}${thinking}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-composer" data-extra-form="agent"><textarea name="message" rows="1" data-extra-field="agent-draft" aria-label="Сообщение агенту" placeholder="Напишите сообщение… Enter — отправить, Shift+Enter — новая строка" maxlength="${agentLimit}" ${locked?'disabled':''}>${esc(a.draft)}</textarea><div class="agent-composer-bar"><select data-extra-field="agent-model" aria-label="Модель" ${a.busy?'disabled':''}>${models}</select><span class="agent-count">${a.draft.length}/${agentLimit}</span>${send}</div></form></section></div>`;
 }
 export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint,agent:renderAgent})[id]?.();}
 async function bridge(path,options={}) {
@@ -145,8 +227,7 @@ export async function extraClick(action,key,root) {
     }catch(error){w.error=error.name==='TimeoutError'?'Сервер не отвечает. Запустите Start-Karrenta.cmd.':error.message;}
     finally{w.busy=false;api.refresh('windows');}
   }
-  if(action==='agent-clear'){Object.assign(ui.agent,{log:[],history:[],error:''});api.refresh('agent');}
-  if(action==='agent-suggest')agentSend(key);
+  if(action.startsWith('agent-'))agentAction(action,key);
   if(action==='paint-color'){ui.paint.color=key;api.refresh('paint');}
   if(action==='paint-undo'){if(ui.paint.history.length){paintImage=ui.paint.history.pop();api.refresh('paint');}}
   if(action==='paint-clear'){const canvas=root.querySelector('canvas');ui.paint.history.push(canvas.toDataURL());paintImage=null;api.refresh('paint');}
@@ -164,9 +245,14 @@ export async function extraSubmit(form,element) {
     try{let name=(note.title||'Заметка').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,90)+'.txt';if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name))name='Заметка-'+name;await bridge('export',{method:'POST',body:JSON.stringify({name,content:note.body})});await loadBridge();api.toast('Заметка сохранена в общей папке Windows');}catch(e){ui.windows.error=e.message;}api.refresh('windows');
   }
 }
-export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);}
+export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);if(field==='agent-draft')ui.agent.draft=value;if(field==='agent-model'){agentStore().model=value;api.persist();}}
 export function bindExtra(id,root) {
-  if(id==='agent'){const log=root.querySelector('.agent-log');if(log)log.scrollTop=log.scrollHeight;return;}
+  if(id==='agent'){
+    const log=root.querySelector('.agent-log');if(log)log.scrollTop=log.scrollHeight;
+    const area=root.querySelector('.agent-composer textarea');
+    if(area){agentGrow(area);area.addEventListener('input',()=>agentGrow(area));area.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();area.form?.requestSubmit();}});if(!ui.agent.busy)area.focus();}
+    return;
+  }
   if(id!=='paint')return;
   const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
   ctx.fillStyle='#fcfbf4';ctx.fillRect(0,0,canvas.width,canvas.height);

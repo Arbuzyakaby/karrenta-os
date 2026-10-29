@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createAgent, validMessages } from '../agent.mjs';
+import { createAgent, validMessages, MODELS } from '../agent.mjs';
 
 function startServer(options) {
   let agent;
@@ -38,7 +38,7 @@ test('agent route forwards chat to OpenRouter with the server-side key', async (
     calls.push({ url, options });
     return new Response(JSON.stringify({ choices: [{ message: { content: 'ответ' } }] }), { status: 200 });
   };
-  const server = await startServer({ key: 'test-key', model: 'test/model', fetchImpl: fakeFetch });
+  const server = await startServer({ key: 'test-key', fetchImpl: fakeFetch });
   const { port } = server.address();
   try {
     const result = await post(port, { messages: [{ role: 'user', content: 'вопрос' }] });
@@ -47,7 +47,8 @@ test('agent route forwards chat to OpenRouter with the server-side key', async (
     assert.equal(calls[0].url, 'https://openrouter.ai/api/v1/chat/completions');
     assert.equal(calls[0].options.headers.Authorization, 'Bearer test-key');
     const sent = JSON.parse(calls[0].options.body);
-    assert.equal(sent.model, 'test/model');
+    assert.equal(sent.model, MODELS[0].id);
+    assert.match(sent.messages[0].content, /Сейчас: /);
     assert.equal(sent.messages.at(-1).content, 'вопрос');
   } finally {
     server.close();
@@ -91,6 +92,30 @@ test('agent accepts tool history, forwards tools and returns valid tool calls on
     assert.deepEqual(result.data.tool_calls.map(call => call.function.name), ['calc_type']);
     assert.ok(sent[0].tools.some(tool => tool.function.name === 'calc_type'));
     assert.equal(sent[0].tool_choice, 'auto');
+  } finally {
+    server.close();
+  }
+});
+
+test('agent uses only allowed models and sends the current date', async () => {
+  const sent = [];
+  const fakeFetch = async (url, options) => {
+    sent.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 });
+  };
+  const server = await startServer({ key: 'test-key', fetchImpl: fakeFetch });
+  const { port } = server.address();
+  try {
+    const messages = [{ role: 'user', content: 'какой сегодня день?' }];
+    await post(port, { messages, model: 'evil/model', now: '2026-10-29T06:40:00Z', timeZone: 'Europe/Moscow' });
+    await post(port, { messages, model: MODELS[1].id, now: '2026-10-29T06:40:00Z', timeZone: 'Europe/Moscow' });
+    assert.equal(sent[0].model, MODELS[0].id);
+    assert.equal(sent[1].model, MODELS[1].id);
+    assert.match(sent[0].messages[0].content, /29 октября 2026/);
+    const config = await fetch(`http://127.0.0.1:${port}/agent/config`, { headers: { Host: `127.0.0.1:${port}` } });
+    const data = await config.json();
+    assert.equal(data.configured, true);
+    assert.equal(data.models.length, MODELS.length);
   } finally {
     server.close();
   }
