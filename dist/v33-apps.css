@@ -1,0 +1,136 @@
+/* KarrentaOS 3.3: единый язык приложений и новый Агент. Загружается после v33.css.
+   Панель инструментов: слева — боковая панель и навигация, в центре — заголовок, путь или поиск, справа — действия.
+   Закрытие панелей и всплывающих списков — всегда кнопка × в правом верхнем углу. */
+
+/* ---------- Панели инструментов и кнопки ---------- */
+#desktop .app-content .app-toolbar { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 8px 12px; box-sizing: border-box; border-bottom: 1px solid var(--k-line); }
+#desktop .app-content .app-toolbar > .sidebar-toggle { order: -1; flex-shrink: 0; }
+#desktop .app-content .app-toolbar-title { flex: 1; min-width: 0; display: grid; gap: 1px; text-align: center; }
+#desktop .app-content .app-toolbar-title b { font-size: 13.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .app-content .app-toolbar-title small { display: inline-flex; justify-content: center; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; }
+#desktop .app-content .app-toolbar-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+#desktop .app-content .icon-button { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: color-mix(in srgb, var(--ink, #293d38) 78%, transparent); cursor: pointer; }
+#desktop .app-content .icon-button .icon { width: 18px; height: 18px; }
+#desktop .app-content .icon-button:hover:not(:disabled) { background: var(--t-hover, #0000000d); color: var(--ink); }
+#desktop .app-content .icon-button:disabled { opacity: .35; cursor: default; }
+#desktop .app-content :is(.icon-button.active, .icon-button[aria-pressed="true"]) { background: var(--k-accent-soft); color: var(--k-accent); }
+#desktop.dark .app-content :is(.icon-button.active, .icon-button[aria-pressed="true"]) { color: #fff; }
+#desktop .app-content .icon-button .badge { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 99px; font-size: 9.5px; font-weight: 700; line-height: 15px; background: var(--k-accent); color: #fff; box-sizing: border-box; }
+#desktop .app-content .primary-button { border-radius: 10px; font-weight: 600; }
+#desktop .app-content .soft-button { border-radius: 10px; }
+
+/* ---------- Без тёмных рамок фокуса ----------
+   Текстовые поля, холсты и области прокрутки не обводятся: их фокус виден по курсору и мягкой подсветке поля.
+   Кольцо фокуса остаётся только у кнопок при управлении с клавиатуры. */
+#desktop :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable], [tabindex="-1"], canvas, .agent-log, .note-body, .k-select-menu):is(:focus, :focus-visible) { outline: none !important; }
+#desktop :is(button, a, [role="button"], [role="switch"], summary):focus:not(:focus-visible) { outline: none !important; }
+#desktop :is(button, a, [role="button"], [role="switch"], summary):focus-visible { outline: 2px solid color-mix(in srgb, var(--k-accent) 55%, transparent) !important; outline-offset: 2px; }
+#desktop .app-content :is(input[type="text"], input[type="search"], input[type="date"], input:not([type]), textarea):not(.note-body):not([data-field="calc-expression"]):not(.agent-composer textarea):focus { border-color: color-mix(in srgb, var(--k-accent) 55%, transparent); }
+
+/* ---------- Боковые панели ---------- */
+#desktop .app-content .app-sidebar { background: color-mix(in srgb, var(--k-accent) 4%, transparent); border-right: 1px solid var(--k-line); }
+#desktop .app-content .app-sidebar-head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 8px 10px 8px 16px; box-sizing: border-box; border-bottom: 1px solid var(--k-line); }
+#desktop .app-content .app-sidebar-head b { font-size: 13.5px; color: var(--ink); }
+#desktop .app-content .app-sidebar :is(.sidebar-link, .agent-chat-row) { border-radius: 9px; }
+#desktop .app-content :is(.app-sidebar .sidebar-link.selected, .agent-chat-row.selected) { background: var(--k-surface-strong); box-shadow: var(--k-shadow); }
+#desktop .files-layout.no-sidebar { grid-template-columns: 1fr !important; }
+#desktop .browser-layout.no-sidebar { grid-template-columns: 1fr !important; }
+#desktop .browser-layout.no-sidebar .browser-sidebar { display: none !important; }
+
+/* ---------- Агент ---------- */
+#desktop .agent-v33 .agent-top { background: transparent; }
+#desktop .agent-live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--k-accent); animation: k-pulse 1.2s ease-in-out infinite; }
+@keyframes k-pulse { 50% { opacity: .35; transform: scale(.8); } }
+#desktop .agent-v33 .agent-sidebar { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+#desktop .agent-v33 .agent-chat-list { flex: 1; overflow-y: auto; padding: 8px; display: grid; align-content: start; gap: 2px; }
+#desktop .agent-v33 .agent-chat-row { display: flex; align-items: center; margin: 0; padding: 0; border: 0; }
+#desktop .agent-v33 .agent-chat-row > button:first-child { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 10px; text-align: left; background: transparent; border: 0; border-radius: 9px; color: var(--ink); cursor: pointer; }
+#desktop .agent-v33 .agent-chat-row b { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .agent-v33 .agent-chat-row small { font-size: 11px; color: var(--muted); }
+#desktop .agent-v33 .agent-chat-row:hover { background: var(--t-hover, #0000000a); }
+#desktop .agent-v33 .agent-chat-delete { opacity: 0; width: 26px; height: 26px; margin-right: 4px; border-radius: 7px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+#desktop .agent-v33 .agent-chat-row:hover .agent-chat-delete, #desktop[data-touch="true"] .agent-v33 .agent-chat-delete { opacity: 1; }
+#desktop .agent-v33 .agent-chat-delete:hover { background: #c0574f22; color: #c0574f; }
+
+#desktop .agent-v33 .agent-message { animation: k-row .3s var(--k-ease) both; }
+#desktop .agent-v33 .agent-message .agent-tools { opacity: 0; transition: opacity var(--k-fast) ease; }
+#desktop .agent-v33 .agent-message:hover .agent-tools, #desktop .agent-v33 .agent-message:focus-within .agent-tools, #desktop[data-touch="true"] .agent-v33 .agent-tools { opacity: 1; }
+#desktop .agent-v33 .agent-tool { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11.5px; cursor: pointer; }
+#desktop .agent-v33 .agent-tool:hover { background: var(--t-hover, #0000000d); color: var(--ink); }
+#desktop .agent-v33 .agent-tool .icon { width: 13px; height: 13px; }
+#desktop .agent-caret { display: inline-block; width: 7px; height: 1.05em; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: var(--k-accent); animation: k-caret 1s steps(2) infinite; }
+@keyframes k-caret { 50% { opacity: 0; } }
+#desktop .agent-stream-status { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+#desktop .agent-spinner { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--k-accent) 25%, transparent); border-top-color: var(--k-accent); animation: k-spin .8s linear infinite; box-sizing: border-box; flex-shrink: 0; }
+
+#desktop .agent-v33 .agent-log > * { flex-shrink: 0; }
+#desktop .agent-v33 .agent-composer textarea:focus-visible { outline: none; }
+#desktop .agent-log > .agent-activity { width: 100%; max-width: 780px; margin: 4px auto 10px; padding-left: 0; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-surface); overflow: hidden; }
+#desktop .agent-activity > summary { display: flex; align-items: center; gap: 9px; padding: 8px 12px; list-style: none; cursor: pointer; font-size: 12.5px; color: var(--ink); }
+#desktop .agent-activity > summary::-webkit-details-marker { display: none; }
+#desktop .agent-activity > summary > span:nth-child(2) { flex: 1; }
+#desktop .agent-activity > summary > .icon { width: 14px; height: 14px; opacity: .5; transition: transform .25s var(--k-ease); }
+#desktop .agent-activity[open] > summary > .icon { transform: rotate(90deg); }
+#desktop .agent-activity > summary:hover { background: var(--t-hover, #0000000a); }
+#desktop .agent-activity-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--k-accent-soft); color: var(--k-accent); }
+#desktop .agent-activity-icon .icon { width: 13px; height: 13px; stroke-width: 2.4; }
+#desktop.dark .agent-activity-icon { color: #fff; }
+#desktop .agent-activity.has-failed .agent-activity-icon { background: #c0574f22; color: #c0574f; }
+#desktop .agent-activity ul { margin: 0; padding: 4px 8px 8px; list-style: none; border-top: 1px solid var(--k-line); display: grid; gap: 1px; }
+#desktop .agent-step { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 3px 6px; border-radius: 8px; font-size: 12.5px; color: var(--ink); animation: k-row .25s var(--k-ease) both; }
+#desktop .agent-step-icon { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--k-track); color: var(--muted); flex-shrink: 0; }
+#desktop .agent-step-icon .icon { width: 13px; height: 13px; }
+#desktop .agent-step.failed { color: #b04a3a; }
+#desktop.dark .agent-step.failed { color: #f08c7c; }
+#desktop .agent-step.failed .agent-step-icon { background: #c0574f22; color: currentColor; }
+#desktop .agent-step-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .agent-step-open { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+#desktop .agent-step-open:hover { background: var(--t-hover, #0000000d); color: var(--ink); }
+#desktop .agent-step-open .icon { width: 13px; height: 13px; }
+
+#desktop .agent-log > .agent-plan { position: sticky; top: -14px; z-index: 2; margin-bottom: 10px; border: 1px solid var(--k-line); border-radius: 14px; background: color-mix(in srgb, var(--ag-pop, #eef2e6) 94%, transparent); backdrop-filter: blur(16px); box-shadow: var(--k-shadow); overflow: hidden; }
+#desktop .agent-plan-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+#desktop .agent-plan-head > span:last-of-type { margin-left: auto; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#desktop .agent-plan-head > .icon { width: 14px; height: 14px; opacity: .5; transform: rotate(90deg); transition: transform .25s var(--k-ease); }
+#desktop .agent-plan.collapsed .agent-plan-head > .icon { transform: none; }
+#desktop .agent-plan-ring { --p: 0deg; width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--k-accent) var(--p), var(--k-track) 0); -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); transition: --p .5s var(--k-ease); }
+#desktop .agent-plan ol { margin: 0; padding: 2px 14px 12px; list-style: none; display: grid; gap: 5px; }
+#desktop .agent-plan li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink); }
+#desktop .agent-plan li.pending { color: var(--muted); }
+#desktop .agent-plan li.done > span:last-child { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); color: var(--muted); }
+#desktop .agent-plan li.active { font-weight: 600; }
+#desktop .agent-plan-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink, #293d38) 25%, transparent); box-sizing: border-box; flex-shrink: 0; }
+#desktop .agent-plan li.done .agent-plan-mark { background: var(--k-accent); border-color: var(--k-accent); color: #fff; }
+#desktop .agent-plan li.active .agent-plan-mark { border: 0; }
+#desktop .agent-plan-mark .icon { width: 11px; height: 11px; stroke-width: 3; }
+
+#desktop .agent-memory { margin: 10px 14px 0; border: 1px solid var(--k-line); border-radius: 14px; background: var(--ag-pop, var(--k-surface-strong)); box-shadow: var(--k-shadow); animation: k-pop .22s var(--k-ease); max-height: 40%; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+#desktop .agent-memory header { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--k-line); }
+#desktop .agent-memory header b { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
+#desktop .agent-memory header b .icon { width: 16px; height: 16px; color: var(--k-accent); }
+#desktop .agent-memory header span { margin-left: auto; font-size: 11px; color: var(--muted); }
+#desktop .agent-memory ul { margin: 0; padding: 6px; list-style: none; overflow-y: auto; }
+#desktop .agent-memory li { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 10px; border-radius: 9px; font-size: 12.5px; color: var(--ink); }
+#desktop .agent-memory li:hover { background: var(--t-hover, #0000000a); }
+#desktop .agent-memory li span { flex: 1; }
+#desktop .agent-memory li .icon-button { opacity: 0; width: 28px; height: 28px; min-width: 28px; }
+#desktop .agent-memory li:hover .icon-button, #desktop[data-touch="true"] .agent-memory li .icon-button { opacity: 1; }
+#desktop .agent-memory p { margin: 0; padding: 12px 14px 14px; font-size: 12.5px; color: var(--muted); }
+
+#desktop .agent-v33 .agent-empty .agent-suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+#desktop .agent-v33 .agent-chip { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--k-line); border-radius: 14px; background: var(--k-surface); color: var(--ink); text-align: left; font-size: 12.5px; cursor: pointer; }
+#desktop .agent-v33 .agent-chip:hover { border-color: color-mix(in srgb, var(--k-accent) 40%, transparent); transform: translateY(-1px); box-shadow: var(--k-shadow); }
+#desktop .agent-v33 .agent-chip .icon { width: 18px; height: 18px; padding: 6px; border-radius: 9px; background: var(--k-accent-soft); color: var(--k-accent); box-sizing: content-box; flex-shrink: 0; }
+#desktop.dark .agent-v33 .agent-chip .icon { color: #fff; }
+#desktop .agent-hint { margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+#desktop .agent-hint code { padding: 1px 6px; border-radius: 6px; background: var(--ag-inline, var(--k-track)); font-size: 11px; }
+#desktop .agent-log > .agent-continue { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin: 0 auto 10px; padding: 7px 14px; border: 0; border-radius: 99px; background: var(--k-accent); color: #fff; font-size: 12.5px; cursor: pointer; }
+#desktop .agent-continue .icon { width: 13px; height: 13px; }
+#desktop .agent-v33 .agent-composer { border-radius: 18px; transition: border-color var(--k-fast) ease, box-shadow var(--k-fast) ease; }
+#desktop .agent-v33 .agent-composer:focus-within { border-color: color-mix(in srgb, var(--k-accent) 60%, transparent); box-shadow: 0 0 0 3px var(--k-accent-soft), var(--k-shadow); }
+@container app-window (max-width: 700px) {
+  #desktop .agent-v33.with-chats { position: relative; }
+  #desktop .agent-v33.with-chats .agent-sidebar { position: absolute; inset: 0 auto 0 0; z-index: 5; width: min(280px, 80%); background: var(--window-bg, #f6f8f3); box-shadow: 10px 0 30px -10px #0004; animation: k-slide .25s var(--k-ease); }
+}
+@keyframes k-slide { from { transform: translateX(-20px); opacity: 0; } }
+#desktop.dark .agent-v33.with-chats .agent-sidebar { --window-bg: #1e2a27; }

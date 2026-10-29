@@ -8,6 +8,7 @@ import { applyAppearance } from './customization.js';
 import { release } from './release.js';
 import { migrateState } from './migrations.js';
 import { createKNFS } from './knfs.js';
+import { initControls, enhanceControls } from './ui-controls.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = $('#desktop');
@@ -63,18 +64,55 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('visible'), 3400);
 }
+// Ключ элемента внутри окна: путь по тегам, постоянным классам и номеру среди соседей того же тега.
+// По нему после перерисовки находятся те же списки и панели, чтобы вернуть прокрутку, раскрытые блоки и фокус.
+const VOLATILE_CLASS=/^(selected|active|open|busy|done|running|focused|current|on|checked|dragging|drop-target|is-.*)$/;
+function nodeKey(node,root){
+  const parts=[];
+  for(let n=node;n&&n!==root;n=n.parentElement){
+    let i=0;for(let s=n.previousElementSibling;s;s=s.previousElementSibling)if(s.tagName===n.tagName)i++;
+    parts.push(n.tagName+'.'+[...n.classList].filter(c=>!VOLATILE_CLASS.test(c)).join('.')+(n.dataset.view?'@'+n.dataset.view:'')+':'+i);
+  }
+  return parts.reverse().join('>');
+}
+function captureView(el){
+  const scrolls=[],opened=[];
+  for(const node of el.querySelectorAll('*')){
+    if(node.scrollTop||node.scrollLeft)scrolls.push({key:nodeKey(node,el),top:node.scrollTop,left:node.scrollLeft,bottom:node.scrollHeight-node.clientHeight-node.scrollTop<4});
+    if(node.tagName==='DETAILS'&&node.open)opened.push(nodeKey(node,el));
+  }
+  const active=document.activeElement,focus=el.contains(active)&&active!==el?{key:nodeKey(active,el),start:active.selectionStart,end:active.selectionEnd,field:active.matches('textarea,input')}:null;
+  return {top:el.scrollTop,left:el.scrollLeft,scrolls,opened,focus};
+}
+function restoreView(el,view){
+  el.scrollTop=view.top;el.scrollLeft=view.left;
+  if(view.scrolls.length||view.opened.length||view.focus){
+    const byKey=new Map();for(const node of el.querySelectorAll('*'))byKey.set(nodeKey(node,el),node);
+    for(const key of view.opened){const node=byKey.get(key);if(node?.tagName==='DETAILS')node.open=true;}
+    for(const s of view.scrolls){const node=byKey.get(s.key);if(node){node.scrollTop=s.bottom&&s.top>0?node.scrollHeight:s.top;node.scrollLeft=s.left;}}
+    const f=view.focus&&byKey.get(view.focus.key);
+    if(f&&!f.disabled&&document.activeElement!==f&&(view.focus.field||!document.activeElement||document.activeElement===document.body||!el.contains(document.activeElement))){f.focus({preventScroll:true});if(view.focus.field)try{f.setSelectionRange(view.focus.start,view.focus.end);}catch{}}
+  }
+}
 function refresh(id) {
-  const el = windows.get(id)?.el.querySelector('.app-content');
+  const win=windows.get(id),el = win?.el.querySelector('.app-content');
   if (!el) return;
-  const scroll = el.scrollTop,log=el.querySelector('.agent-log');
+  // Скрытые окна не перерисовываются впустую: они обновятся, когда снова станут видимыми.
+  if((win.minimized&&!win.el.classList.contains('minimizing'))||win.workspace!==state.workspace){win.dirty=true;return;}
+  win.dirty=false;
+  const view=captureView(el),log=el.querySelector('.agent-log');
   const logState=log?{top:log.scrollTop,follow:agentSettings(state).autoScroll&&log.scrollHeight-log.clientHeight-log.scrollTop<80}:null;
-  const active=document.activeElement;const field=el.contains(active)&&active.matches('textarea,input')?{selector:active.tagName.toLowerCase()+(active.dataset.extraField?'[data-extra-field="'+active.dataset.extraField+'"]':active.dataset.field?'[data-field="'+active.dataset.field+'"]':active.name?'[name="'+active.name+'"]':''),start:active.selectionStart,end:active.selectionEnd}:null;
+  const viewName=el.querySelector('[data-view]')?.dataset.view;
   el.innerHTML = renderApp(id);
   bindApp(id, el);
-  el.scrollTop = scroll;
+  enhanceControls(el);
+  restoreView(el,view);
   const nextLog=el.querySelector('.agent-log');if(nextLog&&logState)nextLog.scrollTop=logState.follow?nextLog.scrollHeight:logState.top;
-  if(field){const input=el.querySelector(field.selector);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(field.start,field.end);}catch{}}}
+  // Смена раздела внутри приложения получает короткий мягкий переход.
+  const pane=el.querySelector('[data-view]');
+  if(viewName&&pane&&viewName!==pane.dataset.view){pane.scrollTop=0;animate(pane,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],220);}
 }
+function flushDirty(){windows.forEach((w,id)=>{if(w.dirty&&!w.minimized&&w.workspace===state.workspace)refresh(id);});}
 function applySettings() {
   renderDock();
   applyAppearance(desktop,state.settings);
@@ -98,12 +136,14 @@ function renderDesktopShortcuts(){
   $('#desktop-shortcuts').innerHTML=[...appItems,...fileItems].join('');
 }
 function renderDesktopWidgets(){scheduleWidgets();}
-function animate(el,keyframes,duration=160){if(state.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)return el.animate(keyframes,{duration,easing:'ease-out'});}
+const EASE_OUT='cubic-bezier(.22,1,.36,1)';
+function animate(el,keyframes,duration=160,easing=EASE_OUT){if(state.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)return el.animate(keyframes,{duration,easing});}
 function switchWorkspace(index) {
-  const changed=index!==state.workspace;
+  const changed=index!==state.workspace,previous=state.workspace;
   state.workspace=Math.max(0,Math.min(2,index));
   windows.forEach(w=>w.el.classList.toggle('workspace-hidden',w.workspace!==state.workspace));
-  if(changed)windows.forEach(w=>{if(w.workspace===state.workspace&&!w.minimized)animate(w.el,[{opacity:.25},{opacity:1}],180);});
+  flushDirty();
+  if(changed){const dir=index>previous?1:-1;windows.forEach(w=>{if(w.workspace===state.workspace&&!w.minimized)animate(w.el,[{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],280);});}
   const visible=[...windows.entries()].filter(([,w])=>w.workspace===state.workspace&&!w.minimized).sort((a,b)=>Number(a[1].el.style.zIndex)-Number(b[1].el.style.zIndex));
   focused=visible.at(-1)?.[0]||null;
   windows.forEach((w,id)=>w.el.classList.toggle('active',id===focused));
@@ -118,6 +158,7 @@ function focusWindow(id) {
   focused = id;
   win.minimized = false;
   win.el.classList.remove('minimized');
+  if(win.dirty)refresh(id);
   if(wasMinimized)win.effect=genie(win,id,true);
   win.el.style.zIndex = ++z;
   windows.forEach((w, name) => w.el.classList.toggle('active', name === id));
@@ -167,9 +208,11 @@ function bindResize(id, win) {
       handle.setPointerCapture(event.pointerId);
       win.el.classList.add('resizing'); desktop.classList.add('is-resizing');
       desktop.style.setProperty('--resize-cursor', getComputedStyle(handle).cursor);
-      const move = e => setBounds(win.el, resizeBounds(rect, edge, e.clientX - x, e.clientY - y, viewportSize(), minimumSize(id)));
+      let frame = 0, last = null; const vp = viewportSize(), min = minimumSize(id);
+      const apply = () => { frame = 0; if (last) setBounds(win.el, resizeBounds(rect, edge, last.clientX - x, last.clientY - y, vp, min)); };
+      const move = e => { last = e; if (!frame) frame = requestAnimationFrame(apply); };
       const finish = () => {
-        controller.abort(); win.el.classList.remove('resizing'); desktop.classList.remove('is-resizing');
+        cancelAnimationFrame(frame); apply(); controller.abort(); win.el.classList.remove('resizing'); desktop.classList.remove('is-resizing');
         desktop.style.removeProperty('--resize-cursor'); rememberWindow(id);
       };
       handle.addEventListener('pointermove', move, { signal });
@@ -240,26 +283,28 @@ function openApp(id, params = {}) {
     el.style.animation = 'none';
     const x = event.clientX, y = event.clientY, rect = readBounds(el);
     titlebar.setPointerCapture(event.pointerId);
+    // Перемещение раз в кадр: события указателя приходят чаще, чем экран успевает перерисоваться.
+    let frame=0,last=null;const vp=viewportSize(),min=minimumSize(id);el.classList.add('dragging');desktop.classList.add('is-dragging');
     const move = e => {
-      win.snap=null;setBounds(el,fitBounds({...rect,left:rect.left+e.clientX-x,top:rect.top+e.clientY-y},viewportSize(),minimumSize(id)));
-      showSnapPreview(e.clientX,e.clientY);
+      last=e;if(frame)return;
+      frame=requestAnimationFrame(()=>{frame=0;win.snap=null;setBounds(el,fitBounds({...rect,left:rect.left+last.clientX-x,top:rect.top+last.clientY-y},vp,min));showSnapPreview(last.clientX,last.clientY);});
     };
     titlebar.addEventListener('pointermove', move);
-    const finish=e=>{titlebar.removeEventListener('pointermove',move);titlebar.removeEventListener('pointerup',finish);titlebar.removeEventListener('pointercancel',cancel);$('#snap-preview')?.remove();const side=snapTarget(e.clientX,e.clientY);if(side)snapWindow(id,side);else rememberWindow(id);};
-    const cancel=()=>{titlebar.removeEventListener('pointermove',move);titlebar.removeEventListener('pointerup',finish);titlebar.removeEventListener('pointercancel',cancel);$('#snap-preview')?.remove();};
+    const finish=e=>{cancelAnimationFrame(frame);frame=0;el.classList.remove('dragging');desktop.classList.remove('is-dragging');if(last)setBounds(el,fitBounds({...rect,left:rect.left+last.clientX-x,top:rect.top+last.clientY-y},vp,min));titlebar.removeEventListener('pointermove',move);titlebar.removeEventListener('pointerup',finish);titlebar.removeEventListener('pointercancel',cancel);$('#snap-preview')?.remove();const side=snapTarget(e.clientX,e.clientY);if(side)snapWindow(id,side);else rememberWindow(id);};
+    const cancel=()=>{cancelAnimationFrame(frame);el.classList.remove('dragging');desktop.classList.remove('is-dragging');titlebar.removeEventListener('pointermove',move);titlebar.removeEventListener('pointerup',finish);titlebar.removeEventListener('pointercancel',cancel);$('#snap-preview')?.remove();};
     titlebar.addEventListener('pointerup',finish);titlebar.addEventListener('pointercancel',cancel);
   });
   bindResize(id, win);
   refresh(id);
   focusWindow(id);
   if (small) maximizeWindow(id);
-  animate(el,[{opacity:0},{opacity:1}],180);
+  animate(el,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],260);
 }
 function closeWindow(id) {
   const win = windows.get(id);
   if (!win) return;
   cleanupApp(id);
-  win.effect?.cancel();win.el.classList.add('closing');const fade=animate(win.el,[{opacity:1},{opacity:0}],120);if(fade)fade.finished.then(()=>win.el.remove(),()=>win.el.remove());else win.el.remove();
+  win.effect?.cancel();win.el.classList.add('closing');win.el.style.pointerEvents='none';const fade=animate(win.el,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(6px)'}],150,'cubic-bezier(.4,0,1,1)');if(fade){fade.finished.then(()=>win.el.remove(),()=>win.el.remove());setTimeout(()=>win.el.remove(),400);}else win.el.remove();
   windows.delete(id);
   state.openApps=[...windows.keys()];persist();
   if (focused === id) focused = [...windows.keys()].filter(k => !windows.get(k).minimized&&windows.get(k).workspace===state.workspace).at(-1) || null;
@@ -295,12 +340,14 @@ function minimizeWindow(id) {
 }
 function maximizeWindow(id) {
   const win = windows.get(id);
-  win.effect?.cancel();win.effect=null;win.maximized = !win.maximized;
+  win.effect?.cancel();win.effect=null;win.maximized = !win.maximized;morph(win.el);
   win.el.classList.toggle('maximized', win.maximized);
   const button = win.el.querySelector('[data-window="maximize"]');
   button.innerHTML = icon(win.maximized ? 'restore' : 'maximize');
   button.setAttribute('aria-label', win.maximized ? 'Восстановить размер' : 'Развернуть');
 }
+// Короткий переход размеров при разворачивании и привязке окна.
+function morph(el){if(!state.settings.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;el.classList.add('morphing');clearTimeout(el.morphTimer);el.morphTimer=setTimeout(()=>el.classList.remove('morphing'),340);}
 function snapTarget(x,y){const a=viewportSize().area;return y<a.top+8?'maximize':x<a.left+16?'left':x>a.right-16?'right':null;}
 function snapBounds(side){const a=viewportSize().area,width=Math.floor((a.width-8)/2);return {left:side==='right'?a.left+width+8:a.left,top:a.top,width,height:a.height};}
 function showSnapPreview(x,y){const side=snapTarget(x,y);if(!side){$('#snap-preview')?.remove();return;}let el=$('#snap-preview');if(!el){el=document.createElement('div');el.id='snap-preview';el.className='snap-preview';desktop.append(el);}setBounds(el,side==='maximize'?viewportSize().area:snapBounds(side));}
@@ -309,8 +356,8 @@ function snapWindow(id,side){
   if(side==='maximize'){if(!win.maximized)maximizeWindow(id);closeOverlay();return;}
   if(win.maximized)maximizeWindow(id);
   win.snap=side==='restore'?null:side;
-  if(side==='restore'){if(win.restore)setBounds(win.el,fitBounds(win.restore,viewportSize(),minimumSize(id)));win.restore=null;}
-  else {win.restore ||= readBounds(win.el);setBounds(win.el,fitBounds(snapBounds(side),viewportSize(),minimumSize(id)));}
+  if(side==='restore'){morph(win.el);if(win.restore)setBounds(win.el,fitBounds(win.restore,viewportSize(),minimumSize(id)));win.restore=null;}
+  else {win.restore ||= readBounds(win.el);morph(win.el);setBounds(win.el,fitBounds(snapBounds(side),viewportSize(),minimumSize(id)));}
   rememberWindow(id);closeOverlay();
 }
 function showArrange(id){showOverlay('arrange',`<div class="popup-title"><h2>${esc(apps[id].title)}</h2><span class="small-muted">Расположение</span></div><div class="arrange-options">${[['left','Левая половина'],['right','Правая половина'],['maximize','На весь экран'],['restore','Обычный размер']].map(([key,label])=>`<button data-arrange="${key}" data-app="${id}"><span class="arrange-diagram ${key}"><i></i></span>${label}</button>`).join('')}</div><p class="small-muted">Переместить на рабочий стол</p><div class="workspace-targets">${[0,1,2].map(n=>`<button data-move-workspace="${n}" data-app="${id}" class="${windows.get(id).workspace===n?'selected':''}">${n+1}<span>${['Личное','Работа','Идеи'][n]}</span></button>`).join('')}</div>`,'arrange-popup');}
@@ -344,7 +391,7 @@ function showOverlay(type, html, cls = '') {
   previousFocus = document.activeElement;
   $('#overlays').innerHTML = `<div class="overlay-dismiss" data-shell="dismiss"></div><section class="popup glass ${cls}" aria-label="${esc(type)}">${html}</section>`;
   overlay = type;
-  requestAnimationFrame(() => $('.popup input, .popup button')?.focus());
+  requestAnimationFrame(() => $('.popup input, .popup button')?.focus({preventScroll:true}));
   return true;
 }
 function launcher(search = '') {
@@ -359,7 +406,7 @@ function launcher(search = '') {
 }
 function showLauncher(searchMode = false) {
   showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.version}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
-  $('#launcher-search')?.focus();
+  $('#launcher-search')?.focus({preventScroll:true});
   $('#launcher-search')?.addEventListener('input', e => { $('#launcher-grid').innerHTML = launcher(e.target.value); });
 }
 function showControls() {
@@ -377,7 +424,7 @@ function lockScreen(power = false) {
   shuttingDown = true;
   const unlock = () => { el.remove(); shuttingDown = false; };
   el.querySelector('[data-unlock]').addEventListener('click', unlock);
-  el.querySelector('[data-unlock]').focus();
+  el.querySelector('[data-unlock]').focus({preventScroll:true});
 }
 function showCalendarPopup() {
   showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь">${icon('external')}</button></div><div class="today-date">${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Minsk' })}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
@@ -455,10 +502,11 @@ document.addEventListener('contextmenu', contextMenu);
 window.addEventListener('resize',updateWorkArea);
 
 
-initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};persistedAgent=structuredClone(state.agent);persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
+initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};persistedAgent=structuredClone(state.agent);persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:id,title:apps[id].title,workspace:w.workspace+1,minimized:w.minimized,maximized:w.maximized,focused:id===focused})), icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
 initWidgets({state,persist,toast,open:openApp,refresh,fs});
+initControls(desktop);
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();
 setInterval(updateClock, 1000);

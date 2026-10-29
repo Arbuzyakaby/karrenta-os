@@ -12,7 +12,7 @@ export function agentSettings(state){
 export const accessLabel=mode=>({manual:'Ручной',auto:'Авто',full:'Полный Доступ'})[mode]||'Авто';
 export function toolCapability(name){if(name.startsWith('file_'))return 'allowFiles';if(name.startsWith('note_'))return 'allowNotes';if(name.startsWith('task_'))return 'allowTasks';if(name.startsWith('calendar_'))return 'allowCalendar';if(name==='terminal_run')return 'allowTerminal';if(name==='focus_start')return 'allowFocus';return null;}
 export function approvalRequired(prefs,name,args,fs){
-  const read=new Set(['file_list','file_search','file_read','file_open','note_list','note_search','note_read','task_list','calendar_list','system_status','calc_type','calc_evaluate','open_app']);
+  const read=new Set(['file_list','file_search','file_read','file_open','note_list','note_search','note_read','task_list','calendar_list','system_status','calc_type','calc_evaluate','open_app','plan_update','memory_save','memory_forget','window_list','browser_open','music_control','notify','app_close']);
   if(read.has(name))return false;
   if(name==='terminal_run'){
     const word=String(args.command||'').trim().split(/\s+/)[0]?.toLowerCase();
@@ -25,7 +25,7 @@ export function approvalRequired(prefs,name,args,fs){
   }
   if(prefs.access==='full')return false;
   if(prefs.access==='manual')return true;
-  if(['file_move','file_trash','calendar_delete'].includes(name))return true;
+  if(['file_move','file_trash','calendar_delete','task_remove'].includes(name))return true;
   if(name==='note_write')return args.mode!=='append';
   if(name==='file_write'&&!args.append){try{return fs.get(pathRef(args.path)).type==='text';}catch(e){if(e.code==='ENOENT')return false;throw e;}}
   return false;
