@@ -5,6 +5,7 @@ import { appearanceDefaults, stylePresets, normalizeAppearance, appearanceContro
 import { release } from './release.js';
 import { compareVersions, updateAvailable } from './versioning.js';
 import { initExtras, launchExtra, renderExtra, extraClick, extraSubmit, extraInput, bindExtra } from './extras.js';
+import { renderCalendarView, calendarFormSubmit, deleteEvent } from './calendar.js';
 
 let api;
 const local = {
@@ -28,6 +29,7 @@ let audioContext, audioNodes = [], musicInterval;
 export function initApps(value) {
   api = value;
   api.selectNote = id => { local.notes.selected = id; };
+  api.state.events ||= [];
   api.terminal = { run: command => terminalRun(command) };
   api.calculator = {
     type(expression) { local.calculator.expression = String(expression).replace(/[^0-9.()+\-*/%×÷]/g, ''); },
@@ -220,13 +222,8 @@ function calcKey(key) {
 }
 
 function renderCalendar() {
-  const c = local.calendar, today = new Date();
-  const first = (new Date(c.year, c.month, 1).getDay() + 6) % 7;
-  const count = new Date(c.year, c.month + 1, 0).getDate();
-  const month = new Date(c.year, c.month).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
-  return `<div class="calendar-layout"><div class="calendar-heading"><div><p>Время для важного</p><h1>${month}</h1></div><div><button class="icon-button" data-action="calendar-prev" aria-label="Предыдущий месяц">${icon('back')}</button><button class="soft-button" data-action="calendar-today">Сегодня</button><button class="icon-button" data-action="calendar-next" aria-label="Следующий месяц">${icon('chevron')}</button></div></div><div class="calendar-grid">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<span class="weekday">${d}</span>`).join('')}${Array(first).fill('<span></span>').join('')}${Array.from({ length: count }, (_, i) => { const d = i + 1; const isToday = d === today.getDate() && c.month === today.getMonth() && c.year === today.getFullYear(); return `<button class="calendar-day ${isToday ? 'today' : ''} ${c.day === d ? 'picked' : ''}" data-action="calendar-day" data-id="${d}">${d}</button>`; }).join('')}</div><div class="calendar-agenda"><span class="agenda-date">${c.day} ${new Date(c.year, c.month, c.day).toLocaleDateString('ru-RU', { month: 'long' })}</span><div>${icon('leaf')}<span>Пока никаких планов.<small>Свободное время — тоже хороший план.</small></span><button class="icon-button" data-action="calendar-note" aria-label="Записать план">${icon('plus')}</button></div></div></div>`;
+  return renderCalendarView(local.calendar, api);
 }
-
 function renderTerminal() {
   return `<div class="terminal-layout"><div class="terminal-output" aria-live="polite">${local.terminal.lines.map(line => `<div class="terminal-line ${line.kind || ''}">${esc(line.text)}</div>`).join('')}</div><form class="terminal-prompt" data-form="terminal"><span>guest@karrenta</span><span class="terminal-path">${esc(local.terminal.cwd === 'home' ? '~' : local.terminal.cwd)}</span><span>❯</span><input name="command" aria-label="Команда терминала" autocomplete="off" spellcheck="false"></form></div>`;
 }
@@ -244,9 +241,28 @@ function sandboxWorker() {
     catch (error) { postMessage({ kind: 'err', text: String(error && error.message || error) }); postMessage({ kind: 'done', error: true }); }
   };
 }
-function runInSandbox(code) {
+// Python работает в Pyodide внутри того же Web Worker-песочницы. Сам Pyodide загружается с jsdelivr один раз за сеанс вкладки.
+// После загрузки сеть и файловые API скрываются от пользовательского кода, как и в песочнице JavaScript.
+function pythonWorker() {
+  const send = (kind, text) => postMessage({ kind, text: String(text) });
+  onmessage = async event => {
+    try {
+      const { loadPyodide } = await import('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.mjs');
+      const python = await loadPyodide({ stdout: line => send('out', line), stderr: line => send('err', line) });
+      for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', 'indexedDB', 'caches']) {
+        try { Object.defineProperty(self, name, { value: undefined, configurable: true }); } catch { /* В этом браузере свойство не переопределяется. */ }
+      }
+      await python.runPythonAsync(event.data);
+      postMessage({ kind: 'done', error: false });
+    } catch (error) {
+      send('err', error.message || error);
+      postMessage({ kind: 'done', error: true });
+    }
+  };
+}
+function runInSandbox(code, source = sandboxWorker, limit = 3000) {
   return new Promise(resolve => {
-    const url = URL.createObjectURL(new Blob([`(${sandboxWorker})()`], { type: 'text/javascript' }));
+    const url = URL.createObjectURL(new Blob([`(${source})()`], { type: 'text/javascript' }));
     const worker = new Worker(url);
     const lines = []; let finished = false;
     const finish = (error, note) => {
@@ -255,7 +271,7 @@ function runInSandbox(code) {
       if (note) lines.push(note);
       resolve({ output: lines.join('\n').slice(0, 4000), error });
     };
-    const timer = setTimeout(() => finish(true, 'Остановлено: программа работала дольше 3 секунд.'), 3000);
+    const timer = setTimeout(() => finish(true, 'Остановлено: программа работала дольше ' + limit / 1000 + ' секунд.'), limit);
     worker.onmessage = ({ data }) => {
       if (data.kind === 'done') return finish(data.error);
       if (lines.length < 200) lines.push(data.kind === 'err' ? 'Ошибка: ' + data.text : data.text);
@@ -269,8 +285,8 @@ async function runTerminalFile(name) {
   const target = activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === String(name).toLowerCase());
   let output, error = false;
   if (!target || target.type !== 'text') { output = 'Файл не найден: ' + name; error = true; }
-  else if (!/\.js$/i.test(target.name)) { output = 'В песочнице запускаются только .js файлы'; error = true; }
-  else { ({ output, error } = await runInSandbox(target.content)); output ||= '(нет вывода)'; }
+  else if (!/\.(js|py)$/i.test(target.name)) { output = 'В песочнице запускаются только .js и .py файлы'; error = true; }
+  else { ({ output, error } = /\.py$/i.test(target.name) ? await runInSandbox(target.content, pythonWorker, 30000) : await runInSandbox(target.content)); output ||= '(нет вывода)'; }
   s.lines.push({ text: output, kind: error ? 'error' : '' });
   s.lines = s.lines.slice(-120);
   api.refresh('terminal');
@@ -286,7 +302,7 @@ function terminalRun(command) {
   const findHere = name => activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === String(name || '').toLowerCase());
   if (cmd.toLowerCase() === 'run') return runTerminalFile(argument);
   switch (cmd.toLowerCase()) {
-    case 'help': output = 'help            список команд\nls              файлы в текущей папке\ncd <папка>      перейти в папку; cd .. — домой\npwd             текущий путь\ncat <файл>      прочитать текст\ntouch <имя>     создать текстовый файл\nmkdir <имя>     создать папку\necho <текст>    вывести текст\nwrite <имя> <текст>  записать текст в файл; \\n — перенос строки\nhead <файл> [n] первые строки файла\ngrep <текст> <файл>   найти строки с текстом\nwc <файл>       строки, слова и символы\ncp <файл> <имя> скопировать файл\nmv <файл> <имя> переименовать файл\nrun <файл.js>   запустить JavaScript в песочнице, 3 секунды\nopen <app>      files, browser, notes, settings…\ncalc <пример>   посчитать выражение\ntheme           переключить оформление\nwhoami          текущий пользователь\ndate            дата и время\nneofetch        информация о системе\nclear           очистить терминал'; break;
+    case 'help': output = 'help            список команд\nls              файлы в текущей папке\ncd <папка>      перейти в папку; cd .. — домой\npwd             текущий путь\ncat <файл>      прочитать текст\ntouch <имя>     создать текстовый файл\nmkdir <имя>     создать папку\necho <текст>    вывести текст\nwrite <имя> <текст>  записать текст в файл; \\n — перенос строки\nhead <файл> [n] первые строки файла\ngrep <текст> <файл>   найти строки с текстом\nwc <файл>       строки, слова и символы\ncp <файл> <имя> скопировать файл\nmv <файл> <имя> переименовать файл\nrun <файл>      запустить .js (3 секунды) или .py (30 секунд) в песочнице\nopen <app>      files, browser, notes, settings…\ncalc <пример>   посчитать выражение\ntheme           переключить оформление\nwhoami          текущий пользователь\ndate            дата и время\nneofetch        информация о системе\nclear           очистить терминал'; break;
     case 'ls': output = activeFiles().filter(f => f.parent === s.cwd).map(f => (f.type === 'folder' ? '▸ ' : '  ') + f.name).join('\n') || 'Папка пуста'; break;
     case 'pwd': output = '/home/guest' + (s.cwd === 'home' ? '' : '/' + (api.state.files.find(f => f.id === s.cwd)?.name || s.cwd)); break;
     case 'cd': if (!argument || argument === '~' || argument === '..' || argument === '/') s.cwd = 'home'; else if (file?.type === 'folder') s.cwd = file.id; else { output = 'Папка не найдена: ' + argument; error = true; } break;
@@ -515,6 +531,7 @@ async function handleClick(id, e, root) {
   if (action === 'calendar-prev' || action === 'calendar-next') { const c = local.calendar; const date = new Date(c.year, c.month + (action.endsWith('next') ? 1 : -1), 1); c.year = date.getFullYear(); c.month = date.getMonth(); c.day = 1; api.refresh('calendar'); }
   if (action === 'calendar-today') { const d = new Date(); Object.assign(local.calendar, { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() }); api.refresh('calendar'); }
   if (action === 'calendar-day') { local.calendar.day = Number(key); api.refresh('calendar'); }
+  if (action === 'calendar-event-delete' && confirm('Удалить событие?')) deleteEvent(api, key);
   if (action === 'calendar-note') { const c = local.calendar; const id = crypto.randomUUID(); api.state.notes.unshift({ id, title: 'Планы на ' + new Date(c.year, c.month, c.day).toLocaleDateString('ru-RU'), body: '', updated: Date.now() }); api.persist(); api.open('notes', { noteId: id }); }
   if (action === 'music-play') playMusic();
   if (action === 'music-next') changeTrack(1);
@@ -558,6 +575,7 @@ export function bindApp(id, root) {
     const form = e.target.dataset.form; if (!form) return; e.preventDefault();
     if (form.startsWith('browser-')) { navigateBrowser(new FormData(e.target).get('url')); api.refresh('browser'); }
     if (form === 'terminal') terminalRun(new FormData(e.target).get('command'));
+    if (form === 'calendar-event') calendarFormSubmit(api, new FormData(e.target), local.calendar);
   };
   root.onkeydown = e => {
     if (id === 'calculator' && e.key === 'Enter') { e.preventDefault(); calcKey('='); }

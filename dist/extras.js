@@ -1,5 +1,7 @@
 import { icon, esc, apps } from './icons.js';
 import { focusRemaining, completeFocus } from './focus-clock.js';
+import { addEvent, eventsBetween, todayIso } from './calendar.js';
+import { release } from './release.js';
 
 let api, ticker;
 const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{busy:false,error:'',draft:'',showChats:false,loading:false}};
@@ -54,7 +56,7 @@ function renderPaint() {
 }
 const agentApps=['files','browser','notes','gallery','music','calendar','calculator','terminal','settings','trash','tasks','focus','paint','windows','about'];
 const agentSuggestions=['Какое сегодня число?','Посчитай 12 × (3 + 4)','Создай заметку «Идеи на неделю»','Добавь задачу: позвонить маме','Запусти фокус на 25 минут'];
-const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал'};
+const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал',calendar_list:'Календарь',calendar_add:'Событие добавлено',system_status:'Система'};
 const agentTerminalCommands=['help','ls','cd','pwd','cat','head','grep','wc','touch','mkdir','write','cp','mv','run','echo','calc','date','whoami'];
 const agentLimit=8000;
 const agentMaxRounds=12;
@@ -105,6 +107,21 @@ async function agentTool(name,args) {
   if(name==='task_add'){const title=agentText(args.title,200).trim();if(!title)throw new Error('Пустая задача');const due=/^\d{4}-\d{2}-\d{2}$/.test(args.due||'')?args.due:'';const task={id:crypto.randomUUID(),title,due,priority:args.priority===true,done:false};api.state.tasks.unshift(task);api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:title,result:{id:task.id,title}};}
   if(name==='task_complete'){const task=api.state.tasks.find(t=>t.id===args.id);if(!task)throw new Error('Задача не найдена');task.done=true;api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:task.title,result:{id:task.id,done:true}};}
   if(name==='focus_start'){const minutes=Number(args.minutes);if(![5,25,50].includes(minutes))throw new Error('Фокус бывает на 5, 25 или 50 минут');const f=api.state.focus;f.mode=minutes===5?'break':minutes===50?'long':'focus';f.duration=minutes*60;f.remaining=f.duration;f.endAt=Date.now()+f.duration*1000;api.persist();api.open('focus');api.refresh('focus');api.widgets?.();return {label:`${minutes} мин`,result:{started:true,minutes}};}
+  if(name==='calendar_list'){
+    const day=/^\d{4}-\d{2}-\d{2}$/;
+    const from=day.test(args.from||'')?args.from:todayIso(), to=day.test(args.to||'')?args.to:from;
+    const events=eventsBetween(api,from,to).slice(0,50).map(e=>({id:e.id,date:e.date,time:e.time,title:e.title}));
+    return {label:`${events.length} шт.`,result:events};
+  }
+  if(name==='calendar_add'){
+    const event=addEvent(api,{date:args.date,time:args.time||'',title:agentText(args.title,200)});
+    api.open('calendar');
+    return {label:`${event.date} ${event.time} ${event.title}`.trim(),result:{id:event.id}};
+  }
+  if(name==='system_status'){
+    const today=todayIso();
+    return {label:'данные',result:{now:new Date().toLocaleString('ru-RU'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,version:release.version,notes:api.state.notes.length,openTasks:api.state.tasks.filter(t=>!t.done).length,eventsToday:eventsBetween(api,today,today).length}};
+  }
   if(name==='terminal_run'){
     const command=agentText(args.command,300).trim();
     const word=command.split(/\s+/)[0]?.toLowerCase()||'';
