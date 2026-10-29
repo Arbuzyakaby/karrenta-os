@@ -3,7 +3,7 @@ import { genieFrames } from './motion.js';
 import { icon, appIcon, apps, esc } from './icons.js';
 import { initApps, renderApp, bindApp, launchApp, cleanupApp, openFile } from './apps.js';
 import { fitBounds, resizeBounds, elementBounds, workArea } from './window-geometry.js';
-import { renderWidgets } from './extras.js';
+import { initWidgets, renderWidgetLayer, scheduleWidgets } from './widgets.js';
 import { applyAppearance } from './customization.js';
 import { release } from './release.js';
 import { migrateState } from './migrations.js';
@@ -97,7 +97,7 @@ function renderDesktopShortcuts(){
   const fileItems=files.map(f=>`<div class="desktop-shortcut-wrap"><button data-open-file="${esc(f.id)}" class="desktop-shortcut file-shortcut" aria-label="Открыть ${esc(f.name)}"><span class="app-icon files file-shortcut-icon">${icon(f.type==='folder'?'folder':f.type==='image'||f.type==='art'?'photo':'file')}</span><span>${esc(f.name)}</span></button><button class="shortcut-remove" data-remove-shortcut="file:${esc(f.id)}" aria-label="Убрать ${esc(f.name)} с рабочего стола">×</button></div>`);
   $('#desktop-shortcuts').innerHTML=[...appItems,...fileItems].join('');
 }
-function renderDesktopWidgets(){const root=$('#desktop-widgets');if(root)root.innerHTML=renderWidgets();}
+function renderDesktopWidgets(){scheduleWidgets();}
 function animate(el,keyframes,duration=160){if(state.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)return el.animate(keyframes,{duration,easing:'ease-out'});}
 function switchWorkspace(index) {
   const changed=index!==state.workspace;
@@ -388,7 +388,7 @@ function showNotifications() {
 function contextMenu(event) {
   if (event.target.closest('.window, .dock, .menubar, .popup, .lock-screen')) return;
   event.preventDefault();
-  showOverlay('context', `<div class="system-menu"><button data-open="notes">${icon('note')}Новая заметка</button><button data-open="files">${icon('folder')}Открыть файлы</button><hr><button data-open="settings">${icon('photo')}Изменить обои</button><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="fullscreen">${icon('maximize')}Полный экран</button></div>`, 'context-popup');
+  showOverlay('context', `<div class="system-menu"><button data-open="notes">${icon('note')}Новая заметка</button><button data-w-action="gallery">${icon('layout')}Добавить виджет</button><button data-w-action="edit">${icon('edit')}Изменить виджеты</button><button data-open="files">${icon('folder')}Открыть файлы</button><hr><button data-open="settings">${icon('photo')}Изменить обои</button><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="fullscreen">${icon('maximize')}Полный экран</button></div>`, 'context-popup');
   const el = $('.context-popup');
   if (el) { el.style.left = Math.min(event.clientX, innerWidth - 250) + 'px'; el.style.top = Math.min(event.clientY, innerHeight - 245) + 'px'; }
 }
@@ -458,6 +458,7 @@ window.addEventListener('resize',updateWorkArea);
 initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};persistedAgent=structuredClone(state.agent);persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
+initWidgets({state,persist,toast,open:openApp,refresh,fs});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();
 setInterval(updateClock, 1000);
