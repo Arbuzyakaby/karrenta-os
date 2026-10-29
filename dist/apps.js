@@ -6,7 +6,7 @@ import { release } from './release.js';
 import { compareVersions, updateAvailable } from './versioning.js';
 import { initExtras, launchExtra, renderExtra, extraClick, extraSubmit, extraInput, bindExtra } from './extras.js';
 import { renderCalendarView, calendarFormSubmit, deleteEvent } from './calendar.js';
-import { renderFilesView, visibleFiles, isInside } from './files.js';
+import { renderFilesView, visibleFiles, isInside, selectionBar, statusText } from './files.js';
 
 let api;
 const local = {
@@ -81,7 +81,22 @@ function ask(id, title, value, submit, label = 'Создать') {
 function renderFiles() {
   return renderFilesView(api, local.files, { art });
 }
-function selectFile(id, e = {}) {
+// Выбор обновляет классы и панель на месте, без перерисовки окна: иначе второй клик двойного клика попадает уже в новый элемент и браузер не считает его двойным.
+function updateFilesSelection(root) {
+  const view = local.files, selected = new Set(view.selected);
+  root.querySelectorAll('[data-file-id]').forEach(el => {
+    const on = selected.has(el.dataset.fileId);
+    el.classList.toggle('is-selected', on);
+    el.querySelector('[aria-pressed]')?.setAttribute('aria-pressed', String(on));
+  });
+  const slot = root.querySelector('.file-selection-slot');
+  if (slot) slot.innerHTML = selectionBar(api, view);
+  const status = root.querySelector('.file-status-text');
+  if (status) status.textContent = statusText(api, view);
+}
+function selectFile(id, e = {}, root) {
+  // Два клика подряд открывают файл: второй клик приходит с detail = 2.
+  if (e.detail === 2) { openFile(id); return; }
   const s = local.files, ids = visibleFiles(api, s).map(file => file.id);
   if (e.shiftKey && s.anchor && ids.includes(s.anchor)) {
     const [from, to] = [ids.indexOf(s.anchor), ids.indexOf(id)].sort((a, b) => a - b);
@@ -93,7 +108,7 @@ function selectFile(id, e = {}) {
     s.selected = [id];
     s.anchor = id;
   }
-  api.refresh('files');
+  updateFilesSelection(root);
 }
 function deleteSelectedFiles() {
   const s = local.files, ids = [...s.selected];
@@ -132,7 +147,6 @@ function bindFiles(root) {
     if (!e.dataTransfer?.types.includes('application/x-karrenta-file')) return null;
     return e.target.closest?.('[data-drop-folder]') && root.contains(e.target) ? e.target.closest('[data-drop-folder]') : null;
   };
-  root.ondblclick = e => { const tile = e.target.closest('[data-file-id]'); if (tile && !e.target.closest('.file-more')) openFile(tile.dataset.fileId); };
   root.ondragstart = e => {
     const item = e.target.closest('[data-file-id]'); if (!item) return;
     const s = local.files, id = item.dataset.fileId;
@@ -505,7 +519,7 @@ async function handleClick(id, e, root) {
   if(action==='custom-wallpaper'){
     const input=root.querySelector('[data-wallpaper-input]');input.value='';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){api.toast('Выберите PNG, JPEG или WebP до 2 МБ');return;}try{const src=await new Promise((yes,no)=>{const reader=new FileReader();reader.onload=()=>yes(reader.result);reader.onerror=no;reader.readAsDataURL(file);});api.state.settings.customWallpaper=src;customChanged();api.toast('Ваши обои установлены');}catch{api.toast('Не удалось открыть изображение');}};input.click();
   }
-  if (action === 'file-select') selectFile(key, e);
+  if (action === 'file-select') selectFile(key, e, root);
   if (action === 'file-sort') { local.files.sort = key; api.refresh('files'); }
   if (action === 'file-clear-search') { local.files.query = ''; api.refresh('files'); }
   if (action === 'file-clear-selection') { local.files.selected = []; api.refresh('files'); }
