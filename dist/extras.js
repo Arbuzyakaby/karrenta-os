@@ -171,7 +171,9 @@ function renderAgent() {
   const a=ui.agent, s=agentStore(), chat=agentChat(), cfg=agentConfig;
   if(!cfg&&!a.loading)loadAgentConfig();
   const selected=s.model||cfg?.defaultModel;
-  const models=(cfg?.models||[]).map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.label)}</option>`).join('');
+  const current=cfg?.models?.find(m=>m.id===selected);
+  const providers=[...new Set((cfg?.models||[]).map(m=>m.provider))];
+  const models=providers.map(provider=>`<optgroup label="${esc(provider)}">${cfg.models.filter(m=>m.provider===provider).map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.label)} · ${m.price?`$${m.price.toFixed(2)} за 1М`:'бесплатно'}</option>`).join('')}</optgroup>`).join('');
   const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(new Date(c.updated).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
   const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
   const items=chat.log.map((m,i)=>{
@@ -186,7 +188,7 @@ function renderAgent() {
   const thinking=a.busy?'<div class="agent-thinking"><i></i><i></i><i></i><span>Агент работает</span></div>':'';
   const locked=a.busy||(cfg&&!cfg.configured);
   const send=a.busy?'<button class="agent-send stop" type="button" data-extra="agent-stop">Стоп</button>':`<button class="agent-send" type="submit" ${locked?'disabled':''}>Отправить</button>`;
-  return `<div class="agent-app ${a.showChats?'with-chats':''}">${a.showChats?`<aside class="agent-sidebar"><button class="agent-new" type="button" data-extra="agent-new">+ Новый чат</button><div class="agent-chat-list">${chats}</div></aside>`:''}<section class="agent-main"><header class="agent-top"><button class="icon-button" type="button" data-extra="agent-toggle-chats" aria-label="Список чатов">${icon('list')}</button><div class="agent-title"><b>${esc(chat.title)}</b><small>${a.busy?'Выполняю…':'Агент KarrentaOS'}</small></div><button class="icon-button" type="button" data-extra="agent-clear" aria-label="Очистить чат">${icon('refresh')}</button></header>${banner}<div class="agent-log" aria-live="polite">${chat.log.length?items:empty}${thinking}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-composer" data-extra-form="agent"><textarea name="message" rows="1" data-extra-field="agent-draft" aria-label="Сообщение агенту" placeholder="Напишите сообщение… Enter — отправить, Shift+Enter — новая строка" maxlength="${agentLimit}" ${locked?'disabled':''}>${esc(a.draft)}</textarea><div class="agent-composer-bar"><select data-extra-field="agent-model" aria-label="Модель" ${a.busy?'disabled':''}>${models}</select><span class="agent-count">${a.draft.length}/${agentLimit}</span>${send}</div></form></section></div>`;
+  return `<div class="agent-app ${a.showChats?'with-chats':''}">${a.showChats?`<aside class="agent-sidebar"><button class="agent-new" type="button" data-extra="agent-new">+ Новый чат</button><div class="agent-chat-list">${chats}</div></aside>`:''}<section class="agent-main"><header class="agent-top"><button class="icon-button" type="button" data-extra="agent-toggle-chats" aria-label="Список чатов">${icon('list')}</button><div class="agent-title"><b>${esc(chat.title)}</b><small>${a.busy?'Выполняю…':esc(`Агент KarrentaOS · ${current?.label||'модель не выбрана'}`)}</small></div><button class="icon-button" type="button" data-extra="agent-clear" aria-label="Очистить чат">${icon('refresh')}</button></header>${banner}<div class="agent-log" aria-live="polite">${chat.log.length?items:empty}${thinking}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-composer" data-extra-form="agent"><textarea name="message" rows="1" data-extra-field="agent-draft" aria-label="Сообщение агенту" placeholder="Напишите сообщение… Enter — отправить, Shift+Enter — новая строка" maxlength="${agentLimit}" ${locked?'disabled':''}>${esc(a.draft)}</textarea><div class="agent-composer-bar"><input type="search" class="agent-model-search" placeholder="Найти модель" aria-label="Поиск модели"><select data-extra-field="agent-model" aria-label="Модель" ${a.busy?'disabled':''}>${models}</select><span class="agent-count">${a.draft.length}/${agentLimit}</span>${send}</div></form></section></div>`;
 }
 export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint,agent:renderAgent})[id]?.();}
 async function bridge(path,options={}) {
@@ -251,6 +253,8 @@ export function bindExtra(id,root) {
     const log=root.querySelector('.agent-log');if(log)log.scrollTop=log.scrollHeight;
     const area=root.querySelector('.agent-composer textarea');
     if(area){agentGrow(area);area.addEventListener('input',()=>agentGrow(area));area.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();area.form?.requestSubmit();}});if(!ui.agent.busy)area.focus();}
+    const search=root.querySelector('.agent-model-search'), select=root.querySelector('.agent-composer select');
+    if(search&&select)search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();select.querySelectorAll('option').forEach(o=>{o.hidden=Boolean(q)&&!`${o.textContent} ${o.value}`.toLowerCase().includes(q);});select.querySelectorAll('optgroup').forEach(g=>{g.hidden=![...g.children].some(o=>!o.hidden);});});
     return;
   }
   if(id!=='paint')return;

@@ -269,6 +269,8 @@
 .agent-send:hover:not(:disabled) { background:#54724f; }
 .agent-send:disabled { opacity:.4; cursor:default; }
 .agent-send.stop { background:#9b4f3c; }
+.agent-model-search { width:96px; min-width:0; border:0; border-bottom:1px solid var(--line); background:transparent; font-size:11px; color:var(--ink); outline:0; padding:2px 0; }
+.agent-model-search:focus { border-bottom-color:var(--accent); }
 @media (max-width: 640px) {
   .agent-sidebar { width:128px; }
   .agent-main { padding:12px; }

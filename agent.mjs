@@ -5,12 +5,30 @@ const MAX_TOOL_CALLS = 5;
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const DEFAULT_TIME_ZONE = 'Europe/Moscow';
 const APPS = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings', 'trash', 'tasks', 'focus', 'paint', 'windows', 'about'];
-export const MODELS = [
-  { id: 'deepseek/deepseek-v4.1-flash-1017', label: 'DeepSeek V4.1 Flash 1017' },
-  { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
-  { id: 'deepseek/deepseek-v4-flash-0731', label: 'DeepSeek V4 Flash 0731' },
+const CATALOG_URL = 'https://openrouter.ai/api/v1/models';
+const CATALOG_TTL = 60 * 60 * 1000;
+export const FALLBACK_MODELS = [
+  { id: 'deepseek/deepseek-v4.1-flash-1017', label: 'DeepSeek V4.1 Flash 1017', provider: 'deepseek', price: 0.3, context: 1048576 },
+  { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', provider: 'deepseek', price: 0.045, context: 1048576 },
+  { id: 'deepseek/deepseek-v4-flash-0731', label: 'DeepSeek V4 Flash 0731', provider: 'deepseek', price: 0.119, context: 1048576 },
 ];
-const DEFAULT_MODEL = process.env.OPENROUTER_MODEL && MODELS.some(model => model.id === process.env.OPENROUTER_MODEL) ? process.env.OPENROUTER_MODEL : MODELS[0].id;
+
+// Список моделей берётся из публичного каталога OpenRouter. Берём только модели, которые умеют вызывать инструменты и отвечают текстом.
+export async function fetchCatalog(fetchImpl = fetch) {
+  const res = await fetchImpl(CATALOG_URL, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`Каталог недоступен: ${res.status}`);
+  const data = await res.json();
+  return data.data
+    .filter(item => (item.supported_parameters || []).includes('tools') && !item.id.endsWith(':batch') && (!item.architecture?.output_modalities || item.architecture.output_modalities.includes('text')))
+    .map(item => ({ id: item.id, label: item.name || item.id, provider: item.id.split('/')[0], price: Number(item.pricing?.prompt || 0) * 1e6, context: item.context_length || 0 }))
+    .sort((a, b) => a.provider.localeCompare(b.provider) || a.label.localeCompare(b.label));
+}
+
+function pickDefault(list) {
+  const wanted = process.env.OPENROUTER_MODEL;
+  if (wanted && list.some(model => model.id === wanted)) return wanted;
+  return list.some(model => model.id === FALLBACK_MODELS[0].id) ? FALLBACK_MODELS[0].id : list[0].id;
+}
 
 const PERSONA = `Ты Агент. Живёшь внутри KarrentaOS, уютной операционной системы в браузере, но умеешь говорить и про что угодно: идеи, тексты, учёба, работа, разговоры по душам, споры, шутки.
 
@@ -81,8 +99,21 @@ export function validMessages(value) {
   return value.every(validMessage);
 }
 
-export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchImpl = fetch } = {}) {
+export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchImpl = fetch, catalogSource } = {}) {
   const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+  let catalog = null, catalogAt = 0;
+  async function models() {
+    if (catalog && Date.now() - catalogAt < CATALOG_TTL) return catalog;
+    try {
+      catalog = await (catalogSource ? catalogSource() : fetchCatalog(fetchImpl));
+      catalogAt = Date.now();
+    } catch {
+      // Каталог недоступен: используем запасной список и пробуем снова через пять минут.
+      if (!catalog) catalog = FALLBACK_MODELS;
+      catalogAt = Date.now() - CATALOG_TTL + 5 * 60 * 1000;
+    }
+    return catalog;
+  }
   const json = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); };
   const localOnly = req => origins.has(`http://${req.headers.host}`) && (!req.headers.origin || origins.has(req.headers.origin)) && req.headers['sec-fetch-site'] !== 'cross-site';
   async function body(req) {
@@ -96,7 +127,8 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
     if (!localOnly(req)) { json(res, 403, { error: 'Доступ только из локальной KarrentaOS' }); return true; }
     if (url.pathname === '/agent/config') {
       if (req.method !== 'GET') { json(res, 405, { error: 'Используйте GET' }); return true; }
-      json(res, 200, { configured: Boolean(key), models: MODELS, defaultModel: DEFAULT_MODEL, tools: [...TOOL_NAMES] });
+      const list = await models();
+      json(res, 200, { configured: Boolean(key), models: list, defaultModel: pickDefault(list), tools: [...TOOL_NAMES] });
       return true;
     }
     if (req.method !== 'POST') { json(res, 405, { error: 'Используйте POST' }); return true; }
@@ -104,7 +136,8 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
     try {
       const data = await body(req);
       if (!validMessages(data.messages)) throw new Error('Некорректные сообщения');
-      const model = MODELS.some(item => item.id === data.model) ? data.model : DEFAULT_MODEL;
+      const list = await models();
+      const model = list.some(item => item.id === data.model) ? data.model : pickDefault(list);
       const parsed = new Date(data.now);
       const now = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
       const timeZone = typeof data.timeZone === 'string' && data.timeZone.length <= 64 ? data.timeZone : DEFAULT_TIME_ZONE;

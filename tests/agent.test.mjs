@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createAgent, validMessages, MODELS } from '../agent.mjs';
+import { createAgent, validMessages, fetchCatalog, FALLBACK_MODELS as MODELS } from '../agent.mjs';
 
 function startServer(options) {
   let agent;
@@ -10,7 +10,7 @@ function startServer(options) {
     if (!await agent(req, res, url)) { res.writeHead(404); res.end(); }
   });
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => {
-    agent = createAgent({ ...options, port: server.address().port });
+    agent = createAgent({ catalogSource: async () => MODELS, ...options, port: server.address().port });
     resolve(server);
   }));
 }
@@ -119,4 +119,17 @@ test('agent uses only allowed models and sends the current date', async () => {
   } finally {
     server.close();
   }
+});
+
+test('model catalog keeps only text models that accept tools', async () => {
+  const fakeCatalog = async () => new Response(JSON.stringify({ data: [
+    { id: 'b/with-tools', name: 'B', supported_parameters: ['tools'], pricing: { prompt: '0.000001' }, context_length: 1000, architecture: { output_modalities: ['text'] } },
+    { id: 'a/no-tools', name: 'A', supported_parameters: ['temperature'], pricing: { prompt: '0' } },
+    { id: 'a/with-tools', name: 'A2', supported_parameters: ['tools'], pricing: { prompt: '0' }, architecture: { output_modalities: ['image'] } },
+    { id: 'a/batch:batch', name: 'AB', supported_parameters: ['tools'], pricing: { prompt: '0' } },
+    { id: 'a/ok', name: 'AO', supported_parameters: ['tools'], pricing: { prompt: '0.0000002' } },
+  ] }), { status: 200 });
+  const list = await fetchCatalog(fakeCatalog);
+  assert.deepEqual(list.map(model => model.id), ['a/ok', 'b/with-tools']);
+  assert.equal(list[1].price, 1);
 });
