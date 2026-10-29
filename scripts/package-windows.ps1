@@ -6,7 +6,7 @@ New-Item -ItemType Directory -Path $packageRoot | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'dist') -Destination $packageRoot -Recurse
 $nestedArchive = Join-Path $packageRoot 'dist\karrenta-windows.zip'
 if (Test-Path -LiteralPath $nestedArchive) { Remove-Item -LiteralPath $nestedArchive }
-foreach ($name in @('server.mjs','bridge.mjs','Start-Karrenta.cmd','package.json','README.md','tests','scripts')) {
+foreach ($name in @('server.mjs','bridge.mjs','Start-Karrenta.cmd','package.json','release.config.json','CHANGELOG.md','README.md','tests','scripts')) {
   Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $packageRoot -Recurse
 }
 $targetArchive = Join-Path $projectRoot 'dist\karrenta-windows.zip'

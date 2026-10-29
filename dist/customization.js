@@ -55,5 +55,5 @@ export function customizationPage(section,settings) {
 export function styleSnapshot(settings) {const s=normalizeAppearance(settings);const snapshot=Object.fromEntries([...Object.keys(appearanceDefaults),'wallpaper','dark','grain','motion','widgets'].map(key=>[key,s[key]]));snapshot.customWallpaper=typeof settings.customWallpaper==='string'&&settings.customWallpaper.length<2800000&&/^(data:image\/(png|jpeg|webp);base64,|\.\/wallpaper.png$)/.test(settings.customWallpaper)?settings.customWallpaper:undefined;return snapshot;}
 export function importStyle(data,current) {
   if(data?.kind!=='karrenta-style'||!data.settings||typeof data.settings!=='object')throw new Error('Это не файл оформления KarrentaOS');
-  return {...current,...styleSnapshot({...current,...data.settings})};
+  return {...current,...styleSnapshot({...current,...data.settings,customWallpaper:data.settings.customWallpaper})};
 }

@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveAddress,siteLabel} from '../dist/browser-routing.js';
+import {resolveAddress,siteLabel,closeBrowserTab} from '../dist/browser-routing.js';
 import {mergeBackup} from '../dist/backup.js';
-import {resizeBounds} from '../dist/window-geometry.js';
+import {resizeBounds,elementBounds} from '../dist/window-geometry.js';
 import {focusRemaining,completeFocus} from '../dist/focus-clock.js';
 import {normalizeAppearance,importStyle,styleSnapshot,appearanceDefaults} from '../dist/customization.js';
 test('Google search produces an external HTTPS URL, preserving Russian and special characters',()=>{
@@ -19,6 +19,7 @@ test('backup merge preserves current data and nested folder relationships, and i
   let n=0;mergeBackup(state,data,()=>`new-${++n}`);
   assert.equal(state.files[0].name,'Original');assert.equal(state.notes[0].body,'Keep me');
   assert.equal(state.files[2].parent,state.files[1].id);assert.equal(state.notes[1].fileId,state.files[2].id);
+  const count=state.files.length;mergeBackup(state,data,()=>`repeat-${++n}`);assert.equal(state.files.length,count);
   const snapshot=structuredClone(state);mergeBackup(state,snapshot,()=>`copy-${++n}`);assert.deepEqual(state,snapshot);
   assert.throws(()=>mergeBackup(state,{files:[]}));
 });
@@ -51,4 +52,15 @@ test('customization clamps invalid inputs and imports only appearance, preservin
   assert.equal(imported.name,'Personal');assert.equal(imported.volume,30);assert.equal(imported.accent,'#527f88');assert.equal(imported.clockFormat,'12');assert.equal(imported.wallpaper,'sage');
   assert.equal(styleSnapshot({...current,customWallpaper:'https://external.example/image.png'}).customWallpaper,undefined);
   assert.throws(()=>importStyle({kind:'other'},current));
+  assert.equal(importStyle({kind:'karrenta-style',settings:{wallpaper:'sand'}},{...current,customWallpaper:'data:image/png;base64,old'}).customWallpaper,undefined);
+});
+test('hidden and minimized windows retain their inline geometry',()=>{
+  const rect=elementBounds({offsetLeft:0,offsetTop:0,offsetWidth:0,offsetHeight:0,style:{left:'200px',top:'110px',width:'720px',height:'510px'}});
+  assert.deepEqual(rect,{left:200,top:110,width:720,height:510});
+});
+test('closing background browser tabs preserves the active page',()=>{
+  for(const [active,closing,wanted] of [[1,0,'B'],[1,2,'B'],[1,1,'C'],[2,2,'B']]){
+    const browser={tabs:['A','B','C'].map(url=>({url})),active};closeBrowserTab(browser,closing);assert.equal(browser.tabs[browser.active].url,wanted);
+  }
+  const last={tabs:[{url:'A'}],active:0};closeBrowserTab(last,0);assert.equal(last.tabs[0].url,'karrenta://start');
 });

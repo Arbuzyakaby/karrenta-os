@@ -13,3 +13,10 @@ export function siteLabel(url) {
   if (url.startsWith('karrenta://')) return ({start:'Новая вкладка',guide:'Руководство',discover:'Karrenta',history:'История',bookmarks:'Закладки'})[url.slice(11)] || 'Karrenta';
   try { const parsed = new URL(url); return parsed.hostname.replace(/^www\./, ''); } catch { return 'Страница'; }
 }
+export function closeBrowserTab(browser,index) {
+  if(!Number.isInteger(index)||index<0||index>=browser.tabs.length)return;
+  browser.tabs.splice(index,1);
+  if(index<browser.active)browser.active--;
+  if(!browser.tabs.length)browser.tabs.push({url:'karrenta://start',history:['karrenta://start'],position:0});
+  browser.active=Math.max(0,Math.min(browser.active,browser.tabs.length-1));
+}

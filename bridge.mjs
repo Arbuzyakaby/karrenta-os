@@ -4,6 +4,7 @@ import { resolve, join, extname } from 'node:path';
 import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
+import {release} from './dist/release.js';
 
 const run = promisify(execFile);
 const MAX = 2 * 1024 * 1024;
@@ -39,7 +40,7 @@ export function createBridge({ folder, port, platform = process.platform, native
     if (!url.pathname.startsWith('/bridge/')) return false;
     if (!origins.has(`http://${req.headers.host}`) || (req.headers.origin && !origins.has(req.headers.origin)) || req.headers['sec-fetch-site'] === 'cross-site') { json(res,403,{error:'Доступ только из локальной KarrentaOS'}); return true; }
     try {
-      if (url.pathname === '/bridge/session' && req.method === 'GET') { json(res,200,{token,platform,version:'2.0',localOnly:true}); return true; }
+      if (url.pathname === '/bridge/session' && req.method === 'GET') { json(res,200,{token,platform,version:release.version,protocolVersion:1,localOnly:true}); return true; }
       const supplied = Buffer.from(String(req.headers['x-karrenta-token'] || ''));
       if (supplied.length !== token.length || !timingSafeEqual(supplied, Buffer.from(token))) { json(res,401,{error:'Подключите Windows заново'}); return true; }
       if (url.pathname === '/bridge/status' && req.method === 'GET') {

@@ -1,8 +1,10 @@
 import { icon, appIcon, apps, esc } from './icons.js';
 import { initApps, renderApp, bindApp, launchApp, cleanupApp, openFile } from './apps.js';
-import { fitBounds, resizeBounds } from './window-geometry.js';
+import { fitBounds, resizeBounds, elementBounds } from './window-geometry.js';
 import { renderWidgets } from './extras.js';
 import { applyAppearance } from './customization.js';
+import { release } from './release.js';
+import { migrateState } from './migrations.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = $('#desktop');
@@ -30,7 +32,7 @@ const initial = {
 };
 let saved;
 try { saved = JSON.parse(storage.getItem(STORAGE)); } catch { /* Use a fresh desktop if saved data is damaged. */ }
-const state = saved?.notes && saved?.files ? saved : structuredClone(initial);
+const state = migrateState(saved?.notes && saved?.files ? saved : structuredClone(initial));
 state.settings = { ...initial.settings, ...state.settings };
 state.windowLayout ||= {};
 state.windowSpaces ||= {};
@@ -113,7 +115,7 @@ const preferred = {
 };
 function minimumSize(id) { return { width: id === 'calculator' ? 290 : 320, height: id === 'calculator' ? 360 : 300 }; }
 function viewportSize() { return { width: innerWidth, height: innerHeight }; }
-function readBounds(el) { return { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }; }
+function readBounds(el) { return elementBounds(el); }
 function setBounds(el, bounds) {
   for (const key of ['left', 'top', 'width', 'height']) el.style[key] = Math.round(bounds[key]) + 'px';
   el.dataset.size = `${Math.round(bounds.width)} × ${Math.round(bounds.height)}`;
@@ -316,7 +318,7 @@ function launcher(search = '') {
   return (markup?'<div class="search-app-results">'+markup+'</div>':'')+(results?'<div class="search-document-results">'+results+'</div>':'')||'<p class="empty-message">Ничего не найдено. Попробуйте другое слово.</p>';
 }
 function showLauncher(searchMode = false) {
-  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS 2.0</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
+  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.version}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
   $('#launcher-search')?.focus();
   $('#launcher-search')?.addEventListener('input', e => { $('#launcher-grid').innerHTML = launcher(e.target.value); });
 }
@@ -324,7 +326,7 @@ function showControls() {
   showOverlay('controls', `<div class="popup-title"><h2>Центр управления</h2><button data-open="settings" aria-label="Настройки">${icon('settings')}</button></div><div class="control-tiles"><button data-setting-toggle="wifi" class="control-tile ${state.settings.wifi ? 'on' : ''}">${icon('wifi')}<span>Wi-Fi<small>${state.settings.wifi ? 'Karrenta Network' : 'Выключен'}</small></span></button><button data-setting-toggle="bluetooth" class="control-tile ${state.settings.bluetooth ? 'on' : ''}">${icon('bluetooth')}<span>Bluetooth<small>${state.settings.bluetooth ? 'Включён' : 'Выключен'}</small></span></button><button data-setting-toggle="dnd" class="control-tile ${state.settings.dnd ? 'on' : ''}">${icon('moon')}<span>Не беспокоить<small>${state.settings.dnd ? 'Включено' : 'Выключено'}</small></span></button><button data-setting-toggle="dark" class="control-tile ${state.settings.dark ? 'on' : ''}">${icon('desktop')}<span>Оформление<small>${state.settings.dark ? 'Тёмное' : 'Светлое'}</small></span></button></div><label class="slider-label">${icon('sun')}<span>Яркость</span><input data-system-range="brightness" type="range" min="45" max="100" value="${state.settings.brightness}" aria-label="Яркость"></label><label class="slider-label">${icon('volume')}<span>Громкость</span><input data-system-range="volume" type="range" min="0" max="100" value="${state.settings.volume}" aria-label="Громкость"></label><div class="control-footer">${icon('battery')}<span>Питание подключено</span><strong>100%</strong></div><p class="control-note">Настройки виртуального рабочего стола</p>`, 'controls-popup');
 }
 function showSystem() {
-  showOverlay('system', `<div class="system-menu"><div class="system-brand"><span class="brand-symbol">k.</span><b>KarrentaOS</b></div><button data-open="about">${icon('info')}О KarrentaOS<span>1.0</span></button><button data-open="settings">${icon('settings')}Системные настройки</button><hr><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="guest">${icon('leaf')}Гостевой сеанс</button><button data-shell="lock">${icon('lock')}Заблокировать</button><button data-shell="restart">${icon('refresh')}Перезагрузить</button><button data-shell="power">${icon('power')}Выключить</button></div>`, 'system-popup');
+  showOverlay('system', `<div class="system-menu"><div class="system-brand"><span class="brand-symbol">k.</span><b>KarrentaOS</b></div><button data-open="about">${icon('info')}О KarrentaOS<span>${release.version}</span></button><button data-open="settings">${icon('settings')}Системные настройки</button><hr><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="guest">${icon('leaf')}Гостевой сеанс</button><button data-shell="lock">${icon('lock')}Заблокировать</button><button data-shell="restart">${icon('refresh')}Перезагрузить</button><button data-shell="power">${icon('power')}Выключить</button></div>`, 'system-popup');
 }
 function lockScreen(power = false) {
   closeOverlay();
@@ -408,6 +410,7 @@ window.addEventListener('resize', () => {
 });
 
 initApps({ state, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets });
+document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
 renderDock();
 setInterval(updateClock, 1000);

@@ -1,4 +1,8 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export function elementBounds(el) {
+  if(el.offsetWidth&&el.offsetHeight)return {left:el.offsetLeft,top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight};
+  return Object.fromEntries(['left','top','width','height'].map(key=>[key,Number.parseFloat(el.style[key])||0]));
+}
 
 export function fitBounds(rect, viewport, minimum = { width: 320, height: 300 }) {
   const availableWidth = Math.max(1, viewport.width - 16);
