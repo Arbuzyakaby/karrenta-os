@@ -4,7 +4,6 @@ node_modules/
 *.tar.gz
 *.log
 Karrenta Shared/
-dist/karrenta-windows.zip
 .env
 .env.*
 !.env.example

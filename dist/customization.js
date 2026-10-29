@@ -1,13 +1,20 @@
 import { icon, esc, apps, appIcon } from './icons.js';
-export const appearanceDefaults={accent:'#53724f',glassOpacity:94,rounding:16,textSize:100,font:'system',contrast:false,wallpaperBlur:0,wallpaperFit:'cover',wallpaperPosition:'center',clockStyle:'serif',clockFormat:'24',clockZone:'Europe/Minsk',showClock:true,showLabels:true,desktopLayout:'column',desktopApps:['files','browser','notes','settings'],dockSize:48,dockAlign:'center',dockAutoHide:false,dockMagnify:true,dockPosition:'bottom',dockOpacity:70,dockSpacing:7,dockRadius:24,dockIndicator:'dot',dockPinned:true,pinnedApps:['files','browser','notes','gallery','music','calendar','calculator','terminal','settings']};
+export const appearanceDefaults={theme:'light',accent:'#53724f',glassOpacity:94,rounding:16,textSize:100,font:'system',contrast:false,wallpaperBlur:0,wallpaperFit:'cover',wallpaperPosition:'center',clockStyle:'serif',clockFormat:'24',clockZone:'Europe/Minsk',showClock:true,showLabels:true,desktopLayout:'column',desktopApps:['files','browser','notes','settings'],dockSize:48,dockAlign:'center',dockAutoHide:false,dockMagnify:true,dockPosition:'bottom',dockOpacity:70,dockSpacing:7,dockRadius:24,dockIndicator:'dot',dockPinned:true,pinnedApps:['files','browser','notes','gallery','music','calendar','calculator','terminal','settings']};
 export const stylePresets=[
   {id:'sage',name:'Мшистое утро',description:'Шалфей и мягкий свет',wallpaper:'sage',accent:'#53724f',dark:false},
   {id:'sand',name:'Тёплый песок',description:'Песчаник и глиняный акцент',wallpaper:'sand',accent:'#9b6249',dark:false},
   {id:'night',name:'Лунный свет',description:'Сумерки и морское стекло',wallpaper:'dusk',accent:'#527f88',dark:true},
   {id:'lilac',name:'Сиреневый час',description:'Лаванда и сливовый акцент',wallpaper:'lavender',accent:'#876b8e',dark:false},
 ];
+export function systemPrefersDark() {try{return matchMedia('(prefers-color-scheme: dark)').matches;}catch{return false;}}
+export const themeChoices=[['light','Светлая','Мягкий дневной свет','sun'],['dark','Тёмная','Приглушённо для вечера','moon'],['auto','Как в системе','Следует за устройством','desktop']];
+export function themePicker(settings) {
+  const s=normalizeAppearance(settings);
+  return `<div class="theme-picker" role="radiogroup" aria-label="Тема оформления">${themeChoices.map(([id,name,text,ico])=>`<button role="radio" aria-checked="${s.theme===id}" class="theme-card ${s.theme===id?'selected':''}" data-custom-theme="${id}"><span class="theme-sample ${id}"><i></i><i></i><i></i></span><b>${icon(ico)}${name}</b><small>${text}</small></button>`).join('')}</div>`;
+}
 export function normalizeAppearance(settings) {
   const s={...appearanceDefaults,...settings};
+  if(!['light','dark','auto'].includes(settings?.theme))s.theme=settings?.dark===true?'dark':'light';
   for(const [key,min,max] of [['glassOpacity',82,100],['rounding',4,24],['textSize',100,130],['wallpaperBlur',0,12],['dockSize',36,58],['dockOpacity',40,100],['dockSpacing',0,16],['dockRadius',8,40]])s[key]=Math.max(min,Math.min(max,Number(s[key])||appearanceDefaults[key]));
   if(!/^#[\da-f]{6}$/i.test(s.accent))s.accent=appearanceDefaults.accent;
   for(const [key,values] of Object.entries({font:['system','humanist','classic'],wallpaperFit:['cover','contain'],wallpaperPosition:['center','left','right'],clockStyle:['serif','sans','mono'],clockFormat:['12','24'],clockZone:['Europe/Minsk','local','UTC'],desktopLayout:['column','grid'],dockAlign:['center','left','right'],dockPosition:['bottom','left','right'],dockIndicator:['dot','line','none']}))if(!values.includes(s[key]))s[key]=appearanceDefaults[key];
@@ -16,6 +23,7 @@ export function normalizeAppearance(settings) {
   for(const key of ['contrast','showClock','showLabels','dockAutoHide','dockMagnify','dockPinned'])s[key]=typeof s[key]==='boolean'?s[key]:appearanceDefaults[key];
   for(const key of ['dark','grain','motion','widgets'])if(typeof s[key]!=='boolean')s[key]=key!=='dark';
   if(!['sage','sand','dusk','lavender'].includes(s.wallpaper))s.wallpaper='sage';
+  s.dark=s.theme==='dark'||(s.theme==='auto'&&systemPrefersDark());
   return s;
 }
 export function applyAppearance(root,settings) {
@@ -39,6 +47,8 @@ export function applyAppearance(root,settings) {
   root.style.setProperty('--dock-radius',s.dockRadius+'px');
   root.style.setProperty('--user-font',s.font==='humanist'?"'Manrope','Segoe UI',sans-serif":s.font==='classic'?"Georgia,'Times New Roman',serif":"'Segoe UI Variable','Segoe UI',sans-serif");
   for(const [key,value] of Object.entries({dockPosition:s.dockPosition,dockIndicator:s.dockIndicator,dockPinnedApps:s.dockPinned,dockAlign:s.dockAlign,dockAutohide:s.dockAutoHide,clockStyle:s.clockStyle,hideClock:!s.showClock,hideLabels:!s.showLabels,desktopLayout:s.desktopLayout}))root.dataset[key]=String(value);
+  root.dataset.theme=s.dark?'dark':'light';root.style.colorScheme=s.dark?'dark':'light';
+  try{document.querySelector('meta[name="theme-color"]')?.setAttribute('content',s.dark?'#1c2a27':'#7e9690');}catch{}
   root.classList.toggle('high-contrast',s.contrast);root.classList.toggle('dock-no-magnify',!s.dockMagnify);
 }
 const range=(key,label,value,min,max,unit)=>`<label class="custom-range"><span>${label}<output data-output="${key}">${value}${unit}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-custom="${key}" data-unit="${unit}" aria-label="${label}"></label>`;

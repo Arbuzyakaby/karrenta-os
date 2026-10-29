@@ -5,7 +5,7 @@ import { shellCommand, tokenize } from './shell.js';
 import { icon, appIcon, esc, apps } from './icons.js';
 import { resolveAddress, siteLabel, closeBrowserTab } from './browser-routing.js';
 import { mergeBackup } from './backup.js';
-import { appearanceDefaults, stylePresets, normalizeAppearance, appearanceControls, customizationPage, styleSnapshot, importStyle } from './customization.js';
+import { themePicker, appearanceDefaults, stylePresets, normalizeAppearance, appearanceControls, customizationPage, styleSnapshot, importStyle } from './customization.js';
 import { release } from './release.js';
 import { compareVersions, updateAvailable } from './versioning.js';
 import { initExtras, launchExtra, renderExtra, extraClick, extraSubmit, extraInput, bindExtra } from './extras.js';
@@ -15,7 +15,7 @@ import { renderFilesView, visibleFiles, isInside, selectionBar, statusText } fro
 let api;
 const local = {
   files: { folder: 'home', view: 'grid', query: '', history: ['home'], position: 0, selected: [], anchor: null, sort: 'name' },
-  notes: { selected: 'welcome', sidebar: true },
+  notes: { selected: 'welcome', sidebar: true, query: '' },
   browser: { tabs: [{ url: 'karrenta://start', history: ['karrenta://start'], position: 0 }], active: 0 },
   gallery: { index: 0 },
   settings: { section: 'appearance' },
@@ -192,9 +192,37 @@ function showFileMenu(id, root) {
 }
 const liveNotes = () => api.state.notes.filter(n => !n.deleted);
 function currentNote() { return liveNotes().find(n => n.id === local.notes.selected) || liveNotes()[0]; }
+const noteStats = body => { const words = (body.trim().match(/\S+/g) || []).length; return `${words} сл. · ${body.length} симв. · ${Math.max(1, Math.round(words / 200))} мин чтения`; };
+const noteShort = ts => { const d = new Date(ts), now = new Date(), diff = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return diff === 0 ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : diff === 1 ? 'Вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
 function renderNotes() {
-  const note = currentNote();
-  return `<div class="notes-layout ${local.notes.sidebar ? 'with-sidebar' : ''}">${local.notes.sidebar ? `<aside class="notes-sidebar"><h2>Все заметки</h2>${liveNotes().map(n => `<button class="${n.id === note?.id ? 'selected' : ''}" data-action="note-select" data-id="${n.id}"><b>${esc(n.title || 'Без названия')}</b><span>${esc(n.body.slice(0, 48)) || 'Новая заметка'}</span></button>`).join('')}</aside>` : ''}<div class="note-pane"><div class="notes-toolbar"><button class="icon-button" data-action="note-sidebar" aria-label="Список заметок">${icon('list')}</button><span class="note-autosave">${icon('check')} ${api.isSaved()?'Сохранено в KNFS':'Не сохранено — хранилище заполнено'}</span><div><button class="icon-button" data-action="note-new" aria-label="Новая заметка">${icon('plus')}</button><button class="icon-button" data-action="note-export" aria-label="Скачать заметку">${icon('download')}</button><button class="icon-button" data-action="note-delete" aria-label="Удалить заметку">${icon('trash')}</button></div></div>${note ? `<div class="note-editor"><div class="note-date">${formatDate(note.updated)}</div><input class="note-title" data-field="note-title" aria-label="Заголовок заметки" value="${esc(note.title)}" placeholder="Без названия"><textarea data-field="note-body" class="note-body" aria-label="Текст заметки" placeholder="С чего начнём?" spellcheck="false">${esc(note.body)}</textarea></div><div class="note-footer"><span>${note.body.length} символов</span><span>${icon('leaf')} Мысли обретают форму</span></div>` : `<div class="app-empty">${icon('note')}<h2>Чистый лист</h2><p>Создайте заметку, чтобы начать.</p><button class="primary-button" data-action="note-new">Новая заметка</button></div>`}</div></div>`;
+  const note = currentNote(), query = (local.notes.query || '').trim().toLowerCase();
+  const all = liveNotes().slice().sort((x, y) => (y.updated || 0) - (x.updated || 0));
+  const list = query ? all.filter(n => (n.title + ' ' + n.body).toLowerCase().includes(query)) : all;
+  const item = n => `<button class="note-item ${n.id === note?.id ? 'selected' : ''}" data-action="note-select" data-id="${n.id}" data-search="${esc((n.title + ' ' + n.body).toLowerCase())}"><b>${esc(n.title || 'Без названия')}</b><time>${noteShort(n.updated)}</time><span>${esc(n.body.replace(/\s+/g, ' ').slice(0, 64)) || 'Пустая заметка'}</span></button>`;
+  const sidebar = `<aside class="notes-sidebar"><div class="notes-side-head"><h2>Заметки<small>${all.length}</small></h2><button class="icon-button" data-action="note-new" aria-label="Новая заметка">${icon('plus')}</button></div><label class="notes-search">${icon('search')}<input data-field="note-search" type="search" placeholder="Поиск по заметкам" aria-label="Поиск по заметкам" value="${esc(local.notes.query || '')}"></label><div class="notes-list">${list.map(item).join('')}<p class="notes-none" ${list.length ? 'hidden' : ''}>Ничего не найдено</p></div></aside>`;
+  const tool = (kind, ico, label) => `<button class="icon-button" data-action="note-insert" data-id="${kind}" aria-label="${label}" title="${label}">${icon(ico)}</button>`;
+  const editor = note ? `<div class="note-editor"><div class="note-date">${formatDate(note.updated)}</div><input class="note-title" data-field="note-title" aria-label="Заголовок заметки" value="${esc(note.title)}" placeholder="Без названия"><textarea data-field="note-body" class="note-body" aria-label="Текст заметки" placeholder="С чего начнём?" spellcheck="false">${esc(note.body)}</textarea></div><div class="note-footer"><span>${noteStats(note.body)}</span><span>${icon('leaf')} Мысли обретают форму</span></div>` : `<div class="app-empty">${icon('note')}<h2>Чистый лист</h2><p>Создайте заметку, чтобы начать.</p><button class="primary-button" data-action="note-new">Новая заметка</button></div>`;
+  return `<div class="notes-layout ${local.notes.sidebar ? 'with-sidebar' : ''}">${local.notes.sidebar ? sidebar : ''}<div class="note-pane"><div class="notes-toolbar"><button class="icon-button" data-action="note-sidebar" aria-label="Список заметок" aria-pressed="${local.notes.sidebar}">${icon('list')}</button><div class="note-format">${tool('check', 'checklist', 'Список задач')}${tool('bullet', 'list', 'Маркер')}${tool('quote', 'edit', 'Цитата')}${tool('rule', 'minus', 'Разделитель')}</div><span class="note-autosave">${icon('check')} ${api.isSaved() ? 'Сохранено' : 'Не сохранено — хранилище заполнено'}</span><div><button class="icon-button" data-action="note-export" aria-label="Скачать заметку">${icon('download')}</button><button class="icon-button" data-action="note-delete" aria-label="Удалить заметку">${icon('trash')}</button></div></div>${editor}</div></div>`;
+}
+function insertNote(kind, root) {
+  const body = root.querySelector('.note-body'); if (!body) return;
+  const pos = body.selectionStart, start = body.value.lastIndexOf('\n', pos - 1) + 1;
+  const prefix = { check: '☐ ', bullet: '• ', quote: '❝ ' }[kind];
+  if (kind === 'rule') { const at = body.value.indexOf('\n', pos); const end = at < 0 ? body.value.length : at; body.setRangeText('\n────────────\n', end, end, 'end'); }
+  else if (!body.value.startsWith(prefix, start)) { body.setRangeText(prefix, start, start, 'end'); }
+  body.focus(); updateNote('body', body.value, root);
+}
+function bindNoteKeys(root) {
+  const body = root.querySelector('.note-body'); if (!body) return;
+  body.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    const pos = body.selectionStart, start = body.value.lastIndexOf('\n', pos - 1) + 1, line = body.value.slice(start, pos);
+    const m = line.match(/^(☐|☑|•|❝) /); if (!m) return;
+    e.preventDefault();
+    if (line.length === 2) body.setRangeText('', start, pos, 'end');
+    else body.setRangeText('\n' + (m[1] === '☑' ? '☐' : m[1]) + ' ', pos, pos, 'end');
+    updateNote('body', body.value, root);
+  });
 }
 function newNote() {
   const note=api.fs.createNote();local.notes.selected=note.id;api.refresh('notes');
@@ -206,9 +234,9 @@ function updateNote(field, value, root) {
   try { note[field] = value; } catch(error) { api.toast(error.message); return; } note.updated = Date.now();
   const saved=api.persist();
   api.refresh('files');
-  const selected=[...root.querySelectorAll('[data-action="note-select"]')].find(el=>el.dataset.id===note.id);if(selected){selected.querySelector('b').textContent=note.title;selected.querySelector('span').textContent=note.body.slice(0,48)||'Новая заметка';}
-  const count = root.querySelector('.note-footer > span'); if (count) count.textContent = `${note.body.length} символов`;
-  root.querySelector('.note-autosave').innerHTML = saved ? `${icon('check')} Сохранено в KNFS` : 'Не сохранено — хранилище заполнено';
+  const selected=[...root.querySelectorAll('[data-action="note-select"]')].find(el=>el.dataset.id===note.id);if(selected){selected.querySelector('b').textContent=note.title;selected.querySelector('span').textContent=note.body.replace(/\s+/g,' ').slice(0,64)||'Пустая заметка';selected.dataset.search=(note.title+' '+note.body).toLowerCase();const when=selected.querySelector('time');if(when)when.textContent=noteShort(note.updated);}
+  const count = root.querySelector('.note-footer > span'); if (count) count.textContent = noteStats(note.body);
+  root.querySelector('.note-autosave').innerHTML = saved ? `${icon('check')} Сохранено` : 'Не сохранено — хранилище заполнено';
 }
 
 function currentTab() { return local.browser.tabs[local.browser.active]; }
@@ -236,9 +264,9 @@ function renderGallery() {
 
 function renderSettings() {
   const s = api.state.settings; const section = local.settings.section;
-  const navs = [['appearance', 'photo', 'Оформление'],['desktop','desktop','Рабочий стол'],['dock','grid','Панель приложений'],['accessibility','sun','Удобство'], ['agent','sparkles','Агент'], ['system', 'settings', 'Система'], ['personal', 'home', 'Личное пространство'],['updates','refresh','Обновления'], ['about', 'info', 'О системе']];
+  const groups = [['Внешний вид', [['appearance', 'photo', 'Оформление'],['desktop','desktop','Рабочий стол'],['dock','grid','Панель приложений'],['accessibility','sun','Удобство']]], ['Система', [['agent','sparkles','Агент'], ['system', 'settings', 'Система'], ['personal', 'home', 'Личное пространство']]], ['Прочее', [['updates','refresh','Обновления'], ['about', 'info', 'О системе']]]];
   let content;
-  if (section === 'appearance') content = `<h1>Оформление</h1><p class="settings-description">Ваше пространство начинается с настроения.</p><h2>Обои рабочего стола</h2><div class="wallpaper-grid">${[['sage', 'Шалфей'], ['sand', 'Песчаник'], ['dusk', 'Сумерки'], ['lavender', 'Лаванда']].map(([key, name]) => `<button data-action="settings-wallpaper" data-id="${key}" class="wallpaper-choice ${s.wallpaper === key ? 'chosen' : ''}"><span class="wallpaper-thumb ${key}"></span><span>${name}${s.wallpaper === key ? icon('check') : ''}</span></button>`).join('')}</div><h2>Материал и цвет</h2><div class="settings-row"><span>Тёмное оформление<small>Приглушённый свет для вечерних идей</small></span><button role="switch" aria-checked="${s.dark}" aria-label="Тёмное оформление" class="toggle ${s.dark ? 'on' : ''}" data-action="settings-toggle" data-id="dark"><i></i></button></div><div class="settings-row"><span>Фактура стекла<small>Лёгкая зернистость на поверхности окон</small></span><button role="switch" aria-checked="${s.grain}" aria-label="Фактура стекла" class="toggle ${s.grain ? 'on' : ''}" data-action="settings-toggle" data-id="grain"><i></i></button></div><div class="material-caption">${icon('leaf')} Sand Blasted Glass — мягкий свет, ощутимая фактура.</div>`;
+  if (section === 'appearance') content = `<h1>Оформление</h1><p class="settings-description">Ваше пространство начинается с настроения.</p><h2>Обои рабочего стола</h2><div class="wallpaper-grid">${[['sage', 'Шалфей'], ['sand', 'Песчаник'], ['dusk', 'Сумерки'], ['lavender', 'Лаванда']].map(([key, name]) => `<button data-action="settings-wallpaper" data-id="${key}" class="wallpaper-choice ${s.wallpaper === key ? 'chosen' : ''}"><span class="wallpaper-thumb ${key}"></span><span>${name}${s.wallpaper === key ? icon('check') : ''}</span></button>`).join('')}</div><h2>Тема</h2>${themePicker(s)}<h2>Поверхность</h2><div class="settings-row"><span>Фактура стекла<small>Лёгкая зернистость на поверхности окон</small></span><button role="switch" aria-checked="${s.grain}" aria-label="Фактура стекла" class="toggle ${s.grain ? 'on' : ''}" data-action="settings-toggle" data-id="grain"><i></i></button></div><div class="material-caption">${icon('leaf')} Sand Blasted Glass — мягкий свет, ощутимая фактура.</div>`;
   else if (section === 'system') content = `<h1>Система</h1><p class="settings-description">Небольшие настройки для комфортной работы.</p><div class="settings-row"><span>Wi-Fi<small>Виртуальное подключение Karrenta Network</small></span><button role="switch" aria-label="Wi-Fi" aria-checked="${s.wifi}" class="toggle ${s.wifi ? 'on' : ''}" data-action="settings-toggle" data-id="wifi"><i></i></button></div><div class="settings-row"><span>Не беспокоить<small>Время для сосредоточенной работы</small></span><button role="switch" aria-label="Не беспокоить" aria-checked="${s.dnd}" class="toggle ${s.dnd ? 'on' : ''}" data-action="settings-toggle" data-id="dnd"><i></i></button></div><label class="settings-range"><span>${icon('sun')}Яркость</span><input type="range" data-field="brightness" min="45" max="100" value="${s.brightness}" aria-label="Яркость"></label><label class="settings-range"><span>${icon('volume')}Громкость музыки</span><input type="range" data-field="volume" min="0" max="100" value="${s.volume}" aria-label="Громкость музыки"></label><p class="settings-help">Эти переключатели управляют KarrentaOS внутри браузера.</p>`;
   else if (section === 'personal') content = `<h1>Личное пространство</h1><p class="settings-description">Здесь всё ваше.</p><label class="profile-field">Как к вам обращаться?<input data-field="profile-name" value="${esc(s.name)}" maxlength="30" placeholder="Ваше имя"></label><div class="settings-row"><span>Заметки<small>Сохраняются автоматически</small></span><strong>${api.state.notes.length}</strong></div><div class="settings-row"><span>Файлы<small>В локальном хранилище браузера</small></span><strong>${activeFiles().length}</strong></div><button class="soft-button export-space" data-action="settings-export">${icon('download')}Скачать резервную копию</button><p class="settings-help">Скачайте копию, чтобы сохранить заметки, файлы и настройки вне браузера.</p>`;
   else content = `<div class="settings-about"><span class="about-mark">k.</span><h1>KarrentaOS</h1><span class="version-badge">Версия ${release.version} · SB Glass</span><p>Ваше тихое цифровое пространство.<br>Создано для маленьких идей и больших замыслов.</p><div class="system-spec"><span>Оформление<b>Sand Blasted Glass</b></span><span>Среда<b>Веб-браузер</b></span><span>Хранение<b>Локально на устройстве</b></span></div><small>© 2026 Karrenta. Выдуманная система, настоящее настроение.</small></div>`;
@@ -249,7 +277,7 @@ function renderSettings() {
   if(section==='updates')content=`<h1>Обновления</h1><p class="settings-description">KarrentaOS ${release.version} · ${release.channel}</p><div class="release-check"><button class="soft-button" data-action="release-check" ${local.update.checking?'disabled':''}>${icon('refresh')}${local.update.checking?'Проверка…':'Проверить обновления'}</button>${local.update.message?'<p role="status">'+esc(local.update.message)+'</p>':''}${local.update.available?'<button class="primary-button" data-action="release-reload">Обновить KarrentaOS</button>':''}</div><div class="release-history">${release.history.map(r=>`<article><header><h2>${r.version}</h2><time>${r.date}</time></header><ul>${r.changes.map(change=>'<li>'+esc(change)+'</li>').join('')}</ul></article>`).join('')}</div>`;
   if(section==='system')content+=`<button class="soft-button" data-open="windows">${icon('windows')}Связь с Windows</button>`;
   if(section==='personal')content+=`<button class="soft-button" data-action="settings-import">${icon('upload')}Объединить с резервной копией</button><p class="settings-help">Заметки, файлы и задачи из копии будут добавлены к вашим данным.</p><input type="file" accept="application/json,.json" data-backup-input hidden>`;
-  return `<div class="settings-layout"><aside class="settings-sidebar"><div class="settings-profile"><span class="avatar">${esc(s.name[0] || 'Г')}</span><b>${esc(s.name)}</b><small>Личное пространство</small></div>${navs.map(([key, ico, text]) => `<button class="sidebar-link ${key === section ? 'selected' : ''}" data-action="settings-section" data-id="${key}">${icon(ico)}${text}</button>`).join('')}</aside><div class="settings-content">${content}</div></div>`;
+  return `<div class="settings-layout"><aside class="settings-sidebar"><div class="settings-profile"><span class="avatar">${esc(s.name[0] || 'Г')}</span><b>${esc(s.name)}</b><small>Личное пространство</small></div>${groups.map(([title, items]) => `<div class="settings-nav-group"><span class="settings-nav-label">${title}</span>${items.map(([key, ico, text]) => `<button class="sidebar-link ${key === section ? 'selected' : ''}" data-action="settings-section" data-id="${key}"><span class="nav-tile">${icon(ico)}</span>${text}</button>`).join('')}</div>`).join('')}</aside><div class="settings-content"><div class="settings-page">${content}</div></div></div>`;
 }
 
 export function calculate(source) {
@@ -371,7 +399,7 @@ export function terminalRun(command) {
     else if(cmd==='open'){const name=args.join(' ');if(apps[name])api.open(name);else openFile(api.fs.get(name,s.cwd).id);output='Открыто: '+name;}
     else if(cmd==='calc')output=String(calculate(args.join(' ')));
     else if(cmd==='clear')s.lines=[];
-    else if(cmd==='theme'){api.state.settings.dark=!api.state.settings.dark;api.persist();api.applySettings();output='Оформление изменено';}
+    else if(cmd==='theme'){api.state.settings.theme=api.state.settings.dark?'light':'dark';api.persist();api.applySettings();output='Оформление изменено';}
     else if(cmd==='date')output=new Date().toLocaleString('ru-RU',{timeZone:api.state.settings.clockZone||'Europe/Minsk'});
     else if(cmd==='whoami')output=api.state.settings.name+' (guest)';
     else if(cmd==='neofetch')output='k.  KarrentaOS '+release.version+'\nKNFS · Sand Blasted Glass\nФайлов: '+activeFiles().length+'\n'+api.fs.path(s.cwd);
@@ -433,10 +461,12 @@ function galleryDownload() {
 async function handleClick(id, e, root) {
   const customToggle=e.target.closest('[data-custom-toggle]');
   if(customToggle){const key=customToggle.dataset.customToggle;api.state.settings[key]=!api.state.settings[key];customChanged();return;}
+  const customTheme=e.target.closest('[data-custom-theme]');
+  if(customTheme){api.state.settings.theme=customTheme.dataset.customTheme;customChanged();return;}
   const customAccent=e.target.closest('[data-custom-accent]');
   if(customAccent){api.state.settings.accent=customAccent.dataset.customAccent;customChanged();return;}
   const customPreset=e.target.closest('[data-custom-preset]');
-  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
+  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
   const customApp=e.target.closest('[data-custom-app]');
   if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
   const savedStyle=e.target.closest('[data-custom-saved]');
@@ -510,6 +540,7 @@ async function handleClick(id, e, root) {
   if (action === 'note-sidebar') { local.notes.sidebar = !local.notes.sidebar; api.refresh('notes'); }
   if (action === 'note-select') { local.notes.selected = key; api.refresh('notes'); }
   if (action === 'note-new') newNote();
+  if (action === 'note-insert') insertNote(key, root);
   if (action === 'note-export' && currentNote()) download((currentNote().title || 'Заметка') + '.txt', currentNote().body);
   if (action === 'note-delete' && currentNote()) {
     const note = currentNote();
@@ -533,7 +564,7 @@ async function handleClick(id, e, root) {
   if (action === 'gallery-wallpaper') { const f = imageFiles()[local.gallery.index]; if (f.type === 'image') { api.state.settings.customWallpaper = f.src; document.querySelector('#desktop').style.setProperty('--wallpaper-image', `url("${f.src.replace(/["\n\r\\]/g, '')}")`); api.persist(); api.toast('Обои изменены'); } else api.toast('Выберите изображение, чтобы установить обои'); }
   if (action === 'settings-section') { local.settings.section = key; api.refresh('settings'); }
   if (action === 'settings-wallpaper') { api.state.settings.wallpaper = key; delete api.state.settings.customWallpaper; document.querySelector('#desktop').style.removeProperty('--wallpaper-image'); api.persist(); api.applySettings(); api.refresh('settings'); }
-  if (action === 'settings-toggle') { api.state.settings[key] = !api.state.settings[key]; api.persist(); api.applySettings(); api.refresh('settings'); }
+  if (action === 'settings-toggle') { api.state.settings[key] = !api.state.settings[key]; if (key === 'dark') api.state.settings.theme = api.state.settings.dark ? 'dark' : 'light'; api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-export') { download('karrenta-backup.json', JSON.stringify(api.state, null, 2), 'application/json'); api.toast('Резервная копия скачана'); }
   if(action==='settings-import') {
     const input=root.querySelector('[data-backup-input]');input.value='';
@@ -574,7 +605,8 @@ export function bindApp(id, root) {
   if(id==='browser') {
     root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
   }
-  if(id==='notes') bindNoteChecks(root);
+  if(id==='notes') { bindNoteChecks(root); bindNoteKeys(root); }
+  if(id==='settings') root.querySelectorAll('.settings-page > .settings-row').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (n?.classList.contains('settings-row')) { const next = n.nextElementSibling; card.append(n); n = next; } });
   if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
@@ -588,6 +620,7 @@ export function bindApp(id, root) {
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
     const field = e.target.dataset.field;
     if(field==='search-engine'){api.state.browser.engine=e.target.value;saveBrowser();}
+    if (field === 'note-search') { local.notes.query = e.target.value; const q = e.target.value.trim().toLowerCase(); let shown = 0; root.querySelectorAll('.note-item').forEach(el => { const hit = !q || el.dataset.search.includes(q); el.hidden = !hit; if (hit) shown++; }); const none = root.querySelector('.notes-none'); if (none) none.hidden = shown > 0; }
     if (field === 'note-title') updateNote('title', e.target.value, root);
     if (field === 'note-body') updateNote('body', e.target.value, root);
     if (field === 'file-search') {

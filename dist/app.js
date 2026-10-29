@@ -436,7 +436,7 @@ document.addEventListener('click', e => {
     p?.catch(() => toast('Полноэкранный режим недоступен в этом окне'));
   }
   const toggle = e.target.closest('[data-setting-toggle]')?.dataset.settingToggle;
-  if (toggle) { state.settings[toggle] = !state.settings[toggle]; persist(); applySettings(); overlay = null; showControls(); refresh('settings'); }
+  if (toggle) { state.settings[toggle] = !state.settings[toggle]; if (toggle === 'dark') state.settings.theme = state.settings.dark ? 'dark' : 'light'; persist(); applySettings(); overlay = null; showControls(); refresh('settings'); }
 });
 document.addEventListener('input', e => {
   const key = e.target.dataset.systemRange;
@@ -458,6 +458,7 @@ window.addEventListener('resize',updateWorkArea);
 initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};persistedAgent=structuredClone(state.agent);persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();
 setInterval(updateClock, 1000);
 const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[id]):['files'];
