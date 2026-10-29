@@ -39,6 +39,8 @@ const SETTINGS = {
   grain: value => ({ grain: value === 'true' }),
   dnd: value => ({ dnd: value === 'true' }),
   dockPosition: value => { if (!['bottom', 'left', 'right'].includes(value)) throw new Error('Dock: bottom, left или right'); return { dockPosition: value }; },
+  dockStyle: value => { if (!['floating', 'bar', 'minimal'].includes(value)) throw new Error('Вид Dock: floating, bar или minimal'); return { dockStyle: value }; },
+  barStyle: value => { if (!['islands', 'floating', 'full'].includes(value)) throw new Error('Верхняя панель: islands, floating или full'); return { barStyle: value }; },
   volume: value => ({ volume: Math.max(0, Math.min(100, Number(value) || 0)) }),
   brightness: value => ({ brightness: Math.max(45, Math.min(100, Number(value) || 100)) }),
 };

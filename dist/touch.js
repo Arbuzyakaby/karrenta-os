@@ -87,7 +87,7 @@ export function initTouch(os) {
 
   // Свайп влево или вправо по пустому рабочему столу и по меню сверху переключает рабочие столы.
   const workspaceSwipe = target => swipe(target, {
-    start: e => !e.target.closest('.window, .kw, .desktop-shortcut, .popup, button:not(.menubar *), input, a') && !keyboardOpen(),
+    start: e => !e.target.closest('.window, .kw, .desktop-shortcut, .popup, button:not(#menubar *), input, a') && !keyboardOpen(),
     end: (dx, dy, { vx, cancelled }) => {
       if (cancelled || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
       if (Math.abs(dx) < 120 && Math.abs(vx) < 0.5) return;
@@ -125,7 +125,7 @@ export function initTouch(os) {
 
   // Тактильный отклик на переключателях и удержании.
   document.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch' && e.target.closest('[role="switch"], .segmented button, .dock-item, .calc-keys button')) haptic(6);
+    if (e.pointerType === 'touch' && e.target.closest('[role="switch"], .segmented button, .kd-item, .kp-btn, .kp-space, .calc-keys button')) haptic(6);
   }, { passive: true });
   document.addEventListener('contextmenu', e => { if (isTouch() && !isTextField(e.target)) haptic(12); });
 

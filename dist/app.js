@@ -4,7 +4,8 @@ import { icon, appIcon, apps, esc } from './icons.js';
 import { initApps, renderApp, bindApp, launchApp, cleanupApp, openFile } from './apps.js';
 import { fitBounds, resizeBounds, elementBounds, workArea } from './window-geometry.js';
 import { initWidgets, renderWidgetLayer, scheduleWidgets } from './widgets.js';
-import { applyAppearance } from './customization.js';
+import { applyAppearance, appearanceDefaults } from './customization.js';
+import { renderTopBar, renderDockBar, panelMenu, trayClock, initDockDrag } from './panels.js';
 import { release } from './release.js';
 import { migrateState } from './migrations.js';
 import { createKNFS } from './knfs.js';
@@ -317,7 +318,7 @@ function closeWindow(id) {
 }
 // Эффект «лампы джина»: окно сужается в горлышко и уходит в значок панели. При разворачивании проигрывается в обратную сторону.
 function dockTarget(id) {
-  const icon = document.querySelector(`#dock [data-open="${id}"] .app-icon`) || document.querySelector('#dock .launcher-dock') || desktop;
+  const icon = document.querySelector(`#dock [data-open="${id}"] .app-icon`) || document.querySelector('#dock .kd-launcher') || desktop;
   const r = icon.getBoundingClientRect();
   return { x: Math.max(8,Math.min(innerWidth-8,r.left+r.width/2)), y:Math.max(48,Math.min(innerHeight-8,r.top+r.height/2)) };
 }
@@ -366,13 +367,41 @@ function snapWindow(id,side){
 function showArrange(id){showOverlay('arrange',`<div class="popup-title"><h2>${esc(apps[id].title)}</h2><span class="small-muted">Расположение</span></div><div class="arrange-options">${[['left','Левая половина'],['right','Правая половина'],['maximize','На весь экран'],['restore','Обычный размер']].map(([key,label])=>`<button data-arrange="${key}" data-app="${id}"><span class="arrange-diagram ${key}"><i></i></span>${label}</button>`).join('')}</div><p class="small-muted">Переместить на рабочий стол</p><div class="workspace-targets">${[0,1,2].map(n=>`<button data-move-workspace="${n}" data-app="${id}" class="${windows.get(id).workspace===n?'selected':''}">${n+1}<span>${['Личное','Работа','Идеи'][n]}</span></button>`).join('')}</div>`,'arrange-popup');}
 function showOverview(){showOverlay('overview',`<div class="popup-title"><h2>Открытые окна</h2><span class="small-muted">${windows.size} приложений</span></div><div class="overview-grid">${[...windows.entries()].map(([id,w])=>`<button data-restore-window="${id}" class="overview-window"><span class="overview-preview">${appIcon(id)}<span>${w.minimized?'Свёрнуто':w.el.dataset.size||''}</span></span><b>${apps[id].title}</b><small>${['Личное','Работа','Идеи'][w.workspace]} · стол ${w.workspace+1}</small></button>`).join('')||'<p class="empty-message">Пока нет открытых окон</p>'}</div>`,'overview-popup');}
 function renderMenubar() {
-  $('#menubar').innerHTML = `<div class="menu-left"><button class="brand-button" data-shell="system" aria-label="Меню KarrentaOS"><span class="brand-symbol">k.</span><span>Karrenta<span class="brand-os">OS</span></span></button><span class="menu-divider"></span><button data-shell="launcher">Приложения</button><button class="current-app" data-shell="current">${focused ? apps[focused].title : 'Рабочий стол'}</button></div><div class="menu-center workspace-switcher" aria-label="Рабочие столы">${[0,1,2].map(n=>`<button data-workspace="${n}" class="${state.workspace===n?'selected':''}" aria-label="Рабочий стол ${n+1}: ${['Личное','Работа','Идеи'][n]}" aria-pressed="${state.workspace===n}">${n+1}<span>${['Личное','Работа','Идеи'][n]}</span></button>`).join('')}<button data-shell="overview" aria-label="Обзор окон">${icon('layout')}</button></div><div class="menu-right"><button data-shell="search" aria-label="Поиск">${icon('search')}</button><button class="tray-controls" data-shell="controls" aria-label="Центр управления">${icon(state.settings.wifi ? 'wifi' : 'cloud')}${icon(state.settings.volume ? 'volume' : 'mute')}<span class="battery-icon">${icon('battery')}</span></button><button class="tray-time" data-shell="calendar" id="tray-time"></button><button data-shell="notifications" class="notification-button" aria-label="Уведомления">${icon('bell')}<span></span></button></div>`;
+  const spaceCounts=[0,1,2].map(n=>[...windows.values()].filter(w=>w.workspace===n).length);
+  $('#menubar').innerHTML = renderTopBar({settings:state.settings,focused,workspace:state.workspace,spaceCounts});
   updateClock();
 }
 function renderDock() {
-  const pinned = state.settings.pinnedApps||['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
-  const ids=state.settings.dockPinned===false?[...windows.keys()].filter(id=>id!=='trash'):[...pinned,...[...windows.keys()].filter(id=>!pinned.includes(id)&&id!=='trash')];
-  $('#dock').innerHTML = `<button class="dock-item launcher-dock" data-shell="launcher" aria-label="Все приложения"><span class="launcher-icon">${icon('grid')}</span><span class="dock-tooltip">Все приложения</span></button><button class="dock-grip" data-dock-drag aria-label="Переместить Dock к краю экрана" title="Перетащите Dock к краю экрана"></button><span class="dock-divider"></span>${ids.map(id => `<button class="dock-item ${windows.has(id) ? 'running' : ''} ${focused === id ? 'focused' : ''}" data-open="${id}" aria-label="${apps[id].title}" title="${apps[id].title}">${appIcon(id)}<span class="dock-tooltip">${apps[id].title}</span><span class="running-dot"></span></button>`).join('')}<span class="dock-divider"></span><button class="dock-item ${windows.has('trash') ? 'running' : ''}" data-open="trash" aria-label="Корзина">${appIcon('trash')}<span class="dock-tooltip">Корзина</span><span class="running-dot"></span></button>`;
+  $('#dock').innerHTML = renderDockBar({settings:state.settings,windows,focused});
+}
+// Меню панелей по правой кнопке или удержанию: одно и то же для верхней панели и Dock.
+let panelMenuAt=null;
+function showPanelMenu(kind,app,x,y){
+  panelMenuAt={kind,app,x,y};
+  const w=app&&windows.get(app);
+  if(!showOverlay('panel-menu',panelMenu(kind,{settings:state.settings,app,running:Boolean(w),minimized:w?.minimized}),'context-popup panel-popup'))return;
+  const el=$('.panel-popup');if(!el)return;
+  const r=el.getBoundingClientRect();
+  el.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';
+  el.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+}
+const PANEL_KEYS={bar:['barStyle','barSize','barCenter','barClock','barSeconds','barAutoHide','barShowBrand','barShowApp','barShowSearch','barShowControls','barShowNotifications','menuOpacity','panelMaterial'],dock:['dockStyle','dockSize','dockAlign','dockAutoHide','dockMagnify','dockPosition','dockOpacity','dockSpacing','dockRadius','dockIndicator','dockPinned','dockLauncher','dockTrash','dockRecent','dockLabels','pinnedApps','panelMaterial']};
+function panelAction(action){
+  const [cmd,rest='']=action.split(/:(.*)/s),[key,value]=rest.split('='),s=state.settings;
+  if(cmd==='open'){closeOverlay();openApp(key);return;}
+  if(cmd==='minimize'){closeOverlay();minimizeWindow(key);return;}
+  if(cmd==='close'){closeOverlay();closeWindow(key);return;}
+  if(cmd==='settings'){openApp('settings',{section:key});return;}
+  if(cmd==='set')s[key]=value==='true'?true:value==='false'?false:value;
+  if(cmd==='toggle')s[key]=!s[key];
+  if(cmd==='pin')s.pinnedApps=[...s.pinnedApps.filter(id=>id!==key),key];
+  if(cmd==='unpin')s.pinnedApps=s.pinnedApps.filter(id=>id!==key);
+  if(cmd==='move'){const list=[...s.pinnedApps],i=list.indexOf(key),j=i+Number(value);if(i<0||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];s.pinnedApps=list;}
+  if(cmd==='reset'){for(const k of PANEL_KEYS[key]||[])s[k]=Array.isArray(appearanceDefaults[k])?[...appearanceDefaults[k]]:appearanceDefaults[k];toast(key==='bar'?'Верхняя панель как была':'Dock как был');}
+  persist();applySettings();refresh('settings');
+  // Меню остаётся открытым и показывает новое состояние, если изменение сделано из него.
+  if(overlay==='panel-menu'&&panelMenuAt&&['set','toggle'].includes(cmd)){const {kind,app,x,y}=panelMenuAt;overlay=null;showPanelMenu(kind,app,x,y);}
+  else if(overlay==='panel-menu')closeOverlay();
 }
 function updateClock() {
   const now = new Date();
@@ -380,7 +409,7 @@ function updateClock() {
   const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone:zone,hour12:state.settings.clockFormat==='12' });
   $('#desktop-clock').textContent = time;
   $('#desktop-date').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone:zone });
-  if ($('#tray-time')) $('#tray-time').textContent = `${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: zone }).replace('.', '')}　${time}`;
+  if ($('#tray-time')) $('#tray-time').textContent = trayClock(now,innerWidth<700?{...state.settings,barClock:'time',barSeconds:false}:state.settings);
   if ($('.lock-clock')) $('.lock-clock').textContent = time;
 }
 function closeOverlay() {
@@ -436,13 +465,16 @@ function showNotifications() {
   showOverlay('notifications', `<div class="popup-title"><h2>Уведомления</h2><span class="small-muted">${state.notifications.length}</span></div><div class="notification-history">${state.notifications.length?state.notifications.map(n=>`<article class="notification-card">${icon('check')}<div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></article>`).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
 }
 function contextMenu(event) {
-  if (event.target.closest('.window, .dock, .menubar, .popup, .lock-screen')) return;
+  const panel=event.target.closest('#dock, #menubar'),dockApp=event.target.closest('[data-dock-app]')?.dataset.dockApp;
+  if(panel){event.preventDefault();overlay=null;showPanelMenu(panel.id==='menubar'?'bar':dockApp?'app':'dock',dockApp,event.clientX,event.clientY);return;}
+  if (event.target.closest('.window, .popup, .lock-screen')) return;
   event.preventDefault();
   showOverlay('context', `<div class="system-menu"><button data-open="notes">${icon('note')}Новая заметка</button><button data-w-action="gallery">${icon('layout')}Добавить виджет</button><button data-w-action="edit">${icon('edit')}Изменить виджеты</button><button data-open="files">${icon('folder')}Открыть файлы</button><hr><button data-open="settings">${icon('photo')}Изменить обои</button><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="fullscreen">${icon('maximize')}Полный экран</button></div>`, 'context-popup');
   const el = $('.context-popup');
   if (el) { el.style.left = Math.min(event.clientX, innerWidth - 250) + 'px'; el.style.top = Math.min(event.clientY, innerHeight - 245) + 'px'; }
 }
 document.addEventListener('click', e => {
+  const panel=e.target.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
   const workspace=e.target.closest('[data-workspace]');if(workspace){switchWorkspace(Number(workspace.dataset.workspace));return;}
   const arrange=e.target.closest('[data-arrange]');if(arrange){snapWindow(arrange.dataset.app,arrange.dataset.arrange);return;}
   const move=e.target.closest('[data-move-workspace]');if(move){const w=windows.get(move.dataset.app);if(w){w.workspace=Number(move.dataset.moveWorkspace);state.windowSpaces[move.dataset.app]=w.workspace;switchWorkspace(state.workspace);}return;}
@@ -523,7 +555,7 @@ switchWorkspace(previousWorkspace);
 // Перетаскивание приложений из Пуска и файлов на рабочий стол.
 const DROP_TYPES = ['application/x-karrenta-app', 'application/x-karrenta-file'];
 const dragKind = e => [...(e.dataTransfer?.types || [])].find(type => DROP_TYPES.includes(type));
-const desktopDropZone = e => dragKind(e) && e.target.closest?.('#workspace') && !e.target.closest('.window, .dock, .menubar, #overlays');
+const desktopDropZone = e => dragKind(e) && e.target.closest?.('#workspace') && !e.target.closest('.window, #dock, #menubar, #overlays');
 function addToDesktop(kind, data) {
   if (kind === 'application/x-karrenta-app') {
     const id = data.getData(kind);
@@ -549,6 +581,9 @@ document.addEventListener('dragstart', e => {
 });
 document.addEventListener('dragover', e => {
   if (!dragKind(e)) return;
+  // Приложение, брошенное на Dock, закрепляется в нём.
+  const onDock=dragKind(e)==='application/x-karrenta-app'&&e.target.closest?.('#dock');$('#dock').classList.toggle('kd-drop',Boolean(onDock));
+  if(onDock){e.preventDefault();e.dataTransfer.dropEffect='copy';desktop.classList.remove('drop-ready');return;}
   if (desktopDropZone(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; desktop.classList.add('drop-ready'); }
   else desktop.classList.remove('drop-ready');
 });
@@ -557,11 +592,13 @@ document.addEventListener('drop', e => {
   const kind = dragKind(e);
   if (!kind) return;
   document.body.classList.remove('app-dragging');
-  desktop.classList.remove('drop-ready');
+  desktop.classList.remove('drop-ready');$('#dock').classList.remove('kd-drop');
+  if(kind==='application/x-karrenta-app'&&e.target.closest?.('#dock')){e.preventDefault();const id=e.dataTransfer.getData(kind);if(apps[id]&&id!=='trash'){if(state.settings.pinnedApps.includes(id))toast('Уже в Dock');else{panelAction('pin:'+id);toast(apps[id].title+' теперь в Dock');}}if(overlay==='launcher')closeOverlay();return;}
   if (!desktopDropZone(e)) return;
   e.preventDefault();
   if (addToDesktop(kind, e.dataTransfer) && overlay === 'launcher') closeOverlay();
 });
-document.addEventListener('dragend', () => { document.body.classList.remove('app-dragging'); desktop.classList.remove('drop-ready'); });
+document.addEventListener('dragend', () => { document.body.classList.remove('app-dragging'); desktop.classList.remove('drop-ready'); $('#dock').classList.remove('kd-drop'); });
 
-$('#dock').addEventListener('pointerdown',event=>{const grip=event.target.closest('[data-dock-drag]');if(!grip||event.button!==0)return;event.preventDefault();grip.setPointerCapture(event.pointerId);const finish=e=>{grip.removeEventListener('pointerup',finish);const side=e.clientX<innerWidth*.22?'left':e.clientX>innerWidth*.78?'right':'bottom';state.settings.dockPosition=side;persist();applySettings();};grip.addEventListener('pointerup',finish,{once:true});});
+// Dock переезжает к любому краю: мышью за ручку, пальцем после удержания. Сам перенос и анимация — в panels.js.
+initDockDrag({desktop,dock:$('#dock'),closeOverlay,barBottom:()=>Number.parseFloat(desktop.style.getPropertyValue('--work-top'))||48,menu:(kind,app,x,y)=>{overlay=null;showPanelMenu(kind,app,x,y);},place(patch){Object.assign(state.settings,patch);persist();applySettings();refresh('settings');}});
