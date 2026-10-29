@@ -1,11 +1,18 @@
 {
-  "version": "2.6.0",
+  "version": "2.7.0",
   "channel": "stable",
   "codename": "SB Glass",
   "releasedAt": "2026-10-29",
   "dataSchema": 2,
-  "build": "20261029.cb6837b254",
+  "build": "20261029.76462d661c",
   "history": [
+    {
+      "version": "2.7.0",
+      "date": "2026-10-29",
+      "changes": [
+        "Терминал: команды run (JavaScript в песочнице с таймаутом 3 секунды), grep, head, wc, cp, mv. Агент получил эти команды и может писать, запускать и исправлять код."
+      ]
+    },
     {
       "version": "2.6.0",
       "date": "2026-10-29",

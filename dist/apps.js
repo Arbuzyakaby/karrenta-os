@@ -230,6 +230,52 @@ function renderCalendar() {
 function renderTerminal() {
   return `<div class="terminal-layout"><div class="terminal-output" aria-live="polite">${local.terminal.lines.map(line => `<div class="terminal-line ${line.kind || ''}">${esc(line.text)}</div>`).join('')}</div><form class="terminal-prompt" data-form="terminal"><span>guest@karrenta</span><span class="terminal-path">${esc(local.terminal.cwd === 'home' ? '~' : local.terminal.cwd)}</span><span>❯</span><input name="command" aria-label="Команда терминала" autocomplete="off" spellcheck="false"></form></div>`;
 }
+// Песочница для JavaScript: код выполняется в отдельном Web Worker. У него нет DOM, localStorage и файлов KarrentaOS,
+// а сеть и часть API заменены на undefined. Это не граница безопасности браузера, а защита от случайных сбоев.
+function sandboxWorker() {
+  const text = value => typeof value === 'string' ? value : (() => { try { return JSON.stringify(value); } catch { return String(value); } })();
+  const write = (kind, args) => postMessage({ kind, text: args.map(text).join(' ') });
+  self.console = { log: (...args) => write('out', args), info: (...args) => write('out', args), warn: (...args) => write('out', args), error: (...args) => write('err', args) };
+  for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', 'indexedDB', 'caches']) {
+    try { Object.defineProperty(self, name, { value: undefined, configurable: true }); } catch { /* В этом браузере свойство не переопределяется. */ }
+  }
+  onmessage = event => {
+    try { (0, eval)(event.data); postMessage({ kind: 'done', error: false }); }
+    catch (error) { postMessage({ kind: 'err', text: String(error && error.message || error) }); postMessage({ kind: 'done', error: true }); }
+  };
+}
+function runInSandbox(code) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(new Blob([`(${sandboxWorker})()`], { type: 'text/javascript' }));
+    const worker = new Worker(url);
+    const lines = []; let finished = false;
+    const finish = (error, note) => {
+      if (finished) return; finished = true;
+      clearTimeout(timer); worker.terminate(); URL.revokeObjectURL(url);
+      if (note) lines.push(note);
+      resolve({ output: lines.join('\n').slice(0, 4000), error });
+    };
+    const timer = setTimeout(() => finish(true, 'Остановлено: программа работала дольше 3 секунд.'), 3000);
+    worker.onmessage = ({ data }) => {
+      if (data.kind === 'done') return finish(data.error);
+      if (lines.length < 200) lines.push(data.kind === 'err' ? 'Ошибка: ' + data.text : data.text);
+    };
+    worker.onerror = event => finish(true, 'Ошибка: ' + (event.message || 'не удалось запустить'));
+    worker.postMessage(code);
+  });
+}
+async function runTerminalFile(name) {
+  const s = local.terminal;
+  const target = activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === String(name).toLowerCase());
+  let output, error = false;
+  if (!target || target.type !== 'text') { output = 'Файл не найден: ' + name; error = true; }
+  else if (!/\.js$/i.test(target.name)) { output = 'В песочнице запускаются только .js файлы'; error = true; }
+  else { ({ output, error } = await runInSandbox(target.content)); output ||= '(нет вывода)'; }
+  s.lines.push({ text: output, kind: error ? 'error' : '' });
+  s.lines = s.lines.slice(-120);
+  api.refresh('terminal');
+  return output;
+}
 function terminalRun(command) {
   const s = local.terminal, raw = command.trim(); if (!raw) return '';
   s.history.push(raw); s.cursor = s.history.length;
@@ -237,8 +283,10 @@ function terminalRun(command) {
   const [cmd, ...args] = raw.split(' '); const argument = args.join(' ');
   let output = '', error = false;
   const file = activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === argument.toLowerCase());
+  const findHere = name => activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === String(name || '').toLowerCase());
+  if (cmd.toLowerCase() === 'run') return runTerminalFile(argument);
   switch (cmd.toLowerCase()) {
-    case 'help': output = 'help            список команд\nls              файлы в текущей папке\ncd <папка>      перейти в папку; cd .. — домой\npwd             текущий путь\ncat <файл>      прочитать текст\ntouch <имя>     создать текстовый файл\nmkdir <имя>     создать папку\necho <текст>    вывести текст\nwrite <имя> <текст>  записать текст в файл; \\n — перенос строки\nopen <app>      files, browser, notes, settings…\ncalc <пример>   посчитать выражение\ntheme           переключить оформление\nwhoami          текущий пользователь\ndate            дата и время\nneofetch        информация о системе\nclear           очистить терминал'; break;
+    case 'help': output = 'help            список команд\nls              файлы в текущей папке\ncd <папка>      перейти в папку; cd .. — домой\npwd             текущий путь\ncat <файл>      прочитать текст\ntouch <имя>     создать текстовый файл\nmkdir <имя>     создать папку\necho <текст>    вывести текст\nwrite <имя> <текст>  записать текст в файл; \\n — перенос строки\nhead <файл> [n] первые строки файла\ngrep <текст> <файл>   найти строки с текстом\nwc <файл>       строки, слова и символы\ncp <файл> <имя> скопировать файл\nmv <файл> <имя> переименовать файл\nrun <файл.js>   запустить JavaScript в песочнице, 3 секунды\nopen <app>      files, browser, notes, settings…\ncalc <пример>   посчитать выражение\ntheme           переключить оформление\nwhoami          текущий пользователь\ndate            дата и время\nneofetch        информация о системе\nclear           очистить терминал'; break;
     case 'ls': output = activeFiles().filter(f => f.parent === s.cwd).map(f => (f.type === 'folder' ? '▸ ' : '  ') + f.name).join('\n') || 'Папка пуста'; break;
     case 'pwd': output = '/home/guest' + (s.cwd === 'home' ? '' : '/' + (api.state.files.find(f => f.id === s.cwd)?.name || s.cwd)); break;
     case 'cd': if (!argument || argument === '~' || argument === '..' || argument === '/') s.cwd = 'home'; else if (file?.type === 'folder') s.cwd = file.id; else { output = 'Папка не найдена: ' + argument; error = true; } break;
@@ -265,6 +313,35 @@ function terminalRun(command) {
     case 'open': if (apps[argument]) { api.open(argument); output = 'Открыто: ' + apps[argument].title; } else { output = 'Приложение не найдено. Пример: open notes'; error = true; } break;
     case 'calc': try { output = calculate(argument); } catch { output = 'Не удалось вычислить выражение'; error = true; } break;
     case 'theme': api.state.settings.dark = !api.state.settings.dark; api.persist(); api.applySettings(); output = 'Оформление: ' + (api.state.settings.dark ? 'тёмное' : 'светлое'); break;
+    case 'grep': {
+      const [pattern, name] = args; const target = findHere(name);
+      if (!pattern || !target || target.type !== 'text') { output = 'Использование: grep <текст> <файл>'; error = true; break; }
+      output = target.content.split('\n').map((line, i) => [i + 1, line]).filter(([, line]) => line.includes(pattern)).map(([n, line]) => n + ': ' + line).join('\n') || 'Совпадений нет';
+      break;
+    }
+    case 'head': {
+      const [name, count] = args; const target = findHere(name);
+      if (!target || target.type !== 'text') { output = 'Текстовый файл не найден: ' + (name || ''); error = true; break; }
+      output = target.content.split('\n').slice(0, Number(count) || 10).join('\n');
+      break;
+    }
+    case 'wc': {
+      const target = findHere(argument);
+      if (!target || target.type !== 'text') { output = 'Текстовый файл не найден: ' + argument; error = true; break; }
+      const text = target.content;
+      output = `${text ? text.split('\n').length : 0} строк, ${text.split(/\s+/).filter(Boolean).length} слов, ${text.length} симв.`;
+      break;
+    }
+    case 'cp': case 'mv': {
+      const [from, to] = args; const source = findHere(from);
+      if (!source || source.type !== 'text') { output = 'Текстовый файл не найден: ' + (from || ''); error = true; break; }
+      if (!to || findHere(to)) { output = 'Укажите новое имя, которого ещё нет в папке'; error = true; break; }
+      if (cmd.toLowerCase() === 'cp') api.state.files.push({ id: crypto.randomUUID(), name: to, parent: s.cwd, type: 'text', content: source.content });
+      else source.name = to;
+      api.persist(); api.refresh('files');
+      output = (cmd.toLowerCase() === 'cp' ? 'Скопировано: ' : 'Переименовано: ') + from + ' → ' + to;
+      break;
+    }
     default: output = 'Команда не найдена: ' + cmd + '. Введите help.'; error = true;
   }
   if (output) s.lines.push({ text: output, kind: error ? 'error' : '' });

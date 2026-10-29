@@ -55,7 +55,7 @@ function renderPaint() {
 const agentApps=['files','browser','notes','gallery','music','calendar','calculator','terminal','settings','trash','tasks','focus','paint','windows','about'];
 const agentSuggestions=['Какое сегодня число?','Посчитай 12 × (3 + 4)','Создай заметку «Идеи на неделю»','Добавь задачу: позвонить маме','Запусти фокус на 25 минут'];
 const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал'};
-const agentTerminalCommands=['help','ls','cd','pwd','cat','touch','mkdir','write','echo','calc','date','whoami'];
+const agentTerminalCommands=['help','ls','cd','pwd','cat','head','grep','wc','touch','mkdir','write','cp','mv','run','echo','calc','date','whoami'];
 const agentLimit=8000;
 let agentConfig=null, agentAbort=null;
 const agentText=(value,max)=>String(value??'').slice(0,max);
@@ -91,7 +91,7 @@ async function loadAgentConfig(){
   catch{agentConfig={configured:false,models:[],defaultModel:''};ui.agent.error='Сервер агента не отвечает. Запустите Start-Karrenta.cmd.';}
   finally{ui.agent.loading=false;api.refresh('agent');}
 }
-function agentTool(name,args) {
+async function agentTool(name,args) {
   if(name==='open_app'){if(!agentApps.includes(args.app))throw new Error('Нет такого приложения');api.open(args.app);return {label:apps[args.app].title,result:{opened:args.app}};}
   if(name==='calc_type'){api.open('calculator');api.calculator.type(agentText(args.expression,80));api.refresh('calculator');const state=api.calculator.state();return {label:state.expression||'пусто',result:state};}
   if(name==='calc_evaluate'){api.open('calculator');api.calculator.evaluate();api.refresh('calculator');const state=api.calculator.state();return {label:state.result,result:state};}
@@ -109,7 +109,7 @@ function agentTool(name,args) {
     const word=command.split(/\s+/)[0]?.toLowerCase()||'';
     if(!agentTerminalCommands.includes(word))throw new Error(word?`Команда «${word}» агенту недоступна`:'Пустая команда');
     api.open('terminal');
-    const output=api.terminal.run(command)||'';
+    const output=(await api.terminal.run(command))||'';
     return {label:command.slice(0,60),result:{command,output:output.slice(0,4000)}};
   }
   throw new Error('Неизвестный инструмент');
@@ -139,7 +139,7 @@ async function agentSend(text) {
       for(const call of reply.tool_calls){
         let outcome;
         try{
-          const {label,result}=agentTool(call.function.name,parseArgs(call.function.arguments));
+          const {label,result}=await agentTool(call.function.name,parseArgs(call.function.arguments));
           outcome={ok:true,result};
           chat.log.push({role:'action',ok:true,text:`${agentLabels[call.function.name]}: ${label}`});
         }catch(error){outcome={ok:false,error:error.message};chat.log.push({role:'action',ok:false,text:`Не получилось: ${error.message}`});}
