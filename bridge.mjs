@@ -66,7 +66,7 @@ export function createBridge({ folder, port, platform = process.platform, native
       if (url.pathname === '/bridge/open' && req.method === 'POST') {
         const {app}=await body(req); const commands={notepad:['notepad.exe',[]],calculator:['calc.exe',[]],explorer:['explorer.exe',[shared]],settings:['explorer.exe',['ms-settings:']]};
         if(!Object.hasOwn(commands,app)) throw new Error('Приложение не поддерживается');
-        const [file,args]=commands[app]; await new Promise((yes,no)=>{const child=nativeSpawn(file,args,{detached:true,windowsHide:true,stdio:'ignore',shell:false});child.once('error',no);child.once('spawn',()=>{child.unref();yes();});});json(res,200,{opened:app});return true;
+        const [file,args]=commands[app]; await new Promise((yes,no)=>{const child=nativeSpawn(file,args,{detached:true,windowsHide:false,stdio:'ignore',shell:false});child.once('error',no);child.once('spawn',()=>{child.unref();yes();});});json(res,200,{opened:app});return true;
       }
       if (url.pathname === '/bridge/clipboard' && req.method === 'GET') { const text=await powershell('Get-Clipboard -Raw');json(res,200,{text:String(text).replace(/\r?\n$/,'')});return true; }
       if (url.pathname === '/bridge/clipboard' && req.method === 'POST') { const {text}=await body(req);if(typeof text!=='string'||Buffer.byteLength(text)>100000)throw new Error('Текст должен быть короче 100 КБ');await powershell('$value = [Console]::In.ReadToEnd(); Set-Clipboard -Value $value',text);json(res,200,{copied:true});return true; }
