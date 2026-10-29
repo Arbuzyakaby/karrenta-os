@@ -1,4 +1,8 @@
 import { icon, appIcon, esc, apps } from './icons.js';
+import { resolveAddress, siteLabel } from './browser-routing.js';
+import { mergeBackup } from './backup.js';
+import { appearanceDefaults, stylePresets, normalizeAppearance, appearanceControls, customizationPage, styleSnapshot, importStyle } from './customization.js';
+import { initExtras, launchExtra, renderExtra, extraClick, extraSubmit, extraInput, bindExtra } from './extras.js';
 
 let api;
 const local = {
@@ -9,7 +13,7 @@ const local = {
   settings: { section: 'appearance' },
   calculator: { expression: '', result: '0', history: '' },
   calendar: { year: new Date().getFullYear(), month: new Date().getMonth(), day: new Date().getDate() },
-  terminal: { lines: [{ text: 'Karrenta Shell 1.0\nТихое место для ваших команд. Введите help, чтобы осмотреться.', kind: 'welcome' }], history: [], cursor: 0, cwd: 'home' },
+  terminal: { lines: [{ text: 'Karrenta Shell 2.0\nТихое место для ваших команд. Введите help, чтобы осмотреться.', kind: 'welcome' }], history: [], cursor: 0, cwd: 'home' },
   music: { playing: false, track: 0, elapsed: 0, liked: false },
 };
 const tracks = [
@@ -18,8 +22,14 @@ const tracks = [
   { title: 'После дождя', artist: 'Karrenta Soundscapes', duration: 288, notes: [110, 138.59, 164.81], color: 'dusk' },
 ];
 let audioContext, audioNodes = [], musicInterval;
-export function initApps(value) { api = value; }
+export function initApps(value) {
+  api = value;
+  initExtras(api);
+  api.state.browser ||= {bookmarks:[],history:[],engine:'google'};
+  if(api.state.browser.tabs?.length) {local.browser.tabs=api.state.browser.tabs;local.browser.active=Math.min(api.state.browser.active||0,local.browser.tabs.length-1);}
+}
 export function launchApp(id, params) {
+  launchExtra(id,params);
   if (id === 'notes' && params.noteId) local.notes.selected = params.noteId;
   if (id === 'files' && params.folder) local.files.folder = params.folder;
   if (id === 'settings' && params.section) local.settings.section = params.section;
@@ -73,7 +83,7 @@ function navigateFiles(folder) {
   const s = local.files; s.folder = folder; s.query = ''; s.history = s.history.slice(0, s.position + 1); s.history.push(folder); s.position++;
   api.refresh('files');
 }
-function openFile(id) {
+export function openFile(id) {
   const f = api.state.files.find(f => f.id === id && !f.deleted);
   if (!f) return;
   if (f.type === 'folder') { navigateFiles(id); return; }
@@ -114,19 +124,29 @@ function updateNote(field, value, root) {
 const shortcuts = [ ['Karrenta', 'karrenta://discover', 'leaf', 'sage'], ['Википедия', 'https://ru.wikipedia.org', 'globe', 'stone'], ['GitHub', 'https://github.com', 'terminal', 'dark'], ['Руководство', 'karrenta://guide', 'note', 'sand'] ];
 function currentTab() { return local.browser.tabs[local.browser.active]; }
 function navigateBrowser(value) {
-  let url = value.trim();
-  if (!url) return;
-  if (!url.startsWith('karrenta://') && !/^https?:\/\//i.test(url)) url = /^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(url) ? 'https://' + url : 'https://www.google.com/search?q=' + encodeURIComponent(url);
-  if (!/^(https?:\/\/|karrenta:\/\/)/i.test(url)) return;
+  const url = resolveAddress(value,api.state.browser.engine);
+  if (!url) {api.toast('Введите адрес сайта или поисковый запрос');return;}
   const tab = currentTab(); tab.url = url; tab.history = tab.history.slice(0, tab.position + 1); tab.history.push(url); tab.position++;
+  tab.embedded=false;
+  if(!url.startsWith('karrenta://')) {
+    api.state.browser.history=[{url,at:Date.now()},...api.state.browser.history.filter(x=>x.url!==url)].slice(0,60);
+    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.click();
+  }
+  saveBrowser();
 }
+function saveBrowser(){api.state.browser.tabs=local.browser.tabs;api.state.browser.active=local.browser.active;api.persist();}
 function renderBrowser() {
   const tab = currentTab();
   const internal = tab.url.startsWith('karrenta://');
   let content;
   if (tab.url === 'karrenta://start') content = `<div class="browser-start"><div class="browser-orb">${icon('globe')}</div><span class="browser-label">Karrenta Browser</span><h1>Куда отправимся?</h1><p>Мир большой. Начните с любопытства.</p><form class="browser-search" data-form="browser-search">${icon('search')}<input name="url" placeholder="Найдите что-нибудь интересное" aria-label="Поисковый запрос"><button aria-label="Искать">${icon('chevron')}</button></form><div class="browser-shortcuts">${shortcuts.map(([name, url, ico, color]) => `<button data-action="browser-nav" data-id="${url}"><span class="shortcut-icon ${color}">${icon(ico)}</span><span>${name}</span></button>`).join('')}</div><div class="browser-start-footer">${icon('lock')} Ваше окно в мир. В вашем ритме.</div></div>`;
-  else if (internal) content = `<article class="internal-page"><span class="internal-symbol">k.</span><p class="small-muted">${tab.url === 'karrenta://guide' ? 'Знакомство с системой' : 'Философия Karrenta'}</p><h1>${tab.url === 'karrenta://guide' ? 'Устраивайтесь как дома.' : 'Больше места для важного.'}</h1><p>KarrentaOS — маленькое пространство, в котором всё под рукой. Матовое стекло, спокойные цвета и инструменты, которые просто работают.</p><div class="guide-items">${[['folder', 'Ваши файлы', 'Создавайте папки, загружайте документы и собирайте любимое.'], ['note', 'Ваши мысли', 'Блокнот автоматически сохраняет каждую строку.'], ['desktop', 'Ваш порядок', 'Перетаскивайте окна, меняйте обои и выбирайте оформление.']].map(([ico, title, text]) => `<div>${icon(ico)}<span><h2>${title}</h2><p>${text}</p></span></div>`).join('')}</div><p class="small-muted">Ctrl + Space — поиск приложений. Ctrl + S — сохранить. Escape — закрыть меню.</p><button class="soft-button" data-action="browser-nav" data-id="karrenta://start">На главную ${icon('chevron')}</button></article>`;
-  else content = `<div class="external-browser"><div class="external-notice">${icon('globe')}<span>Некоторые сайты запрещают просмотр внутри окна.</span><a href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">Открыть во вкладке ${icon('external')}</a></div><iframe title="Веб-страница ${esc(tab.url)}" src="${esc(tab.url)}" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe></div>`;
+  else if(tab.url==='karrenta://history'||tab.url==='karrenta://bookmarks') {
+    const history=tab.url.endsWith('history');const items=history?api.state.browser.history:api.state.browser.bookmarks.map(url=>({url}));
+    content=`<article class="internal-page browser-library"><h1>${history?'История':'Закладки'}</h1><p>${history?'Недавние маршруты.':'Сохранённые места, куда хочется вернуться.'}</p><div>${items.length?items.map(item=>`<button data-action="browser-nav" data-id="${esc(item.url)}">${icon(history?'clock':'star')}<span><b>${esc(siteLabel(item.url))}</b><small>${esc(item.url)}</small></span>${icon('external')}</button>`).join(''):'<div class="app-empty">'+icon('star')+'<h2>Здесь появятся ваши страницы</h2><p>Добавьте сайт кнопкой со звездой рядом с адресом.</p></div>'}</div></article>`;
+  }
+  else if (internal) content = `<article class="internal-page"><span class="internal-symbol">k.</span><p class="small-muted">Знакомство с системой 2.0</p><h1>Больше места для важного.</h1><p>Матовое стекло, спокойные цвета и инструменты, которые всегда рядом.</p><div class="guide-items">${[['folder','Ваши файлы','Создавайте папки, загружайте документы и собирайте любимое.'],['layout','Ваш порядок','Три рабочих стола, привязка окон к краям и обзор открытых приложений.'],['timer','Ваш ритм','Запишите задачи, запустите таймер фокуса или откройте альбом для эскизов.'],['windows','Рядом с Windows','В локальной версии доступны приложения Windows, общая папка и буфер обмена.']].map(([ico,title,text])=>`<div>${icon(ico)}<span><h2>${title}</h2><p>${text}</p></span></div>`).join('')}</div><p class="small-muted">Ctrl + Space — общий поиск. Alt + 1 / 2 / 3 — рабочие столы. Alt + Shift + ← / → — расположить окно.</p><button class="soft-button" data-action="browser-nav" data-id="karrenta://start">На главную ${icon('chevron')}</button></article>`;
+  else if(tab.embedded) content = `<div class="external-browser"><div class="external-notice"><span>Если страница не появилась, откройте её во вкладке.</span><a href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">Открыть ${icon('external')}</a></div><iframe title="Веб-страница ${esc(tab.url)}" src="${esc(tab.url)}" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe></div>`;
+  else {const google=/(^|\.)google\.[a-z.]+$/.test(new URL(tab.url).hostname);content=`<div class="browser-handoff"><span class="handoff-symbol">${google?'<b class="google-g">G</b>':icon('globe')}</span><span class="bridge-badge">Внешняя страница</span><h1>${google?'Google готов к поиску':esc(siteLabel(tab.url))}</h1><p>Страница открывается в отдельной вкладке вашего браузера — с полноценным поиском и входом в аккаунт.</p><a class="primary-button" href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">${icon('external')}${google?'Открыть Google':'Открыть страницу'}</a><small>Если вкладка не появилась автоматически, нажмите кнопку выше.</small>${google?'':'<button class="text-button" data-action="browser-embed">Попробовать просмотр внутри окна</button>'}</div>`;}
   return `<div class="browser-layout"><div class="browser-tabs">${local.browser.tabs.map((t, i) => `<div class="browser-tab ${i === local.browser.active ? 'active-tab' : ''}"><button data-action="browser-tab" data-id="${i}">${icon('globe')}<span>${t.url === 'karrenta://start' ? 'Новая вкладка' : esc(t.url.replace(/^https?:\/\//, '').replace('karrenta://', ''))}</span></button><button class="tab-close" data-action="browser-close" data-id="${i}" aria-label="Закрыть вкладку">${icon('close')}</button></div>`).join('')}<button class="icon-button" data-action="browser-new" aria-label="Новая вкладка">${icon('plus')}</button></div><div class="browser-toolbar"><button class="icon-button" data-action="browser-back" ${tab.position <= 0 ? 'disabled' : ''} aria-label="Назад">${icon('back')}</button><button class="icon-button" data-action="browser-forward" ${tab.position >= tab.history.length - 1 ? 'disabled' : ''} aria-label="Вперёд">${icon('chevron')}</button><button class="icon-button" data-action="browser-refresh" aria-label="Обновить">${icon('refresh')}</button><form class="address-bar" data-form="browser-address">${icon(internal ? 'leaf' : 'lock')}<input name="url" value="${esc(tab.url)}" aria-label="Адрес страницы"><button aria-label="Перейти">${icon('chevron')}</button></form><button class="icon-button" data-action="browser-nav" data-id="karrenta://start" aria-label="Домой">${icon('home')}</button></div><div class="browser-page">${content}</div></div>`;
 }
 
@@ -140,12 +160,16 @@ function renderGallery() {
 
 function renderSettings() {
   const s = api.state.settings; const section = local.settings.section;
-  const navs = [['appearance', 'photo', 'Оформление'], ['system', 'desktop', 'Система'], ['personal', 'home', 'Личное пространство'], ['about', 'info', 'О системе']];
+  const navs = [['appearance', 'photo', 'Оформление'],['desktop','desktop','Рабочий стол'],['dock','grid','Панель приложений'],['accessibility','sun','Удобство'], ['system', 'settings', 'Система'], ['personal', 'home', 'Личное пространство'], ['about', 'info', 'О системе']];
   let content;
   if (section === 'appearance') content = `<h1>Оформление</h1><p class="settings-description">Ваше пространство начинается с настроения.</p><h2>Обои рабочего стола</h2><div class="wallpaper-grid">${[['sage', 'Шалфей'], ['sand', 'Песчаник'], ['dusk', 'Сумерки'], ['lavender', 'Лаванда']].map(([key, name]) => `<button data-action="settings-wallpaper" data-id="${key}" class="wallpaper-choice ${s.wallpaper === key ? 'chosen' : ''}"><span class="wallpaper-thumb ${key}"></span><span>${name}${s.wallpaper === key ? icon('check') : ''}</span></button>`).join('')}</div><h2>Материал и цвет</h2><div class="settings-row"><span>Тёмное оформление<small>Приглушённый свет для вечерних идей</small></span><button role="switch" aria-checked="${s.dark}" aria-label="Тёмное оформление" class="toggle ${s.dark ? 'on' : ''}" data-action="settings-toggle" data-id="dark"><i></i></button></div><div class="settings-row"><span>Фактура стекла<small>Лёгкая зернистость на поверхности окон</small></span><button role="switch" aria-checked="${s.grain}" aria-label="Фактура стекла" class="toggle ${s.grain ? 'on' : ''}" data-action="settings-toggle" data-id="grain"><i></i></button></div><div class="material-caption">${icon('leaf')} Sand Blasted Glass — мягкий свет, ощутимая фактура.</div>`;
   else if (section === 'system') content = `<h1>Система</h1><p class="settings-description">Небольшие настройки для комфортной работы.</p><div class="settings-row"><span>Wi-Fi<small>Виртуальное подключение Karrenta Network</small></span><button role="switch" aria-label="Wi-Fi" aria-checked="${s.wifi}" class="toggle ${s.wifi ? 'on' : ''}" data-action="settings-toggle" data-id="wifi"><i></i></button></div><div class="settings-row"><span>Не беспокоить<small>Время для сосредоточенной работы</small></span><button role="switch" aria-label="Не беспокоить" aria-checked="${s.dnd}" class="toggle ${s.dnd ? 'on' : ''}" data-action="settings-toggle" data-id="dnd"><i></i></button></div><label class="settings-range"><span>${icon('sun')}Яркость</span><input type="range" data-field="brightness" min="45" max="100" value="${s.brightness}" aria-label="Яркость"></label><label class="settings-range"><span>${icon('volume')}Громкость музыки</span><input type="range" data-field="volume" min="0" max="100" value="${s.volume}" aria-label="Громкость музыки"></label><p class="settings-help">Эти переключатели управляют KarrentaOS внутри браузера.</p>`;
   else if (section === 'personal') content = `<h1>Личное пространство</h1><p class="settings-description">Здесь всё ваше.</p><label class="profile-field">Как к вам обращаться?<input data-field="profile-name" value="${esc(s.name)}" maxlength="30" placeholder="Ваше имя"></label><div class="settings-row"><span>Заметки<small>Сохраняются автоматически</small></span><strong>${api.state.notes.length}</strong></div><div class="settings-row"><span>Файлы<small>В локальном хранилище браузера</small></span><strong>${activeFiles().length}</strong></div><button class="soft-button export-space" data-action="settings-export">${icon('download')}Скачать резервную копию</button><p class="settings-help">Скачайте копию, чтобы сохранить заметки, файлы и настройки вне браузера.</p>`;
-  else content = `<div class="settings-about"><span class="about-mark">k.</span><h1>KarrentaOS</h1><span class="version-badge">Версия 1.0 · SB Glass</span><p>Ваше тихое цифровое пространство.<br>Создано для маленьких идей и больших замыслов.</p><div class="system-spec"><span>Оформление<b>Sand Blasted Glass</b></span><span>Среда<b>Веб-браузер</b></span><span>Хранение<b>Локально на устройстве</b></span></div><small>© 2026 Karrenta. Выдуманная система, настоящее настроение.</small></div>`;
+  else content = `<div class="settings-about"><span class="about-mark">k.</span><h1>KarrentaOS</h1><span class="version-badge">Версия 2.0 · SB Glass</span><p>Ваше тихое цифровое пространство.<br>Создано для маленьких идей и больших замыслов.</p><div class="system-spec"><span>Оформление<b>Sand Blasted Glass</b></span><span>Среда<b>Веб-браузер</b></span><span>Хранение<b>Локально на устройстве</b></span></div><small>© 2026 Karrenta. Выдуманная система, настоящее настроение.</small></div>`;
+  if(section==='appearance')content+=appearanceControls(s,api.state.styleProfiles||[]);
+  content=customizationPage(section,s)??content;
+  if(section==='system')content+=`<button class="soft-button" data-open="windows">${icon('windows')}Связь с Windows</button>`;
+  if(section==='personal')content+=`<button class="soft-button" data-action="settings-import">${icon('upload')}Объединить с резервной копией</button><p class="settings-help">Заметки, файлы и задачи из копии будут добавлены к вашим данным.</p><input type="file" accept="application/json,.json" data-backup-input hidden>`;
   return `<div class="settings-layout"><aside class="settings-sidebar"><div class="settings-profile"><span class="avatar">${esc(s.name[0] || 'Г')}</span><b>${esc(s.name)}</b><small>Личное пространство</small></div>${navs.map(([key, ico, text]) => `<button class="sidebar-link ${key === section ? 'selected' : ''}" data-action="settings-section" data-id="${key}">${icon(ico)}${text}</button>`).join('')}</aside><div class="settings-content">${content}</div></div>`;
 }
 
@@ -212,7 +236,7 @@ function terminalRun(command) {
     case 'whoami': output = api.state.settings.name + ' (guest)'; break;
     case 'date': output = new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' }) + ' · Минск'; break;
     case 'clear': s.lines = []; break;
-    case 'neofetch': output = '       k.\n\n  KarrentaOS 1.0\n  ─────────────────────────\n  Оформление  Sand Blasted Glass\n  Оболочка    Karrenta Shell\n  Среда       Веб-браузер\n  Заметки     ' + api.state.notes.length + '\n  Файлы       ' + activeFiles().length + '\n  Настроение  Спокойное'; break;
+    case 'neofetch': output = '       k.\n\n  KarrentaOS 2.0\n  ─────────────────────────\n  Оформление  Sand Blasted Glass\n  Оболочка    Karrenta Shell\n  Среда       Веб-браузер\n  Заметки     ' + api.state.notes.length + '\n  Файлы       ' + activeFiles().length + '\n  Настроение  Спокойное'; break;
     case 'open': if (apps[argument]) { api.open(argument); output = 'Открыто: ' + apps[argument].title; } else { output = 'Приложение не найдено. Пример: open notes'; error = true; } break;
     case 'calc': try { output = calculate(argument); } catch { output = 'Не удалось вычислить выражение'; error = true; } break;
     case 'theme': api.state.settings.dark = !api.state.settings.dark; api.persist(); api.applySettings(); output = 'Оформление: ' + (api.state.settings.dark ? 'тёмное' : 'светлое'); break;
@@ -259,10 +283,10 @@ function renderTrash() {
   const deleted = api.state.files.filter(f => f.deleted && !api.state.files.find(p => p.id === f.parent)?.deleted);
   return `<div class="trash-layout"><div class="trash-heading"><div><h1>Корзина</h1><p>${deleted.length ? 'Передумать — тоже можно.' : 'Ничего лишнего.'}</p></div>${deleted.length ? '<button class="soft-button" data-action="trash-empty">Очистить корзину</button>' : ''}</div>${deleted.length ? `<div class="trash-list">${deleted.map(f => `<div>${icon(f.type === 'folder' ? 'folder' : 'file')}<span>${esc(f.name)}</span><button class="soft-button" data-action="trash-restore" data-id="${f.id}">${icon('restore')}Восстановить</button></div>`).join('')}</div>` : `<div class="app-empty">${icon('trash')}<h2>Корзина пуста</h2><p>Удалённые файлы появятся здесь.<br>Их можно будет вернуть на место.</p></div>`}</div>`;
 }
-function renderAbout() { return `<div class="about-layout"><span class="about-mark">k.</span><h1>KarrentaOS</h1><span class="version-badge">1.0 · Sand Blasted Glass</span><p>Немного тишины.<br>Больше возможностей.</p><small>Выдуманная операционная система в вашем браузере.<br>Заметки, файлы и настройки сохраняются на этом устройстве.</small><button class="soft-button" data-open="settings">Освоиться в пространстве ${icon('chevron')}</button><span class="about-copyright">© 2026 Karrenta</span></div>`; }
+function renderAbout() { return `<div class="about-layout"><span class="about-mark">k.</span><h1>KarrentaOS</h1><span class="version-badge">2.0 · Sand Blasted Glass</span><p>Немного тишины.<br>Больше возможностей.</p><small>Выдуманная операционная система в вашем браузере.<br>Заметки, файлы и настройки сохраняются на этом устройстве.</small><button class="soft-button" data-open="settings">Освоиться в пространстве ${icon('chevron')}</button><span class="about-copyright">© 2026 Karrenta</span></div>`; }
 
 export function renderApp(id) {
-  return ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout })[id]?.() || '';
+  return renderExtra(id) ?? ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout })[id]?.() ?? '';
 }
 function markDeleted(id, deleted) {
   const file = api.state.files.find(f => f.id === id); if (!file) return;
@@ -276,9 +300,31 @@ function galleryDownload() {
 }
 
 async function handleClick(id, e, root) {
+  const customToggle=e.target.closest('[data-custom-toggle]');
+  if(customToggle){const key=customToggle.dataset.customToggle;api.state.settings[key]=!api.state.settings[key];customChanged();return;}
+  const customAccent=e.target.closest('[data-custom-accent]');
+  if(customAccent){api.state.settings.accent=customAccent.dataset.customAccent;customChanged();return;}
+  const customPreset=e.target.closest('[data-custom-preset]');
+  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
+  const customApp=e.target.closest('[data-custom-app]');
+  if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
+  const savedStyle=e.target.closest('[data-custom-saved]');
+  if(savedStyle){const profile=api.state.styleProfiles?.find(p=>p.id===savedStyle.dataset.customSaved);if(profile){Object.assign(api.state.settings,profile.settings);customChanged();api.toast('Стиль «'+profile.name+'» применён');}return;}
+  const extra=e.target.closest('[data-extra]');
+  if(extra){await extraClick(extra.dataset.extra,extra.dataset.id,root);return;}
   const target = e.target.closest('[data-action]'); if (!target) return;
   const action = target.dataset.action, key = target.dataset.id;
   const file = api.state.files.find(f => f.id === key);
+  if(action==='custom-save')ask('settings','Название вашего стиля','Мой стиль',name=>{api.state.styleProfiles||=[];api.state.styleProfiles.unshift({id:crypto.randomUUID(),name:name.slice(0,50),settings:styleSnapshot(api.state.settings)});api.persist();api.refresh('settings');api.toast('Стиль сохранён');},'Сохранить');
+  if(action==='custom-export'){download('karrenta-style.json',JSON.stringify({kind:'karrenta-style',version:1,settings:styleSnapshot(api.state.settings)},null,2),'application/json');api.toast('Оформление экспортировано');}
+  if(action==='custom-import'){
+    const input=root.querySelector('[data-style-input]');input.value='';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(file.size>3*1024*1024)throw new Error('Файл больше 3 МБ');api.state.settings=importStyle(JSON.parse(await file.text()),api.state.settings);customChanged();api.toast('Оформление импортировано');}catch(error){api.toast(error instanceof SyntaxError?'Не удалось прочитать JSON':error.message);}};input.click();
+  }
+  if(action==='custom-reset'){const preserve={name:api.state.settings.name,volume:api.state.settings.volume,brightness:api.state.settings.brightness};Object.assign(api.state.settings,structuredClone(appearanceDefaults),{wallpaper:'sage',dark:false,grain:true,motion:true,widgets:true,customWallpaper:undefined},preserve);customChanged();api.toast('Оформление сброшено');}
+  if(action==='custom-wallpaper-reset'){api.state.settings.customWallpaper=undefined;customChanged();}
+  if(action==='custom-wallpaper'){
+    const input=root.querySelector('[data-wallpaper-input]');input.value='';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){api.toast('Выберите PNG, JPEG или WebP до 2 МБ');return;}try{const src=await new Promise((yes,no)=>{const reader=new FileReader();reader.onload=()=>yes(reader.result);reader.onerror=no;reader.readAsDataURL(file);});api.state.settings.customWallpaper=src;customChanged();api.toast('Ваши обои установлены');}catch{api.toast('Не удалось открыть изображение');}};input.click();
+  }
   if (action === 'file-nav') navigateFiles(key);
   if (action === 'file-open') openFile(key);
   if (action === 'file-back' && local.files.position > 0) { local.files.folder = local.files.history[--local.files.position]; local.files.query = ''; api.refresh('files'); }
@@ -338,6 +384,9 @@ async function handleClick(id, e, root) {
   if (action === 'browser-back' && currentTab().position > 0) { const t = currentTab(); t.url = t.history[--t.position]; api.refresh('browser'); }
   if (action === 'browser-forward' && currentTab().position < currentTab().history.length - 1) { const t = currentTab(); t.url = t.history[++t.position]; api.refresh('browser'); }
   if (action === 'browser-refresh') api.refresh('browser');
+  if (action === 'browser-embed'){currentTab().embedded=true;api.refresh('browser');}
+  if (action === 'browser-bookmark') {const url=currentTab().url;const b=api.state.browser.bookmarks;api.state.browser.bookmarks=b.includes(url)?b.filter(x=>x!==url):[url,...b];saveBrowser();api.refresh('browser');}
+  if(action.startsWith('browser-'))saveBrowser();
   if (action === 'gallery-next' || action === 'gallery-prev') { const count = imageFiles().length; local.gallery.index = (local.gallery.index + (action.endsWith('next') ? 1 : -1) + count) % count; api.refresh('gallery'); }
   if (action === 'gallery-select') { local.gallery.index = Number(key); api.refresh('gallery'); }
   if (action === 'gallery-favorite') { const f = imageFiles()[local.gallery.index]; f.favorite = !f.favorite; api.persist(); api.refresh('gallery'); api.refresh('files'); }
@@ -347,6 +396,16 @@ async function handleClick(id, e, root) {
   if (action === 'settings-wallpaper') { api.state.settings.wallpaper = key; delete api.state.settings.customWallpaper; document.querySelector('#desktop').style.removeProperty('--wallpaper-image'); api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-toggle') { api.state.settings[key] = !api.state.settings[key]; api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-export') { download('karrenta-backup.json', JSON.stringify(api.state, null, 2), 'application/json'); api.toast('Резервная копия скачана'); }
+  if(action==='settings-import') {
+    const input=root.querySelector('[data-backup-input]');input.value='';
+    input.onchange=async()=>{
+      try {
+        const file=input.files[0];if(!file)return;if(file.size>8*1024*1024)throw new Error('Копия больше 8 МБ');
+        mergeBackup(api.state,JSON.parse(await file.text()));
+        api.persist();for(const id of ['settings','notes','files','tasks'])api.refresh(id);api.widgets?.();api.toast('Данные из копии добавлены');
+      }catch(error){api.toast(error instanceof SyntaxError?'Не удалось прочитать JSON':error.message);}
+    };input.click();
+  }
   if (action === 'calc-key') calcKey(key);
   if (action === 'calendar-prev' || action === 'calendar-next') { const c = local.calendar; const date = new Date(c.year, c.month + (action.endsWith('next') ? 1 : -1), 1); c.year = date.getFullYear(); c.month = date.getMonth(); c.day = 1; api.refresh('calendar'); }
   if (action === 'calendar-today') { const d = new Date(); Object.assign(local.calendar, { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() }); api.refresh('calendar'); }
@@ -362,13 +421,22 @@ async function handleClick(id, e, root) {
 }
 
 export function bindApp(id, root) {
+  bindExtra(id,root);
+  if(id==='browser') {
+    root.querySelector('.browser-toolbar').insertAdjacentHTML('afterend',`<nav class="browser-tools" aria-label="Инструменты браузера"><button data-action="browser-nav" data-id="karrenta://bookmarks">${icon('star')}Закладки</button><button data-action="browser-nav" data-id="karrenta://history">${icon('clock')}История</button><label>Поиск <select data-field="search-engine" aria-label="Поисковая система"><option value="google" ${api.state.browser.engine==='google'?'selected':''}>Google</option><option value="duckduckgo" ${api.state.browser.engine==='duckduckgo'?'selected':''}>DuckDuckGo</option></select></label><button class="bookmark-toggle ${api.state.browser.bookmarks.includes(currentTab().url)?'starred':''}" data-action="browser-bookmark" aria-label="${api.state.browser.bookmarks.includes(currentTab().url)?'Убрать закладку':'Добавить закладку'}">${icon('star')}</button></nav>`);
+    root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
+  }
+  if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
   });
   // Assign handlers instead of accumulating listeners when a window is refreshed.
   root.onclick = e => { handleClick(id, e, root).catch(() => api.toast('Не удалось выполнить действие. Попробуйте ещё раз.')); };
   root.oninput = e => {
+    if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;api.state.settings=normalizeAppearance(api.state.settings);api.persist();api.applySettings();const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=api.state.settings[key]+(e.target.dataset.unit||'');return;}
+    if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
     const field = e.target.dataset.field;
+    if(field==='search-engine'){api.state.browser.engine=e.target.value;saveBrowser();}
     if (field === 'note-title') updateNote('title', e.target.value, root);
     if (field === 'note-body') updateNote('body', e.target.value, root);
     if (field === 'file-search') {
@@ -381,6 +449,7 @@ export function bindApp(id, root) {
     if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }
   };
   root.onsubmit = e => {
+    if(e.target.dataset.extraForm){e.preventDefault();extraSubmit(e.target.dataset.extraForm,e.target).catch(error=>api.toast(error.message));return;}
     const form = e.target.dataset.form; if (!form) return; e.preventDefault();
     if (form.startsWith('browser-')) { navigateBrowser(new FormData(e.target).get('url')); api.refresh('browser'); }
     if (form === 'terminal') terminalRun(new FormData(e.target).get('command'));
@@ -392,3 +461,4 @@ export function bindApp(id, root) {
   if (id === 'terminal') { const out = root.querySelector('.terminal-output'); out.scrollTop = out.scrollHeight; }
 }
 export function cleanupApp(id) { if (id === 'music') stopMusic(); }
+function customChanged(){api.state.settings=normalizeAppearance(api.state.settings);api.persist();api.applySettings();api.refresh('settings');}

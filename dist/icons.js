@@ -52,6 +52,13 @@ const paths = {
   moon: '<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>',
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/>',
   edit: '<path d="m16 3 5 5-12 12-6 1 1-6Zm-2 2 5 5"/>',
+  checklist: '<path d="m3 6 2 2 3-4m3 2h10M3 12l2 2 3-4m3 2h10M3 18l2 2 3-4m3 2h10"/>',
+  timer: '<circle cx="12" cy="14" r="8"/><path d="M12 10v5l3 2M9 2h6m-3 0v4m6-1 2 2"/>',
+  windows: '<path d="m3 5 8-1v8H3Zm10-1 8-1v9h-8ZM3 14h8v8l-8-1Zm10 0h8v9l-8-1Z"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M9 12h6m-6 4h6"/>',
+  link: '<path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/>',
+  brush: '<path d="m10 14 8-11a2 2 0 0 1 3 3L10 17m-1-3c-5-1-3 6-7 6 7 4 12-1 7-6Z"/>',
+  layout: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/>',
 };
 export function icon(name, cls = '') { return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.file}</svg>`; }
 export const apps = {
@@ -66,6 +73,10 @@ export const apps = {
   settings: { title: 'Настройки', icon: 'settings', color: 'silver' },
   trash: { title: 'Корзина', icon: 'trash', color: 'silver' },
   about: { title: 'О KarrentaOS', icon: 'leaf', color: 'teal' },
+  tasks: { title: 'Мои планы', icon: 'checklist', color: 'teal' },
+  focus: { title: 'Фокус', icon: 'timer', color: 'cream' },
+  paint: { title: 'Альбом', icon: 'brush', color: 'coral' },
+  windows: { title: 'Связь с Windows', icon: 'windows', color: 'blue' },
 };
 export function appIcon(id, cls = '') { const a = apps[id] || apps.files; return `<span class="app-icon ${a.color} ${cls}">${icon(a.icon)}</span>`; }
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));

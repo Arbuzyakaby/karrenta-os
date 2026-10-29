@@ -2,3 +2,5 @@ node_modules/
 .openai/local/
 *.tar.gz
 *.log
+Karrenta Shared/
+dist/karrenta-windows.zip

@@ -1,10 +1,14 @@
 import { icon, appIcon, apps, esc } from './icons.js';
-import { initApps, renderApp, bindApp, launchApp, cleanupApp } from './apps.js';
+import { initApps, renderApp, bindApp, launchApp, cleanupApp, openFile } from './apps.js';
 import { fitBounds, resizeBounds } from './window-geometry.js';
+import { renderWidgets } from './extras.js';
+import { applyAppearance } from './customization.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = $('#desktop');
-const STORAGE = 'karrenta-os-v1';
+const guestSession=new URLSearchParams(location.search).has('guest');
+const storage=guestSession?sessionStorage:localStorage;
+const STORAGE = guestSession?'karrenta-os-guest-v2':'karrenta-os-v1';
 const initial = {
   settings: { wallpaper: 'sage', dark: false, grain: true, volume: 40, brightness: 100, wifi: true, bluetooth: false, dnd: false, name: 'Гость' },
   notes: [
@@ -25,13 +29,16 @@ const initial = {
   ],
 };
 let saved;
-try { saved = JSON.parse(localStorage.getItem(STORAGE)); } catch { /* Use a fresh desktop if saved data is damaged. */ }
+try { saved = JSON.parse(storage.getItem(STORAGE)); } catch { /* Use a fresh desktop if saved data is damaged. */ }
 const state = saved?.notes && saved?.files ? saved : structuredClone(initial);
 state.settings = { ...initial.settings, ...state.settings };
 state.windowLayout ||= {};
+state.windowSpaces ||= {};
+state.notifications ||= [];
+state.workspace = Math.max(0,Math.min(2,state.workspace||0));
 let storageWarning = false;
 function persist() {
-  try { localStorage.setItem(STORAGE, JSON.stringify(state)); }
+  try { storage.setItem(STORAGE, JSON.stringify(state)); }
   catch { if (!storageWarning) { storageWarning = true; toast('Хранилище заполнено. Скачайте важные файлы.'); } }
 }
 const windows = new Map();
@@ -42,6 +49,7 @@ let previousFocus = null;
 let toastTimer;
 let shuttingDown = false;
 function toast(message) {
+  state.notifications.unshift({message,at:Date.now()});state.notifications=state.notifications.slice(0,30);persist();
   const el = $('#toast');
   el.innerHTML = `${icon('check')}<span>${esc(message)}</span>`;
   el.classList.add('visible');
@@ -57,19 +65,41 @@ function refresh(id) {
   el.scrollTop = scroll;
 }
 function applySettings() {
+  applyAppearance(desktop,state.settings);
   desktop.dataset.wallpaper = state.settings.wallpaper;
   if (state.settings.customWallpaper) desktop.style.setProperty('--wallpaper-image', `url("${state.settings.customWallpaper.replace(/["\n\r\\]/g, '')}")`);
+  else desktop.style.removeProperty('--wallpaper-image');
   desktop.classList.toggle('dark', state.settings.dark);
   desktop.classList.toggle('no-grain', !state.settings.grain);
+  desktop.classList.toggle('no-motion', !state.settings.motion);
   desktop.style.setProperty('--screen-brightness', Math.max(45, state.settings.brightness) / 100);
   renderMenubar();
+  renderDesktopWidgets();
+  renderDesktopShortcuts();renderDock();updateClock();
+}
+function renderDesktopShortcuts(){$('#desktop-shortcuts').innerHTML=state.settings.desktopApps.map(id=>`<button data-open="${id}" class="desktop-shortcut" aria-label="Открыть ${apps[id].title}">${appIcon(id)}<span>${apps[id].title}</span></button>`).join('');}
+function renderDesktopWidgets(){const root=$('#desktop-widgets');if(root)root.innerHTML=renderWidgets();}
+function animate(el,keyframes,duration=160){if(state.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)return el.animate(keyframes,{duration,easing:'ease-out'});}
+function switchWorkspace(index) {
+  const changed=index!==state.workspace;
+  state.workspace=Math.max(0,Math.min(2,index));
+  windows.forEach(w=>w.el.classList.toggle('workspace-hidden',w.workspace!==state.workspace));
+  if(changed)windows.forEach(w=>{if(w.workspace===state.workspace&&!w.minimized)animate(w.el,[{opacity:.25},{opacity:1}],180);});
+  const visible=[...windows.entries()].filter(([,w])=>w.workspace===state.workspace&&!w.minimized).sort((a,b)=>Number(a[1].el.style.zIndex)-Number(b[1].el.style.zIndex));
+  focused=visible.at(-1)?.[0]||null;
+  windows.forEach((w,id)=>w.el.classList.toggle('active',id===focused));
+  persist();renderDock();renderMenubar();closeOverlay();
 }
 function focusWindow(id) {
   const win = windows.get(id);
   if (!win) return;
+  if(win.workspace!==state.workspace)switchWorkspace(win.workspace);
+  const wasMinimized=win.minimized;
+  win.effect?.cancel();win.el.classList.remove('minimizing');
   focused = id;
   win.minimized = false;
   win.el.classList.remove('minimized');
+  if(wasMinimized)animate(win.el,[{opacity:0,clipPath:'inset(0 0 80% 0 round 14px)'},{opacity:1,clipPath:'inset(0 0 0 0 round 14px)'}],190);
   win.el.style.zIndex = ++z;
   windows.forEach((w, name) => w.el.classList.toggle('active', name === id));
   renderDock();
@@ -79,6 +109,7 @@ const preferred = {
   files: [810, 590], notes: [410, 440], browser: [930, 610], gallery: [790, 550],
   settings: [760, 550], music: [660, 480], calendar: [600, 540], calculator: [325, 475],
   terminal: [720, 460], trash: [620, 450], about: [530, 460],
+  tasks:[640,620],focus:[580,650],paint:[820,620],windows:[780,650],
 };
 function minimumSize(id) { return { width: id === 'calculator' ? 290 : 320, height: id === 'calculator' ? 360 : 300 }; }
 function viewportSize() { return { width: innerWidth, height: innerHeight }; }
@@ -148,7 +179,7 @@ function openApp(id, params = {}) {
   const top = id === 'files' ? Math.max(120, innerHeight * .195) : id === 'notes' ? Math.max(200, innerHeight * .35) : Math.max(65, (innerHeight - h) / 2 - 15 + (offset % 55));
   el.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(10, Math.min(left, innerWidth - w - 10))}px;top:${Math.min(top, innerHeight - h - 105)}px;z-index:${++z}`;
   if (!small && state.windowLayout[id]) setBounds(el, fitBounds(state.windowLayout[id], viewportSize(), minimumSize(id)));
-  el.innerHTML = `<div class="window-titlebar"><div class="window-app-label">${icon(apps[id].icon)}<span>${apps[id].title}</span></div><div class="window-controls"><button data-window="minimize" aria-label="Свернуть">${icon('minus')}</button><button data-window="maximize" aria-label="Развернуть">${icon('maximize')}</button><button data-window="close" class="close-window" aria-label="Закрыть">${icon('close')}</button></div></div><div class="app-content"></div><div class="resize-handle" aria-hidden="true"></div>`;
+  el.innerHTML = `<div class="window-titlebar"><div class="window-app-label">${icon(apps[id].icon)}<span>${apps[id].title}</span></div><div class="window-controls"><button data-window="arrange" aria-label="Расположение окна" title="Расположение окна">${icon('layout')}</button><button data-window="minimize" aria-label="Свернуть">${icon('minus')}</button><button data-window="maximize" aria-label="Развернуть">${icon('maximize')}</button><button data-window="close" class="close-window" aria-label="Закрыть">${icon('close')}</button></div></div><div class="app-content"></div><div class="resize-handle" aria-hidden="true"></div>`;
   el.querySelector('.resize-handle').remove();
   for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
     const handle = document.createElement('div');
@@ -162,13 +193,16 @@ function openApp(id, params = {}) {
     el.append(handle);
   }
   $('#windows').append(el);
-  const win = { el, minimized: false, maximized: false, restore: null };
+  const win = { el, minimized: false, maximized: false, restore: null, workspace:state.windowSpaces[id]??state.workspace };
   windows.set(id, win);
+  state.windowSpaces[id]=win.workspace;
+  state.openApps=[...windows.keys()];persist();
   el.addEventListener('pointerdown', () => { el.style.animation = 'none'; if (focused !== id) focusWindow(id); });
   el.querySelectorAll('[data-window]').forEach(button => button.addEventListener('click', () => {
     if (button.dataset.window === 'close') closeWindow(id);
     if (button.dataset.window === 'minimize') minimizeWindow(id);
     if (button.dataset.window === 'maximize') maximizeWindow(id);
+    if (button.dataset.window === 'arrange') showArrange(id);
   }));
   const titlebar = el.querySelector('.window-titlebar');
   titlebar.addEventListener('dblclick', event => { if (!event.target.closest('button')) maximizeWindow(id); });
@@ -181,23 +215,27 @@ function openApp(id, params = {}) {
     const move = e => {
       el.style.left = Math.max(0, Math.min(innerWidth - 120, rect.left + e.clientX - x)) + 'px';
       el.style.top = Math.max(42, Math.min(innerHeight - 130, rect.top + e.clientY - y)) + 'px';
+      showSnapPreview(e.clientX,e.clientY);
     };
     titlebar.addEventListener('pointermove', move);
-    titlebar.addEventListener('pointerup', () => { titlebar.removeEventListener('pointermove', move); rememberWindow(id); }, { once: true });
-    titlebar.addEventListener('pointercancel', () => titlebar.removeEventListener('pointermove', move), { once: true });
+    const finish=e=>{titlebar.removeEventListener('pointermove',move);titlebar.removeEventListener('pointerup',finish);titlebar.removeEventListener('pointercancel',cancel);$('#snap-preview')?.remove();const side=snapTarget(e.clientX,e.clientY);if(side)snapWindow(id,side);else rememberWindow(id);};
+    const cancel=()=>{titlebar.removeEventListener('pointermove',move);titlebar.removeEventListener('pointerup',finish);titlebar.removeEventListener('pointercancel',cancel);$('#snap-preview')?.remove();};
+    titlebar.addEventListener('pointerup',finish);titlebar.addEventListener('pointercancel',cancel);
   });
   bindResize(id, win);
   refresh(id);
   focusWindow(id);
   if (small) maximizeWindow(id);
+  animate(el,[{opacity:0},{opacity:1}],180);
 }
 function closeWindow(id) {
   const win = windows.get(id);
   if (!win) return;
   cleanupApp(id);
-  win.el.remove();
+  win.effect?.cancel();win.el.classList.add('closing');const fade=animate(win.el,[{opacity:1},{opacity:0}],120);if(fade)fade.finished.then(()=>win.el.remove(),()=>win.el.remove());else win.el.remove();
   windows.delete(id);
-  if (focused === id) focused = [...windows.keys()].filter(k => !windows.get(k).minimized).at(-1) || null;
+  state.openApps=[...windows.keys()];persist();
+  if (focused === id) focused = [...windows.keys()].filter(k => !windows.get(k).minimized&&windows.get(k).workspace===state.workspace).at(-1) || null;
   if (focused) focusWindow(focused);
   renderDock();
   renderMenubar();
@@ -205,8 +243,11 @@ function closeWindow(id) {
 function minimizeWindow(id) {
   const win = windows.get(id);
   win.minimized = true;
-  win.el.classList.add('minimized');
-  focused = [...windows.keys()].filter(k => !windows.get(k).minimized).at(-1) || null;
+  win.el.classList.add('minimizing');
+  win.effect=animate(win.el,[{opacity:1,clipPath:'inset(0 0 0 0 round 14px)'},{opacity:0,clipPath:'inset(0 0 85% 0 round 14px)'}],150);
+  if(win.effect)win.effect.finished.then(()=>{if(win.minimized)win.el.classList.add('minimized');win.el.classList.remove('minimizing');},()=>{});
+  else {win.el.classList.add('minimized');win.el.classList.remove('minimizing');}
+  focused = [...windows.keys()].filter(k => !windows.get(k).minimized&&windows.get(k).workspace===state.workspace).at(-1) || null;
   if (focused) focusWindow(focused);
   renderDock();
   renderMenubar();
@@ -219,20 +260,35 @@ function maximizeWindow(id) {
   button.innerHTML = icon(win.maximized ? 'restore' : 'maximize');
   button.setAttribute('aria-label', win.maximized ? 'Восстановить размер' : 'Развернуть');
 }
+function snapTarget(x,y){return y<56?'maximize':x<24?'left':x>innerWidth-24?'right':null;}
+function snapBounds(side){const width=Math.floor((innerWidth-24)/2);return {left:side==='right'?16+width:8,top:48,width,height:innerHeight-148};}
+function showSnapPreview(x,y){const side=snapTarget(x,y);if(!side){$('#snap-preview')?.remove();return;}let el=$('#snap-preview');if(!el){el=document.createElement('div');el.id='snap-preview';el.className='snap-preview';desktop.append(el);}setBounds(el,side==='maximize'?{left:8,top:48,width:innerWidth-16,height:innerHeight-148}:snapBounds(side));}
+function snapWindow(id,side){
+  const win=windows.get(id);if(!win)return;
+  if(side==='maximize'){if(!win.maximized)maximizeWindow(id);closeOverlay();return;}
+  if(win.maximized)maximizeWindow(id);
+  if(side==='restore'){if(win.restore)setBounds(win.el,fitBounds(win.restore,viewportSize(),minimumSize(id)));win.restore=null;}
+  else {win.restore ||= readBounds(win.el);setBounds(win.el,fitBounds(snapBounds(side),viewportSize(),minimumSize(id)));}
+  rememberWindow(id);closeOverlay();
+}
+function showArrange(id){showOverlay('arrange',`<div class="popup-title"><h2>${esc(apps[id].title)}</h2><span class="small-muted">Расположение</span></div><div class="arrange-options">${[['left','Левая половина'],['right','Правая половина'],['maximize','На весь экран'],['restore','Обычный размер']].map(([key,label])=>`<button data-arrange="${key}" data-app="${id}"><span class="arrange-diagram ${key}"><i></i></span>${label}</button>`).join('')}</div><p class="small-muted">Переместить на рабочий стол</p><div class="workspace-targets">${[0,1,2].map(n=>`<button data-move-workspace="${n}" data-app="${id}" class="${windows.get(id).workspace===n?'selected':''}">${n+1}<span>${['Личное','Работа','Идеи'][n]}</span></button>`).join('')}</div>`,'arrange-popup');}
+function showOverview(){showOverlay('overview',`<div class="popup-title"><h2>Открытые окна</h2><span class="small-muted">${windows.size} приложений</span></div><div class="overview-grid">${[...windows.entries()].map(([id,w])=>`<button data-restore-window="${id}" class="overview-window"><span class="overview-preview">${appIcon(id)}<span>${w.minimized?'Свёрнуто':w.el.dataset.size||''}</span></span><b>${apps[id].title}</b><small>${['Личное','Работа','Идеи'][w.workspace]} · стол ${w.workspace+1}</small></button>`).join('')||'<p class="empty-message">Пока нет открытых окон</p>'}</div>`,'overview-popup');}
 function renderMenubar() {
-  $('#menubar').innerHTML = `<div class="menu-left"><button class="brand-button" data-shell="system" aria-label="Меню KarrentaOS"><span class="brand-symbol">k.</span><span>Karrenta<span class="brand-os">OS</span></span></button><span class="menu-divider"></span><button data-shell="launcher">Приложения</button><button class="current-app" data-shell="current">${focused ? apps[focused].title : 'Рабочий стол'}</button></div><div class="menu-center"><span class="workspace-dot"></span> Личное пространство</div><div class="menu-right"><button data-shell="search" aria-label="Поиск">${icon('search')}</button><button class="tray-controls" data-shell="controls" aria-label="Центр управления">${icon(state.settings.wifi ? 'wifi' : 'cloud')}${icon(state.settings.volume ? 'volume' : 'mute')}<span class="battery-icon">${icon('battery')}</span></button><button class="tray-time" data-shell="calendar" id="tray-time"></button><button data-shell="notifications" class="notification-button" aria-label="Уведомления">${icon('bell')}<span></span></button></div>`;
+  $('#menubar').innerHTML = `<div class="menu-left"><button class="brand-button" data-shell="system" aria-label="Меню KarrentaOS"><span class="brand-symbol">k.</span><span>Karrenta<span class="brand-os">OS</span></span></button><span class="menu-divider"></span><button data-shell="launcher">Приложения</button><button class="current-app" data-shell="current">${focused ? apps[focused].title : 'Рабочий стол'}</button></div><div class="menu-center workspace-switcher" aria-label="Рабочие столы">${[0,1,2].map(n=>`<button data-workspace="${n}" class="${state.workspace===n?'selected':''}" aria-label="Рабочий стол ${n+1}: ${['Личное','Работа','Идеи'][n]}" aria-pressed="${state.workspace===n}">${n+1}<span>${['Личное','Работа','Идеи'][n]}</span></button>`).join('')}<button data-shell="overview" aria-label="Обзор окон">${icon('layout')}</button></div><div class="menu-right"><button data-shell="search" aria-label="Поиск">${icon('search')}</button><button class="tray-controls" data-shell="controls" aria-label="Центр управления">${icon(state.settings.wifi ? 'wifi' : 'cloud')}${icon(state.settings.volume ? 'volume' : 'mute')}<span class="battery-icon">${icon('battery')}</span></button><button class="tray-time" data-shell="calendar" id="tray-time"></button><button data-shell="notifications" class="notification-button" aria-label="Уведомления">${icon('bell')}<span></span></button></div>`;
   updateClock();
 }
 function renderDock() {
-  const ids = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
+  const pinned = state.settings.pinnedApps||['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
+  const ids=[...pinned,...[...windows.keys()].filter(id=>!pinned.includes(id)&&id!=='trash')];
   $('#dock').innerHTML = `<button class="dock-item launcher-dock" data-shell="launcher" aria-label="Все приложения"><span class="launcher-icon">${icon('grid')}</span><span class="dock-tooltip">Все приложения</span></button><span class="dock-divider"></span>${ids.map(id => `<button class="dock-item ${windows.has(id) ? 'running' : ''} ${focused === id ? 'focused' : ''}" data-open="${id}" aria-label="${apps[id].title}" title="${apps[id].title}">${appIcon(id)}<span class="dock-tooltip">${apps[id].title}</span><span class="running-dot"></span></button>`).join('')}<span class="dock-divider"></span><button class="dock-item ${windows.has('trash') ? 'running' : ''}" data-open="trash" aria-label="Корзина">${appIcon('trash')}<span class="dock-tooltip">Корзина</span><span class="running-dot"></span></button>`;
 }
 function updateClock() {
   const now = new Date();
-  const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Minsk' });
+  const zone=state.settings.clockZone==='local'?undefined:state.settings.clockZone||'Europe/Minsk';
+  const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone:zone,hour12:state.settings.clockFormat==='12' });
   $('#desktop-clock').textContent = time;
-  $('#desktop-date').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Minsk' });
-  if ($('#tray-time')) $('#tray-time').textContent = `${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'Europe/Minsk' }).replace('.', '')}　${time}`;
+  $('#desktop-date').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone:zone });
+  if ($('#tray-time')) $('#tray-time').textContent = `${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: zone }).replace('.', '')}　${time}`;
   if ($('.lock-clock')) $('.lock-clock').textContent = time;
 }
 function closeOverlay() {
@@ -252,10 +308,15 @@ function showOverlay(type, html, cls = '') {
 function launcher(search = '') {
   const list = Object.entries(apps).filter(([id, a]) => id !== 'trash' && (a.title + ' ' + id).toLowerCase().includes(search.toLowerCase()));
   const markup = list.map(([id, a]) => `<button class="launcher-app" data-open="${id}">${appIcon(id)}<span>${a.title}</span></button>`).join('');
-  return markup || '<p class="empty-message">Ничего не найдено. Попробуйте другое название.</p>';
+  if(!search.trim())return markup;
+  const query=search.toLowerCase();
+  const notes=state.notes.filter(n=>(n.title+' '+n.body).toLowerCase().includes(query)).slice(0,5);
+  const files=state.files.filter(f=>!f.deleted&&(f.name+' '+(f.content||'')).toLowerCase().includes(query)).slice(0,5);
+  const results=notes.map(n=>`<button class="search-result" data-search-note="${esc(n.id)}">${icon('note')}<span><b>${esc(n.title)}</b><small>${esc(n.body.slice(0,80))}</small></span></button>`).join('')+files.map(f=>`<button class="search-result" data-search-file="${esc(f.id)}">${icon(f.type==='folder'?'folder':'file')}<span><b>${esc(f.name)}</b><small>Файлы</small></span></button>`).join('');
+  return (markup?'<div class="search-app-results">'+markup+'</div>':'')+(results?'<div class="search-document-results">'+results+'</div>':'')||'<p class="empty-message">Ничего не найдено. Попробуйте другое слово.</p>';
 }
 function showLauncher(searchMode = false) {
-  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS 1.0</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Найти приложение…" aria-label="Найти приложение"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
+  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS 2.0</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
   $('#launcher-search')?.focus();
   $('#launcher-search')?.addEventListener('input', e => { $('#launcher-grid').innerHTML = launcher(e.target.value); });
 }
@@ -263,7 +324,7 @@ function showControls() {
   showOverlay('controls', `<div class="popup-title"><h2>Центр управления</h2><button data-open="settings" aria-label="Настройки">${icon('settings')}</button></div><div class="control-tiles"><button data-setting-toggle="wifi" class="control-tile ${state.settings.wifi ? 'on' : ''}">${icon('wifi')}<span>Wi-Fi<small>${state.settings.wifi ? 'Karrenta Network' : 'Выключен'}</small></span></button><button data-setting-toggle="bluetooth" class="control-tile ${state.settings.bluetooth ? 'on' : ''}">${icon('bluetooth')}<span>Bluetooth<small>${state.settings.bluetooth ? 'Включён' : 'Выключен'}</small></span></button><button data-setting-toggle="dnd" class="control-tile ${state.settings.dnd ? 'on' : ''}">${icon('moon')}<span>Не беспокоить<small>${state.settings.dnd ? 'Включено' : 'Выключено'}</small></span></button><button data-setting-toggle="dark" class="control-tile ${state.settings.dark ? 'on' : ''}">${icon('desktop')}<span>Оформление<small>${state.settings.dark ? 'Тёмное' : 'Светлое'}</small></span></button></div><label class="slider-label">${icon('sun')}<span>Яркость</span><input data-system-range="brightness" type="range" min="45" max="100" value="${state.settings.brightness}" aria-label="Яркость"></label><label class="slider-label">${icon('volume')}<span>Громкость</span><input data-system-range="volume" type="range" min="0" max="100" value="${state.settings.volume}" aria-label="Громкость"></label><div class="control-footer">${icon('battery')}<span>Питание подключено</span><strong>100%</strong></div><p class="control-note">Настройки виртуального рабочего стола</p>`, 'controls-popup');
 }
 function showSystem() {
-  showOverlay('system', `<div class="system-menu"><div class="system-brand"><span class="brand-symbol">k.</span><b>KarrentaOS</b></div><button data-open="about">${icon('info')}О KarrentaOS<span>1.0</span></button><button data-open="settings">${icon('settings')}Системные настройки</button><hr><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="lock">${icon('lock')}Заблокировать</button><button data-shell="restart">${icon('refresh')}Перезагрузить</button><button data-shell="power">${icon('power')}Выключить</button></div>`, 'system-popup');
+  showOverlay('system', `<div class="system-menu"><div class="system-brand"><span class="brand-symbol">k.</span><b>KarrentaOS</b></div><button data-open="about">${icon('info')}О KarrentaOS<span>1.0</span></button><button data-open="settings">${icon('settings')}Системные настройки</button><hr><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="guest">${icon('leaf')}Гостевой сеанс</button><button data-shell="lock">${icon('lock')}Заблокировать</button><button data-shell="restart">${icon('refresh')}Перезагрузить</button><button data-shell="power">${icon('power')}Выключить</button></div>`, 'system-popup');
 }
 function lockScreen(power = false) {
   closeOverlay();
@@ -280,7 +341,7 @@ function showCalendarPopup() {
   showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь">${icon('external')}</button></div><div class="today-date">${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Minsk' })}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
 }
 function showNotifications() {
-  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления</h2><span class="small-muted">Сегодня</span></div><article class="notification-card">${appIcon('about')}<div><b>Устраивайтесь поудобнее</b><p>KarrentaOS готова к работе. Откройте приложение из док-панели или начните с новой заметки.</p><button data-open="notes">Открыть блокнот ${icon('chevron')}</button></div></article><div class="notification-bottom">${icon('check')} Все уведомления прочитаны</div>`, 'notifications-popup');
+  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления</h2><span class="small-muted">${state.notifications.length}</span></div><div class="notification-history">${state.notifications.length?state.notifications.map(n=>`<article class="notification-card">${icon('check')}<div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></article>`).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
 }
 function contextMenu(event) {
   if (event.target.closest('.window, .dock, .menubar, .popup, .lock-screen')) return;
@@ -290,11 +351,17 @@ function contextMenu(event) {
   if (el) { el.style.left = Math.min(event.clientX, innerWidth - 250) + 'px'; el.style.top = Math.min(event.clientY, innerHeight - 245) + 'px'; }
 }
 document.addEventListener('click', e => {
+  const workspace=e.target.closest('[data-workspace]');if(workspace){switchWorkspace(Number(workspace.dataset.workspace));return;}
+  const arrange=e.target.closest('[data-arrange]');if(arrange){snapWindow(arrange.dataset.app,arrange.dataset.arrange);return;}
+  const move=e.target.closest('[data-move-workspace]');if(move){const w=windows.get(move.dataset.app);if(w){w.workspace=Number(move.dataset.moveWorkspace);state.windowSpaces[move.dataset.app]=w.workspace;switchWorkspace(state.workspace);}return;}
+  const restore=e.target.closest('[data-restore-window]');if(restore){closeOverlay();focusWindow(restore.dataset.restoreWindow);return;}
+  const note=e.target.closest('[data-search-note]');if(note){openApp('notes',{noteId:note.dataset.searchNote});return;}
+  const file=e.target.closest('[data-search-file]');if(file){closeOverlay();openApp('files');openFile(file.dataset.searchFile);return;}
   const open = e.target.closest('[data-open]');
   if (open) {
     const id = open.dataset.open;
     if (open.closest('#dock') && windows.has(id) && focused === id && !windows.get(id).minimized) minimizeWindow(id);
-    else openApp(id);
+    else openApp(id,open.dataset.noteWindows?{noteId:open.dataset.noteWindows}:{});
     return;
   }
   const shell = e.target.closest('[data-shell]')?.dataset.shell;
@@ -304,6 +371,8 @@ document.addEventListener('click', e => {
   if (shell === 'controls') showControls();
   if (shell === 'calendar') showCalendarPopup();
   if (shell === 'notifications') showNotifications();
+  if (shell === 'overview') showOverview();
+  if(shell==='guest'){const url=new URL(location.href);url.search='?guest=1';window.open(url.href,'_blank','noopener');closeOverlay();}
   if (shell === 'lock') lockScreen();
   if (shell === 'power') lockScreen(true);
   if (shell === 'showdesktop') { windows.forEach((_, id) => minimizeWindow(id)); closeOverlay(); }
@@ -325,6 +394,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeOverlay();
   if ((e.ctrlKey || e.metaKey) && e.code === 'Space') { e.preventDefault(); showLauncher(true); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && focused === 'notes') { e.preventDefault(); persist(); toast('Заметка сохранена'); }
+  if(e.altKey&&!e.ctrlKey&&['Digit1','Digit2','Digit3'].includes(e.code)){e.preventDefault();switchWorkspace(Number(e.code.slice(-1))-1);}
+  if(e.altKey&&e.shiftKey&&focused&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();snapWindow(focused,e.key==='ArrowLeft'?'left':'right');}
+  if(e.ctrlKey&&e.altKey&&e.code==='KeyO'){e.preventDefault();showOverview();}
+  if(e.key==='Enter'&&shuttingDown)document.querySelector('[data-unlock]')?.click();
 });
 document.addEventListener('contextmenu', contextMenu);
 window.addEventListener('resize', () => {
@@ -334,10 +407,11 @@ window.addEventListener('resize', () => {
   });
 });
 
-initApps({ state, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon });
-$('#desktop-shortcuts').innerHTML = ['files', 'browser', 'notes', 'settings'].map(id => `<button data-open="${id}" class="desktop-shortcut" aria-label="Открыть ${apps[id].title}">${appIcon(id)}<span>${apps[id].title}</span></button>`).join('');
+initApps({ state, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets });
 applySettings();
 renderDock();
 setInterval(updateClock, 1000);
-openApp('files');
-if (innerWidth >= 1250) openApp('notes');
+const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[id]):['files'];
+const previousWorkspace=state.workspace;
+for(const id of previousApps)openApp(id);
+switchWorkspace(previousWorkspace);

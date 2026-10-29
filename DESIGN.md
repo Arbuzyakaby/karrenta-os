@@ -11,3 +11,13 @@ Layout: top menu bar, left desktop shortcuts, central file browser, offset note 
 Material contract: grain, translucent pale surfaces, blurred wallpaper, narrow illuminated edges, restrained diffused shadows. Different radii for desktop icons, dock, and window frames. Reject neon colors, shiny liquid-glass refraction, giant app cards, and marketing hero layouts.
 
 Behavior: open/close/minimize/maximize/drag/resize windows; application launcher, search, notifications, context menus, persisted virtual files and notes, browser tabs and history, settings, calculator, terminal, gallery, calendar, music, recycle bin, and lock screen. External browsing opens a real browser tab because arbitrary sites may disallow framing.
+
+## Version 2.0 additions
+
+The central glass sculpture remains the identifying visual. Customization changes material density and edges without scaling the window's rendered text. Text size is applied to font metrics, and the wallpaper alone receives blur and color filters. User accents compute a readable foreground and hover color.
+
+Settings now separate appearance, desktop, dock, and accessibility. Preserve the user's saved data and visual preferences when migrating. Own styles contain only appearance fields; import cannot replace profile names, volume, files or notes. Four material palettes give useful starting points, while custom accent, type, dock, shortcuts and clock controls allow personal arrangements.
+
+New applications are tasks, focus, painting, and Windows integration. Three workspaces and snapping provide actual organization. Motion answers opening, closing, minimizing and workspace changes; no window-wide scale animation or ancestor brightness filter. Reduced motion overrides animation preferences.
+
+The online browser routes Google and other external pages to a native browser tab; an embedded preview is optional for non-Google sites. Native Windows operations are implemented in a loopback-only local companion, with same-origin checks, per-run authentication, a dedicated shared folder, and four fixed application actions.
