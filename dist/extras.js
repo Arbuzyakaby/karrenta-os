@@ -4,7 +4,7 @@ import { addEvent, eventsBetween, todayIso } from './calendar.js';
 import { release } from './release.js';
 
 let api, ticker;
-const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{busy:false,error:'',draft:'',showChats:false,loading:false}};
+const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{busy:false,error:'',draft:'',showChats:false,loading:false,pickerOpen:false,step:0}};
 let bridgeToken = '';
 const taskGroups = {all:'Все задачи',today:'На сегодня',done:'Выполненные'};
 const clock = seconds => `${String(Math.floor(Math.max(0,seconds)/60)).padStart(2,'0')}:${String(Math.max(0,seconds)%60).padStart(2,'0')}`;
@@ -59,7 +59,7 @@ const agentSuggestions=['Какое сегодня число?','Посчита�
 const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал',calendar_list:'Календарь',calendar_add:'Событие добавлено',system_status:'Система'};
 const agentTerminalCommands=['help','ls','cd','pwd','cat','head','grep','wc','touch','mkdir','write','cp','mv','run','echo','calc','date','whoami'];
 const agentLimit=8000;
-const agentMaxRounds=12;
+const agentMaxRounds=25;
 let agentConfig=null, agentAbort=null;
 const agentText=(value,max)=>String(value??'').slice(0,max);
 const agentSave=()=>api.persist();
@@ -138,17 +138,30 @@ async function agentRequest(history) {
   const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history,model:s.model||agentConfig?.defaultModel,now:new Date().toISOString(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}),signal});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Агент не ответил');return data;
 }
+const agentMaxCalls=10;
+// Незакрытые вызовы инструментов после ошибки получают ответ «прервано», чтобы история оставалась корректной и прогресс не терялся.
+function agentCloseOpenCalls(chat){
+  for(let i=chat.history.length-1;i>=0;i--){
+    const message=chat.history[i];
+    if(message.role==='user')return;
+    if(message.role==='assistant'&&message.tool_calls?.length){
+      const answered=new Set(chat.history.slice(i+1).filter(item=>item.role==='tool').map(item=>item.tool_call_id));
+      for(const call of message.tool_calls)if(!answered.has(call.id))chat.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify({ok:false,error:'Прервано ошибкой'})});
+      return;
+    }
+  }
+}
 async function agentSend(text) {
   const a=ui.agent, chat=agentChat();
   if(!text||a.busy)return;
   if(!agentConfig?.configured){a.error='Ключ OpenRouter не задан: добавьте OPENROUTER_API_KEY в .env и перезапустите сервер.';api.refresh('agent');return;}
-  const base=chat.history.length;
   chat.log.push({role:'user',text,at:Date.now()});chat.history.push({role:'user',content:text});
   if(chat.title==='Новый чат')chat.title=text.slice(0,48);
   chat.updated=Date.now();
-  a.busy=true;a.error='';a.draft='';agentAbort=new AbortController();api.refresh('agent');
+  a.busy=true;a.error='';a.draft='';a.step=0;agentAbort=new AbortController();api.refresh('agent');
   try{
     for(let round=0;round<agentMaxRounds;round++){
+      a.step=round+1;
       const reply=await agentRequest(agentTrim(chat.history));
       const said=reply.reply||'';
       if(said)chat.log.push({role:'assistant',text:said,at:Date.now()});
@@ -163,15 +176,19 @@ async function agentSend(text) {
         }catch(error){outcome={ok:false,error:error.message};chat.log.push({role:'action',ok:false,text:`Не получилось: ${error.message}`});}
         chat.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(outcome)});
       }
+      if(reply.dropped){
+        chat.log.push({role:'note',text:`Модель запросила больше ${agentMaxCalls} действий за раз: ${reply.dropped} пропущено.`});
+        chat.history.push({role:'user',content:`Системная заметка: ${reply.dropped} вызовов инструментов не выполнены из-за лимита. Повтори их, если они ещё нужны.`});
+      }
       api.refresh('agent');
     }
     chat.log.push({role:'note',text:`Агент выполнил ${agentMaxRounds} шагов подряд и остановился, чтобы не уйти в цикл. Прогресс сохранён.`,more:true});
   }catch(error){
-    chat.history.length=base;
-    if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено.'});
-    else a.error=error.name==='TimeoutError'?'Агент отвечает слишком долго.':error.message;
+    agentCloseOpenCalls(chat);
+    if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено. Прогресс сохранён: напишите «продолжай», чтобы вернуться к задаче.',more:true});
+    else chat.log.push({role:'note',text:`Ошибка: ${error.name==='TimeoutError'?'агент отвечает слишком долго':error.message}. Прогресс сохранён.`,more:true});
   }
-  finally{a.busy=false;agentAbort=null;chat.updated=Date.now();agentSave();api.refresh('agent');}
+  finally{a.busy=false;a.step=0;agentAbort=null;chat.updated=Date.now();agentSave();api.refresh('agent');}
 }
 function agentRetry() {
   const chat=agentChat(), i=chat.log.map(m=>m.role).lastIndexOf('user');
@@ -185,6 +202,9 @@ function agentAction(action,key) {
   if(action==='agent-suggest')return agentSend(key);
   if(action==='agent-stop')return agentAbort?.abort();
   if(action==='agent-retry')return agentRetry();
+  if(action==='agent-picker-toggle'){a.pickerOpen=!a.pickerOpen;return api.refresh('agent');}
+  if(action==='agent-picker-close'){a.pickerOpen=false;return api.refresh('agent');}
+  if(action==='agent-model-pick'){s.model=key;a.pickerOpen=false;agentSave();return api.refresh('agent');}
   a.error='';
   if(action==='agent-new')newAgentChat();
   if(action==='agent-open-chat')s.active=key;
@@ -194,13 +214,17 @@ function agentAction(action,key) {
   if(action==='agent-copy'){const message=agentChat().log[Number(key)];navigator.clipboard?.writeText(message?.text||'').then(()=>api.toast('Скопировано'),()=>api.toast('Не удалось скопировать'));}
   agentSave();api.refresh('agent');
 }
+const agentContext=tokens=>!tokens?'—':tokens>=1e6?`${(tokens/1e6).toFixed(1)}М`:`${Math.round(tokens/1000)}K`;
+function renderAgentPicker(selected) {
+  const list=agentConfig?.models||[];
+  const providers=[...new Set(list.map(m=>m.provider))];
+  return `<div class="agent-picker" role="dialog" aria-label="Выбор модели"><div class="agent-picker-head"><input type="search" class="agent-model-search" placeholder="Найти модель: название или поставщик" aria-label="Поиск модели" autocomplete="off"><button type="button" class="icon-button" data-extra="agent-picker-close" aria-label="Закрыть список моделей">${icon('close')}</button></div><div class="agent-picker-list">${providers.map(provider=>`<section class="agent-picker-group"><h3>${esc(provider)}</h3>${list.filter(m=>m.provider===provider).map(m=>`<button type="button" class="agent-picker-item ${m.id===selected?'selected':''}" data-extra="agent-model-pick" data-id="${esc(m.id)}" data-search="${esc(`${m.label} ${m.id}`.toLowerCase())}"><span class="agent-picker-name">${esc(m.label)}</span><span class="agent-picker-meta">${m.price?`$${m.price.toFixed(2)} за 1М`:'бесплатно'} · ${agentContext(m.context)}</span></button>`).join('')}</section>`).join('')}</div></div>`;
+}
 function renderAgent() {
   const a=ui.agent, s=agentStore(), chat=agentChat(), cfg=agentConfig;
   if(!cfg&&!a.loading)loadAgentConfig();
   const selected=s.model||cfg?.defaultModel;
   const current=cfg?.models?.find(m=>m.id===selected);
-  const providers=[...new Set((cfg?.models||[]).map(m=>m.provider))];
-  const models=providers.map(provider=>`<optgroup label="${esc(provider)}">${cfg.models.filter(m=>m.provider===provider).map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.label)} · ${m.price?`$${m.price.toFixed(2)} за 1М`:'бесплатно'}</option>`).join('')}</optgroup>`).join('');
   const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(new Date(c.updated).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
   const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
   const items=chat.log.map((m,i)=>{
@@ -212,10 +236,12 @@ function renderAgent() {
   }).join('');
   const empty=`<div class="agent-empty"><p>Спросите что-нибудь или попросите сделать: посчитать, написать заметку, добавить задачу, запустить фокус.</p><div class="agent-suggestions">${agentSuggestions.map(text=>`<button class="agent-chip" type="button" data-extra="agent-suggest" data-id="${esc(text)}">${esc(text)}</button>`).join('')}</div></div>`;
   const banner=cfg&&!cfg.configured?'<div class="agent-banner">Ключ OpenRouter не задан. Добавьте OPENROUTER_API_KEY в файл .env в папке проекта и перезапустите сервер.</div>':'';
-  const thinking=a.busy?'<div class="agent-thinking"><i></i><i></i><i></i><span>Агент работает</span></div>':'';
+  const thinking=a.busy?`<div class="agent-thinking"><i></i><i></i><i></i><span>Агент работает${a.step?` · шаг ${a.step} из ${agentMaxRounds}`:''}</span></div>`:'';
   const locked=a.busy||(cfg&&!cfg.configured);
   const send=a.busy?'<button class="agent-send stop" type="button" data-extra="agent-stop">Стоп</button>':`<button class="agent-send" type="submit" ${locked?'disabled':''}>Отправить</button>`;
-  return `<div class="agent-app ${a.showChats?'with-chats':''}">${a.showChats?`<aside class="agent-sidebar"><button class="agent-new" type="button" data-extra="agent-new">+ Новый чат</button><div class="agent-chat-list">${chats}</div></aside>`:''}<section class="agent-main"><header class="agent-top"><button class="icon-button" type="button" data-extra="agent-toggle-chats" aria-label="Список чатов">${icon('list')}</button><div class="agent-title"><b>${esc(chat.title)}</b><small>${a.busy?'Выполняю…':esc(`Агент KarrentaOS · ${current?.label||'модель не выбрана'}`)}</small></div><button class="icon-button" type="button" data-extra="agent-clear" aria-label="Очистить чат">${icon('refresh')}</button></header>${banner}<div class="agent-log" aria-live="polite">${chat.log.length?items:empty}${thinking}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-composer" data-extra-form="agent"><textarea name="message" rows="1" data-extra-field="agent-draft" aria-label="Сообщение агенту" placeholder="Напишите сообщение… Enter — отправить, Shift+Enter — новая строка" maxlength="${agentLimit}" ${locked?'disabled':''}>${esc(a.draft)}</textarea><div class="agent-composer-bar"><input type="search" class="agent-model-search" placeholder="Найти модель" aria-label="Поиск модели"><select data-extra-field="agent-model" aria-label="Модель" ${a.busy?'disabled':''}>${models}</select><span class="agent-count">${a.draft.length}/${agentLimit}</span>${send}</div></form></section></div>`;
+  const picker=a.pickerOpen&&cfg?.models?.length?renderAgentPicker(selected):'';
+  const modelLabel=current?.label||(cfg?'Выбрать модель':'Загрузка моделей…');
+  return `<div class="agent-app ${a.showChats?'with-chats':''}">${a.showChats?`<aside class="agent-sidebar"><button class="agent-new" type="button" data-extra="agent-new">+ Новый чат</button><div class="agent-chat-list">${chats}</div></aside>`:''}<section class="agent-main"><header class="agent-top"><button class="icon-button" type="button" data-extra="agent-toggle-chats" aria-label="Список чатов">${icon('list')}</button><div class="agent-title"><b>${esc(chat.title)}</b><small>${a.busy?'Выполняю…':'Агент KarrentaOS'}</small></div><button class="icon-button" type="button" data-extra="agent-clear" aria-label="Очистить чат">${icon('refresh')}</button></header>${banner}<div class="agent-log" aria-live="polite">${chat.log.length?items:empty}${thinking}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<div class="agent-composer-wrap">${picker}<form class="agent-composer" data-extra-form="agent"><textarea name="message" rows="1" data-extra-field="agent-draft" aria-label="Сообщение агенту" placeholder="Напишите сообщение… Enter — отправить, Shift+Enter — новая строка" maxlength="${agentLimit}" ${locked?'disabled':''}>${esc(a.draft)}</textarea><div class="agent-composer-bar"><button type="button" class="agent-model-button ${a.pickerOpen?'open':''}" data-extra="agent-picker-toggle" aria-expanded="${a.pickerOpen}" title="Выбрать модель" ${cfg?'':'disabled'}><span>${esc(modelLabel)}</span>${icon('chevron')}</button><span class="agent-count">${a.draft.length}/${agentLimit}</span>${send}</div></form></div></section></div>`;
 }
 export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint,agent:renderAgent})[id]?.();}
 async function bridge(path,options={}) {
@@ -274,14 +300,18 @@ export async function extraSubmit(form,element) {
     try{let name=(note.title||'Заметка').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,90)+'.txt';if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name))name='Заметка-'+name;await bridge('export',{method:'POST',body:JSON.stringify({name,content:note.body})});await loadBridge();api.toast('Заметка сохранена в общей папке Windows');}catch(e){ui.windows.error=e.message;}api.refresh('windows');
   }
 }
-export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);if(field==='agent-draft')ui.agent.draft=value;if(field==='agent-model'){agentStore().model=value;api.persist();}}
+export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);if(field==='agent-draft')ui.agent.draft=value;}
 export function bindExtra(id,root) {
   if(id==='agent'){
     const log=root.querySelector('.agent-log');if(log)log.scrollTop=log.scrollHeight;
     const area=root.querySelector('.agent-composer textarea');
-    if(area){agentGrow(area);area.addEventListener('input',()=>agentGrow(area));area.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();area.form?.requestSubmit();}});if(!ui.agent.busy)area.focus();}
-    const search=root.querySelector('.agent-model-search'), select=root.querySelector('.agent-composer select');
-    if(search&&select)search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();select.querySelectorAll('option').forEach(o=>{o.hidden=Boolean(q)&&!`${o.textContent} ${o.value}`.toLowerCase().includes(q);});select.querySelectorAll('optgroup').forEach(g=>{g.hidden=![...g.children].some(o=>!o.hidden);});});
+    if(area){agentGrow(area);area.addEventListener('input',()=>agentGrow(area));area.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();area.form?.requestSubmit();}});if(!ui.agent.busy&&!ui.agent.pickerOpen)area.focus();}
+    const search=root.querySelector('.agent-picker .agent-model-search');
+    if(search){
+      search.focus();
+      search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();root.querySelectorAll('.agent-picker-item').forEach(item=>{item.hidden=Boolean(q)&&!item.dataset.search.includes(q);});root.querySelectorAll('.agent-picker-group').forEach(group=>{group.hidden=![...group.querySelectorAll('.agent-picker-item')].some(item=>!item.hidden);});});
+      search.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();agentAction('agent-picker-close');}});
+    }
     return;
   }
   if(id!=='paint')return;

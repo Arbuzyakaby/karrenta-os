@@ -297,3 +297,23 @@
 .calendar-grid .calendar-day { aspect-ratio:auto; height:34px; }
 .calendar-layout { gap:0; }
 .calendar-agenda { margin-top:16px; }
+
+/* Агент: выбор модели */
+.agent-composer-wrap { position:relative; }
+.agent-model-button { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:260px; padding:4px 9px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.45); color:var(--ink); font-size:11px; cursor:pointer; }
+.agent-model-button:hover:not(:disabled) { border-color:var(--accent); }
+.agent-model-button:disabled { opacity:.5; cursor:default; }
+.agent-model-button span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.agent-model-button .icon { width:12px; height:12px; flex-shrink:0; transition:transform .15s; }
+.agent-model-button.open .icon { transform:rotate(90deg); }
+.agent-picker { position:absolute; left:0; right:0; bottom:calc(100% + 8px); max-height:360px; display:flex; flex-direction:column; border-radius:14px; border:1px solid var(--line); background:#f4f7ee; box-shadow:0 12px 30px rgba(40,56,44,.18); z-index:5; overflow:hidden; }
+.agent-picker-head { display:flex; align-items:center; gap:6px; padding:8px 8px 6px 12px; border-bottom:1px solid var(--line); }
+.agent-picker-head input { flex:1; min-width:0; border:0; outline:0; background:transparent; font-size:13px; color:var(--ink); }
+.agent-picker-list { overflow-y:auto; padding:2px 0 8px; }
+.agent-picker-group h3 { margin:10px 12px 4px; font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+.agent-picker-group[hidden], .agent-picker-item[hidden] { display:none; }
+.agent-picker-item { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:7px 12px; border:0; background:transparent; text-align:left; color:var(--ink); font-size:12px; cursor:pointer; }
+.agent-picker-item:hover, .agent-picker-item:focus-visible { background:rgba(102,128,97,.12); outline:none; }
+.agent-picker-item.selected { background:rgba(102,128,97,.22); }
+.agent-picker-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.agent-picker-meta { flex-shrink:0; font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums; }

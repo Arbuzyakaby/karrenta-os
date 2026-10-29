@@ -140,3 +140,16 @@ test('terminal_run is a registered tool that the server accepts', async () => {
   assert.equal(validToolCall({ id: 't', type: 'function', function: { name: 'terminal_run', arguments: '{"command":"ls"}' } }), true);
   assert.equal(validToolCall({ id: 't', type: 'function', function: { name: 'shell_exec', arguments: '{"command":"rm -rf /"}' } }), false);
 });
+
+test('agent reports how many tool calls were dropped instead of hiding them', async () => {
+  const calls = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, type: 'function', function: { name: 'note_list', arguments: '{}' } }));
+  const server = await startServer({ key: 'test-key', fetchImpl: async () => new Response(JSON.stringify({ choices: [{ message: { content: '', tool_calls: calls } }] }), { status: 200 }) });
+  const { port } = server.address();
+  try {
+    const result = await post(port, { messages: [{ role: 'user', content: 'много заметок' }] });
+    assert.equal(result.data.tool_calls.length, 10);
+    assert.equal(result.data.dropped, 2);
+  } finally {
+    server.close();
+  }
+});

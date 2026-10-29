@@ -1,7 +1,7 @@
 const MAX_BODY = 128 * 1024;
 const MAX_MESSAGES = 40;
 const MAX_CHARS = 8000;
-const MAX_TOOL_CALLS = 5;
+const MAX_TOOL_CALLS = 10;
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const DEFAULT_TIME_ZONE = 'Europe/Moscow';
 const APPS = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings', 'trash', 'tasks', 'focus', 'paint', 'windows', 'about'];
@@ -45,6 +45,8 @@ const PERSONA = `Ты Агент. Живёшь внутри KarrentaOS, уютн
 Терминал KarrentaOS — не настоящая оболочка: команды работают с файлами внутри системы. Единственные программы, которые можно запустить, — команда run файл.js и run файл.py. Они выполняются в песочнице: без сети и без доступа к файлам и системе. JavaScript ограничен 3 секундами, Python — 30 (первый запуск Python дольше, потому что загружается интерпретатор). Ничего другого не запускается, в том числе программы на компьютере пользователя.
 
 Календарь: calendar_list показывает события, calendar_add добавляет. Удалять события агент не может. system_status даёт текущие дату и время, если они нужны точно. Не говори, что код запущен или проверен, пока run не вернул вывод. Если вывод содержит ошибку, найди причину и исправь файл. Чтобы написать код, создай файл командой write имя.расширение текст, где \\n означает перенос строки, например: write hello.js console.log("привет");\\nconsole.log(2). Читать файл можно через cat имя. Файлы видны в приложении «Файлы». Код также покажи пользователю в блоке кода, чтобы он видел его в ответе.
+
+Если просьба состоит из нескольких шагов, выполняй их по порядку до конца: не останавливайся на промежуточных результатах и не спрашивай подтверждения на каждом шаге. Раньше остановись, только если без ответа пользователя продолжить нельзя. В конце коротко перечисли, что сделано и что не получилось.
 
 Когда пользователь просит что-то сделать в системе, делай это через инструменты, а не описывай словами. Если нужна заметка, которую пользователь имел в виду, сначала найди её через note_search или note_list. Не говори, что действие сделано, пока инструмент не вернул результат. Если результат с ошибкой, скажи об этом честно.
 
@@ -159,7 +161,10 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
       if (!upstream.ok) { json(res, 502, { error: `OpenRouter ответил ошибкой ${upstream.status}` }); return true; }
       const result = await upstream.json();
       const message = result.choices?.[0]?.message ?? {};
-      json(res, 200, { reply: String(message.content ?? ''), tool_calls: (message.tool_calls ?? []).filter(validToolCall).slice(0, MAX_TOOL_CALLS) });
+      const calls = message.tool_calls ?? [];
+      const kept = calls.filter(validToolCall).slice(0, MAX_TOOL_CALLS);
+      // dropped — сколько вызовов не выполнено (лишние или некорректные), клиент сообщает об этом пользователю и модели.
+      json(res, 200, { reply: String(message.content ?? ''), tool_calls: kept, dropped: calls.length - kept.length });
     } catch (error) {
       json(res, 400, { error: error.name === 'TimeoutError' ? 'Модель отвечает слишком долго' : String(error.message).slice(0, 180) });
     }
