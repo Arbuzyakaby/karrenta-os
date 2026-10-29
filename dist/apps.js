@@ -28,6 +28,7 @@ let audioContext, audioNodes = [], musicInterval;
 export function initApps(value) {
   api = value;
   api.selectNote = id => { local.notes.selected = id; };
+  api.terminal = { run: command => terminalRun(command) };
   api.calculator = {
     type(expression) { local.calculator.expression = String(expression).replace(/[^0-9.()+\-*/%×÷]/g, ''); },
     evaluate() { const c = local.calculator; const source = c.expression || c.result; c.history = source + ' ='; c.result = calculate(source); c.expression = ''; },
@@ -230,20 +231,33 @@ function renderTerminal() {
   return `<div class="terminal-layout"><div class="terminal-output" aria-live="polite">${local.terminal.lines.map(line => `<div class="terminal-line ${line.kind || ''}">${esc(line.text)}</div>`).join('')}</div><form class="terminal-prompt" data-form="terminal"><span>guest@karrenta</span><span class="terminal-path">${esc(local.terminal.cwd === 'home' ? '~' : local.terminal.cwd)}</span><span>❯</span><input name="command" aria-label="Команда терминала" autocomplete="off" spellcheck="false"></form></div>`;
 }
 function terminalRun(command) {
-  const s = local.terminal, raw = command.trim(); if (!raw) return;
+  const s = local.terminal, raw = command.trim(); if (!raw) return '';
   s.history.push(raw); s.cursor = s.history.length;
   s.lines.push({ text: 'guest@karrenta ~ ❯ ' + raw, kind: 'command' });
   const [cmd, ...args] = raw.split(' '); const argument = args.join(' ');
   let output = '', error = false;
   const file = activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === argument.toLowerCase());
   switch (cmd.toLowerCase()) {
-    case 'help': output = 'help            список команд\nls              файлы в текущей папке\ncd <папка>      перейти в папку; cd .. — домой\npwd             текущий путь\ncat <файл>      прочитать текст\ntouch <имя>     создать текстовый файл\nmkdir <имя>     создать папку\necho <текст>    вывести текст\nopen <app>      files, browser, notes, settings…\ncalc <пример>   посчитать выражение\ntheme           переключить оформление\nwhoami          текущий пользователь\ndate            дата и время\nneofetch        информация о системе\nclear           очистить терминал'; break;
+    case 'help': output = 'help            список команд\nls              файлы в текущей папке\ncd <папка>      перейти в папку; cd .. — домой\npwd             текущий путь\ncat <файл>      прочитать текст\ntouch <имя>     создать текстовый файл\nmkdir <имя>     создать папку\necho <текст>    вывести текст\nwrite <имя> <текст>  записать текст в файл; \\n — перенос строки\nopen <app>      files, browser, notes, settings…\ncalc <пример>   посчитать выражение\ntheme           переключить оформление\nwhoami          текущий пользователь\ndate            дата и время\nneofetch        информация о системе\nclear           очистить терминал'; break;
     case 'ls': output = activeFiles().filter(f => f.parent === s.cwd).map(f => (f.type === 'folder' ? '▸ ' : '  ') + f.name).join('\n') || 'Папка пуста'; break;
     case 'pwd': output = '/home/guest' + (s.cwd === 'home' ? '' : '/' + (api.state.files.find(f => f.id === s.cwd)?.name || s.cwd)); break;
     case 'cd': if (!argument || argument === '~' || argument === '..' || argument === '/') s.cwd = 'home'; else if (file?.type === 'folder') s.cwd = file.id; else { output = 'Папка не найдена: ' + argument; error = true; } break;
     case 'cat': if (file?.type === 'text') output = file.content; else { output = 'Текстовый файл не найден: ' + argument; error = true; } break;
     case 'touch': case 'mkdir': if (!argument) { output = 'Укажите название'; error = true; } else if (file) { output = 'Объект с таким именем уже существует'; error = true; } else { api.state.files.push({ id: crypto.randomUUID(), name: argument, parent: s.cwd, type: cmd.toLowerCase() === 'mkdir' ? 'folder' : 'text', content: '' }); api.persist(); api.refresh('files'); output = 'Создано: ' + argument; } break;
     case 'echo': output = argument; break;
+    case 'write': {
+      const match = argument.match(/^(\S+)\s?([\s\S]*)$/);
+      if (!match) { output = 'Укажите имя файла: write имя.js текст. Перенос строки — \\n'; error = true; break; }
+      const [, name, text] = match;
+      const existing = activeFiles().find(f => f.parent === s.cwd && f.name.toLowerCase() === name.toLowerCase());
+      if (existing && existing.type !== 'text') { output = 'Это не текстовый файл: ' + name; error = true; break; }
+      const content = text.replace(/\\n/g, '\n');
+      if (existing) existing.content = content;
+      else api.state.files.push({ id: crypto.randomUUID(), name, parent: s.cwd, type: 'text', content });
+      api.persist(); api.refresh('files');
+      output = 'Записано: ' + name + ' (' + content.length + ' симв.)';
+      break;
+    }
     case 'whoami': output = api.state.settings.name + ' (guest)'; break;
     case 'date': output = new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' }) + ' · Минск'; break;
     case 'clear': s.lines = []; break;
@@ -256,6 +270,7 @@ function terminalRun(command) {
   if (output) s.lines.push({ text: output, kind: error ? 'error' : '' });
   s.lines = s.lines.slice(-120);
   api.refresh('terminal'); document.querySelector('.terminal-prompt input')?.focus();
+  return output;
 }
 
 function renderMusic() {

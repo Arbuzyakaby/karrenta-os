@@ -54,7 +54,8 @@ function renderPaint() {
 }
 const agentApps=['files','browser','notes','gallery','music','calendar','calculator','terminal','settings','trash','tasks','focus','paint','windows','about'];
 const agentSuggestions=['Какое сегодня число?','Посчитай 12 × (3 + 4)','Создай заметку «Идеи на неделю»','Добавь задачу: позвонить маме','Запусти фокус на 25 минут'];
-const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус'};
+const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал'};
+const agentTerminalCommands=['help','ls','cd','pwd','cat','touch','mkdir','write','echo','calc','date','whoami'];
 const agentLimit=8000;
 let agentConfig=null, agentAbort=null;
 const agentText=(value,max)=>String(value??'').slice(0,max);
@@ -103,6 +104,14 @@ function agentTool(name,args) {
   if(name==='task_add'){const title=agentText(args.title,200).trim();if(!title)throw new Error('Пустая задача');const due=/^\d{4}-\d{2}-\d{2}$/.test(args.due||'')?args.due:'';const task={id:crypto.randomUUID(),title,due,priority:args.priority===true,done:false};api.state.tasks.unshift(task);api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:title,result:{id:task.id,title}};}
   if(name==='task_complete'){const task=api.state.tasks.find(t=>t.id===args.id);if(!task)throw new Error('Задача не найдена');task.done=true;api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:task.title,result:{id:task.id,done:true}};}
   if(name==='focus_start'){const minutes=Number(args.minutes);if(![5,25,50].includes(minutes))throw new Error('Фокус бывает на 5, 25 или 50 минут');const f=api.state.focus;f.mode=minutes===5?'break':minutes===50?'long':'focus';f.duration=minutes*60;f.remaining=f.duration;f.endAt=Date.now()+f.duration*1000;api.persist();api.open('focus');api.refresh('focus');api.widgets?.();return {label:`${minutes} мин`,result:{started:true,minutes}};}
+  if(name==='terminal_run'){
+    const command=agentText(args.command,300).trim();
+    const word=command.split(/\s+/)[0]?.toLowerCase()||'';
+    if(!agentTerminalCommands.includes(word))throw new Error(word?`Команда «${word}» агенту недоступна`:'Пустая команда');
+    api.open('terminal');
+    const output=api.terminal.run(command)||'';
+    return {label:command.slice(0,60),result:{command,output:output.slice(0,4000)}};
+  }
   throw new Error('Неизвестный инструмент');
 }
 async function agentRequest(history) {

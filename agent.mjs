@@ -39,7 +39,10 @@ const PERSONA = `Ты Агент. Живёшь внутри KarrentaOS, уютн
 - calc_type и calc_evaluate — ввести выражение в Калькулятор и посчитать результат;
 - note_list, note_search, note_read, note_create, note_write — искать и читать заметки, создавать их и писать в Блокнот (режим replace заменяет текст, append дописывает в конец);
 - task_list, task_add, task_complete — смотреть задачи, добавлять их и отмечать выполненными в Моих планах;
-- focus_start — запустить сессию фокуса на 25, 50 или 5 минут (5 — перерыв).
+- focus_start — запустить сессию фокуса на 25, 50 или 5 минут (5 — перерыв);
+- terminal_run — выполнить команду во встроенном терминале: ls, cd, pwd, cat, touch, mkdir, write, echo, calc, date, whoami, help.
+
+Терминал KarrentaOS — не настоящая оболочка. Он не запускает программы и не выполняет код: команды работают с файлами внутри системы. Поэтому не говори, что код запущен или проверен, если это не так. Чтобы написать код, создай файл командой write имя.расширение текст, где \\n означает перенос строки, например: write hello.js console.log("привет");\\nconsole.log(2). Читать файл можно через cat имя. Файлы видны в приложении «Файлы». Код также покажи пользователю в блоке кода, чтобы он видел его в ответе.
 
 Когда пользователь просит что-то сделать в системе, делай это через инструменты, а не описывай словами. Если нужна заметка, которую пользователь имел в виду, сначала найди её через note_search или note_list. Не говори, что действие сделано, пока инструмент не вернул результат. Если результат с ошибкой, скажи об этом честно.
 
@@ -74,6 +77,7 @@ export const TOOLS = [
   { type: 'function', function: { name: 'task_add', description: 'Добавить задачу в Мои планы', parameters: { type: 'object', properties: { title: { type: 'string', maxLength: 200, description: 'Текст задачи' }, due: { type: 'string', description: 'Дата в формате YYYY-MM-DD или пустая строка' }, priority: { type: 'boolean', description: 'Важная ли задача' } }, required: ['title'], additionalProperties: false } } },
   { type: 'function', function: { name: 'task_complete', description: 'Отметить задачу выполненной по id', parameters: { type: 'object', properties: { id: { type: 'string', description: 'id задачи из task_list или task_add' } }, required: ['id'], additionalProperties: false } } },
   { type: 'function', function: { name: 'focus_start', description: 'Запустить сессию фокуса в приложении «Фокус»', parameters: { type: 'object', properties: { minutes: { type: 'integer', enum: [5, 25, 50], description: '25 или 50 — фокус, 5 — перерыв' } }, required: ['minutes'], additionalProperties: false } } },
+  { type: 'function', function: { name: 'terminal_run', description: 'Выполнить команду во встроенном терминале KarrentaOS. Это не настоящая оболочка: команды работают с файлами внутри системы и ничего не запускают.', parameters: { type: 'object', properties: { command: { type: 'string', maxLength: 300, description: 'Команда терминала, например: write app.js console.log(1)' } }, required: ['command'], additionalProperties: false } } },
 ];
 const TOOL_NAMES = new Set(TOOLS.map(tool => tool.function.name));
 

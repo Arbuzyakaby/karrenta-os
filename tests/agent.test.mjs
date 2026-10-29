@@ -133,3 +133,10 @@ test('model catalog keeps only text models that accept tools', async () => {
   assert.deepEqual(list.map(model => model.id), ['a/ok', 'b/with-tools']);
   assert.equal(list[1].price, 1);
 });
+
+test('terminal_run is a registered tool that the server accepts', async () => {
+  const { TOOLS, validToolCall } = await import('../agent.mjs');
+  assert.ok(TOOLS.some(tool => tool.function.name === 'terminal_run'));
+  assert.equal(validToolCall({ id: 't', type: 'function', function: { name: 'terminal_run', arguments: '{"command":"ls"}' } }), true);
+  assert.equal(validToolCall({ id: 't', type: 'function', function: { name: 'shell_exec', arguments: '{"command":"rm -rf /"}' } }), false);
+});
