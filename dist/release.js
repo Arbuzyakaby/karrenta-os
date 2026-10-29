@@ -5,7 +5,7 @@ export const release = Object.freeze({
   "codename": "SB Glass",
   "releasedAt": "2026-10-29",
   "dataSchema": 3,
-  "build": "20261029.8c1750debb",
+  "build": "20261029.cf4e195f14",
   "history": [
     {
       "version": "3.0.0",

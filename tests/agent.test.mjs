@@ -166,3 +166,18 @@ test('agent reports how many tool calls were dropped instead of hiding them', as
     server.close();
   }
 });
+
+test('hosted agent (Vercel) accepts same-site requests on any host and rejects cross-site ones', async () => {
+  const agent = createAgent({ hosted: true, key: 'k', catalogSource: async () => MODELS });
+  const run = async headers => {
+    let status, out = '';
+    const res = { writeHead: s => { status = s; }, end: d => { out = d; } };
+    await agent({ method: 'GET', headers }, res, new URL('http://x/agent/config'));
+    return { status, data: JSON.parse(out) };
+  };
+  const ok = await run({ host: 'kos.vercel.app', origin: 'https://kos.vercel.app', 'sec-fetch-site': 'same-origin' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.configured, true);
+  assert.equal((await run({ host: 'kos.vercel.app', origin: 'https://evil.example' })).status, 403);
+  assert.equal((await run({ host: 'kos.vercel.app', 'sec-fetch-site': 'cross-site' })).status, 403);
+});

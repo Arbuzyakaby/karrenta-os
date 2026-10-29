@@ -113,7 +113,7 @@ export function validMessages(value) {
   return value.every(validMessage);
 }
 
-export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchImpl = fetch, catalogSource } = {}) {
+export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchImpl = fetch, catalogSource, hosted = false } = {}) {
   const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
   let catalog = null, catalogAt = 0;
   async function models() {
@@ -130,6 +130,8 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
   }
   const json = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); };
   const localOnly = req => origins.has(`http://${req.headers.host}`) && (!req.headers.origin || origins.has(req.headers.origin)) && req.headers['sec-fetch-site'] !== 'cross-site';
+  // На Vercel адрес заранее неизвестен: пускаем только запросы со своего же сайта.
+  const sameSite = req => { try { return (!req.headers.origin || new URL(req.headers.origin).host === req.headers.host) && req.headers['sec-fetch-site'] !== 'cross-site'; } catch { return false; } };
   async function body(req) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new Error('Нужен JSON');
     const chunks = []; let length = 0;
@@ -138,7 +140,7 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
   }
   return async (req, res, url) => {
     if (url.pathname !== '/agent/config' && url.pathname !== '/agent/chat') return false;
-    if (!localOnly(req)) { json(res, 403, { error: 'Доступ только из локальной KarrentaOS' }); return true; }
+    if (!(hosted ? sameSite(req) : localOnly(req))) { json(res, 403, { error: 'Доступ только из KarrentaOS' }); return true; }
     if (url.pathname === '/agent/config') {
       if (req.method !== 'GET') { json(res, 405, { error: 'Используйте GET' }); return true; }
       const list = await models();
@@ -146,7 +148,7 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
       return true;
     }
     if (req.method !== 'POST') { json(res, 405, { error: 'Используйте POST' }); return true; }
-    if (!key) { json(res, 503, { error: 'Задайте OPENROUTER_API_KEY в файле .env и перезапустите сервер' }); return true; }
+    if (!key) { json(res, 503, { error: 'Задайте OPENROUTER_API_KEY (файл .env или переменные окружения Vercel) и перезапустите сервер' }); return true; }
     try {
       const data = await body(req);
       if (!validMessages(data.messages)) throw new Error('Некорректные сообщения');
