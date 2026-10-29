@@ -79,7 +79,13 @@ function applySettings() {
   renderDesktopWidgets();
   renderDesktopShortcuts();renderDock();updateClock();
 }
-function renderDesktopShortcuts(){$('#desktop-shortcuts').innerHTML=state.settings.desktopApps.map(id=>`<button data-open="${id}" class="desktop-shortcut" aria-label="Открыть ${apps[id].title}">${appIcon(id)}<span>${apps[id].title}</span></button>`).join('');}
+function renderDesktopShortcuts(){
+  const appIds=state.settings.desktopApps.filter(id=>apps[id]);
+  const files=(state.settings.desktopFiles||[]).map(id=>state.files.find(f=>f.id===id&&!f.deleted)).filter(Boolean);
+  const appItems=appIds.map(id=>`<div class="desktop-shortcut-wrap"><button data-open="${id}" class="desktop-shortcut" aria-label="Открыть ${apps[id].title}">${appIcon(id)}<span>${apps[id].title}</span></button><button class="shortcut-remove" data-remove-shortcut="app:${id}" aria-label="Убрать ${apps[id].title} с рабочего стола">×</button></div>`);
+  const fileItems=files.map(f=>`<div class="desktop-shortcut-wrap"><button data-open-file="${esc(f.id)}" class="desktop-shortcut file-shortcut" aria-label="Открыть ${esc(f.name)}"><span class="app-icon files file-shortcut-icon">${icon(f.type==='folder'?'folder':f.type==='image'||f.type==='art'?'photo':'file')}</span><span>${esc(f.name)}</span></button><button class="shortcut-remove" data-remove-shortcut="file:${esc(f.id)}" aria-label="Убрать ${esc(f.name)} с рабочего стола">×</button></div>`);
+  $('#desktop-shortcuts').innerHTML=[...appItems,...fileItems].join('');
+}
 function renderDesktopWidgets(){const root=$('#desktop-widgets');if(root)root.innerHTML=renderWidgets();}
 function animate(el,keyframes,duration=160){if(state.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)return el.animate(keyframes,{duration,easing:'ease-out'});}
 function switchWorkspace(index) {
@@ -309,7 +315,7 @@ function showOverlay(type, html, cls = '') {
 }
 function launcher(search = '') {
   const list = Object.entries(apps).filter(([id, a]) => id !== 'trash' && (a.title + ' ' + id).toLowerCase().includes(search.toLowerCase()));
-  const markup = list.map(([id, a]) => `<button class="launcher-app" data-open="${id}">${appIcon(id)}<span>${a.title}</span></button>`).join('');
+  const markup = list.map(([id, a]) => `<button class="launcher-app" data-open="${id}" draggable="true" data-drag-app="${id}">${appIcon(id)}<span>${a.title}</span></button>`).join('');
   if(!search.trim())return markup;
   const query=search.toLowerCase();
   const notes=state.notes.filter(n=>(n.title+' '+n.body).toLowerCase().includes(query)).slice(0,5);
@@ -359,6 +365,16 @@ document.addEventListener('click', e => {
   const restore=e.target.closest('[data-restore-window]');if(restore){closeOverlay();focusWindow(restore.dataset.restoreWindow);return;}
   const note=e.target.closest('[data-search-note]');if(note){openApp('notes',{noteId:note.dataset.searchNote});return;}
   const file=e.target.closest('[data-search-file]');if(file){closeOverlay();openApp('files');openFile(file.dataset.searchFile);return;}
+  const removeShortcut = e.target.closest('[data-remove-shortcut]');
+  if (removeShortcut) {
+    const [kind, id] = removeShortcut.dataset.removeShortcut.split(/:(.*)/s);
+    if (kind === 'app') state.settings.desktopApps = state.settings.desktopApps.filter(item => item !== id);
+    else state.settings.desktopFiles = (state.settings.desktopFiles || []).filter(item => item !== id);
+    persist(); renderDesktopShortcuts();
+    return;
+  }
+  const openFileShortcut = e.target.closest('[data-open-file]');
+  if (openFileShortcut) { openApp('files'); openFile(openFileShortcut.dataset.openFile); return; }
   const open = e.target.closest('[data-open]');
   if (open) {
     const id = open.dataset.open;
@@ -409,7 +425,7 @@ window.addEventListener('resize', () => {
   });
 });
 
-initApps({ state, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets });
+initApps({ state, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
 renderDock();
@@ -418,3 +434,47 @@ const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[
 const previousWorkspace=state.workspace;
 for(const id of previousApps)openApp(id);
 switchWorkspace(previousWorkspace);
+
+// Перетаскивание приложений из Пуска и файлов на рабочий стол.
+const DROP_TYPES = ['application/x-karrenta-app', 'application/x-karrenta-file'];
+const dragKind = e => [...(e.dataTransfer?.types || [])].find(type => DROP_TYPES.includes(type));
+const desktopDropZone = e => dragKind(e) && e.target.closest?.('#workspace') && !e.target.closest('.window, .dock, .menubar, #overlays');
+function addToDesktop(kind, data) {
+  if (kind === 'application/x-karrenta-app') {
+    const id = data.getData(kind);
+    if (!apps[id] || id === 'trash') return false;
+    if (state.settings.desktopApps.includes(id)) { toast('Уже на рабочем столе'); return false; }
+    state.settings.desktopApps.push(id);
+  } else {
+    const ids = JSON.parse(data.getData(kind) || '[]');
+    state.settings.desktopFiles ||= [];
+    const added = ids.filter(id => state.files.some(f => f.id === id && !f.deleted) && !state.settings.desktopFiles.includes(id));
+    if (!added.length) { toast('Уже на рабочем столе'); return false; }
+    state.settings.desktopFiles.push(...added);
+  }
+  persist(); renderDesktopShortcuts(); toast('Добавлено на рабочий стол');
+  return true;
+}
+document.addEventListener('dragstart', e => {
+  const app = e.target.closest?.('[data-drag-app]');
+  if (!app) return;
+  e.dataTransfer.setData('application/x-karrenta-app', app.dataset.dragApp);
+  e.dataTransfer.effectAllowed = 'copy';
+  document.body.classList.add('app-dragging');
+});
+document.addEventListener('dragover', e => {
+  if (!dragKind(e)) return;
+  if (desktopDropZone(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; desktop.classList.add('drop-ready'); }
+  else desktop.classList.remove('drop-ready');
+});
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) desktop.classList.remove('drop-ready'); });
+document.addEventListener('drop', e => {
+  const kind = dragKind(e);
+  if (!kind) return;
+  document.body.classList.remove('app-dragging');
+  desktop.classList.remove('drop-ready');
+  if (!desktopDropZone(e)) return;
+  e.preventDefault();
+  if (addToDesktop(kind, e.dataTransfer) && overlay === 'launcher') closeOverlay();
+});
+document.addEventListener('dragend', () => { document.body.classList.remove('app-dragging'); desktop.classList.remove('drop-ready'); });

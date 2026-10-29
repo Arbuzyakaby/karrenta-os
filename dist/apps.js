@@ -6,10 +6,11 @@ import { release } from './release.js';
 import { compareVersions, updateAvailable } from './versioning.js';
 import { initExtras, launchExtra, renderExtra, extraClick, extraSubmit, extraInput, bindExtra } from './extras.js';
 import { renderCalendarView, calendarFormSubmit, deleteEvent } from './calendar.js';
+import { renderFilesView, visibleFiles, isInside } from './files.js';
 
 let api;
 const local = {
-  files: { folder: 'home', view: 'grid', query: '', history: ['home'], position: 0 },
+  files: { folder: 'home', view: 'grid', query: '', history: ['home'], position: 0, selected: [], anchor: null, sort: 'name' },
   notes: { selected: 'welcome', sidebar: false },
   browser: { tabs: [{ url: 'karrenta://start', history: ['karrenta://start'], position: 0 }], active: 0 },
   gallery: { index: 0 },
@@ -78,21 +79,78 @@ function ask(id, title, value, submit, label = 'Создать') {
 }
 
 function renderFiles() {
+  return renderFilesView(api, local.files, { art });
+}
+function selectFile(id, e = {}) {
+  const s = local.files, ids = visibleFiles(api, s).map(file => file.id);
+  if (e.shiftKey && s.anchor && ids.includes(s.anchor)) {
+    const [from, to] = [ids.indexOf(s.anchor), ids.indexOf(id)].sort((a, b) => a - b);
+    s.selected = ids.slice(from, to + 1);
+  } else if (e.ctrlKey || e.metaKey) {
+    s.selected = s.selected.includes(id) ? s.selected.filter(item => item !== id) : [...s.selected, id];
+    s.anchor = id;
+  } else {
+    s.selected = [id];
+    s.anchor = id;
+  }
+  api.refresh('files');
+}
+function deleteSelectedFiles() {
+  const s = local.files, ids = [...s.selected];
+  if (!ids.length) return;
+  if (ids.length > 1 && !confirm(`Переместить в корзину ${ids.length} объектов?`)) return;
+  ids.forEach(id => markDeleted(id, true));
+  s.selected = [];
+  api.persist(); api.refresh('files'); api.refresh('trash'); api.refresh('gallery'); api.desktop?.();
+  api.toast(ids.length === 1 ? 'Перемещено в корзину' : `Перемещено в корзину: ${ids.length}`);
+}
+function moveFiles(ids, folderId) {
+  const exists = folderId === 'home' || api.state.files.some(file => file.id === folderId && file.type === 'folder' && !file.deleted);
+  if (!exists) return;
+  let moved = 0;
+  for (const id of ids) {
+    const file = api.state.files.find(item => item.id === id && !item.deleted);
+    if (!file || file.id === folderId || file.parent === folderId) continue;
+    if (file.type === 'folder' && isInside(api, file.id, folderId)) continue;
+    file.parent = folderId;
+    moved++;
+  }
+  if (!moved) return;
+  local.files.selected = [];
+  api.persist(); api.refresh('files'); api.toast(`Перемещено: ${moved}`);
+}
+function filesKey(e) {
+  if (e.target.closest('input, textarea')) return;
   const s = local.files;
-  const folder = api.state.files.find(f => f.id === s.folder);
-  const title = ({ home: 'Мои файлы', recent: 'Недавние', favorites: 'Избранное' })[s.folder] || folder?.name || 'Мои файлы';
-  let items = activeFiles().filter(f => s.folder === 'home' ? f.parent === 'home' : s.folder === 'recent' ? f.type !== 'folder' : s.folder === 'favorites' ? f.favorite : f.parent === s.folder);
-  if (s.query) items = activeFiles().filter(f => f.name.toLowerCase().includes(s.query.toLowerCase()));
-  const folders = items.filter(f => f.type === 'folder');
-  const documents = items.filter(f => f.type !== 'folder');
-  if (s.folder === 'recent') items.sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0));
-  const recent = s.folder === 'home' && !s.query ? activeFiles().filter(f => f.type !== 'folder').sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0)).slice(0, 3) : [];
-  const sidebar = (key, name, ico) => `<button aria-label="${name}" class="sidebar-link ${s.folder === key ? 'selected' : ''}" data-action="file-nav" data-id="${key}">${icon(ico)}<span>${name}</span>${key === 'favorites' ? `<span class="sidebar-count">${activeFiles().filter(f => f.favorite).length}</span>` : ''}</button>`;
-  const tile = f => `<article class="file-tile ${f.type}"><button class="file-main" data-action="file-open" data-id="${f.id}" aria-label="Открыть ${esc(f.name)}">${f.type === 'folder' ? '<span class="folder-illustration"><i></i></span>' : f.type === 'image' || f.type === 'art' ? art(f) : `<span class="document-preview"><span>${esc((f.content || '').slice(0, 100))}</span>${icon('file')}</span>`}<span class="file-name">${esc(f.name)}</span><span class="file-meta">${f.type === 'folder' ? objects(fileCount(f.id)) : f.type === 'text' ? 'Текстовый документ' : 'Изображение'}</span></button><button class="file-more" data-action="file-menu" data-id="${f.id}" aria-label="Действия с ${esc(f.name)}">${icon('more')}</button></article>`;
-  return `<div class="files-layout"><aside class="file-sidebar"><div class="sidebar-group-label">Пространство</div>${sidebar('home', 'Мои файлы', 'home')}${sidebar('recent', 'Недавние', 'clock')}${sidebar('favorites', 'Избранное', 'star')}<div class="sidebar-group-label second">Библиотека</div>${sidebar('docs', 'Документы', 'note')}${sidebar('pictures', 'Изображения', 'photo')}${sidebar('downloads', 'Загрузки', 'download')}<button class="sidebar-link trash-sidebar" data-open="trash">${icon('trash')}<span>Корзина</span></button><div class="storage-info">${icon('cloud')}<span>Локальное хранилище</span><div class="storage-track"><i></i></div><small>Сохранено в этом браузере</small></div></aside><div class="file-main-pane"><div class="file-toolbar"><div class="file-breadcrumb"><button class="icon-button" data-action="file-back" ${s.position <= 0 ? 'disabled' : ''} aria-label="Назад">${icon('back')}</button><button class="icon-button" data-action="file-forward" ${s.position >= s.history.length - 1 ? 'disabled' : ''} aria-label="Вперёд">${icon('chevron')}</button><span>${icon(s.folder === 'home' ? 'home' : 'folder')}${esc(title)}</span></div><div class="file-toolbar-actions"><button class="icon-button ${s.view === 'grid' ? 'is-selected' : ''}" data-action="file-view" data-id="grid" aria-label="Значки">${icon('grid')}</button><button class="icon-button ${s.view === 'list' ? 'is-selected' : ''}" data-action="file-view" data-id="list" aria-label="Список">${icon('list')}</button><button class="icon-button" data-action="file-upload" aria-label="Загрузить файл">${icon('upload')}</button></div></div><div class="file-scroll"><div class="files-heading"><div><h1>${s.folder === 'home' && !s.query ? 'Всё на своих местах.' : esc(title)}</h1><p>${s.folder === 'home' ? 'Чуть меньше суеты. Чуть больше порядка.' : `${objects(items.length)} в вашем пространстве`}</p></div><button class="new-button" data-action="file-new">${icon('plus')}Создать</button></div><div class="file-search">${icon('search')}<input data-field="file-search" placeholder="Поиск в файлах" aria-label="Поиск в файлах" value="${esc(s.query)}"><span>⌕</span></div><div class="file-results ${s.view === 'list' ? 'list-view' : ''}">${folders.length ? `<div class="section-heading"><h2>Папки</h2><span>${folders.length}</span></div><div class="folder-grid">${folders.map(tile).join('')}</div>` : ''}${documents.length ? `<div class="section-heading"><h2>Файлы</h2><span>${documents.length}</span></div><div class="document-grid">${documents.map(tile).join('')}</div>` : ''}${recent.length ? `<div class="section-heading recent-heading"><h2>Недавно открытые</h2><button data-action="file-nav" data-id="recent">Показать все ${icon('chevron')}</button></div><div class="recent-grid">${recent.map(f => `<button class="recent-file" data-action="file-open" data-id="${f.id}">${f.type === 'text' ? `<span class="recent-preview document"><b>${esc(f.name.replace('.txt', ''))}</b><span>${esc(f.content.slice(0, 90))}</span></span>` : art(f, 'recent-preview')}<span class="recent-file-info">${icon(f.type === 'text' ? 'file' : 'photo')}<span>${esc(f.name)}<small>Сегодня</small></span></span></button>`).join('')}</div>` : ''}${!items.length ? `<div class="app-empty">${icon('folder')}<h2>${s.query ? 'Ничего не найдено' : 'Здесь пока тихо'}</h2><p>${s.query ? 'Попробуйте другое название.' : 'Создайте папку или загрузите первый файл.'}</p></div>` : ''}</div></div><footer class="file-status"><span>${objects(items.length)}</span><span>${icon('check')} Все изменения сохранены</span></footer></div></div>`;
+  if (e.key === 'Escape' && s.selected.length) { s.selected = []; api.refresh('files'); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && s.selected.length) { e.preventDefault(); deleteSelectedFiles(); }
+  else if (e.key === 'Enter' && s.selected.length === 1) openFile(s.selected[0]);
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); s.selected = visibleFiles(api, s).map(file => file.id); api.refresh('files'); }
+}
+function bindFiles(root) {
+  const dropTarget = e => {
+    if (!e.dataTransfer?.types.includes('application/x-karrenta-file')) return null;
+    return e.target.closest?.('[data-drop-folder]') && root.contains(e.target) ? e.target.closest('[data-drop-folder]') : null;
+  };
+  root.ondblclick = e => { const tile = e.target.closest('[data-file-id]'); if (tile && !e.target.closest('.file-more')) openFile(tile.dataset.fileId); };
+  root.ondragstart = e => {
+    const item = e.target.closest('[data-file-id]'); if (!item) return;
+    const s = local.files, id = item.dataset.fileId;
+    if (!s.selected.includes(id)) { s.selected = [id]; s.anchor = id; }
+    e.dataTransfer.setData('application/x-karrenta-file', JSON.stringify(s.selected));
+    e.dataTransfer.effectAllowed = 'copyMove';
+    document.body.classList.add('app-dragging');
+  };
+  root.ondragend = () => document.body.classList.remove('app-dragging');
+  root.ondragover = e => { const target = dropTarget(e); if (!target) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; };
+  root.ondrop = e => {
+    const target = dropTarget(e); if (!target) return;
+    e.preventDefault(); document.body.classList.remove('app-dragging');
+    moveFiles(JSON.parse(e.dataTransfer.getData('application/x-karrenta-file') || '[]'), target.dataset.dropFolder);
+  };
 }
 function navigateFiles(folder) {
-  const s = local.files; s.folder = folder; s.query = ''; s.history = s.history.slice(0, s.position + 1); s.history.push(folder); s.position++;
+  const s = local.files; s.folder = folder; s.query = ''; s.selected = []; s.history = s.history.slice(0, s.position + 1); s.history.push(folder); s.position++;
   api.refresh('files');
 }
 export function openFile(id) {
@@ -410,6 +468,7 @@ export function renderApp(id) {
 function markDeleted(id, deleted) {
   const file = api.state.files.find(f => f.id === id); if (!file) return;
   file.deleted = deleted;
+  api.desktop?.();
   api.state.files.filter(f => f.parent === id).forEach(f => markDeleted(f.id, deleted));
 }
 function galleryDownload() {
@@ -446,6 +505,11 @@ async function handleClick(id, e, root) {
   if(action==='custom-wallpaper'){
     const input=root.querySelector('[data-wallpaper-input]');input.value='';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){api.toast('Выберите PNG, JPEG или WebP до 2 МБ');return;}try{const src=await new Promise((yes,no)=>{const reader=new FileReader();reader.onload=()=>yes(reader.result);reader.onerror=no;reader.readAsDataURL(file);});api.state.settings.customWallpaper=src;customChanged();api.toast('Ваши обои установлены');}catch{api.toast('Не удалось открыть изображение');}};input.click();
   }
+  if (action === 'file-select') selectFile(key, e);
+  if (action === 'file-sort') { local.files.sort = key; api.refresh('files'); }
+  if (action === 'file-clear-search') { local.files.query = ''; api.refresh('files'); }
+  if (action === 'file-clear-selection') { local.files.selected = []; api.refresh('files'); }
+  if (action === 'file-delete-selected') deleteSelectedFiles();
   if (action === 'file-nav') navigateFiles(key);
   if (action === 'file-open') openFile(key);
   if (action === 'file-back' && local.files.position > 0) { local.files.folder = local.files.history[--local.files.position]; local.files.query = ''; api.refresh('files'); }
@@ -554,6 +618,7 @@ export function bindApp(id, root) {
   });
   // Assign handlers instead of accumulating listeners when a window is refreshed.
   root.onclick = e => { handleClick(id, e, root).catch(() => api.toast('Не удалось выполнить действие. Попробуйте ещё раз.')); };
+  if (id === 'files') bindFiles(root);
   root.oninput = e => {
     if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;api.state.settings=normalizeAppearance(api.state.settings);api.persist();api.applySettings();const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=api.state.settings[key]+(e.target.dataset.unit||'');return;}
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
@@ -578,6 +643,7 @@ export function bindApp(id, root) {
     if (form === 'calendar-event') calendarFormSubmit(api, new FormData(e.target), local.calendar);
   };
   root.onkeydown = e => {
+    if (id === 'files') filesKey(e);
     if (id === 'calculator' && e.key === 'Enter') { e.preventDefault(); calcKey('='); }
     if (id === 'terminal' && e.target.name === 'command' && ['ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const s = local.terminal; s.cursor = Math.max(0, Math.min(s.history.length, s.cursor + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = s.history[s.cursor] || ''; }
   };

@@ -12,6 +12,7 @@ export function normalizeAppearance(settings) {
   if(!/^#[\da-f]{6}$/i.test(s.accent))s.accent=appearanceDefaults.accent;
   for(const [key,values] of Object.entries({font:['system','humanist','classic'],wallpaperFit:['cover','contain'],wallpaperPosition:['center','left','right'],clockStyle:['serif','sans','mono'],clockFormat:['12','24'],clockZone:['Europe/Minsk','local','UTC'],desktopLayout:['column','grid'],dockAlign:['center','left','right']}))if(!values.includes(s[key]))s[key]=appearanceDefaults[key];
   for(const key of ['desktopApps','pinnedApps'])s[key]=Array.isArray(s[key])?[...new Set(s[key].filter(id=>Object.hasOwn(apps,id)&&id!=='trash'))]:[...appearanceDefaults[key]];
+  s.desktopFiles=Array.isArray(s.desktopFiles)?[...new Set(s.desktopFiles.filter(id=>typeof id==='string'))]:[];
   for(const key of ['contrast','showClock','showLabels','dockAutoHide','dockMagnify'])s[key]=typeof s[key]==='boolean'?s[key]:appearanceDefaults[key];
   for(const key of ['dark','grain','motion','widgets'])if(typeof s[key]!=='boolean')s[key]=key!=='dark';
   if(!['sage','sand','dusk','lavender'].includes(s.wallpaper))s.wallpaper='sage';
