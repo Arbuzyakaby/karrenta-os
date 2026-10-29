@@ -212,14 +212,31 @@
 #desktop .settings-v33 .wallpaper-choice.chosen { border-color: var(--k-accent); box-shadow: 0 0 0 3px var(--k-accent-soft); }
 #desktop .settings-v33 .wallpaper-choice > span:last-child { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 2px; }
 #desktop .settings-v33 .wallpaper-thumb { border-radius: 10px; aspect-ratio: 16 / 10; height: auto; }
+/* Узкое окно и телефон: как в Настройках iOS — сначала список разделов, затем раздел с кнопкой «‹ Настройки». */
+#desktop .settings-back { display: none; }
 @container app-window (max-width: 640px) {
-  #desktop .settings-v33 { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  #desktop .settings-v33 .settings-sidebar { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--k-line); padding: 8px; }
-  #desktop .settings-v33 :is(.settings-profile, .settings-search, .settings-nav-label, .settings-sidebar-foot) { display: none; }
-  #desktop .settings-v33 .settings-nav-group { display: flex; margin: 0; }
-  #desktop .settings-v33 .sidebar-link { white-space: nowrap; width: auto; }
-  #desktop .settings-v33 .settings-page { padding: 20px 16px 30px; }
+  #desktop .settings-v33 { grid-template-columns: 1fr; }
+  #desktop .settings-v33.show-list .settings-content, #desktop .settings-v33.show-page .settings-sidebar { display: none; }
+  #desktop .settings-v33 .settings-sidebar { border-right: 0; padding: 14px 14px 20px; }
+  #desktop .settings-v33 .settings-nav-group { margin-bottom: 14px; padding: 4px; border: 1px solid var(--k-line); border-radius: 14px; background: var(--k-surface); }
+  #desktop .settings-v33 .settings-nav-label { margin: 0 6px; }
+  #desktop .settings-v33 .sidebar-link { position: relative; min-height: 46px; justify-content: flex-start !important; text-align: left; padding-right: 32px; }
+  #desktop .settings-v33 :is(.settings-profile-text, .settings-profile-text b, .settings-profile-text small) { display: grid !important; }
+  #desktop .settings-v33 .settings-profile-text b, #desktop .settings-v33 .settings-profile-text small { display: block !important; }
+  #desktop .settings-v33 .settings-nav-label { display: block !important; }
+  #desktop .settings-v33 .settings-sidebar-foot { display: flex !important; justify-content: center; }
+  #desktop .settings-v33 .sidebar-link::after { content: '›'; position: absolute; right: 12px; font-size: 20px; opacity: .35; }
+  #desktop .settings-v33 .sidebar-link.selected { background: transparent; box-shadow: none; font-weight: 500; }
+  #desktop .settings-v33.show-list .settings-content { display: none; }
+  #desktop .settings-v33.show-page .settings-content { animation: k-push .28s var(--k-ease); }
+  #desktop .settings-v33.show-list .settings-sidebar { animation: k-pop-back .28s var(--k-ease); }
+  #desktop .settings-back { display: inline-flex; align-items: center; gap: 2px; margin: -8px 0 14px -8px; padding: 6px 10px 6px 4px; border: 0; border-radius: 10px; background: transparent; color: var(--k-accent); font: inherit; font-size: 15px; cursor: pointer; }
+  #desktop.dark .settings-back { color: color-mix(in srgb, var(--k-accent) 55%, #fff); }
+  #desktop .settings-back .icon { width: 20px; height: 20px; }
+  #desktop .settings-v33 .settings-page { padding: 18px 16px 30px; }
 }
+@keyframes k-push { from { opacity: .4; transform: translateX(28px); } }
+@keyframes k-pop-back { from { opacity: .4; transform: translateX(-28px); } }
 
 /* ---------- Мои планы ---------- */
 #desktop .tasks-v33 { display: flex; flex-direction: column; gap: 14px; padding: 24px 28px 20px; height: 100%; min-height: 0; }

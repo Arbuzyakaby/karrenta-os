@@ -224,7 +224,7 @@ function insertNote(kind, root) {
 }
 function bindNoteKeys(root) {
   const body = root.querySelector('.note-body'); if (!body) return;
-  body.addEventListener('keydown', e => {
+  body.onkeydown = e => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     const pos = body.selectionStart, start = body.value.lastIndexOf('\n', pos - 1) + 1, line = body.value.slice(start, pos);
     const m = line.match(/^(☐|☑|•|❝) /); if (!m) return;
@@ -232,7 +232,7 @@ function bindNoteKeys(root) {
     if (line.length === 2) body.setRangeText('', start, pos, 'end');
     else body.setRangeText('\n' + (m[1] === '☑' ? '☐' : m[1]) + ' ', pos, pos, 'end');
     updateNote('body', body.value, root);
-  });
+  };
 }
 function newNote() {
   const note=api.fs.createNote();local.notes.selected=note.id;api.refresh('notes');
@@ -294,7 +294,7 @@ function renderSettings() {
   const matches = (key, text) => !query || `${text} ${words[key] || ''}`.toLowerCase().includes(query);
   const current = groups.flatMap(([, items]) => items).find(([key]) => key === section) || ['about', 'info', 'О системе'];
   const found = groups.some(([, items]) => items.some(([key, , text]) => matches(key, text)));
-  return `<div class="settings-layout settings-v33"><aside class="settings-sidebar"><button class="settings-profile ${section === 'personal' ? 'selected' : ''}" data-action="settings-section" data-id="personal"><span class="avatar">${esc(s.name[0] || 'Г')}</span><span class="settings-profile-text"><b>${esc(s.name)}</b><small>Личное пространство</small></span>${icon('chevron')}</button><label class="settings-search">${icon('search')}<input type="search" data-field="settings-search" placeholder="Поиск настроек" aria-label="Поиск настроек" value="${esc(local.settings.query || '')}" autocomplete="off"></label>${groups.map(([title, items]) => { const shown = items.filter(([key, , text]) => matches(key, text)); return shown.length ? `<div class="settings-nav-group"><span class="settings-nav-label">${title}</span>${shown.map(([key, ico, text]) => `<button class="sidebar-link ${key === section ? 'selected' : ''}" data-action="settings-section" data-id="${key}"><span class="nav-tile tone-${tones[key] || 'grey'}">${icon(ico)}</span>${text}</button>`).join('')}</div>` : ''; }).join('')}${found ? '' : '<p class="settings-nav-empty">Ничего не найдено</p>'}<div class="settings-sidebar-foot"><span class="brand-symbol">k.</span>KarrentaOS ${esc(release.version)}</div></aside><div class="settings-content" data-view="${section}"><div class="settings-page"><span class="settings-hero-icon tone-${tones[section] || 'grey'}" aria-hidden="true">${icon(current[1])}</span>${content}</div></div></div>`;
+  return `<div class="settings-layout settings-v33 ${local.settings.listOpen === false ? 'show-page' : 'show-list'}"><aside class="settings-sidebar"><button class="settings-profile ${section === 'personal' ? 'selected' : ''}" data-action="settings-section" data-id="personal"><span class="avatar">${esc(s.name[0] || 'Г')}</span><span class="settings-profile-text"><b>${esc(s.name)}</b><small>Личное пространство</small></span>${icon('chevron')}</button><label class="settings-search">${icon('search')}<input type="search" data-field="settings-search" placeholder="Поиск настроек" aria-label="Поиск настроек" value="${esc(local.settings.query || '')}" autocomplete="off"></label>${groups.map(([title, items]) => { const shown = items.filter(([key, , text]) => matches(key, text)); return shown.length ? `<div class="settings-nav-group"><span class="settings-nav-label">${title}</span>${shown.map(([key, ico, text]) => `<button class="sidebar-link ${key === section ? 'selected' : ''}" data-action="settings-section" data-id="${key}"><span class="nav-tile tone-${tones[key] || 'grey'}">${icon(ico)}</span>${text}</button>`).join('')}</div>` : ''; }).join('')}${found ? '' : '<p class="settings-nav-empty">Ничего не найдено</p>'}<div class="settings-sidebar-foot"><span class="brand-symbol">k.</span>KarrentaOS ${esc(release.version)}</div></aside><div class="settings-content" data-view="${section}"><div class="settings-page"><button class="settings-back" data-action="settings-list" aria-label="Все настройки">${icon('back')}Настройки</button><span class="settings-hero-icon tone-${tones[section] || 'grey'}" aria-hidden="true">${icon(current[1])}</span>${content}</div></div></div>`;
 }
 
 export function calculate(source) {
@@ -583,7 +583,8 @@ async function handleClick(id, e, root) {
   if (action === 'gallery-favorite') { const f = imageFiles()[local.gallery.index]; f.favorite = !f.favorite; api.persist(); api.refresh('gallery'); api.refresh('files'); }
   if (action === 'gallery-download') galleryDownload();
   if (action === 'gallery-wallpaper') { const f = imageFiles()[local.gallery.index]; if (f.type === 'image') { api.state.settings.customWallpaper = f.src; document.querySelector('#desktop').style.setProperty('--wallpaper-image', `url("${f.src.replace(/["\n\r\\]/g, '')}")`); api.persist(); api.toast('Обои изменены'); } else api.toast('Выберите изображение, чтобы установить обои'); }
-  if (action === 'settings-section') { local.settings.section = key; api.refresh('settings'); }
+  if (action === 'settings-section') { local.settings.section = key; local.settings.listOpen = false; api.refresh('settings'); }
+  if (action === 'settings-list') { local.settings.listOpen = true; api.refresh('settings'); }
   if (action === 'settings-wallpaper') { api.state.settings.wallpaper = key; delete api.state.settings.customWallpaper; document.querySelector('#desktop').style.removeProperty('--wallpaper-image'); api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-toggle') { api.state.settings[key] = !api.state.settings[key]; if (key === 'dark') api.state.settings.theme = api.state.settings.dark ? 'dark' : 'light'; api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-export') { download('karrenta-backup.json', JSON.stringify(api.state, null, 2), 'application/json'); api.toast('Резервная копия скачана'); }
@@ -613,14 +614,14 @@ async function handleClick(id, e, root) {
 function bindNoteChecks(root) {
   const body = root.querySelector('.note-body');
   if (!body) return;
-  body.addEventListener('click', () => {
+  body.onclick = () => {
     const pos = body.selectionStart, lineStart = body.value.lastIndexOf('\n', pos - 1) + 1;
     const mark = body.value[lineStart];
     if ((mark !== '☐' && mark !== '☑') || pos - lineStart > 1) return;
     body.value = body.value.slice(0, lineStart) + (mark === '☐' ? '☑' : '☐') + body.value.slice(lineStart + 1);
     body.setSelectionRange(pos, pos);
     updateNote('body', body.value, root);
-  });
+  };
 }
 export function bindApp(id, root) {
   bindExtra(id,root);

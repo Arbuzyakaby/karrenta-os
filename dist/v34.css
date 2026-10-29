@@ -1,0 +1,135 @@
+/* KarrentaOS 3.4: сенсорный экран почти как в нативной системе. Загружается последним.
+   Правила с [data-touch="true"] действуют, когда сенсорный режим включён в Настройках → Удобство или определён автоматически. */
+
+/* ---------- Поведение страницы ---------- */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#desktop { -webkit-tap-highlight-color: transparent; }
+#desktop :is(.app-content, .popup, .k-select-menu, .launcher-grid, .notification-history) { -webkit-overflow-scrolling: touch; }
+
+/* Интерфейс не выделяется и не вызывает системное меню при удержании, текст в приложениях — выделяется. */
+#desktop[data-touch="true"] :is(.menubar, .dock, .window-titlebar, .desktop-shortcuts, .desktop-widgets, .kw, button, [role="button"], [role="switch"], .sidebar-link, .segmented, .toggle, .home-indicator, summary, label, .k-select, .k-option) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#desktop[data-touch="true"] :is(input, textarea, [contenteditable="true"], .agent-body, .note-body, .terminal-output, pre, code) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+#desktop[data-touch="true"] img { -webkit-touch-callout: none; -webkit-user-drag: none; }
+
+/* Перетаскивание окон, изменение размера, Dock и холст ведёт палец, а не прокрутка страницы. */
+#desktop :is(.window-titlebar, .resize-edge, .dock-grip, .paint-stage canvas, .home-indicator, .kw.editing) { touch-action: none; }
+#desktop :is(.app-content, .popup) { touch-action: pan-x pan-y; }
+#desktop :is(input[type="range"]) { touch-action: pan-y; }
+
+/* Безопасные зоны экрана: вырез камеры и полоса жестов. */
+#desktop .menubar { padding-top: env(safe-area-inset-top); padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); box-sizing: content-box; }
+#desktop .dock { margin-bottom: env(safe-area-inset-bottom); }
+
+/* iOS увеличивает страницу при фокусе на поле со шрифтом меньше 16px: на сенсоре поля не меньше 16px. */
+#desktop[data-touch="true"] :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select) { font-size: max(16px, 1em) !important; }
+
+/* ---------- Зоны нажатия и размеры, как в нативных приложениях ---------- */
+#desktop[data-touch="true"] .app-content .icon-button { width: 40px; height: 40px; min-width: 40px; border-radius: 12px; }
+#desktop[data-touch="true"] .app-content .icon-button .icon { width: 20px; height: 20px; }
+#desktop[data-touch="true"] .app-content .app-toolbar { min-height: 58px; gap: 8px; }
+#desktop[data-touch="true"] .app-content :is(.primary-button, .soft-button) { min-height: 44px; padding-left: 16px; padding-right: 16px; }
+#desktop[data-touch="true"] .app-content :is(.sidebar-link, .agent-chat-row > button:first-child, .note-item, .playlist-track, .k-option, .settings-row) { min-height: 48px; }
+#desktop[data-touch="true"] button.toggle { width: 51px; height: 31px; }
+#desktop[data-touch="true"] button.toggle i { width: 27px; height: 27px; top: 2px; left: 2px; }
+#desktop[data-touch="true"] button.toggle.on i { transform: translateX(20px); }
+#desktop[data-touch="true"] input[type="range"] { height: 36px; }
+#desktop[data-touch="true"] input[type="range"]::-webkit-slider-runnable-track { height: 8px; }
+#desktop[data-touch="true"] input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
+#desktop[data-touch="true"] input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; }
+#desktop[data-touch="true"] .k-select { min-height: 44px; }
+#desktop[data-touch="true"] .window-controls button { width: 40px; height: 36px; }
+#desktop[data-touch="true"] .resize-edge { --edge-grab: 14px; }
+#desktop[data-touch="true"] .resize-se { width: 28px !important; height: 28px !important; }
+#desktop[data-touch="true"] .tasks-v33 .task-row { min-height: 56px; }
+#desktop[data-touch="true"] .tasks-v33 .task-check { width: 26px; height: 26px; }
+#desktop[data-touch="true"] .calc-v33 .calc-keys button { min-height: 56px; font-size: 22px; }
+
+/* ---------- Узкое окно: Мои планы ---------- */
+@container app-window (max-width: 520px) {
+  #desktop .tasks-v33 .segmented { width: 100%; box-sizing: border-box; }
+  #desktop .tasks-v33 .segmented button { flex: 1; justify-content: center; padding: 7px 6px; gap: 5px; font-size: 12px; }
+  #desktop .tasks-v33 .task-create { flex-wrap: wrap; padding: 8px; row-gap: 8px; }
+  #desktop .tasks-v33 .task-create input[name="title"] { flex: 1 1 calc(100% - 40px); }
+  #desktop .tasks-v33 .task-create input[type="date"] { flex: 1; width: auto; min-width: 0; padding: 0 10px; }
+  #desktop .tasks-v33 .task-create .primary-button { flex: 0 0 auto; }
+}
+
+/* ---------- Отклик на касание вместо наведения ---------- */
+/* На сенсоре наведения нет: эффекты «приподнять при наведении» не залипают после касания. */
+@media (hover: none) {
+  #desktop :is(.wallpaper-choice, .agent-chip, .playlist-track, .gallery-filmstrip button, .settings-profile):hover { transform: none; }
+  #desktop .app-content :is(.icon-button, .sidebar-link, .agent-tool, .agent-chat-row, .task-row, .k-option, .settings-row, .calc-tape-item, .agent-activity > summary):hover { background-color: transparent; }
+  #desktop .app-content .sidebar-link.selected:hover { background: var(--k-surface-strong); }
+  #desktop .tasks-v33 .task-row:hover { background: var(--k-surface); border-color: transparent; }
+}
+#desktop[data-touch="true"] .app-content :is(.icon-button, .sidebar-link, .agent-tool, .agent-chat-row, .task-row, .k-option, .settings-row, .note-item, .playlist-track, .file-tile, .file-row, .agent-chip, .launcher-app, .search-result, .agent-activity > summary):active {
+  background-color: color-mix(in srgb, var(--ink, #293d38) 10%, transparent) !important;
+  transition-duration: 0s;
+}
+#desktop[data-touch="true"] :is(.dock-item, .desktop-shortcut, .launcher-app, .agent-chip, .wallpaper-choice, .primary-button, .soft-button):active { transform: scale(.94); transition: transform .08s ease; }
+#desktop[data-touch="true"] .task-actions, #desktop[data-touch="true"] .agent-tools, #desktop[data-touch="true"] .agent-chat-delete, #desktop[data-touch="true"] .agent-memory li .icon-button { opacity: 1 !important; }
+
+/* ---------- Экранная клавиатура ---------- */
+/* Окно сжимается до видимой части экрана над клавиатурой, Dock и полоска «Домой» уходят. */
+#desktop.keyboard-open .dock, #desktop.keyboard-open .home-indicator, #desktop.keyboard-open .desktop-corner { opacity: 0; pointer-events: none; transform: translateY(20px); transition: opacity .15s ease, transform .2s ease; }
+#desktop.keyboard-open .agent-composer-wrap { padding-bottom: 6px; }
+/* Высота окон над клавиатурой задаётся в конце файла, чтобы перекрыть раскладку телефона. */
+
+/* ---------- Телефон: окна на весь экран, полоска «Домой», шторки ---------- */
+#desktop .home-indicator { display: none; }
+@media (max-width: 699px) {
+  #desktop[data-touch="true"] .home-indicator {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 2px); z-index: 4000; width: 160px; height: 26px; margin-left: -80px;
+    display: grid; place-items: center; touch-action: none; opacity: 0; pointer-events: none; transition: opacity .2s ease;
+  }
+  #desktop[data-touch="true"]:has(.window.active:not(.minimized)) .home-indicator { opacity: 1; pointer-events: auto; }
+  #desktop .home-indicator i { width: 120px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--ink, #293d38) 55%, transparent); }
+  #desktop.dark .home-indicator i { background: #ffffffb0; }
+  /* Когда окно открыто, Dock прячется за полоской «Домой», как в телефоне. */
+  #desktop[data-touch="true"]:has(.window.active:not(.minimized)) .dock { opacity: 0; pointer-events: none; transform: translateY(24px); }
+  #desktop[data-touch="true"] .dock { transition: opacity .2s ease, transform .3s cubic-bezier(.22,1,.36,1); }
+  #desktop[data-touch="true"] .window, #desktop[data-touch="true"] .window.maximized {
+    top: calc(44px + env(safe-area-inset-top)) !important; left: 0 !important; width: 100vw !important;
+    height: calc(100dvh - 44px - env(safe-area-inset-top) - 30px - env(safe-area-inset-bottom)) !important;
+    border-radius: 18px 18px 0 0; border-left: 0; border-right: 0;
+  }
+  #desktop[data-touch="true"] .window-controls [data-window="arrange"], #desktop[data-touch="true"] .window-controls [data-window="maximize"] { display: none; }
+
+  /* Всплывающие окна становятся шторками снизу с ручкой. */
+  #desktop .popup:not(.context-popup) {
+    position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important;
+    max-height: calc(100dvh - 60px - env(safe-area-inset-top)); overflow-y: auto; border-radius: 22px 22px 0 0 !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom)) !important; animation: k-sheet .32s cubic-bezier(.22,1,.36,1) !important; transform: none !important; margin: 0 !important; box-sizing: border-box;
+  }
+  #desktop .popup:not(.context-popup)::before { content: ''; display: block; width: 40px; height: 5px; margin: -4px auto 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink, #293d38) 25%, transparent); }
+  #desktop .overlay-dismiss { background: #0b120f40; animation: k-fade .25s ease; }
+}
+@keyframes k-sheet { from { translate: 0 100%; } }
+@keyframes k-fade { from { opacity: 0; } }
+
+/* ---------- Планшет: окна остаются окнами, но крупнее хватаются ---------- */
+@media (min-width: 700px) {
+  #desktop[data-touch="true"] .window-titlebar { min-height: 46px; }
+  #desktop[data-touch="true"] .resize-edge.resize-e, #desktop[data-touch="true"] .resize-edge.resize-w { width: 16px !important; }
+  #desktop[data-touch="true"] .resize-edge.resize-n, #desktop[data-touch="true"] .resize-edge.resize-s { height: 16px !important; }
+}
+
+/* ---------- Экранная клавиатура: высота окна ---------- */
+/* Окно заканчивается там, где начинается клавиатура: поле ввода внизу окна остаётся видно. */
+#desktop.keyboard-open .window.maximized:not(.minimized) { height: calc(var(--vvh, 100dvh) - var(--work-top, 48px) - 8px) !important; }
+@media (max-width: 699px) {
+  #desktop.keyboard-open[data-touch] .window:not(.minimized), #desktop.keyboard-open[data-touch] .window.maximized:not(.minimized) {
+    height: calc(var(--vvh, 100dvh) - 44px - env(safe-area-inset-top)) !important; transition: height .25s cubic-bezier(.22,1,.36,1);
+  }
+}
+
+/* ---------- Центр управления: читаемые плитки в обеих темах ---------- */
+#desktop .control-tile { transition: background-color .2s ease, color .2s ease, transform .12s ease; }
+#desktop .control-tile.on { background: var(--k-accent); color: #fff; border-color: transparent; }
+#desktop .control-tile.on :is(span, small, .icon) { color: #fff; }
+#desktop .control-tile.on small { opacity: .8; }
+#desktop.dark .control-tile:not(.on) { background: #ffffff10; color: var(--ink); }
+#desktop[data-touch="true"] .control-tile:active { transform: scale(.96); }

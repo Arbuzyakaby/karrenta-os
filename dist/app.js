@@ -8,7 +8,9 @@ import { applyAppearance } from './customization.js';
 import { release } from './release.js';
 import { migrateState } from './migrations.js';
 import { createKNFS } from './knfs.js';
-import { initControls, enhanceControls } from './ui-controls.js';
+import { initControls, enhanceControls, autoFocus } from './ui-controls.js';
+import { morph as patchContent } from './morph.js';
+import { initTouch, isTextField } from './touch.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = $('#desktop');
@@ -103,7 +105,8 @@ function refresh(id) {
   const view=captureView(el),log=el.querySelector('.agent-log');
   const logState=log?{top:log.scrollTop,follow:agentSettings(state).autoScroll&&log.scrollHeight-log.clientHeight-log.scrollTop<80}:null;
   const viewName=el.querySelector('[data-view]')?.dataset.view;
-  el.innerHTML = renderApp(id);
+  // Обновление на месте: поле в фокусе остаётся тем же элементом, и экранная клавиатура не закрывается.
+  try { patchContent(el, renderApp(id)); } catch { el.innerHTML = renderApp(id); }
   bindApp(id, el);
   enhanceControls(el);
   restoreView(el,view);
@@ -391,7 +394,7 @@ function showOverlay(type, html, cls = '') {
   previousFocus = document.activeElement;
   $('#overlays').innerHTML = `<div class="overlay-dismiss" data-shell="dismiss"></div><section class="popup glass ${cls}" aria-label="${esc(type)}">${html}</section>`;
   overlay = type;
-  requestAnimationFrame(() => $('.popup input, .popup button')?.focus({preventScroll:true}));
+  requestAnimationFrame(() => autoFocus($('.popup input, .popup button')));
   return true;
 }
 function launcher(search = '') {
@@ -406,7 +409,7 @@ function launcher(search = '') {
 }
 function showLauncher(searchMode = false) {
   showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.version}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
-  $('#launcher-search')?.focus({preventScroll:true});
+  autoFocus($('#launcher-search'));
   $('#launcher-search')?.addEventListener('input', e => { $('#launcher-grid').innerHTML = launcher(e.target.value); });
 }
 function showControls() {
@@ -499,7 +502,8 @@ document.addEventListener('keydown', e => {
   if(e.key==='Enter'&&shuttingDown)document.querySelector('[data-unlock]')?.click();
 });
 document.addEventListener('contextmenu', contextMenu);
-window.addEventListener('resize',updateWorkArea);
+// Пока открыта экранная клавиатура, экран лишь кажется меньше: окна не подгоняются, чтобы они не прыгали.
+window.addEventListener('resize',()=>{if(desktop.classList.contains('keyboard-open')||(desktop.dataset.touch==='true'&&isTextField(document.activeElement)))return;updateWorkArea();});
 
 
 initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};persistedAgent=structuredClone(state.agent);persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:id,title:apps[id].title,workspace:w.workspace+1,minimized:w.minimized,maximized:w.maximized,focused:id===focused})), icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
@@ -507,6 +511,7 @@ document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=r
 applySettings();
 initWidgets({state,persist,toast,open:openApp,refresh,fs});
 initControls(desktop);
+initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,workspace:()=>state.workspace,switchWorkspace,controls:()=>{overlay=null;showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();
 setInterval(updateClock, 1000);

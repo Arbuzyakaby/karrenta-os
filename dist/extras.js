@@ -7,6 +7,7 @@ import { focusRemaining, completeFocus } from './focus-clock.js';
 import { addEvent, eventsBetween, todayIso } from './calendar.js';
 import { release } from './release.js';
 import { runSystemTool, agentSnapshot, agentMemory } from './agent-system.js';
+import { autoFocus } from './ui-controls.js';
 
 let api, ticker;
 const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null,path:''}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{busy:false,error:'',draft:'',showChats:true,loading:false,pickerOpen:false,step:0,attachments:[],attachOpen:false,operation:''}};
@@ -413,12 +414,12 @@ export function bindExtra(id,root) {
   if(id==='agent'){
     const log=root.querySelector('.agent-log');if(log)log.scrollTop=agentChat().log.length?log.scrollHeight:0;
     const area=root.querySelector('.agent-composer textarea');
-    if(area){agentGrow(area);area.addEventListener('input',()=>agentGrow(area));area.addEventListener('keydown',e=>{if(prefs().enterSend&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();area.form?.requestSubmit();}});if(!ui.agent.busy&&!ui.agent.pickerOpen)area.focus({preventScroll:true});}
+    if(area){agentGrow(area);area.oninput=()=>agentGrow(area);area.onkeydown=e=>{if(prefs().enterSend&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();area.form?.requestSubmit();}};if(!ui.agent.busy&&!ui.agent.pickerOpen&&!root.contains(document.activeElement))autoFocus(area);}
     const search=root.querySelector('.agent-picker .agent-model-search');
     if(search){
-      search.focus({preventScroll:true});
-      search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();root.querySelectorAll('.agent-picker-item').forEach(item=>{item.hidden=Boolean(q)&&!item.dataset.search.includes(q);});root.querySelectorAll('.agent-picker-group').forEach(group=>{group.hidden=![...group.querySelectorAll('.agent-picker-item')].some(item=>!item.hidden);});});
-      search.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();agentAction('agent-picker-close');}});
+      if(document.activeElement!==search)autoFocus(search);
+      search.oninput=()=>{const q=search.value.trim().toLowerCase();root.querySelectorAll('.agent-picker-item').forEach(item=>{item.hidden=Boolean(q)&&!item.dataset.search.includes(q);});root.querySelectorAll('.agent-picker-group').forEach(group=>{group.hidden=![...group.querySelectorAll('.agent-picker-item')].some(item=>!item.hidden);});};
+      search.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();agentAction('agent-picker-close');}};
     }
     return;
   }

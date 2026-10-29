@@ -14,8 +14,34 @@ function label(select) {
   return option ? option.textContent : '';
 }
 
+// Сенсорный экран: включённый в Настройках режим или палец как основной указатель.
+export function isTouch() {
+  const mode = document.querySelector('#desktop')?.dataset.touch;
+  if (mode === 'true') return true;
+  if (mode === 'false') return false;
+  try { return matchMedia('(pointer: coarse)').matches; } catch { return false; }
+}
+
+// Фокус, который система ставит сама (не по нажатию пользователя). На сенсорном экране он открыл бы
+// клавиатуру без спроса, поэтому там поле только подсвечивается, а клавиатура появляется по касанию.
+export function autoFocus(element) {
+  if (!element || isTouch()) return false;
+  element.focus({ preventScroll: true });
+  return true;
+}
+
 function enhanceSelect(select) {
-  if (select.dataset.kSelect || select.multiple || select.closest('[data-native-select]')) return;
+  if (select.dataset.kSelect) {
+    // Список уже улучшен, а разметка обновилась на месте: подпись и доступность берём из нового состояния.
+    const button = select.nextElementSibling;
+    if (button?.classList.contains('k-select')) {
+      const value = button.querySelector('.k-select-value');
+      if (value && value.textContent !== label(select)) value.textContent = label(select);
+      button.disabled = select.disabled;
+    } else { delete select.dataset.kSelect; enhanceSelect(select); }
+    return;
+  }
+  if (select.multiple || select.closest('[data-native-select]')) return;
   select.dataset.kSelect = '1';
   const button = document.createElement('button');
   button.type = 'button';
