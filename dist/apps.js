@@ -620,12 +620,26 @@ async function handleClick(id, e, root) {
   if (action === 'trash-empty') ask('trash', 'Введите «Удалить» для очистки корзины', '', name => { if (name.toLowerCase() === 'удалить') { api.state.files = api.state.files.filter(f => !f.deleted); api.persist(); api.refresh('trash'); api.toast('Корзина очищена'); } else api.toast('Очистка отменена'); }, 'Удалить навсегда');
 }
 
+// Клик по ☐ или ☑ в начале строки переключает отметку. Текстовое поле не умеет кликабельные элементы, поэтому ловим положение курсора.
+function bindNoteChecks(root) {
+  const body = root.querySelector('.note-body');
+  if (!body) return;
+  body.addEventListener('click', () => {
+    const pos = body.selectionStart, lineStart = body.value.lastIndexOf('\n', pos - 1) + 1;
+    const mark = body.value[lineStart];
+    if ((mark !== '☐' && mark !== '☑') || pos - lineStart > 1) return;
+    body.value = body.value.slice(0, lineStart) + (mark === '☐' ? '☑' : '☐') + body.value.slice(lineStart + 1);
+    body.setSelectionRange(pos, pos);
+    updateNote('body', body.value, root);
+  });
+}
 export function bindApp(id, root) {
   bindExtra(id,root);
   if(id==='browser') {
     root.querySelector('.browser-toolbar').insertAdjacentHTML('afterend',`<nav class="browser-tools" aria-label="Инструменты браузера"><button data-action="browser-nav" data-id="karrenta://bookmarks">${icon('star')}Закладки</button><button data-action="browser-nav" data-id="karrenta://history">${icon('clock')}История</button><label>Поиск <select data-field="search-engine" aria-label="Поисковая система"><option value="google" ${api.state.browser.engine==='google'?'selected':''}>Google</option><option value="duckduckgo" ${api.state.browser.engine==='duckduckgo'?'selected':''}>DuckDuckGo</option></select></label><button class="bookmark-toggle ${api.state.browser.bookmarks.includes(currentTab().url)?'starred':''}" data-action="browser-bookmark" aria-label="${api.state.browser.bookmarks.includes(currentTab().url)?'Убрать закладку':'Добавить закладку'}">${icon('star')}</button></nav>`);
     root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
   }
+  if(id==='notes') bindNoteChecks(root);
   if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
