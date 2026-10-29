@@ -27,6 +27,12 @@ const tracks = [
 let audioContext, audioNodes = [], musicInterval;
 export function initApps(value) {
   api = value;
+  api.selectNote = id => { local.notes.selected = id; };
+  api.calculator = {
+    type(expression) { local.calculator.expression = String(expression).replace(/[^0-9.()+\-*/%×÷]/g, ''); },
+    evaluate() { const c = local.calculator; const source = c.expression || c.result; c.history = source + ' ='; c.result = calculate(source); c.expression = ''; },
+    state() { const c = local.calculator; return { expression: c.expression, result: c.result }; },
+  };
   initExtras(api);
   api.state.browser ||= {bookmarks:[],history:[],engine:'google'};
   if(api.state.browser.tabs?.length) {local.browser.tabs=api.state.browser.tabs;local.browser.active=Math.min(api.state.browser.active||0,local.browser.tabs.length-1);}

@@ -1,8 +1,8 @@
-import { icon, esc } from './icons.js';
+import { icon, esc, apps } from './icons.js';
 import { focusRemaining, completeFocus } from './focus-clock.js';
 
 let api, ticker;
-const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{messages:[],busy:false,error:''}};
+const ui = {tasks:'all', windows:{connected:false,busy:false,status:null,files:[],error:'',clipboard:'',noteId:null}, paint:{color:'#42684b',size:6,history:[],drawing:false}, agent:{log:[],history:[],busy:false,error:''}};
 let bridgeToken = '';
 const taskGroups = {all:'Все задачи',today:'На сегодня',done:'Выполненные'};
 const clock = seconds => `${String(Math.floor(Math.max(0,seconds)/60)).padStart(2,'0')}:${String(Math.max(0,seconds)%60).padStart(2,'0')}`;
@@ -52,10 +52,59 @@ function renderPaint() {
   const p=ui.paint;
   return `<div class="paint-layout"><div class="paint-toolbar"><div class="paint-colors">${['#42684b','#9ab08b','#d2b079','#c67f6a','#788ba5','#393d3a','#ffffff'].map(color=>`<button data-extra="paint-color" data-id="${color}" style="--swatch:${color}" class="${p.color===color?'selected':''}" aria-label="Цвет ${color}"></button>`).join('')}<input type="color" aria-label="Свой цвет" value="${p.color}" data-extra-field="paint-color"></div><label class="brush-size">Кисть <input type="range" min="1" max="36" value="${p.size}" data-extra-field="paint-size" aria-label="Размер кисти"></label></div><div class="paint-stage"><canvas width="1200" height="800" aria-label="Холст для рисования" tabindex="0"></canvas></div><footer class="paint-footer"><span>Альбом <small>1200 × 800</small></span><div><button class="icon-button" data-extra="paint-undo" aria-label="Отменить штрих">${icon('back')}</button><button class="icon-button" data-extra="paint-clear" aria-label="Очистить холст">${icon('trash')}</button><button class="soft-button" data-extra="paint-save">${icon('save')}В галерею</button></div></footer></div>`;
 }
+const agentApps=['files','browser','notes','gallery','music','calendar','calculator','terminal','settings','trash','tasks','focus','paint','windows','about'];
+const agentSuggestions=['Посчитай 12 × (3 + 4)','Создай заметку «Идеи на неделю»','Добавь задачу: позвонить маме','Открой Калькулятор'];
+const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена'};
+const agentText=(value,max)=>String(value??'').slice(0,max);
+const agentTrim=history=>{while(history.length>30||(history.length&&history[0].role!=='user'))history.shift();return history;};
+function parseArgs(text){try{const value=JSON.parse(text||'{}');return value&&typeof value==='object'?value:{};}catch{return {};}}
+function agentTool(name,args) {
+  if(name==='open_app'){if(!agentApps.includes(args.app))throw new Error('Нет такого приложения');api.open(args.app);return {label:apps[args.app].title,result:{opened:args.app}};}
+  if(name==='calc_type'){api.open('calculator');api.calculator.type(agentText(args.expression,80));api.refresh('calculator');const state=api.calculator.state();return {label:state.expression||'пусто',result:state};}
+  if(name==='calc_evaluate'){api.open('calculator');api.calculator.evaluate();api.refresh('calculator');const state=api.calculator.state();return {label:state.result,result:state};}
+  if(name==='note_list')return {label:`${api.state.notes.length} шт.`,result:api.state.notes.slice(0,30).map(n=>({id:n.id,title:n.title,preview:(n.body||'').slice(0,120)}))};
+  if(name==='note_create'){const note={id:crypto.randomUUID(),title:agentText(args.title,120).trim()||'Заметка',body:agentText(args.body,4000),updated:Date.now()};api.state.notes.unshift(note);api.selectNote(note.id);api.persist();api.open('notes');api.refresh('notes');return {label:note.title,result:{id:note.id,title:note.title}};}
+  if(name==='note_write'){const note=api.state.notes.find(n=>n.id===args.id);if(!note)throw new Error('Заметка не найдена');const text=agentText(args.text,4000);const body=args.mode==='append'&&note.body?`${note.body}\n${text}`:text;note.body=body.slice(0,20000);note.updated=Date.now();const file=note.fileId&&api.state.files.find(f=>f.id===note.fileId);if(file)file.content=note.body;api.selectNote(note.id);api.persist();api.open('notes');api.refresh('notes');return {label:note.title,result:{id:note.id,length:note.body.length}};}
+  if(name==='task_list')return {label:'невыполненные',result:api.state.tasks.filter(t=>!t.done).slice(0,30).map(t=>({id:t.id,title:t.title,due:t.due,priority:t.priority}))};
+  if(name==='task_add'){const title=agentText(args.title,200).trim();if(!title)throw new Error('Пустая задача');const due=/^\d{4}-\d{2}-\d{2}$/.test(args.due||'')?args.due:'';const task={id:crypto.randomUUID(),title,due,priority:args.priority===true,done:false};api.state.tasks.unshift(task);api.persist();api.open('tasks');api.refresh('tasks');api.widgets?.();return {label:title,result:{id:task.id,title}};}
+  throw new Error('Неизвестный инструмент');
+}
+async function agentRequest(history) {
+  const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history}),signal:AbortSignal.timeout(65000)});
+  const data=await res.json();if(!res.ok)throw new Error(data.error||'Агент не ответил');return data;
+}
+async function agentSend(text) {
+  const a=ui.agent;if(!text||a.busy)return;
+  const base=a.history.length;
+  a.log.push({role:'user',text});a.history.push({role:'user',content:text});
+  a.busy=true;a.error='';api.refresh('agent');
+  try{
+    for(let round=0;round<4;round++){
+      const reply=await agentRequest(agentTrim(a.history));
+      const said=reply.reply||'';
+      if(said)a.log.push({role:'assistant',text:said});
+      if(!reply.tool_calls?.length){a.history.push({role:'assistant',content:said||'(пустой ответ)'});return;}
+      a.history.push({role:'assistant',content:said,tool_calls:reply.tool_calls});
+      for(const call of reply.tool_calls){
+        let outcome;
+        try{
+          const {label,result}=agentTool(call.function.name,parseArgs(call.function.arguments));
+          outcome={ok:true,result};
+          a.log.push({role:'action',ok:true,text:`${agentLabels[call.function.name]}: ${label}`});
+        }catch(error){outcome={ok:false,error:error.message};a.log.push({role:'action',ok:false,text:`Не получилось: ${error.message}`});}
+        a.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(outcome)});
+      }
+      api.refresh('agent');
+    }
+    a.log.push({role:'assistant',text:'Действий получилось слишком много, я остановился. Напишите, что делать дальше.'});
+  }catch(error){a.history.length=base;a.error=error.name==='TimeoutError'?'Агент отвечает слишком долго.':error.message;}
+  finally{a.busy=false;api.refresh('agent');}
+}
 function renderAgent() {
   const a=ui.agent;
-  const log=a.messages.length?a.messages.map(m=>`<div class="agent-message ${m.role}"><span>${m.role==='user'?'Вы':'Агент'}</span><p style="white-space:pre-wrap">${esc(m.content)}</p></div>`).join(''):'<p class="agent-empty">Спросите что-нибудь. Ответы приходят из вашего аккаунта OpenRouter.</p>';
-  return `<div class="agent-layout extra-page"><header class="extra-heading"><div><span class="section-kicker">Помощник</span><h1>Агент</h1><p>${a.busy?'Думаю…':'Напишите вопрос ниже.'}</p></div><button class="icon-button" data-extra="agent-clear" aria-label="Очистить диалог">${icon('refresh')}</button></header><div class="agent-log" aria-live="polite">${log}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-form" data-extra-form="agent"><input name="message" aria-label="Сообщение агенту" autocomplete="off" ${a.busy?'disabled':''} required><button class="primary-button" type="submit" ${a.busy?'disabled':''}>Отправить</button></form></div>`;
+  const items=a.log.map(m=>m.role==='action'?`<div class="agent-action ${m.ok?'':'failed'}">${esc(m.text)}</div>`:`<div class="agent-message ${m.role}"><span>${m.role==='user'?'Вы':'Агент'}</span><p>${esc(m.text)}</p></div>`).join('');
+  const empty=`<div class="agent-empty"><p>Спросите что-нибудь или попросите сделать: посчитать, написать заметку, добавить задачу, открыть приложение.</p><div class="agent-suggestions">${agentSuggestions.map(s=>`<button class="soft-button" type="button" data-extra="agent-suggest" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  return `<div class="agent-layout extra-page"><header class="extra-heading"><div><span class="section-kicker">Помощник</span><h1>Агент</h1><p>${a.busy?'Выполняю…':'Отвечает, считает, пишет заметки и задачи, открывает приложения.'}</p></div><button class="icon-button" data-extra="agent-clear" aria-label="Очистить диалог">${icon('refresh')}</button></header><div class="agent-log" aria-live="polite">${a.log.length?items:empty}${a.busy?'<div class="agent-thinking">Агент работает…</div>':''}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<form class="agent-form" data-extra-form="agent"><input name="message" aria-label="Сообщение агенту" autocomplete="off" placeholder="Напишите сообщение…" ${a.busy?'disabled':''} required><button class="primary-button" type="submit" ${a.busy?'disabled':''}>Отправить</button></form></div>`;
 }
 export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint,agent:renderAgent})[id]?.();}
 async function bridge(path,options={}) {
@@ -96,7 +145,8 @@ export async function extraClick(action,key,root) {
     }catch(error){w.error=error.name==='TimeoutError'?'Сервер не отвечает. Запустите Start-Karrenta.cmd.':error.message;}
     finally{w.busy=false;api.refresh('windows');}
   }
-  if(action==='agent-clear'){ui.agent.messages=[];ui.agent.error='';api.refresh('agent');}
+  if(action==='agent-clear'){Object.assign(ui.agent,{log:[],history:[],error:''});api.refresh('agent');}
+  if(action==='agent-suggest')agentSend(key);
   if(action==='paint-color'){ui.paint.color=key;api.refresh('paint');}
   if(action==='paint-undo'){if(ui.paint.history.length){paintImage=ui.paint.history.pop();api.refresh('paint');}}
   if(action==='paint-clear'){const canvas=root.querySelector('canvas');ui.paint.history.push(canvas.toDataURL());paintImage=null;api.refresh('paint');}
@@ -107,18 +157,7 @@ export async function extraClick(action,key,root) {
 }
 export async function extraSubmit(form,element) {
   const data=new FormData(element);
-  if(form==='agent'){
-    const a=ui.agent, text=String(data.get('message')||'').trim();
-    if(!text||a.busy)return;
-    a.messages.push({role:'user',content:text});a.busy=true;a.error='';api.refresh('agent');
-    try{
-      const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:a.messages}),signal:AbortSignal.timeout(65000)});
-      const reply=await res.json();if(!res.ok)throw new Error(reply.error||'Агент не ответил');
-      a.messages.push({role:'assistant',content:reply.reply||'(пустой ответ)'});
-    }catch(error){a.error=error.name==='TimeoutError'?'Агент отвечает слишком долго.':error.message;}
-    finally{a.busy=false;api.refresh('agent');}
-    return;
-  }
+  if(form==='agent'){agentSend(String(data.get('message')||'').trim());return;}
   if(form==='task'){const title=String(data.get('title')).trim();if(!title)return;api.state.tasks.unshift({id:crypto.randomUUID(),title,due:String(data.get('due')||''),priority:data.has('priority'),done:false});changed();}
   if(form==='bridge-export'){
     const note=api.state.notes.find(n=>n.id===data.get('note'));if(!note)return;

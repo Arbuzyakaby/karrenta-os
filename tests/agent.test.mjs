@@ -66,3 +66,32 @@ test('agent route refuses without a key and rejects foreign origins', async () =
     server.close();
   }
 });
+
+test('agent accepts tool history, forwards tools and returns valid tool calls only', async () => {
+  const sent = [];
+  const fakeFetch = async (url, options) => {
+    sent.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({ choices: [{ message: { content: '', tool_calls: [
+      { id: 'c1', type: 'function', function: { name: 'calc_type', arguments: '{"expression":"2+2"}' } },
+      { id: 'c2', type: 'function', function: { name: 'rm_everything', arguments: '{}' } },
+    ] } }] }), { status: 200 });
+  };
+  const server = await startServer({ key: 'test-key', fetchImpl: fakeFetch });
+  const { port } = server.address();
+  try {
+    const history = [
+      { role: 'user', content: 'посчитай' },
+      { role: 'assistant', content: '', tool_calls: [{ id: 'p1', type: 'function', function: { name: 'open_app', arguments: '{"app":"calculator"}' } }] },
+      { role: 'tool', tool_call_id: 'p1', content: '{"ok":true}' },
+    ];
+    assert.equal(validMessages(history), true);
+    assert.equal(validMessages([{ role: 'assistant', content: '', tool_calls: [{ id: 'x', type: 'function', function: { name: 'delete_all', arguments: '{}' } }] }]), false);
+    const result = await post(port, { messages: history });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.data.tool_calls.map(call => call.function.name), ['calc_type']);
+    assert.ok(sent[0].tools.some(tool => tool.function.name === 'calc_type'));
+    assert.equal(sent[0].tool_choice, 'auto');
+  } finally {
+    server.close();
+  }
+});
