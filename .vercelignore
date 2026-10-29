@@ -1,0 +1,8 @@
+.env
+.env.*
+Karrenta Shared
+.git
+.openai
+tests
+VERIFICATION.md
+*.tar.gz

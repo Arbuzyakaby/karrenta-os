@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createAgent, validMessages, fetchCatalog, FALLBACK_MODELS as MODELS } from '../agent.mjs';
+import {trimAgentHistory} from '../dist/agent-history.js';
+
+test('agent context trimming keeps tool exchanges valid even at the smallest context setting',()=>{
+  const history=[{role:'user',content:'task'}];
+  for(let step=0;step<4;step++){history.push({role:'assistant',content:'',tool_calls:[{id:'c'+step,type:'function',function:{name:'file_list',arguments:'{}'}}]},{role:'tool',tool_call_id:'c'+step,content:'x'.repeat(7000)});}
+  const trimmed=trimAgentHistory(history,4);assert.equal(trimmed[0].role,'user');assert.ok(trimmed.length>0);assert.equal(validMessages(trimmed),true);assert.equal(history.length,9);
+});
+
+test('agent settings control model parameters, capability exposure and tool limits',async()=>{
+  let sent;
+  const server=await startServer({key:'test-key',fetchImpl:async(url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({choices:[{message:{tool_calls:['file_list','calendar_list','system_status'].map((name,i)=>({id:'s'+i,type:'function',function:{name,arguments:'{}'}}))}}]}));}});
+  try{const result=await post(server.address().port,{messages:[{role:'user',content:'test'}],settings:{allowFiles:false,maxCalls:1,temperature:.2,maxTokens:1024,instructions:'Кратко'}});assert.equal(result.status,200);assert.equal(sent.temperature,.2);assert.equal(sent.max_tokens,1024);assert.ok(!sent.tools.some(t=>t.function.name==='file_list'));assert.match(sent.messages[0].content,/Кратко/);assert.equal(result.data.tool_calls.length,1);assert.equal(result.data.dropped,2);}finally{server.close();}
+});
 
 function startServer(options) {
   let agent;

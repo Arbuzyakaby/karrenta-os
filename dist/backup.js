@@ -1,3 +1,4 @@
+import {migrateKNFS} from './knfs.js';
 export function mergeBackup(state,data,uuid=()=>crypto.randomUUID()) {
   if(!Array.isArray(data?.notes)||!Array.isArray(data?.files)||data.files.length>3000||data.notes.length>3000)throw new Error('Это не резервная копия KarrentaOS');
   const files=data.files.filter(f=>typeof f?.id==='string'&&typeof f.name==='string'&&['folder','text','image','art'].includes(f.type));
@@ -16,5 +17,8 @@ export function mergeBackup(state,data,uuid=()=>crypto.randomUUID()) {
   state.files.push(...imported);
   for(const n of data.notes){if(typeof n?.title!=='string'||typeof n.body!=='string'||state.notes.some(x=>x.title===n.title&&x.body===n.body))continue;state.notes.push({id:uuid(),title:n.title,body:n.body,updated:Date.now(),fileId:ids.get(n.fileId)});}
   for(const t of Array.isArray(data.tasks)?data.tasks:[]){if(typeof t?.title==='string'&&!state.tasks.some(x=>x.title===t.title))state.tasks.push({id:uuid(),title:t.title.slice(0,180),done:!!t.done,priority:!!t.priority,due:/^\d{4}-\d{2}-\d{2}$/.test(t.due)?t.due:''});}
+  state.events ||= [];
+  for(const event of Array.isArray(data.events)?data.events:[])if(typeof event?.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(event.date)&&!state.events.some(x=>x.title===event.title&&x.date===event.date&&x.time===(event.time||'')))state.events.push({id:uuid(),title:event.title.slice(0,200),date:event.date,time:event.time||''});
+  if(state.schemaVersion>=3)migrateKNFS(state,uuid);
   return imported.length;
 }

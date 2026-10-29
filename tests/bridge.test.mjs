@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {EventEmitter} from 'node:events';
 import {createBridge,validSharedName} from '../bridge.mjs';
 test('shared names reject traversal, executable files and Windows reserved devices',()=>{
-  for(const name of ['../a.txt','C:\\secret.txt','con.txt','NUL.md','COM1.txt','a.exe','x.html','x.txt.','a/b.txt'])assert.equal(validSharedName(name),false,name);
-  for(const name of ['Заметка.txt','notes.md','data.json','pic.webp'])assert.equal(validSharedName(name),true,name);
+  for(const name of ['../a.txt','C:\\secret.txt','con.txt','NUL.md','COM1.txt','a.exe','x.txt.','a/b.txt'])assert.equal(validSharedName(name),false,name);
+  for(const name of ['Заметка.txt','notes.md','data.json','pic.webp','app.js','page.html','script.py'])assert.equal(validSharedName(name),true,name);
 });
 test('local bridge enforces origin and token, exchanges files, and launches only fixed Windows apps',async()=>{
   const folder=await mkdtemp(join(tmpdir(),'karrenta-bridge-test-'));const launches=[];let handler;
@@ -34,5 +34,14 @@ test('local bridge enforces origin and token, exchanges files, and launches only
     assert.deepEqual(launches[0].args,[folder]);assert.equal(launches[0].file,'explorer.exe');assert.equal(launches[0].options.shell,false);
     assert.equal((await (await fetch(base+'/bridge/clipboard',{headers})).json()).text,'clipboard fixture');
     assert.equal((await fetch(base+'/bridge/file?name=..%2Fsecret.txt',{headers})).status,400);
+    assert.equal((await post('folder',{path:'Вложенная'})).status,201);
+    const nested=await (await post('export',{name:'Вложенная/код.js',content:'console.log(42)'})).json();
+    const listing=await(await fetch(base+'/bridge/files?path='+encodeURIComponent('Вложенная'),{headers})).json();assert.equal(listing.files[0].path,nested.path);
+    assert.equal((await(await fetch(base+'/bridge/file?name='+encodeURIComponent(nested.path),{headers})).json()).content,'console.log(42)');
+    assert.equal((await post('open-file',{path:nested.path})).status,200);assert.equal(launches.at(-1).file,'notepad.exe');assert.equal(launches.at(-1).options.shell,false);
+    assert.equal((await post('export',{name:'Вложенная/pic.png',content:'aGVsbG8=',encoding:'base64'})).status,201);
+    assert.equal((await post('export',{name:'Вложенная/pic.png',content:'bad!',encoding:'base64'})).status,400);
+    for(const path of ['../outside','Вложенная/../../outside','C:/Windows','Вложенная\\bad'])assert.equal((await post('folder',{path})).status,400);
+    try{await symlink(join(folder,'Вложенная'),join(folder,'Alias'),'junction');assert.equal((await fetch(base+'/bridge/files?path=Alias',{headers})).status,400);}catch(error){if(!['EPERM','ENOTSUP'].includes(error.code))throw error;}
   } finally {await new Promise(yes=>server.close(yes));if(!resolve(folder).startsWith(resolve(tmpdir())+sep+'karrenta-bridge-test-'))throw new Error('Unsafe cleanup target');await rm(folder,{recursive:true,force:true});}
 });

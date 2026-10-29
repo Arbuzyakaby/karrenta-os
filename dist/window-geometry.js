@@ -1,17 +1,28 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export function workArea(viewport, settings = {}, dock = {}) {
+  const side=viewport.width<700?'bottom':settings.dockPosition||'bottom';
+  const hidden=settings.dockAutoHide&&!viewport.touch;
+  const reserve=hidden?12:(side==='bottom'?(dock.height||Number(settings.dockSize||48)+30):(dock.width||Number(settings.dockSize||48)+24))+24;
+  const left=side==='left'?reserve:8,top=48;
+  const right=Math.max(left+1,viewport.width-(side==='right'?reserve:8));
+  const bottom=Math.max(top+1,viewport.height-(side==='bottom'?reserve:8));
+  return {left,top,width:right-left,height:bottom-top,right,bottom};
+}
+const area = viewport => viewport.area || {left:8,top:48,right:viewport.width-8,bottom:viewport.height-100,width:Math.max(1,viewport.width-16),height:Math.max(1,viewport.height-148)};
 export function elementBounds(el) {
   if(el.offsetWidth&&el.offsetHeight)return {left:el.offsetLeft,top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight};
   return Object.fromEntries(['left','top','width','height'].map(key=>[key,Number.parseFloat(el.style[key])||0]));
 }
 
 export function fitBounds(rect, viewport, minimum = { width: 320, height: 300 }) {
-  const availableWidth = Math.max(1, viewport.width - 16);
-  const availableHeight = Math.max(1, viewport.height - 148);
+  const a=area(viewport);
+  const availableWidth = Math.max(1,a.width);
+  const availableHeight = Math.max(1,a.height);
   const width = clamp(rect.width, Math.min(minimum.width, availableWidth), availableWidth);
   const height = clamp(rect.height, Math.min(minimum.height, availableHeight), availableHeight);
   return {
-    left: clamp(rect.left, 8, viewport.width - width - 8),
-    top: clamp(rect.top, 48, viewport.height - height - 100),
+    left: clamp(rect.left,a.left,a.right-width),
+    top: clamp(rect.top,a.top,a.bottom-height),
     width,
     height,
   };
@@ -22,11 +33,10 @@ export function resizeBounds(rect, edge, dx, dy, viewport, minimum = { width: 32
   let { left, top } = start;
   let right = left + start.width;
   let bottom = top + start.height;
-  const minWidth = Math.min(minimum.width, viewport.width - 16);
-  const minHeight = Math.min(minimum.height, viewport.height - 148);
-  if (edge.includes('e')) right = clamp(right + dx, left + minWidth, viewport.width - 8);
-  if (edge.includes('w')) left = clamp(left + dx, 8, right - minWidth);
-  if (edge.includes('s')) bottom = clamp(bottom + dy, top + minHeight, viewport.height - 100);
-  if (edge.includes('n')) top = clamp(top + dy, 48, bottom - minHeight);
+  const a=area(viewport),minWidth=Math.min(minimum.width,a.width),minHeight=Math.min(minimum.height,a.height);
+  if (edge.includes('e')) right = clamp(right + dx, left + minWidth,a.right);
+  if (edge.includes('w')) left = clamp(left + dx,a.left,right-minWidth);
+  if (edge.includes('s')) bottom = clamp(bottom + dy,top+minHeight,a.bottom);
+  if (edge.includes('n')) top = clamp(top + dy,a.top,bottom-minHeight);
   return { left, top, width: right - left, height: bottom - top };
 }

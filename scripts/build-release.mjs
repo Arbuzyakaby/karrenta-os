@@ -7,7 +7,7 @@ const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
 const config=JSON.parse(await readFile(join(root,'release.config.json'),'utf8'));
 if(!/^\d+\.\d+\.\d+$/.test(pkg.version)||config.history[0]?.version!==pkg.version)throw new Error('Version and release history must match');
 const digest=createHash('sha256');
-for(const file of [...(await readdir(join(root,'dist'))).filter(name=>/\.(js|css|html|svg|png)$/.test(name)&&name!=='release.js').map(name=>'dist/'+name),'bridge.mjs','server.mjs','release.config.json'].sort()){digest.update(file);const bytes=await readFile(join(root,file));digest.update(file.endsWith('.png')?bytes:bytes.toString('utf8').replaceAll('\r\n','\n'));}
+for(const file of [...(await readdir(join(root,'dist'))).filter(name=>/\.(js|css|html|svg|png)$/.test(name)&&name!=='release.js').map(name=>'dist/'+name),...(await readdir(root)).filter(name=>name.endsWith('.mjs')),'release.config.json'].sort()){digest.update(file);const bytes=await readFile(join(root,file));digest.update(file.endsWith('.png')?bytes:bytes.toString('utf8').replaceAll('\r\n','\n'));}
 digest.update(pkg.version);
 const release={version:pkg.version,channel:config.channel,codename:config.codename,releasedAt:config.history[0].date,dataSchema:config.dataSchema,build:config.history[0].date.replaceAll('-','')+'.'+digest.digest('hex').slice(0,10),history:config.history};
 const outputs={

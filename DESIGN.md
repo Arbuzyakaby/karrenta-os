@@ -1,5 +1,13 @@
 # KarrentaOS / SB Glass
 
+## Version 3 design contract
+
+Keep sage #7e9690, fog #e9eee7, chalk #f8f9f3, ink #293d38, copper #b4764f and muted ink #718079. Use Segoe UI Variable for compact application controls and Georgia only for the desktop clock and small Karrenta marks. Window chrome stays quiet; content determines each layout.
+
+Browser: persistent library navigation, compact tabs and address bar, a left-aligned start page with one search action. Calendar: month/week/day board beside an editable agenda, stacked in narrow windows. Agent: chats beside conversation, file attachments beside the composer, expandable action results and inline approvals. Settings expose the three access modes with precise behavioral descriptions.
+
+Use 8px controls, 10–13px grouped surfaces and the user's existing window radius. Every application needs empty/error/loading states and keyboard focus. Container size governs application layouts; Dock geometry governs the whole workspace. Avoid oversized cards and decorative animations. Motion follows user actions and respects reduced motion.
+
 An interactive fictional desktop, in Russian. The primary action is opening apps and working in overlapping, movable windows. No external reference was supplied; this direction is based on the requested material, sand-blasted glass.
 
 Palette: sage #7e9690, fog #e9eee7, chalk #f8f9f3, ink #293d38, copper #b4764f, muted ink #718079.

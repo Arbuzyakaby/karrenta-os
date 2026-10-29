@@ -1,10 +1,13 @@
+import { agentSettings } from './agent-settings.js';
+import { genieFrames } from './motion.js';
 import { icon, appIcon, apps, esc } from './icons.js';
 import { initApps, renderApp, bindApp, launchApp, cleanupApp, openFile } from './apps.js';
-import { fitBounds, resizeBounds, elementBounds } from './window-geometry.js';
+import { fitBounds, resizeBounds, elementBounds, workArea } from './window-geometry.js';
 import { renderWidgets } from './extras.js';
 import { applyAppearance } from './customization.js';
 import { release } from './release.js';
 import { migrateState } from './migrations.js';
+import { createKNFS } from './knfs.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = $('#desktop');
@@ -39,11 +42,13 @@ state.windowSpaces ||= {};
 state.notifications ||= [];
 state.workspace = Math.max(0,Math.min(2,state.workspace||0));
 let storageWarning = false;
+let persistedAgent=saved?.agent;
 function persist() {
-  try { storage.setItem(STORAGE, JSON.stringify(state)); }
-  catch { if (!storageWarning) { storageWarning = true; toast('Хранилище заполнено. Скачайте важные файлы.'); } }
+  try { const snapshot={...state};if(!agentSettings(state).saveHistory)snapshot.agent=persistedAgent;storage.setItem(STORAGE,JSON.stringify(snapshot));if(agentSettings(state).saveHistory)persistedAgent=state.agent?JSON.parse(JSON.stringify(state.agent)):undefined;storageWarning=false; return true; }
+  catch { storageWarning=true; const el=$('#toast');if(el){el.textContent='Хранилище заполнено. Скачайте резервную копию в Настройках.';el.classList.add('visible');}return false; }
 }
 const windows = new Map();
+const fs = createKNFS(state,{persist,changed(){for(const id of ['files','gallery','trash','notes'])refresh(id);renderDesktopShortcuts();}});
 let z = 10;
 let focused = null;
 let overlay = null;
@@ -61,14 +66,19 @@ function toast(message) {
 function refresh(id) {
   const el = windows.get(id)?.el.querySelector('.app-content');
   if (!el) return;
-  const scroll = el.scrollTop;
+  const scroll = el.scrollTop,log=el.querySelector('.agent-log');
+  const logState=log?{top:log.scrollTop,follow:agentSettings(state).autoScroll&&log.scrollHeight-log.clientHeight-log.scrollTop<80}:null;
+  const active=document.activeElement;const field=el.contains(active)&&active.matches('textarea,input')?{selector:active.tagName.toLowerCase()+(active.dataset.extraField?'[data-extra-field="'+active.dataset.extraField+'"]':active.dataset.field?'[data-field="'+active.dataset.field+'"]':active.name?'[name="'+active.name+'"]':''),start:active.selectionStart,end:active.selectionEnd}:null;
   el.innerHTML = renderApp(id);
   bindApp(id, el);
   el.scrollTop = scroll;
+  const nextLog=el.querySelector('.agent-log');if(nextLog&&logState)nextLog.scrollTop=logState.follow?nextLog.scrollHeight:logState.top;
+  if(field){const input=el.querySelector(field.selector);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(field.start,field.end);}catch{}}}
 }
 function applySettings() {
   renderDock();
   applyAppearance(desktop,state.settings);
+  updateWorkArea();
   desktop.dataset.wallpaper = state.settings.wallpaper;
   if (state.settings.customWallpaper) desktop.style.setProperty('--wallpaper-image', `url("${state.settings.customWallpaper.replace(/["\n\r\\]/g, '')}")`);
   else desktop.style.removeProperty('--wallpaper-image');
@@ -115,13 +125,22 @@ function focusWindow(id) {
   renderMenubar();
 }
 const preferred = {
-  files: [810, 590], notes: [410, 440], browser: [930, 610], gallery: [790, 550],
-  settings: [760, 550], music: [660, 480], calendar: [600, 540], calculator: [325, 475], agent: [520, 620],
+  files: [900, 620], notes: [700, 560], browser: [1050, 680], gallery: [790, 550],
+  settings: [760, 550], music: [660, 480], calendar: [1020, 650], calculator: [325, 475], agent: [900, 680],
   terminal: [720, 460], trash: [620, 450], about: [530, 460],
   tasks:[640,620],focus:[580,650],paint:[820,620],windows:[780,650],
 };
 function minimumSize(id) { return { width: id === 'calculator' ? 290 : 320, height: id === 'calculator' ? 360 : 300 }; }
-function viewportSize() { return { width: innerWidth, height: innerHeight }; }
+function viewportSize() {
+  const viewport={width:innerWidth,height:innerHeight,touch:matchMedia('(hover:none)').matches};
+  viewport.area=workArea(viewport,state.settings,$('#dock').getBoundingClientRect());return viewport;
+}
+function updateWorkArea() {
+  const vp=viewportSize(),a=vp.area;
+  const dock=$('#dock');if(innerWidth>=700&&state.settings.dockPosition!=='bottom')dock.scrollLeft=0;else dock.scrollTop=0;
+  for(const [key,value] of Object.entries({left:a.left,top:a.top,right:innerWidth-a.right,bottom:innerHeight-a.bottom,width:a.width,height:a.height}))desktop.style.setProperty('--work-'+key,value+'px');
+  windows.forEach((w,id)=>{w.effect?.cancel();w.effect=null;if(w.minimized){w.el.classList.add('minimized');w.el.classList.remove('minimizing');}if(w.snap&&!w.maximized)setBounds(w.el,snapBounds(w.snap));else if(!w.maximized)setBounds(w.el,fitBounds(readBounds(w.el),vp,minimumSize(id)));});
+}
 function readBounds(el) { return elementBounds(el); }
 function setBounds(el, bounds) {
   for (const key of ['left', 'top', 'width', 'height']) el.style[key] = Math.round(bounds[key]) + 'px';
@@ -187,7 +206,7 @@ function openApp(id, params = {}) {
   const left = id === 'files' ? Math.max(185, innerWidth * .205) : id === 'notes' ? Math.min(innerWidth - w - 45, innerWidth * .67) : (innerWidth - w) / 2 + (offset % 70);
   const top = id === 'files' ? Math.max(120, innerHeight * .195) : id === 'notes' ? Math.max(200, innerHeight * .35) : Math.max(65, (innerHeight - h) / 2 - 15 + (offset % 55));
   el.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(10, Math.min(left, innerWidth - w - 10))}px;top:${Math.min(top, innerHeight - h - 105)}px;z-index:${++z}`;
-  if (!small && state.windowLayout[id]) setBounds(el, fitBounds(state.windowLayout[id], viewportSize(), minimumSize(id)));
+  setBounds(el,fitBounds(!small&&state.windowLayout[id]?state.windowLayout[id]:{left,top,width:w,height:h},viewportSize(),minimumSize(id)));
   el.innerHTML = `<div class="window-titlebar"><div class="window-app-label">${icon(apps[id].icon)}<span>${apps[id].title}</span></div><div class="window-controls"><button data-window="arrange" aria-label="Расположение окна" title="Расположение окна">${icon('layout')}</button><button data-window="minimize" aria-label="Свернуть">${icon('minus')}</button><button data-window="maximize" aria-label="Развернуть">${icon('maximize')}</button><button data-window="close" class="close-window" aria-label="Закрыть">${icon('close')}</button></div></div><div class="app-content"></div><div class="resize-handle" aria-hidden="true"></div>`;
   el.querySelector('.resize-handle').remove();
   for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
@@ -222,8 +241,7 @@ function openApp(id, params = {}) {
     const x = event.clientX, y = event.clientY, rect = readBounds(el);
     titlebar.setPointerCapture(event.pointerId);
     const move = e => {
-      el.style.left = Math.max(0, Math.min(innerWidth - 120, rect.left + e.clientX - x)) + 'px';
-      el.style.top = Math.max(42, Math.min(innerHeight - 130, rect.top + e.clientY - y)) + 'px';
+      win.snap=null;setBounds(el,fitBounds({...rect,left:rect.left+e.clientX-x,top:rect.top+e.clientY-y},viewportSize(),minimumSize(id)));
       showSnapPreview(e.clientX,e.clientY);
     };
     titlebar.addEventListener('pointermove', move);
@@ -250,29 +268,18 @@ function closeWindow(id) {
   renderMenubar();
 }
 // Эффект «лампы джина»: окно сужается в горлышко и уходит в значок панели. При разворачивании проигрывается в обратную сторону.
-const genieShape = {
-  full: 'polygon(0% 0%, 100% 0%, 100% 50%, 100% 100%, 0% 100%, 0% 50%)',
-  neck: 'polygon(0% 0%, 100% 0%, 88% 50%, 58% 100%, 42% 100%, 12% 50%)',
-  tip: 'polygon(45% 0%, 55% 0%, 55% 100%, 55% 100%, 45% 100%, 45% 0%)',
-};
 function dockTarget(id) {
   const icon = document.querySelector(`#dock [data-open="${id}"] .app-icon`) || document.querySelector('#dock .launcher-dock') || desktop;
   const r = icon.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  return { x: Math.max(8,Math.min(innerWidth-8,r.left+r.width/2)), y:Math.max(48,Math.min(innerHeight-8,r.top+r.height/2)) };
 }
 function genie(win, id, restoring) {
   if (!state.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-  const target = dockTarget(id);
-  const r = win.el.getBoundingClientRect();
-  const dx = target.x - (r.left + r.width / 2), dy = target.y - (r.top + r.height / 2);
-  const frames = [
-    { offset: 0, transform: 'translate(0px, 0px) scale(1, 1)', clipPath: genieShape.full, opacity: 1 },
-    { offset: 0.4, transform: 'translate(0px, 0px) scale(0.96, 1)', clipPath: genieShape.neck, opacity: 1 },
-    { offset: 0.72, transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(0.36, 0.42)`, clipPath: genieShape.neck, opacity: 0.85 },
-    { offset: 1, transform: `translate(${dx}px, ${dy}px) scale(0.04, 0.06)`, clipPath: genieShape.tip, opacity: 0 },
-  ];
-  const keyframes = restoring ? frames.slice().reverse().map((frame, i) => ({ ...frame, offset: frames[i].offset })) : frames;
-  return win.el.animate(keyframes, { duration: 560, easing: restoring ? 'cubic-bezier(.2,.7,.3,1)' : 'cubic-bezier(.6,0,.8,.4)', fill: 'forwards' });
+  const target=dockTarget(id),side=innerWidth<700?'bottom':state.settings.dockPosition||'bottom';
+  const frames=genieFrames(win.el.getBoundingClientRect(),target,side,restoring);
+  const effect=win.el.animate(frames,{duration:480,easing:restoring?'cubic-bezier(.16,1,.3,1)':'cubic-bezier(.55,0,.8,.4)',fill:'forwards'});
+  if(restoring)effect.finished.then(()=>{effect.cancel();if(win.effect===effect)win.effect=null;},()=>{});
+  return effect;
 }
 function minimizeWindow(id) {
   const win = windows.get(id);
@@ -288,19 +295,20 @@ function minimizeWindow(id) {
 }
 function maximizeWindow(id) {
   const win = windows.get(id);
-  win.maximized = !win.maximized;
+  win.effect?.cancel();win.effect=null;win.maximized = !win.maximized;
   win.el.classList.toggle('maximized', win.maximized);
   const button = win.el.querySelector('[data-window="maximize"]');
   button.innerHTML = icon(win.maximized ? 'restore' : 'maximize');
   button.setAttribute('aria-label', win.maximized ? 'Восстановить размер' : 'Развернуть');
 }
-function snapTarget(x,y){return y<56?'maximize':x<24?'left':x>innerWidth-24?'right':null;}
-function snapBounds(side){const width=Math.floor((innerWidth-24)/2);return {left:side==='right'?16+width:8,top:48,width,height:innerHeight-148};}
-function showSnapPreview(x,y){const side=snapTarget(x,y);if(!side){$('#snap-preview')?.remove();return;}let el=$('#snap-preview');if(!el){el=document.createElement('div');el.id='snap-preview';el.className='snap-preview';desktop.append(el);}setBounds(el,side==='maximize'?{left:8,top:48,width:innerWidth-16,height:innerHeight-148}:snapBounds(side));}
+function snapTarget(x,y){const a=viewportSize().area;return y<a.top+8?'maximize':x<a.left+16?'left':x>a.right-16?'right':null;}
+function snapBounds(side){const a=viewportSize().area,width=Math.floor((a.width-8)/2);return {left:side==='right'?a.left+width+8:a.left,top:a.top,width,height:a.height};}
+function showSnapPreview(x,y){const side=snapTarget(x,y);if(!side){$('#snap-preview')?.remove();return;}let el=$('#snap-preview');if(!el){el=document.createElement('div');el.id='snap-preview';el.className='snap-preview';desktop.append(el);}setBounds(el,side==='maximize'?viewportSize().area:snapBounds(side));}
 function snapWindow(id,side){
   const win=windows.get(id);if(!win)return;
   if(side==='maximize'){if(!win.maximized)maximizeWindow(id);closeOverlay();return;}
   if(win.maximized)maximizeWindow(id);
+  win.snap=side==='restore'?null:side;
   if(side==='restore'){if(win.restore)setBounds(win.el,fitBounds(win.restore,viewportSize(),minimumSize(id)));win.restore=null;}
   else {win.restore ||= readBounds(win.el);setBounds(win.el,fitBounds(snapBounds(side),viewportSize(),minimumSize(id)));}
   rememberWindow(id);closeOverlay();
@@ -314,7 +322,7 @@ function renderMenubar() {
 function renderDock() {
   const pinned = state.settings.pinnedApps||['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
   const ids=state.settings.dockPinned===false?[...windows.keys()].filter(id=>id!=='trash'):[...pinned,...[...windows.keys()].filter(id=>!pinned.includes(id)&&id!=='trash')];
-  $('#dock').innerHTML = `<button class="dock-item launcher-dock" data-shell="launcher" aria-label="Все приложения"><span class="launcher-icon">${icon('grid')}</span><span class="dock-tooltip">Все приложения</span></button><span class="dock-divider"></span>${ids.map(id => `<button class="dock-item ${windows.has(id) ? 'running' : ''} ${focused === id ? 'focused' : ''}" data-open="${id}" aria-label="${apps[id].title}" title="${apps[id].title}">${appIcon(id)}<span class="dock-tooltip">${apps[id].title}</span><span class="running-dot"></span></button>`).join('')}<span class="dock-divider"></span><button class="dock-item ${windows.has('trash') ? 'running' : ''}" data-open="trash" aria-label="Корзина">${appIcon('trash')}<span class="dock-tooltip">Корзина</span><span class="running-dot"></span></button>`;
+  $('#dock').innerHTML = `<button class="dock-item launcher-dock" data-shell="launcher" aria-label="Все приложения"><span class="launcher-icon">${icon('grid')}</span><span class="dock-tooltip">Все приложения</span></button><button class="dock-grip" data-dock-drag aria-label="Переместить Dock к краю экрана" title="Перетащите Dock к краю экрана"></button><span class="dock-divider"></span>${ids.map(id => `<button class="dock-item ${windows.has(id) ? 'running' : ''} ${focused === id ? 'focused' : ''}" data-open="${id}" aria-label="${apps[id].title}" title="${apps[id].title}">${appIcon(id)}<span class="dock-tooltip">${apps[id].title}</span><span class="running-dot"></span></button>`).join('')}<span class="dock-divider"></span><button class="dock-item ${windows.has('trash') ? 'running' : ''}" data-open="trash" aria-label="Корзина">${appIcon('trash')}<span class="dock-tooltip">Корзина</span><span class="running-dot"></span></button>`;
 }
 function updateClock() {
   const now = new Date();
@@ -344,7 +352,7 @@ function launcher(search = '') {
   const markup = list.map(([id, a]) => `<button class="launcher-app" data-open="${id}" draggable="true" data-drag-app="${id}">${appIcon(id)}<span>${a.title}</span></button>`).join('');
   if(!search.trim())return markup;
   const query=search.toLowerCase();
-  const notes=state.notes.filter(n=>(n.title+' '+n.body).toLowerCase().includes(query)).slice(0,5);
+  const notes=state.notes.filter(n=>!n.deleted&&(n.title+' '+n.body).toLowerCase().includes(query)).slice(0,5);
   const files=state.files.filter(f=>!f.deleted&&(f.name+' '+(f.content||'')).toLowerCase().includes(query)).slice(0,5);
   const results=notes.map(n=>`<button class="search-result" data-search-note="${esc(n.id)}">${icon('note')}<span><b>${esc(n.title)}</b><small>${esc(n.body.slice(0,80))}</small></span></button>`).join('')+files.map(f=>`<button class="search-result" data-search-file="${esc(f.id)}">${icon(f.type==='folder'?'folder':'file')}<span><b>${esc(f.name)}</b><small>Файлы</small></span></button>`).join('');
   return (markup?'<div class="search-app-results">'+markup+'</div>':'')+(results?'<div class="search-document-results">'+results+'</div>':'')||'<p class="empty-message">Ничего не найдено. Попробуйте другое слово.</p>';
@@ -437,21 +445,17 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeOverlay();
   if ((e.ctrlKey || e.metaKey) && e.code === 'Space') { e.preventDefault(); showLauncher(true); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && focused === 'notes') { e.preventDefault(); persist(); toast('Заметка сохранена'); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && focused === 'notes') { e.preventDefault(); if(persist())toast('Заметка сохранена'); }
   if(e.altKey&&!e.ctrlKey&&['Digit1','Digit2','Digit3'].includes(e.code)){e.preventDefault();switchWorkspace(Number(e.code.slice(-1))-1);}
   if(e.altKey&&e.shiftKey&&focused&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();snapWindow(focused,e.key==='ArrowLeft'?'left':'right');}
   if(e.ctrlKey&&e.altKey&&e.code==='KeyO'){e.preventDefault();showOverview();}
   if(e.key==='Enter'&&shuttingDown)document.querySelector('[data-unlock]')?.click();
 });
 document.addEventListener('contextmenu', contextMenu);
-window.addEventListener('resize', () => {
-  if (innerWidth < 700) return;
-  windows.forEach((w, id) => {
-    if (!w.maximized) setBounds(w.el, fitBounds(readBounds(w.el), viewportSize(), minimumSize(id)));
-  });
-});
+window.addEventListener('resize',updateWorkArea);
 
-initApps({ state, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
+
+initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};persistedAgent=structuredClone(state.agent);persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
 renderDock();
@@ -504,3 +508,5 @@ document.addEventListener('drop', e => {
   if (addToDesktop(kind, e.dataTransfer) && overlay === 'launcher') closeOverlay();
 });
 document.addEventListener('dragend', () => { document.body.classList.remove('app-dragging'); desktop.classList.remove('drop-ready'); });
+
+$('#dock').addEventListener('pointerdown',event=>{const grip=event.target.closest('[data-dock-drag]');if(!grip||event.button!==0)return;event.preventDefault();grip.setPointerCapture(event.pointerId);const finish=e=>{grip.removeEventListener('pointerup',finish);const side=e.clientX<innerWidth*.22?'left':e.clientX>innerWidth*.78?'right':'bottom';state.settings.dockPosition=side;persist();applySettings();};grip.addEventListener('pointerup',finish,{once:true});});
