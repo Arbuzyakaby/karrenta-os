@@ -2,10 +2,10 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createBridge } from './bridge.mjs';
-import { createAgent } from './agent.mjs';
+import { createBridge } from './server/bridge.mjs';
+import { createAgent } from './server/agent/index.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), 'dist');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), 'web');
 const port = Number(process.env.PORT || 4173);
 try { process.loadEnvFile(resolve(root, '..', '.env')); } catch { /* Файла .env нет: ключ можно задать в окружении. */ }
 const bridge = createBridge({folder: resolve(root, '..', 'Karrenta Shared'), port});

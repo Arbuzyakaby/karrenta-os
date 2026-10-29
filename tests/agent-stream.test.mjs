@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createAgent, readStream, contextBlock, TOOLS, FALLBACK_MODELS as MODELS } from '../agent.mjs';
-import { approvalRequired, agentSettings } from '../dist/agent-settings.js';
+import { createAgent } from '../server/agent/index.mjs';
+import { readStream } from '../server/agent/stream.mjs';
+import { contextBlock } from '../server/agent/prompt.mjs';
+import { TOOLS } from '../server/agent/tools.mjs';
+import { FALLBACK_MODELS as MODELS } from '../server/agent/config.mjs';
+import { approvalRequired, agentSettings } from '../web/agent/settings.js';
 
 const sse = chunks => new Response(new ReadableStream({
   start(controller) {

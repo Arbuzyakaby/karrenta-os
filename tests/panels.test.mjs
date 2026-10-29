@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dockZone, dockApps, renderTopBar, renderDockBar, panelMenu, trayClock } from '../dist/panels.js';
-import { normalizeAppearance, appearanceDefaults, customizationPage } from '../dist/customization.js';
-import { workArea, barBottom, barHeight } from '../dist/window-geometry.js';
+import { dockZone, dockApps, renderTopBar, renderDockBar, panelMenu, trayClock } from '../web/system/panels.js';
+import { normalizeAppearance, appearanceDefaults, customizationPage } from '../web/ui/customization.js';
+import { workArea, barBottom, barHeight } from '../web/system/geometry.js';
 
 test('dock drop zone picks the nearest side edge and the place along it', () => {
   assert.deepEqual(dockZone(720, 880, 1440, 900), { position: 'bottom', align: 'center' });

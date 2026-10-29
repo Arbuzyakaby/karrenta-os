@@ -1,4 +1,4 @@
-import { createAgent } from '../agent.mjs';
+import { createAgent } from '../server/agent/index.mjs';
 
 const agent = createAgent({ hosted: true });
 

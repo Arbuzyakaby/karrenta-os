@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addEvent, eventsBetween, deleteEvent, renderCalendarView, isoDate } from '../dist/calendar.js';
+import { addEvent, eventsBetween, deleteEvent, renderCalendarView, isoDate } from '../web/apps/calendar.js';
 
 function fakeApi() {
   return { state: { events: [] }, persist() { this.saved = (this.saved || 0) + 1; }, refresh() {}, toast() {} };

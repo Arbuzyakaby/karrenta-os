@@ -5,7 +5,7 @@ import {mkdtemp,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {EventEmitter} from 'node:events';
-import {createBridge,validSharedName} from '../bridge.mjs';
+import { createBridge, validSharedName } from '../server/bridge.mjs';
 test('shared names reject traversal, executable files and Windows reserved devices',()=>{
   for(const name of ['../a.txt','C:\\secret.txt','con.txt','NUL.md','COM1.txt','a.exe','x.txt.','a/b.txt'])assert.equal(validSharedName(name),false,name);
   for(const name of ['Заметка.txt','notes.md','data.json','pic.webp','app.js','page.html','script.py'])assert.equal(validSharedName(name),true,name);

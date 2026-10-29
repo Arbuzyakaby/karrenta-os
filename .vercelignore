@@ -4,5 +4,5 @@ Karrenta Shared
 .git
 .openai
 tests
-VERIFICATION.md
+docs
 *.tar.gz

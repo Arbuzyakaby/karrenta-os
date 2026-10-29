@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveAddress,siteLabel,closeBrowserTab} from '../dist/browser-routing.js';
-import {mergeBackup} from '../dist/backup.js';
-import {resizeBounds,elementBounds} from '../dist/window-geometry.js';
-import {focusRemaining,completeFocus} from '../dist/focus-clock.js';
-import {normalizeAppearance,importStyle,styleSnapshot,appearanceDefaults} from '../dist/customization.js';
+import { resolveAddress, siteLabel, closeBrowserTab } from '../web/apps/browser/routing.js';
+import { mergeBackup } from '../web/core/backup.js';
+import { resizeBounds, elementBounds } from '../web/system/geometry.js';
+import { focusRemaining, completeFocus } from '../web/apps/focus/clock.js';
+import { normalizeAppearance, importStyle, styleSnapshot, appearanceDefaults } from '../web/ui/customization.js';
 test('Google search produces an external HTTPS URL, preserving Russian and special characters',()=>{
   assert.equal(resolveAddress('матовое стекло & окна'), 'https://www.google.com/search?q=%D0%BC%D0%B0%D1%82%D0%BE%D0%B2%D0%BE%D0%B5%20%D1%81%D1%82%D0%B5%D0%BA%D0%BB%D0%BE%20%26%20%D0%BE%D0%BA%D0%BD%D0%B0');
   assert.equal(resolveAddress('google.com'),'https://google.com/');

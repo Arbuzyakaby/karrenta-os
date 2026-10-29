@@ -1,0 +1,140 @@
+import { setApi, api, local, customChanged, formatTime } from './shared.js';
+import { openFile, renderFiles, filesClick, bindFiles, filesKey } from './files/index.js';
+import { terminalRun, renderTerminal } from './terminal/index.js';
+import { playMusic, stopMusic, changeTrack, tracks, renderMusic, musicClick } from './music.js';
+import { calculate, renderCalculator, calculatorClick, calcKey } from './calculator.js';
+import { initExtras, launchExtra, renderExtra, extraClick, bindExtra, extraInput, extraSubmit } from './extras.js';
+import { navigateBrowser, renderBrowser, browserClick, saveBrowser } from './browser/index.js';
+import { renderCalendarView, calendarAction, calendarFormSubmit } from './calendar.js';
+import { renderNotes, notesClick, bindNoteChecks, bindNoteKeys, currentNote, updateNote } from './notes.js';
+import { renderGallery, galleryClick } from './gallery.js';
+import { renderSettings, settingsClick, settingsDataClick } from './settings.js';
+import { renderTrash, trashClick } from './trash.js';
+import { renderAbout } from './about.js';
+import { stylePresets, normalizeAppearance } from '../ui/customization.js';
+import { siteLabel } from './browser/routing.js';
+import { esc, icon } from '../ui/icons.js';
+import { agentSettings } from '../agent/settings.js';
+
+export function initApps(value) {
+  setApi(value);
+  api.openFile = openFile;
+  api.selectNote = id => { local.notes.selected = id; };
+  api.state.events ||= [];
+  api.terminal = { run: command => terminalRun(command) };
+  api.music = {
+    async control(action) {
+      if (action === 'play' && !local.music.playing) await playMusic();
+      if (action === 'pause' && local.music.playing) stopMusic();
+      if (action === 'next' || action === 'prev') changeTrack(action === 'next' ? 1 : -1);
+      api.refresh('music');
+      const t = tracks[local.music.track];
+      return { playing: local.music.playing, track: t.title, artist: t.artist };
+    },
+  };
+  api.calculator = {
+    type(expression) { local.calculator.expression = String(expression).replace(/[^0-9.()+\-*/%×÷]/g, ''); },
+    evaluate() { const c = local.calculator; const source = c.expression || c.result; c.history = source + ' ='; c.result = calculate(source); c.expression = ''; },
+    state() { const c = local.calculator; return { expression: c.expression, result: c.result }; },
+  };
+  initExtras(api);
+  api.state.browser ||= {bookmarks:[],history:[],engine:'google'};
+  if(api.state.browser.tabs?.length) {local.browser.tabs=api.state.browser.tabs;local.browser.active=Math.min(api.state.browser.active||0,local.browser.tabs.length-1);}
+}
+export function launchApp(id, params) {
+  launchExtra(id,params);
+  if (id === 'notes' && params.noteId) local.notes.selected = params.noteId;
+  if (id === 'files' && params.folder) local.files.folder = params.folder;
+  if (id === 'settings' && params.section) { local.settings.section = params.section; local.settings.listOpen = false; }
+  if (id === 'gallery' && params.index !== undefined) local.gallery.index = params.index;
+  if (id === 'browser' && params.url) navigateBrowser(params.url);
+}
+function renderCalendar() {
+  return renderCalendarView(local.calendar, api);
+}
+export function renderApp(id) {
+  return renderExtra(id) ?? ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout })[id]?.() ?? '';
+}
+async function handleClick(id, e, root) {
+  const customToggle=e.target.closest('[data-custom-toggle]');
+  if(customToggle){const key=customToggle.dataset.customToggle;api.state.settings[key]=!api.state.settings[key];customChanged();return;}
+  const customTheme=e.target.closest('[data-custom-theme]');
+  if(customTheme){api.state.settings.theme=customTheme.dataset.customTheme;customChanged();return;}
+  const customAccent=e.target.closest('[data-custom-accent]');
+  if(customAccent){api.state.settings.accent=customAccent.dataset.customAccent;customChanged();return;}
+  const customPreset=e.target.closest('[data-custom-preset]');
+  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
+  const customApp=e.target.closest('[data-custom-app]');
+  if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
+  const savedStyle=e.target.closest('[data-custom-saved]');
+  if(savedStyle){const profile=api.state.styleProfiles?.find(p=>p.id===savedStyle.dataset.customSaved);if(profile){Object.assign(api.state.settings,profile.settings);customChanged();api.toast('Стиль «'+profile.name+'» применён');}return;}
+  const extra=e.target.closest('[data-extra]');
+  if(extra){await extraClick(extra.dataset.extra,extra.dataset.id,root);return;}
+  if(e.target.closest('[data-agent-settings-link]')){api.open('settings',{section:'agent'});return;}
+  const target = e.target.closest('[data-action]'); if (!target) return;
+  const action = target.dataset.action, key = target.dataset.id;
+  if(calendarAction(api,local.calendar,action,key))return;
+  if(action==='agent-settings-reset'){api.state.agentSettings={};api.persist();api.refresh('settings');api.refresh('agent');return;}
+  if(action==='agent-history-clear'){if(confirm('Удалить все чаты агента? Файлы и заметки сохранятся.')){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
+  const file = api.state.files.find(f => f.id === key);
+  await settingsClick(id, e, root, action, key, file);
+  filesClick(id, e, root, action, key, file);
+  notesClick(id, e, root, action, key, file);
+  browserClick(id, e, root, action, key, file);
+  galleryClick(id, e, root, action, key, file);
+  settingsDataClick(id, e, root, action, key, file);
+  calculatorClick(id, e, root, action, key, file);
+  if (action === 'calendar-note') { const c=local.calendar;const note=api.fs.createNote('Планы на '+new Date(c.year,c.month,c.day).toLocaleDateString('ru-RU'));api.open('notes',{noteId:note.id}); }
+  musicClick(id, e, root, action, key, file);
+  trashClick(id, e, root, action, key, file);
+}
+export function bindApp(id, root) {
+  bindExtra(id,root);
+  if(id==='browser') {
+    root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
+  }
+  if(id==='notes') { bindNoteChecks(root); bindNoteKeys(root); }
+  // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
+  const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
+  if(id==='settings') root.querySelectorAll('.settings-page > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
+  if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
+  root.querySelectorAll('.sidebar-link').forEach(link => {
+    if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
+  });
+  // Assign handlers instead of accumulating listeners when a window is refreshed.
+  root.onclick = e => { handleClick(id, e, root).catch(error => api.toast(error.message||'Не удалось выполнить действие')); };
+  if (id === 'files') bindFiles(root);
+  root.oninput = e => {
+    if(e.target.dataset.agentSetting){const key=e.target.dataset.agentSetting;api.state.agentSettings={...agentSettings(api.state),[key]:e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value};api.state.agentSettings=agentSettings(api.state);api.persist();const output=root.querySelector('[data-agent-output="'+key+'"]');if(output)output.textContent=api.state.agentSettings[key];if(key==='access')api.refresh('settings');api.refresh('agent');return;}
+    if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;api.state.settings=normalizeAppearance(api.state.settings);api.persist();api.applySettings();const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=api.state.settings[key]+(e.target.dataset.unit||'');return;}
+    if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
+    const field = e.target.dataset.field;
+    if(field==='search-engine'){api.state.browser.engine=e.target.value;saveBrowser();}
+    if (field === 'settings-search') { local.settings.query = e.target.value; api.refresh('settings'); return; }
+    if (field === 'note-search') { local.notes.query = e.target.value; const q = e.target.value.trim().toLowerCase(); let shown = 0; root.querySelectorAll('.note-item').forEach(el => { const hit = !q || el.dataset.search.includes(q); el.hidden = !hit; if (hit) shown++; }); const none = root.querySelector('.notes-none'); if (none) none.hidden = shown > 0; }
+    if (field === 'note-title') updateNote('title', e.target.value, root);
+    if (field === 'note-body') updateNote('body', e.target.value, root);
+    if (field === 'file-search') {
+      const input = e.target, pos = input.selectionStart; local.files.query = input.value;
+      api.refresh('files'); const next = document.querySelector('[data-field="file-search"]'); next?.focus({preventScroll:true}); next?.setSelectionRange(pos, pos);
+    }
+    if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); api.persist(); api.applySettings(); }
+    if (field === 'profile-name') { api.state.settings.name = e.target.value || 'Гость'; api.persist(); }
+    if (field === 'calc-expression') local.calculator.expression = e.target.value.replace(/[^0-9.()+\-*/%×÷]/g, '');
+    if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }
+  };
+  root.onsubmit = e => {
+    if(e.target.dataset.extraForm){e.preventDefault();extraSubmit(e.target.dataset.extraForm,e.target).catch(error=>api.toast(error.message));return;}
+    const form = e.target.dataset.form; if (!form) return; e.preventDefault();
+    if (form.startsWith('browser-')) { navigateBrowser(new FormData(e.target).get('url')); api.refresh('browser'); }
+    if (form === 'terminal') Promise.resolve().then(()=>terminalRun(new FormData(e.target).get('command'))).catch(()=>{});
+    if (form === 'calendar-event') calendarFormSubmit(api, new FormData(e.target), local.calendar);
+  };
+  root.onkeydown = e => {
+    if (id === 'files') filesKey(e);
+    if (id === 'calculator' && e.key === 'Enter') { e.preventDefault(); calcKey('='); }
+    if (id === 'terminal' && e.target.name === 'command' && ['ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const s = local.terminal; s.cursor = Math.max(0, Math.min(s.history.length, s.cursor + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = s.history[s.cursor] || ''; }
+  };
+  if (id === 'terminal') { const out = root.querySelector('.terminal-output'); out.scrollTop = out.scrollHeight; }
+}
+export function cleanupApp(id) { if (id === 'music') stopMusic(); }

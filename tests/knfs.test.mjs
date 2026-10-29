@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createKNFS,migrateKNFS} from '../dist/knfs.js';
-import {shellCommand,tokenize} from '../dist/shell.js';
-import {agentSettings,approvalRequired} from '../dist/agent-settings.js';
-import {runWorkspaceTool} from '../dist/agent-actions.js';
-import {workArea,fitBounds,resizeBounds} from '../dist/window-geometry.js';
-import {genieFrames} from '../dist/motion.js';
-import {todayIso,validDate,addEvent,updateEvent,calendarAction} from '../dist/calendar.js';
-import {mergeBackup} from '../dist/backup.js';
+import { createKNFS, migrateKNFS } from '../web/core/knfs.js';
+import { shellCommand, tokenize } from '../web/apps/terminal/shell.js';
+import { agentSettings, approvalRequired } from '../web/agent/settings.js';
+import { runWorkspaceTool } from '../web/agent/actions.js';
+import { workArea, fitBounds, resizeBounds } from '../web/system/geometry.js';
+import { genieFrames } from '../web/system/motion.js';
+import { todayIso, validDate, addEvent, updateEvent, calendarAction } from '../web/apps/calendar.js';
+import { mergeBackup } from '../web/core/backup.js';
 function fixture(persist=()=>true){const state={schemaVersion:3,files:[{id:'docs',name:'Документы',parent:'home',type:'folder'},{id:'downloads',name:'Загрузки',parent:'home',type:'folder'}],notes:[],tasks:[],events:[]};let n=0;const fs=createKNFS(state,{persist,uuid:()=>`id-${++n}`});return {state,fs,persist,refresh(){},widgets(){},openFile(){}};}
 test('KNFS shell resolves nested paths, parent directories, quoted Russian names and redirection',()=>{
   const {fs}=fixture(),session={cwd:'home'};

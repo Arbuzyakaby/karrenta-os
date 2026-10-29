@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#7e9690">
+  <meta name="description" content="KarrentaOS — ваше тихое цифровое пространство. Интерактивная операционная система в стиле Sand Blasted Glass.">
+  <title>KarrentaOS — Ваше пространство</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles/base/foundation.css">
+  <link rel="stylesheet" href="./styles/base/apps.css">
+  <link rel="stylesheet" href="./styles/base/system.css">
+  <link rel="stylesheet" href="./styles/base/glass.css">
+  <link rel="stylesheet" href="./styles/layers/2.0-glass.css">
+  <link rel="stylesheet" href="./styles/layers/2.0-apps.css">
+  <link rel="stylesheet" href="./styles/layers/2.5-customization.css">
+  <link rel="stylesheet" href="./styles/layers/3.0-workspace.css">
+  <link rel="stylesheet" href="./styles/layers/3.1-theme.css">
+  <link rel="stylesheet" href="./styles/layers/3.2-widgets.css">
+  <link rel="stylesheet" href="./styles/layers/3.2.1-agent.css">
+  <link rel="stylesheet" href="./styles/layers/3.3-controls.css">
+  <link rel="stylesheet" href="./styles/layers/3.3-apps.css">
+  <link rel="stylesheet" href="./styles/layers/3.3-app-chrome.css">
+  <link rel="stylesheet" href="./styles/layers/3.4-touch.css">
+  <link rel="stylesheet" href="./styles/layers/3.5-panels.css">
+  <link rel="stylesheet" href="./styles/layers/3.5-panel-settings.css">
+</head>
+<body>
+  <div id="desktop" class="desktop" data-wallpaper="sage">
+    <header id="menubar" class="kp kp-bar" aria-label="Верхняя панель"></header>
+    <main id="workspace" aria-label="Рабочий стол KarrentaOS">
+      <div class="desktop-intro"><div class="desktop-date" id="desktop-date"></div><div class="desktop-clock" id="desktop-clock"></div><p>Немного тишины. Больше возможностей.</p></div>
+      <nav id="desktop-shortcuts" class="desktop-shortcuts" aria-label="Приложения на рабочем столе"></nav>
+      <div id="desktop-widgets" class="desktop-widgets" aria-label="Виджеты рабочего стола"></div>
+      <div class="desktop-signature"><span class="signature-mark">k.</span><span>KarrentaOS <span class="signature-version" data-release-version></span><small>Sand Blasted Glass</small></span></div>
+      <div id="windows" class="windows"></div>
+    </main>
+    <nav id="dock" class="kp kd" aria-label="Dock"></nav>
+    <div class="desktop-corner"><span class="status-dot"></span> Всё на своих местах</div>
+    <div id="overlays"></div>
+    <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+    <div class="screen-dimmer" aria-hidden="true"></div>
+    <input id="file-upload" type="file" hidden multiple>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

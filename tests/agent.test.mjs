@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createAgent, validMessages, fetchCatalog, FALLBACK_MODELS as MODELS } from '../agent.mjs';
-import {trimAgentHistory} from '../dist/agent-history.js';
+import { createAgent } from '../server/agent/index.mjs';
+import { validMessages } from '../server/agent/messages.mjs';
+import { fetchCatalog } from '../server/agent/catalog.mjs';
+import { FALLBACK_MODELS as MODELS } from '../server/agent/config.mjs';
+import { trimAgentHistory } from '../web/agent/history.js';
 
 test('agent context trimming keeps tool exchanges valid even at the smallest context setting',()=>{
   const history=[{role:'user',content:'task'}];
@@ -148,7 +151,7 @@ test('model catalog keeps only text models that accept tools', async () => {
 });
 
 test('terminal_run is a registered tool that the server accepts', async () => {
-  const { TOOLS, validToolCall } = await import('../agent.mjs');
+  const { TOOLS, validToolCall } = await import('../server/agent/tools.mjs');
   assert.ok(TOOLS.some(tool => tool.function.name === 'terminal_run'));
   assert.equal(validToolCall({ id: 't', type: 'function', function: { name: 'terminal_run', arguments: '{"command":"ls"}' } }), true);
   assert.equal(validToolCall({ id: 't', type: 'function', function: { name: 'shell_exec', arguments: '{"command":"rm -rf /"}' } }), false);
