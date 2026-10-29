@@ -57,6 +57,7 @@ const agentSuggestions=['Какое сегодня число?','Посчита�
 const agentLabels={open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал'};
 const agentTerminalCommands=['help','ls','cd','pwd','cat','head','grep','wc','touch','mkdir','write','cp','mv','run','echo','calc','date','whoami'];
 const agentLimit=8000;
+const agentMaxRounds=12;
 let agentConfig=null, agentAbort=null;
 const agentText=(value,max)=>String(value??'').slice(0,max);
 const agentSave=()=>api.persist();
@@ -130,7 +131,7 @@ async function agentSend(text) {
   chat.updated=Date.now();
   a.busy=true;a.error='';a.draft='';agentAbort=new AbortController();api.refresh('agent');
   try{
-    for(let round=0;round<4;round++){
+    for(let round=0;round<agentMaxRounds;round++){
       const reply=await agentRequest(agentTrim(chat.history));
       const said=reply.reply||'';
       if(said)chat.log.push({role:'assistant',text:said,at:Date.now()});
@@ -147,7 +148,7 @@ async function agentSend(text) {
       }
       api.refresh('agent');
     }
-    chat.log.push({role:'note',text:'Действий получилось слишком много, я остановился. Напишите, что делать дальше.'});
+    chat.log.push({role:'note',text:`Агент выполнил ${agentMaxRounds} шагов подряд и остановился, чтобы не уйти в цикл. Прогресс сохранён.`,more:true});
   }catch(error){
     chat.history.length=base;
     if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено.'});
@@ -187,7 +188,7 @@ function renderAgent() {
   const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
   const items=chat.log.map((m,i)=>{
     if(m.role==='action')return `<div class="agent-action ${m.ok?'':'failed'}">${esc(m.text)}</div>`;
-    if(m.role==='note')return `<p class="agent-note">${esc(m.text)}</p>`;
+    if(m.role==='note')return `<p class="agent-note">${esc(m.text)}</p>${m.more&&i===chat.log.length-1&&!a.busy?'<button type="button" class="agent-tool agent-continue" data-extra="agent-suggest" data-id="Продолжай с того места, где остановился.">Продолжить</button>':''}`;
     if(m.role==='user')return `<div class="agent-message user"><span class="agent-who">Вы</span><div class="agent-body"><p>${esc(m.text)}</p></div></div>`;
     const retry=i===chat.log.length-1&&i>lastUser&&!a.busy?`<button type="button" class="agent-tool" data-extra="agent-retry">Ответить заново</button>`:'';
     return `<div class="agent-message assistant"><span class="agent-who">Агент</span><div class="agent-body">${agentMarkdown(m.text)}</div><div class="agent-tools"><button type="button" class="agent-tool" data-extra="agent-copy" data-id="${i}">Копировать</button>${retry}</div></div>`;
