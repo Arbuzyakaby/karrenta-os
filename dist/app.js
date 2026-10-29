@@ -67,6 +67,7 @@ function refresh(id) {
   el.scrollTop = scroll;
 }
 function applySettings() {
+  renderDock();
   applyAppearance(desktop,state.settings);
   desktop.dataset.wallpaper = state.settings.wallpaper;
   if (state.settings.customWallpaper) desktop.style.setProperty('--wallpaper-image', `url("${state.settings.customWallpaper.replace(/["\n\r\\]/g, '')}")`);
@@ -107,7 +108,7 @@ function focusWindow(id) {
   focused = id;
   win.minimized = false;
   win.el.classList.remove('minimized');
-  if(wasMinimized)animate(win.el,[{opacity:0,clipPath:'inset(0 0 80% 0 round 14px)'},{opacity:1,clipPath:'inset(0 0 0 0 round 14px)'}],190);
+  if(wasMinimized)win.effect=genie(win,id,true);
   win.el.style.zIndex = ++z;
   windows.forEach((w, name) => w.el.classList.toggle('active', name === id));
   renderDock();
@@ -248,11 +249,36 @@ function closeWindow(id) {
   renderDock();
   renderMenubar();
 }
+// Эффект «лампы джина»: окно сужается в горлышко и уходит в значок панели. При разворачивании проигрывается в обратную сторону.
+const genieShape = {
+  full: 'polygon(0% 0%, 100% 0%, 100% 50%, 100% 100%, 0% 100%, 0% 50%)',
+  neck: 'polygon(0% 0%, 100% 0%, 88% 50%, 58% 100%, 42% 100%, 12% 50%)',
+  tip: 'polygon(45% 0%, 55% 0%, 55% 100%, 55% 100%, 45% 100%, 45% 0%)',
+};
+function dockTarget(id) {
+  const icon = document.querySelector(`#dock [data-open="${id}"] .app-icon`) || document.querySelector('#dock .launcher-dock') || desktop;
+  const r = icon.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+function genie(win, id, restoring) {
+  if (!state.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const target = dockTarget(id);
+  const r = win.el.getBoundingClientRect();
+  const dx = target.x - (r.left + r.width / 2), dy = target.y - (r.top + r.height / 2);
+  const frames = [
+    { offset: 0, transform: 'translate(0px, 0px) scale(1, 1)', clipPath: genieShape.full, opacity: 1 },
+    { offset: 0.4, transform: 'translate(0px, 0px) scale(0.96, 1)', clipPath: genieShape.neck, opacity: 1 },
+    { offset: 0.72, transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(0.36, 0.42)`, clipPath: genieShape.neck, opacity: 0.85 },
+    { offset: 1, transform: `translate(${dx}px, ${dy}px) scale(0.04, 0.06)`, clipPath: genieShape.tip, opacity: 0 },
+  ];
+  const keyframes = restoring ? frames.slice().reverse().map((frame, i) => ({ ...frame, offset: frames[i].offset })) : frames;
+  return win.el.animate(keyframes, { duration: 560, easing: restoring ? 'cubic-bezier(.2,.7,.3,1)' : 'cubic-bezier(.6,0,.8,.4)', fill: 'forwards' });
+}
 function minimizeWindow(id) {
   const win = windows.get(id);
   win.minimized = true;
   win.el.classList.add('minimizing');
-  win.effect=animate(win.el,[{opacity:1,clipPath:'inset(0 0 0 0 round 14px)'},{opacity:0,clipPath:'inset(0 0 85% 0 round 14px)'}],150);
+  win.effect=genie(win,id,false);
   if(win.effect)win.effect.finished.then(()=>{if(win.minimized)win.el.classList.add('minimized');win.el.classList.remove('minimizing');},()=>{});
   else {win.el.classList.add('minimized');win.el.classList.remove('minimizing');}
   focused = [...windows.keys()].filter(k => !windows.get(k).minimized&&windows.get(k).workspace===state.workspace).at(-1) || null;
@@ -287,7 +313,7 @@ function renderMenubar() {
 }
 function renderDock() {
   const pinned = state.settings.pinnedApps||['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
-  const ids=[...pinned,...[...windows.keys()].filter(id=>!pinned.includes(id)&&id!=='trash')];
+  const ids=state.settings.dockPinned===false?[...windows.keys()].filter(id=>id!=='trash'):[...pinned,...[...windows.keys()].filter(id=>!pinned.includes(id)&&id!=='trash')];
   $('#dock').innerHTML = `<button class="dock-item launcher-dock" data-shell="launcher" aria-label="Все приложения"><span class="launcher-icon">${icon('grid')}</span><span class="dock-tooltip">Все приложения</span></button><span class="dock-divider"></span>${ids.map(id => `<button class="dock-item ${windows.has(id) ? 'running' : ''} ${focused === id ? 'focused' : ''}" data-open="${id}" aria-label="${apps[id].title}" title="${apps[id].title}">${appIcon(id)}<span class="dock-tooltip">${apps[id].title}</span><span class="running-dot"></span></button>`).join('')}<span class="dock-divider"></span><button class="dock-item ${windows.has('trash') ? 'running' : ''}" data-open="trash" aria-label="Корзина">${appIcon('trash')}<span class="dock-tooltip">Корзина</span><span class="running-dot"></span></button>`;
 }
 function updateClock() {
