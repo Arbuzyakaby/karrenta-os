@@ -11,7 +11,7 @@ export function renderWindows() {
   return renderWindowsView(api, ui.windows, { local: isLocal() });
 }
 const dragLabel = dt => { const n = dt.files?.length; if (n) return n === 1 ? dt.files[0].name : `${n} файлов`; if (dt.getData('application/x-karrenta-file')) { const ids = JSON.parse(dt.getData('application/x-karrenta-file') || '[]'); return ids.length === 1 ? api.state.files.find(f => f.id === ids[0])?.name || 'Файл' : `${ids.length} файлов`; } const text = dt.getData('text/plain'); return text ? text.slice(0, 40) + (text.length > 40 ? '…' : '') : 'Файл'; };
-// Сцена с дырой принимает перетаскивание: дыра «тянет», флешка на орбите подсвечивается.
+// Сцена с шаром принимает перетаскивание: шар подрастает, флешка рядом с ним подсвечивается.
 export function bindWindows(root) {
   const canvas = root.querySelector('[data-bh-canvas]');
   attachHole(canvas, { sleeping: canvas?.dataset.bhCanvas === 'sleep' });
@@ -34,7 +34,7 @@ export function bindWindows(root) {
     e.preventDefault(); e.stopPropagation();
     const spot = target(e), device = spot?.dataset.bhDrop === 'device' ? { kind: 'device', drive: spot.dataset.drive } : null;
     document.body.classList.remove('app-dragging');
-    swallow(dragLabel(e.dataTransfer), { x: e.clientX, y: e.clientY }, device ? spot.querySelector('.bh-planet-body') : canvas);
+    swallow(dragLabel(e.dataTransfer), { x: e.clientX, y: e.clientY }, device ? spot.querySelector('.bh-sphere') : canvas);
     reset();
     absorb(e.dataTransfer, device || { kind: 'shared' });
   };
@@ -48,7 +48,7 @@ export async function windowsClick(action, key) {
     if (action === 'bridge-tab') { w.tab = key; api.refresh('windows'); return; }
     if (action === 'bridge-cancel') { cancelTransfer(key); return; }
     if (action === 'bridge-clear') { clearTransfers(); return; }
-    if (action === 'bridge-orb') { const orb = api.state.settings.bridgeOrb ||= {}; orb.enabled = orb.enabled === false; api.persist(); api.toast(orb.enabled ? 'Мини-дыра появится, когда окно моста свёрнуто' : 'Мини-дыра скрыта'); api.orb?.(); api.refresh('windows'); return; }
+    if (action === 'bridge-orb') { const orb = api.state.settings.bridgeOrb ||= {}; orb.enabled = orb.enabled === false; api.persist(); api.toast(orb.enabled ? 'Мини-шар появится, когда окно моста свёрнуто' : 'Мини-шар скрыт'); api.orb?.(); api.refresh('windows'); return; }
     if (action === 'bridge-note-dismiss') { w.noteId = null; api.refresh('windows'); return; }
     if (action === 'bridge-send-note') { await sendNote(w.noteId); return; }
     if (action === 'bridge-send-knfs') { document.querySelectorAll('.bh-pop[open]').forEach(d => d.open = false); await absorb({ getData: type => type === 'application/x-karrenta-file' ? JSON.stringify([key]) : '', files: [] }, { kind: 'shared' }); return; }

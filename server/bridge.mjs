@@ -97,7 +97,7 @@ export function createBridge({ folder, port, platform = process.platform, native
   async function devices(fresh = false) {
     if (platform !== 'win32') return [];
     if (!fresh && Date.now() - drives.at < 3000) return drives.list;
-    drivesPending ||= powershell('Get-CimInstance Win32_LogicalDisk | Select-Object DeviceID,DriveType,VolumeName,FreeSpace,Size | ConvertTo-Json -Compress').then(out => { drives = { at: Date.now(), list: parseDrives(out) }; return drives.list; }).finally(() => { drivesPending = null; });
+    drivesPending ||= powershell('Get-CimInstance Win32_LogicalDisk | Select-Object DeviceID,DriveType,VolumeName,FreeSpace,Size | ConvertTo-Json -Compress').then(out => { const system = String(process.env.SystemDrive || 'C:')[0].toUpperCase(); drives = { at: Date.now(), list: parseDrives(out).map(d => ({ ...d, system: d.drive === system })) }; return drives.list; }).finally(() => { drivesPending = null; });
     return drivesPending;
   }
   async function removable(letter) {

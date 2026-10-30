@@ -55,9 +55,15 @@ const paths = {
   checklist: '<path d="m3 6 2 2 3-4m3 2h10M3 12l2 2 3-4m3 2h10M3 18l2 2 3-4m3 2h10"/>',
   timer: '<circle cx="12" cy="14" r="8"/><path d="M12 10v5l3 2M9 2h6m-3 0v4m6-1 2 2"/>',
   windows: '<path d="m3 5 8-1v8H3Zm10-1 8-1v9h-8ZM3 14h8v8l-8-1Zm10 0h8v9l-8-1Z"/>',
-  blackhole: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-18 12 12)"/><path d="M7.6 8.4a5.6 5.6 0 0 1 8.8 0"/>',
-  usb: '<rect x="7" y="9" width="10" height="13" rx="2"/><path d="M9 9V3h6v6M11 5.5v1m2-1v1M10 15h4"/>',
-  drive: '<rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 12h5"/><circle cx="17" cy="12" r="1" fill="currentColor" stroke="none"/>',
+  orb: '<circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="16" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="8" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="6.5" r=".8" fill="currentColor" stroke="none"/><circle cx="12" cy="17.5" r=".8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/>',
+  usb: '<path d="M9.2 2.8h5.6v5H9.2z"/><path d="M10.9 4.8h.01M13.1 4.8h.01" stroke-width="2.2"/><rect x="6.8" y="7.8" width="10.4" height="13.4" rx="3.2"/><path d="M10 17.6h4"/>',
+  drive: '<rect x="4.5" y="2.8" width="15" height="18.4" rx="3.2"/><circle cx="12" cy="10.4" r="4.3"/><circle cx="12" cy="10.4" r=".9" fill="currentColor" stroke="none"/><path d="m14.6 12.9 1.9 3.1M8 18h3"/>',
+  // Системный диск: накопитель с логотипом Windows.
+  sysdrive: '<rect x="4.5" y="2.8" width="15" height="18.4" rx="3.2"/><path d="M8.3 7.3 11.5 7v3.4H8.3zM12.6 6.9l3.1-.4v3.9h-3.1zM8.3 11.5h3.2v3.4l-3.2-.3zM12.6 11.5h3.1v3.9l-3.1-.4z" fill="currentColor" stroke="none"/><path d="M8 18.2h3"/>',
+  // Сетевой диск: накопитель над линией сети.
+  netdrive: '<rect x="4" y="3.5" width="16" height="10" rx="2.6"/><path d="M8 8.5h5"/><circle cx="16" cy="8.5" r=".9" fill="currentColor" stroke="none"/><path d="M12 13.5v4M4.5 20.5h15"/><circle cx="12" cy="19" r="1.6"/>',
+  // Оптический диск.
+  disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M7.6 9.2a5 5 0 0 1 2.3-2.4"/>',
   clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M9 12h6m-6 4h6"/>',
   link: '<path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/>',
   brush: '<path d="m10 14 8-11a2 2 0 0 1 3 3L10 17m-1-3c-5-1-3 6-7 6 7 4 12-1 7-6Z"/>',
@@ -84,7 +90,7 @@ export const apps = {
   tasks: { title: 'Мои планы', icon: 'checklist', color: 'teal' },
   focus: { title: 'Фокус', icon: 'timer', color: 'cream' },
   paint: { title: 'Альбом', icon: 'brush', color: 'coral' },
-  windows: { title: 'Мост Windows', icon: 'blackhole', color: 'void' },
+  windows: { title: 'Мост Windows', icon: 'orb', color: 'harmony' },
   agent: { title: 'Агент', icon: 'spark', color: 'sage' },
 };
 export function appIcon(id, cls = '') { const a = apps[id] || apps.files; return `<span class="app-icon ${a.color} ${cls}">${icon(a.icon)}</span>`; }

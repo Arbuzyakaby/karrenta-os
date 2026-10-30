@@ -1,4 +1,4 @@
-// Мини-дыра моста Windows (3.7): маленький орб у края экрана поверх окон. Появляется, когда мост подключён,
+// Мини-шар моста Windows (3.7): маленький синий шар у края экрана поверх окон. Появляется, когда мост подключён,
 // а его окно закрыто или свёрнуто. Принимает те же перетаскивания, что и окно; флешки всплывают вокруг него.
 import { state, persist, desktop } from './state.js';
 import { windows } from './window-manager.js';
@@ -82,7 +82,7 @@ function bindMove() {
   core.addEventListener('pointercancel', end);
   core.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; return; } openBridge(); });
   // Правая кнопка (или удержание пальцем) прячет орб; вернуть его можно в меню окна моста.
-  core.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); prefs().enabled = false; persist(); updateBridgeOrb(); toast('Мини-дыра скрыта. Вернуть: меню окна моста'); });
+  core.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); prefs().enabled = false; persist(); updateBridgeOrb(); toast('Мини-шар скрыт. Вернуть: меню окна моста'); });
 }
 function bindDrop() {
   let depth = 0;

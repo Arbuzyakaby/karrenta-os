@@ -1,4 +1,4 @@
-// Мост с Windows 3.7: подключение, живые события, очередь передач и разбор того, что бросили в чёрную дыру.
+// Мост с Windows 3.7: подключение, живые события, очередь передач и разбор того, что перетащили на шар.
 // Модуль не рисует интерфейс: окно моста и мини-орб подписываются на bridgeEvents и перерисовываются сами.
 import { api, ui } from '../extras-shared.js';
 
@@ -143,7 +143,7 @@ async function sendKnfs(ids, target) {
   }
   return sent;
 }
-// Файл из Проводника, брошенный в дыру: небольшой текст или картинка попадают в KNFS, остальное — в общую папку.
+// Файл из Проводника, брошенный на шар: небольшой текст или картинка попадают в KNFS, остальное — в общую папку.
 async function takeFromWindows(file, target) {
   if (target.kind === 'device') return sendBlob(file, file.name, target);
   const fits = file.size <= KNFS_MAX && (KNFS_TEXT.test(file.name) || KNFS_IMAGE.test(file.name));
@@ -171,7 +171,7 @@ async function sendText(text, target) {
   const stamp = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[.:]/g, '-').replace(', ', ' ');
   await sendBlob(new Blob([value], { type: 'text/plain;charset=utf-8' }), `Текст ${stamp}.txt`, target);
 }
-// Что можно бросить в дыру (окно моста, орб или флешку на орбите).
+// Что можно перетащить на шар (окно моста, мини-шар или флешку рядом).
 export const acceptsDrop = dt => [...(dt?.types || [])].some(type => ['Files', 'application/x-karrenta-file', 'text/plain', 'text/uri-list'].includes(type));
 export async function absorb(dt, target = { kind: 'shared' }) {
   if (!w().connected) { api.toast('Сначала подключите Windows'); return; }
