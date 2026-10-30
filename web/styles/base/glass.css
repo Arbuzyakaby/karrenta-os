@@ -58,7 +58,7 @@
   .desktop-clock { font-size: 78px; }
   .desktop-shortcuts { left: 20px; top: 217px; display: grid; grid-template-columns: repeat(2, 80px); gap: 20px; }
   .desktop-signature { display: none; }
-  .dock { max-width: calc(100vw - 18px); overflow-x: auto; justify-content: flex-start; gap: 5px; height: 69px; padding: 8px; border-radius: 18px; bottom: 12px; scrollbar-width: none; }
+  .dock { max-width: calc(calc(100vw / var(--ui-scale, 1)) - 18px); overflow-x: auto; justify-content: flex-start; gap: 5px; height: 69px; padding: 8px; border-radius: 18px; bottom: 12px; scrollbar-width: none; }
   .dock::-webkit-scrollbar { display: none; }
   .dock-item { flex-shrink: 0; width: 45px; height: 51px; }
   .dock .app-icon { width: 40px; height: 40px; border-radius: 11px; }
@@ -67,7 +67,7 @@
   .launcher-icon { width: 40px; height: 40px; }
   .dock-tooltip { display: none; }
   .desktop-corner { display: none; }
-  .window, .window.maximized { top: 48px !important; left: 7px !important; width: calc(100vw - 14px) !important; height: calc(100dvh - 141px) !important; min-width: 0; border-radius: 11px; }
+  .window, .window.maximized { top: 48px !important; left: 7px !important; width: calc(calc(100vw / var(--ui-scale, 1)) - 14px) !important; height: calc(calc(100dvh / var(--ui-scale, 1)) - 141px) !important; min-width: 0; border-radius: 11px; }
   .window-controls { gap: 1px; }
   .window-controls button { width: 30px; height: 30px; }
   .window-titlebar { padding-left: 13px; height: 41px; min-height: 41px; }
@@ -96,14 +96,14 @@
   .file-status > span:last-child .icon { width: 12px; height: 12px; }
   .document-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .file-more { opacity: .65; }
-  .launcher-popup { width: calc(100vw - 20px); bottom: 92px; padding: 22px 18px 0; max-height: calc(100dvh - 150px); overflow-y: auto; }
+  .launcher-popup { width: calc(calc(100vw / var(--ui-scale, 1)) - 20px); bottom: 92px; padding: 22px 18px 0; max-height: calc(calc(100dvh / var(--ui-scale, 1)) - 150px); overflow-y: auto; }
   .launcher-heading h2 { font-size: 14px; }
   .launcher-heading .version-badge { display: none; }
   .launcher-grid { gap: 8px 2px; grid-template-columns: repeat(3, 1fr); padding: 15px 0; min-height: 0; }
   .launcher-app { padding: 7px 2px; }
   .launcher-app .app-icon { width: 42px; height: 42px; }
-  .controls-popup, .notifications-popup { width: min(335px, calc(100vw - 20px)); right: 10px; }
-  .calendar-popup { width: calc(100vw - 20px); right: 10px; }
+  .controls-popup, .notifications-popup { width: min(335px, calc(calc(100vw / var(--ui-scale, 1)) - 20px)); right: 10px; }
+  .calendar-popup { width: calc(calc(100vw / var(--ui-scale, 1)) - 20px); right: 10px; }
   .browser-start { padding: 26px 15px 18px; }
   .browser-orb { width: 50px; height: 50px; }
   .browser-orb .icon { width: 33px; height: 33px; }

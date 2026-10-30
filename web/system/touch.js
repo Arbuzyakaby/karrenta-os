@@ -68,7 +68,7 @@ export function initTouch(os) {
   swipe(home, {
     start: () => { lifted = os.focused(); if (!lifted) return false; },
     move: (dx, dy) => {
-      const win = lifted && document.querySelector(`.window[data-app="${lifted}"]`);
+      const win = lifted && document.querySelector(`.window[data-win="${lifted}"]`);
       if (!win || dy > 0) return;
       const k = Math.min(1, -dy / 320);
       win.style.transition = 'none';
@@ -76,7 +76,7 @@ export function initTouch(os) {
       win.style.borderRadius = `${16 + k * 20}px`;
     },
     end: (dx, dy, { vy }) => {
-      const win = lifted && document.querySelector(`.window[data-app="${lifted}"]`);
+      const win = lifted && document.querySelector(`.window[data-win="${lifted}"]`);
       if (win) { win.style.transition = ''; win.style.transform = ''; win.style.borderRadius = ''; }
       if (!lifted) return;
       if (dy < -innerHeight * 0.35) { haptic(10); os.overview(); }
@@ -84,18 +84,6 @@ export function initTouch(os) {
       lifted = null;
     },
   });
-
-  // Свайп влево или вправо по пустому рабочему столу и по меню сверху переключает рабочие столы.
-  const workspaceSwipe = target => swipe(target, {
-    start: e => !e.target.closest('.window, .kw, .desktop-shortcut, .popup, button:not(#menubar *), input, a') && !keyboardOpen(),
-    end: (dx, dy, { vx, cancelled }) => {
-      if (cancelled || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
-      if (Math.abs(dx) < 120 && Math.abs(vx) < 0.5) return;
-      const current = os.workspace(), next = Math.max(0, Math.min(2, current + (dx < 0 ? 1 : -1)));
-      if (next !== current) { haptic(6); os.switchWorkspace(next); }
-    },
-  });
-  workspaceSwipe(document.querySelector('#workspace'));
 
   // Свайп вниз по правой части меню открывает Центр управления, как на телефоне.
   swipe(document.querySelector('#menubar'), {

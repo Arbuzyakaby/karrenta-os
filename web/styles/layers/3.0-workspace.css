@@ -5,21 +5,21 @@
 #desktop .window-titlebar { height:40px;min-height:40px;padding:0 10px 0 16px;background:var(--surface-soft); }
 #desktop .window-app-label { font-size:12px;letter-spacing:.01em; }
 #desktop .window-controls button { width:30px;height:28px; }
-#desktop .window.maximized { left:var(--work-left,8px)!important;top:var(--work-top,48px)!important;width:var(--work-width,calc(100vw - 16px))!important;height:var(--work-height,calc(100vh - 148px))!important; }
+#desktop .window.maximized { left:var(--work-left,8px)!important;top:var(--work-top,48px)!important;width:var(--work-width,calc(calc(100vw / var(--ui-scale, 1)) - 16px))!important;height:var(--work-height,calc(calc(100vh / var(--ui-scale, 1)) - 148px))!important; }
 #desktop .app-content { font-size:calc(13px * var(--text-size,1));color:var(--ink); }
 #desktop :is(.primary-button,.soft-button,.new-button) { min-height:32px;border-radius:var(--control-radius);font-size:calc(12px * var(--text-size,1)); }
 #desktop .icon-button { width:32px;height:32px;flex-shrink:0; }
 #desktop .app-content :is(input,textarea,select) { color:var(--ink);font-family:inherit; }
 #desktop :is(button,a,input,textarea,select):focus-visible { outline:2px solid var(--user-accent);outline-offset:3px; }
 #desktop button:disabled { opacity:.45;cursor:default; }
-#desktop .desktop-shortcuts { left:calc(var(--work-left,8px) + 18px);max-height:calc(var(--work-height,80vh) - 230px); }
+#desktop .desktop-shortcuts { left:calc(var(--work-left,8px) + 18px);max-height:calc(var(--work-height,calc(80vh / var(--ui-scale, 1))) - 230px); }
 #desktop .desktop-intro { margin-left:0;left:calc(var(--work-left,8px) + 25px); }
 #desktop .desktop-widgets { right:calc(var(--work-right,8px) + 20px);bottom:calc(var(--work-bottom,100px) + 6px); }
 #desktop .desktop-signature { margin-left:0;left:calc(var(--work-left,8px) + 22px);bottom:calc(var(--work-bottom,100px) + 6px); }
 #desktop .desktop-corner { right:calc(var(--work-right,8px) + 14px); }
-#desktop .toast { max-width:min(440px,calc(var(--work-width,100vw) - 24px));bottom:calc(var(--work-bottom,100px) + 12px); }
-#desktop .popup { max-width:calc(var(--work-width,100vw) - 16px);max-height:calc(var(--work-height,80vh) - 16px); }
-#desktop .launcher-popup { left:calc(var(--work-left,8px) + var(--work-width,100vw)/2);bottom:calc(var(--work-bottom,100px) + 12px); }
+#desktop .toast { max-width:min(440px,calc(var(--work-width,calc(100vw / var(--ui-scale, 1))) - 24px));bottom:calc(var(--work-bottom,100px) + 12px); }
+#desktop .popup { max-width:calc(var(--work-width,calc(100vw / var(--ui-scale, 1))) - 16px);max-height:calc(var(--work-height,calc(80vh / var(--ui-scale, 1))) - 16px); }
+#desktop .launcher-popup { left:calc(var(--work-left,8px) + var(--work-width,calc(100vw / var(--ui-scale, 1)))/2);bottom:calc(var(--work-bottom,100px) + 12px); }
 #desktop .dock { transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s,background .18s; }
 #desktop .dock-grip { flex-shrink:0;width:8px;height:28px;padding:0;opacity:.5;cursor:grab;border-radius:4px;background:repeating-linear-gradient(0deg,transparent 0 5px,var(--muted) 5px 7px);touch-action:none; }
 #desktop[data-dock-position="left"] .dock-grip,#desktop[data-dock-position="right"] .dock-grip { width:28px;height:8px;background:repeating-linear-gradient(90deg,transparent 0 5px,var(--muted) 5px 7px); }
@@ -96,7 +96,7 @@
 .browser-home>header small { display:block;color:var(--muted);font-size:10px;margin-top:3px; }
 .browser-home-mark { font:italic 42px Georgia,serif;letter-spacing:-5px;color:var(--user-accent); }
 .browser-home-main { padding:40px 0 30px; }
-.browser-home-main h1 { font-size:clamp(26px,3vw,39px);font-weight:500;letter-spacing:-1.3px;margin-top:10px; }
+.browser-home-main h1 { font-size:clamp(26px,calc(3vw / var(--ui-scale, 1)),39px);font-weight:500;letter-spacing:-1.3px;margin-top:10px; }
 #desktop .browser-home .browser-search { margin:24px 0 18px;width:100%;height:48px;background:var(--input);border-radius:11px;box-shadow:none;border:1px solid var(--line); }
 #desktop .browser-home .browser-search input { font-size:14px; }
 .browser-quick-links { display:flex;gap:10px;flex-wrap:wrap; }
@@ -297,7 +297,7 @@
 }
 @media(max-width:699px) {
   #desktop .window { left:var(--work-left)!important;top:var(--work-top)!important;width:var(--work-width)!important;height:var(--work-height)!important; }
-  #desktop[data-dock-position] .dock { flex-direction:row;width:auto;height:calc(var(--dock-icon-size,48px) + 24px);max-height:none;max-width:calc(100vw - 18px);overflow-x:auto;overflow-y:hidden;top:auto;left:50%;right:auto;bottom:12px;transform:translateX(-50%); }
+  #desktop[data-dock-position] .dock { flex-direction:row;width:auto;height:calc(var(--dock-icon-size,48px) + 24px);max-height:none;max-width:calc(calc(100vw / var(--ui-scale, 1)) - 18px);overflow-x:auto;overflow-y:hidden;top:auto;left:50%;right:auto;bottom:12px;transform:translateX(-50%); }
   #desktop[data-dock-position][data-dock-autohide="true"] .dock { bottom:0;transform:translate(-50%,calc(100% - 8px)); }
   #desktop[data-dock-position][data-dock-autohide="true"] .dock:is(:hover,:focus-within) { transform:translate(-50%,-12px); }
   #desktop[data-dock-position] .dock-grip { display:none; }

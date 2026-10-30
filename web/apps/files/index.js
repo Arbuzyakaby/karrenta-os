@@ -71,12 +71,13 @@ export function filesKey(e) {
   else if (e.key === 'Enter' && s.selected.length === 1) openFile(s.selected[0]);
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); s.selected = visibleFiles(api, s).map(file => file.id); api.refresh('files'); }
 }
-export function bindFiles(root) {
+export function bindFiles(root, here = () => {}) {
   const dropTarget = e => {
     if (!e.dataTransfer?.types.includes('application/x-karrenta-file')) return null;
     return e.target.closest?.('[data-drop-folder]') && root.contains(e.target) ? e.target.closest('[data-drop-folder]') : null;
   };
   root.ondragstart = e => {
+    here();
     const item = e.target.closest('[data-file-id]'); if (!item) return;
     const s = local.files, id = item.dataset.fileId;
     if (!s.selected.includes(id)) { s.selected = [id]; s.anchor = id; }
@@ -88,6 +89,7 @@ export function bindFiles(root) {
   root.ondragover = e => { const target = dropTarget(e); if (!target) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; };
   root.ondrop = e => {
     const target = dropTarget(e); if (!target) return;
+    here();
     e.preventDefault(); document.body.classList.remove('app-dragging');
     moveFiles(JSON.parse(e.dataTransfer.getData('application/x-karrenta-file') || '[]'), target.dataset.dropFolder);
   };
@@ -109,7 +111,7 @@ function showFileMenu(id, root) {
   const f = api.state.files.find(f => f.id === id);
   root.querySelector('.file-context')?.remove();
   const div = document.createElement('div'); div.className = 'file-context glass';
-  div.innerHTML = `<div class="small-muted">${esc(f.name)}</div><button data-action="file-favorite" data-id="${id}">${icon('star')}${f.favorite ? 'Убрать из избранного' : 'В избранное'}</button><button data-action="file-rename" data-id="${id}">${icon('edit')}Переименовать</button>${f.type !== 'folder' ? `<button data-action="file-download" data-id="${id}">${icon('download')}Скачать</button>` : ''}<button data-action="file-delete" data-id="${id}">${icon('trash')}В корзину</button>`;
+  div.innerHTML = `<div class="small-muted">${esc(f.name)}</div><button data-action="file-favorite" data-id="${id}">${icon('star')}${f.favorite ? 'Убрать из избранного' : 'В избранное'}</button>${f.type === 'folder' ? `<button data-action="file-window" data-id="${id}">${icon('external')}Открыть в новом окне</button>` : ''}<button data-action="file-rename" data-id="${id}">${icon('edit')}Переименовать</button>${f.type !== 'folder' ? `<button data-action="file-download" data-id="${id}">${icon('download')}Скачать</button>` : ''}<button data-action="file-delete" data-id="${id}">${icon('trash')}В корзину</button>`;
   root.append(div);
   const dismiss = e => { if (!div.contains(e.target) && !e.target.closest('[data-action="file-menu"]')) { div.remove(); document.removeEventListener('pointerdown', dismiss); } };
   document.addEventListener('pointerdown', dismiss);
@@ -122,6 +124,7 @@ export function filesClick(id, e, root, action, key, file) {
   if (action === 'file-delete-selected') deleteSelectedFiles();
   if (action === 'file-nav') navigateFiles(key);
   if (action === 'file-open') openFile(key);
+  if (action === 'file-window') { root.querySelector('.file-context')?.remove(); api.open('files', { newWindow: true, folder: key || (['recent', 'favorites'].includes(local.files.folder) ? 'home' : local.files.folder) }); }
   if (action === 'files-sidebar') { local.files.sidebar = local.files.sidebar === false; api.refresh('files'); }
   if (action === 'browser-sidebar') { local.browser.sidebar = local.browser.sidebar === false; api.refresh('browser'); }
   if (action === 'file-back' && local.files.position > 0) { local.files.folder = local.files.history[--local.files.position]; local.files.query = ''; api.refresh('files'); }
@@ -143,8 +146,9 @@ export function filesClick(id, e, root, action, key, file) {
   if (action === 'file-upload') {
     root.querySelector('.file-context')?.remove();
     const upload = document.querySelector('#file-upload'); upload.value = '';
+    // Папка запоминается сразу: пока открыт выбор файлов, пользователь может перейти в другое окно.
+    const parent = id==='browser'?'downloads':['recent', 'favorites'].includes(local.files.folder) ? 'downloads' : local.files.folder;
     upload.onchange = async () => {
-      const parent = id==='browser'?'downloads':['recent', 'favorites'].includes(local.files.folder) ? 'downloads' : local.files.folder;
       for (const f of upload.files) {
         if (f.size > 2 * 1024 * 1024) { api.toast(`${f.name}: файл больше 2 МБ`); continue; }
         const image = f.type.startsWith('image/');

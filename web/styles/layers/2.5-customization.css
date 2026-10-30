@@ -16,8 +16,8 @@
 .workspace-switcher button.selected { box-shadow:0 1px 4px #46664115,inset 0 -2px var(--user-accent); }
 .focus-dial { background:conic-gradient(var(--user-accent) var(--progress),#8ca07922 0); }
 .accent-palette button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,:focus-visible { outline-color:var(--user-accent,#749f7d); }
-.desktop[data-clock-style="sans"] .desktop-clock { font-family:'Manrope','Segoe UI',sans-serif; font-size:clamp(60px,6vw,92px); letter-spacing:-5px; font-weight:400; }
-.desktop[data-clock-style="mono"] .desktop-clock { font-family:'Cascadia Mono','Consolas',monospace; font-size:clamp(58px,6vw,92px); letter-spacing:-6px; }
+.desktop[data-clock-style="sans"] .desktop-clock { font-family:'Manrope','Segoe UI',sans-serif; font-size:clamp(60px,calc(6vw / var(--ui-scale, 1)),92px); letter-spacing:-5px; font-weight:400; }
+.desktop[data-clock-style="mono"] .desktop-clock { font-family:'Cascadia Mono','Consolas',monospace; font-size:clamp(58px,calc(6vw / var(--ui-scale, 1)),92px); letter-spacing:-6px; }
 .desktop[data-hide-clock="true"] .desktop-intro { display:none; }
 .desktop[data-hide-clock="true"] .desktop-shortcuts { top:50px; }
 .desktop[data-hide-labels="true"] .desktop-shortcut>span:last-child { display:none; }

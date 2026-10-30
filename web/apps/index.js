@@ -1,4 +1,4 @@
-import { setApi, api, local, customChanged, formatTime } from './shared.js';
+import { setApi, api, local, customChanged, formatTime, useWindow } from './shared.js';
 import { openFile, renderFiles, filesClick, bindFiles, filesKey } from './files/index.js';
 import { terminalRun, renderTerminal } from './terminal/index.js';
 import { playMusic, stopMusic, changeTrack, tracks, renderMusic, musicClick } from './music.js';
@@ -44,7 +44,7 @@ export function initApps(value) {
 export function launchApp(id, params) {
   launchExtra(id,params);
   if (id === 'notes' && params.noteId) local.notes.selected = params.noteId;
-  if (id === 'files' && params.folder) local.files.folder = params.folder;
+  if (id === 'files' && params.folder) { local.files.folder = params.folder; if (params.newWindow) { local.files.history = [params.folder]; local.files.position = 0; local.files.selected = []; } }
   if (id === 'settings' && params.section) { local.settings.section = params.section; local.settings.listOpen = false; }
   if (id === 'gallery' && params.index !== undefined) local.gallery.index = params.index;
   if (id === 'browser' && params.url) navigateBrowser(params.url);
@@ -88,7 +88,9 @@ async function handleClick(id, e, root) {
   musicClick(id, e, root, action, key, file);
   trashClick(id, e, root, action, key, file);
 }
-export function bindApp(id, root) {
+export function bindApp(id, root, winId = id) {
+  // Все обработчики сначала делают своё окно текущим: у Блокнота и Файлов состояние у каждого окна своё.
+  const here = () => useWindow(winId);
   bindExtra(id,root);
   if(id==='browser') {
     root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
@@ -102,9 +104,10 @@ export function bindApp(id, root) {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
   });
   // Assign handlers instead of accumulating listeners when a window is refreshed.
-  root.onclick = e => { handleClick(id, e, root).catch(error => api.toast(error.message||'Не удалось выполнить действие')); };
-  if (id === 'files') bindFiles(root);
+  root.onclick = e => { here(); handleClick(id, e, root).catch(error => api.toast(error.message||'Не удалось выполнить действие')); };
+  if (id === 'files') bindFiles(root, here);
   root.oninput = e => {
+    here();
     if(e.target.dataset.agentSetting){const key=e.target.dataset.agentSetting;api.state.agentSettings={...agentSettings(api.state),[key]:e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value};api.state.agentSettings=agentSettings(api.state);api.persist();const output=root.querySelector('[data-agent-output="'+key+'"]');if(output)output.textContent=api.state.agentSettings[key];if(key==='access')api.refresh('settings');api.refresh('agent');return;}
     if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;api.state.settings=normalizeAppearance(api.state.settings);api.persist();api.applySettings();const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=api.state.settings[key]+(e.target.dataset.unit||'');return;}
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
@@ -116,7 +119,7 @@ export function bindApp(id, root) {
     if (field === 'note-body') updateNote('body', e.target.value, root);
     if (field === 'file-search') {
       const input = e.target, pos = input.selectionStart; local.files.query = input.value;
-      api.refresh('files'); const next = document.querySelector('[data-field="file-search"]'); next?.focus({preventScroll:true}); next?.setSelectionRange(pos, pos);
+      api.refresh(winId); const next = root.querySelector('[data-field="file-search"]'); next?.focus({preventScroll:true}); next?.setSelectionRange(pos, pos);
     }
     if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); api.persist(); api.applySettings(); }
     if (field === 'profile-name') { api.state.settings.name = e.target.value || 'Гость'; api.persist(); }
@@ -124,6 +127,7 @@ export function bindApp(id, root) {
     if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }
   };
   root.onsubmit = e => {
+    here();
     if(e.target.dataset.extraForm){e.preventDefault();extraSubmit(e.target.dataset.extraForm,e.target).catch(error=>api.toast(error.message));return;}
     const form = e.target.dataset.form; if (!form) return; e.preventDefault();
     if (form.startsWith('browser-')) { navigateBrowser(new FormData(e.target).get('url')); api.refresh('browser'); }
@@ -131,6 +135,7 @@ export function bindApp(id, root) {
     if (form === 'calendar-event') calendarFormSubmit(api, new FormData(e.target), local.calendar);
   };
   root.onkeydown = e => {
+    here();
     if (id === 'files') filesKey(e);
     if (id === 'calculator' && e.key === 'Enter') { e.preventDefault(); calcKey('='); }
     if (id === 'terminal' && e.target.name === 'command' && ['ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const s = local.terminal; s.cursor = Math.max(0, Math.min(s.history.length, s.cursor + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = s.history[s.cursor] || ''; }

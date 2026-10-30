@@ -55,6 +55,9 @@ const paths = {
   checklist: '<path d="m3 6 2 2 3-4m3 2h10M3 12l2 2 3-4m3 2h10M3 18l2 2 3-4m3 2h10"/>',
   timer: '<circle cx="12" cy="14" r="8"/><path d="M12 10v5l3 2M9 2h6m-3 0v4m6-1 2 2"/>',
   windows: '<path d="m3 5 8-1v8H3Zm10-1 8-1v9h-8ZM3 14h8v8l-8-1Zm10 0h8v9l-8-1Z"/>',
+  blackhole: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-18 12 12)"/><path d="M7.6 8.4a5.6 5.6 0 0 1 8.8 0"/>',
+  usb: '<rect x="7" y="9" width="10" height="13" rx="2"/><path d="M9 9V3h6v6M11 5.5v1m2-1v1M10 15h4"/>',
+  drive: '<rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 12h5"/><circle cx="17" cy="12" r="1" fill="currentColor" stroke="none"/>',
   clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M9 12h6m-6 4h6"/>',
   link: '<path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/>',
   brush: '<path d="m10 14 8-11a2 2 0 0 1 3 3L10 17m-1-3c-5-1-3 6-7 6 7 4 12-1 7-6Z"/>',
@@ -81,7 +84,7 @@ export const apps = {
   tasks: { title: 'Мои планы', icon: 'checklist', color: 'teal' },
   focus: { title: 'Фокус', icon: 'timer', color: 'cream' },
   paint: { title: 'Альбом', icon: 'brush', color: 'coral' },
-  windows: { title: 'Связь с Windows', icon: 'windows', color: 'blue' },
+  windows: { title: 'Мост Windows', icon: 'blackhole', color: 'void' },
   agent: { title: 'Агент', icon: 'spark', color: 'sage' },
 };
 export function appIcon(id, cls = '') { const a = apps[id] || apps.files; return `<span class="app-icon ${a.color} ${cls}">${icon(a.icon)}</span>`; }

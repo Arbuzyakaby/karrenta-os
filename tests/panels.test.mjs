@@ -45,12 +45,14 @@ test('work area starts below the top bar for every bar style and size', () => {
 
 test('top bar shows only the parts the user enabled', () => {
   const base = normalizeAppearance({});
-  const full = renderTopBar({ settings: base, focused: 'notes', workspace: 1, spaceCounts: [1, 0, 2] });
-  for (const part of ['data-shell="system"', 'data-shell="current"', 'data-workspace="2"', 'data-shell="search"', 'data-shell="controls"', 'id="tray-time"', 'data-shell="notifications"']) assert.ok(full.includes(part), part);
-  assert.equal((full.match(/kp-space-dot/g) || []).length, 2);
-  const minimal = renderTopBar({ settings: { ...base, barShowBrand: false, barShowApp: false, barShowSearch: false, barShowControls: false, barShowNotifications: false, barClock: 'hidden', barCenter: 'none' }, focused: null, workspace: 0 });
+  const full = renderTopBar({ settings: base, focused: 'notes~2', windowCount: 3 });
+  for (const part of ['data-shell="system"', 'data-shell="current"', 'data-shell="overview"', 'data-shell="search"', 'data-shell="controls"', 'id="tray-time"', 'data-shell="notifications"']) assert.ok(full.includes(part), part);
+  assert.ok(full.includes('Блокнот'), 'the second Notes window is still shown as Notes');
+  assert.ok(!full.includes('data-workspace'), 'there is a single desktop since 3.7');
+  assert.ok(!renderTopBar({ settings: base, focused: null, windowCount: 1 }).includes('data-shell="overview"'), 'the overview button appears only with several windows');
+  const minimal = renderTopBar({ settings: { ...base, barShowBrand: false, barShowApp: false, barShowSearch: false, barShowControls: false, barShowNotifications: false, barClock: 'hidden', barCenter: 'none' }, focused: null });
   assert.equal(minimal, '');
-  const clockCenter = renderTopBar({ settings: { ...base, barCenter: 'clock' }, focused: null, workspace: 0 });
+  const clockCenter = renderTopBar({ settings: { ...base, barCenter: 'clock' }, focused: null });
   assert.equal((clockCenter.match(/id="tray-time"/g) || []).length, 1, 'the clock is never rendered twice');
 });
 
@@ -85,4 +87,17 @@ test('tray clock follows the chosen format', () => {
   assert.equal(trayClock(now, { ...s, barClock: 'time', barSeconds: true }), '10:05:09');
   assert.match(trayClock(now, { ...s, barClock: 'date' }), /^29 окт\s+10:05$/);
   assert.match(trayClock(now, { ...s, barClock: 'full' }), /^чт, 29 окт\s+10:05$|^чт 29 окт\s+10:05$/);
+});
+
+test('dock shows one icon per app with a dot for every extra window', () => {
+  const s = normalizeAppearance({ pinnedApps: ['notes', 'files'] });
+  const windows = new Map([['notes', { minimized: false }], ['notes~2', { minimized: true }], ['notes~3', { minimized: false }], ['files', { minimized: true }]]);
+  const html = renderDockBar({ settings: s, windows, focused: 'notes~2' });
+  assert.equal((html.match(/data-open="notes"/g) || []).length, 1);
+  assert.ok(html.includes('окон: 3'));
+  assert.match(html, /kd-item running\s+focused kd-multi" data-open="notes"/);
+  assert.match(html, /kd-item running minimized/, 'an app whose windows are all minimized is marked');
+  const menu = panelMenu('app', { settings: s, app: 'notes', running: true, minimized: false, multi: true, windowList: [{ id: 'notes', title: 'Блокнот', focused: true }, { id: 'notes~2', title: 'Блокнот 2', minimized: true, detail: 'Идеи' }] });
+  for (const part of ['open-window:notes~2', 'new-window:notes', 'Закрыть все окна', 'Идеи']) assert.ok(menu.includes(part), part);
+  assert.ok(!panelMenu('app', { settings: s, app: 'music', running: true, multi: false }).includes('new-window'), 'only Notes and Files open extra windows');
 });

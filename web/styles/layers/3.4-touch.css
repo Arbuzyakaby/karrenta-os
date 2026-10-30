@@ -92,8 +92,8 @@ body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #desktop[data-touch="true"]:has(.window.active:not(.minimized)) .dock { opacity: 0; pointer-events: none; transform: translateY(24px); }
   #desktop[data-touch="true"] .dock { transition: opacity .2s ease, transform .3s cubic-bezier(.22,1,.36,1); }
   #desktop[data-touch="true"] .window, #desktop[data-touch="true"] .window.maximized {
-    top: calc(44px + env(safe-area-inset-top)) !important; left: 0 !important; width: 100vw !important;
-    height: calc(100dvh - 44px - env(safe-area-inset-top) - 30px - env(safe-area-inset-bottom)) !important;
+    top: calc(44px + env(safe-area-inset-top)) !important; left: 0 !important; width: calc(100vw / var(--ui-scale, 1)) !important;
+    height: calc(calc(100dvh / var(--ui-scale, 1)) - 44px - env(safe-area-inset-top) - 30px - env(safe-area-inset-bottom)) !important;
     border-radius: 18px 18px 0 0; border-left: 0; border-right: 0;
   }
   #desktop[data-touch="true"] .window-controls [data-window="arrange"], #desktop[data-touch="true"] .window-controls [data-window="maximize"] { display: none; }
@@ -101,7 +101,7 @@ body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   /* Всплывающие окна становятся шторками снизу с ручкой. */
   #desktop .popup:not(.context-popup) {
     position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important;
-    max-height: calc(100dvh - 60px - env(safe-area-inset-top)); overflow-y: auto; border-radius: 22px 22px 0 0 !important;
+    max-height: calc(calc(100dvh / var(--ui-scale, 1)) - 60px - env(safe-area-inset-top)); overflow-y: auto; border-radius: 22px 22px 0 0 !important;
     padding-bottom: calc(18px + env(safe-area-inset-bottom)) !important; animation: k-sheet .32s cubic-bezier(.22,1,.36,1) !important; transform: none !important; margin: 0 !important; box-sizing: border-box;
   }
   #desktop .popup:not(.context-popup)::before { content: ''; display: block; width: 40px; height: 5px; margin: -4px auto 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink, #293d38) 25%, transparent); }
@@ -119,10 +119,10 @@ body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Экранная клавиатура: высота окна ---------- */
 /* Окно заканчивается там, где начинается клавиатура: поле ввода внизу окна остаётся видно. */
-#desktop.keyboard-open .window.maximized:not(.minimized) { height: calc(var(--vvh, 100dvh) - var(--work-top, 48px) - 8px) !important; }
+#desktop.keyboard-open .window.maximized:not(.minimized) { height: calc(var(--vvh, calc(100dvh / var(--ui-scale, 1))) - var(--work-top, 48px) - 8px) !important; }
 @media (max-width: 699px) {
   #desktop.keyboard-open[data-touch] .window:not(.minimized), #desktop.keyboard-open[data-touch] .window.maximized:not(.minimized) {
-    height: calc(var(--vvh, 100dvh) - 44px - env(safe-area-inset-top)) !important; transition: height .25s cubic-bezier(.22,1,.36,1);
+    height: calc(var(--vvh, calc(100dvh / var(--ui-scale, 1))) - 44px - env(safe-area-inset-top)) !important; transition: height .25s cubic-bezier(.22,1,.36,1);
   }
 }
 

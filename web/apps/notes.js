@@ -13,7 +13,7 @@ export function renderNotes() {
   const sidebar = `<aside class="notes-sidebar"><div class="notes-side-head"><h2>Заметки<small>${all.length}</small></h2><button class="icon-button" data-action="note-new" aria-label="Новая заметка">${icon('plus')}</button></div><label class="notes-search">${icon('search')}<input data-field="note-search" type="search" placeholder="Поиск по заметкам" aria-label="Поиск по заметкам" value="${esc(local.notes.query || '')}"></label><div class="notes-list">${list.map(item).join('')}<p class="notes-none" ${list.length ? 'hidden' : ''}>Ничего не найдено</p></div></aside>`;
   const tool = (kind, ico, label) => `<button class="icon-button" data-action="note-insert" data-id="${kind}" aria-label="${label}" title="${label}">${icon(ico)}</button>`;
   const editor = note ? `<div class="note-editor"><div class="note-date">${formatDate(note.updated)}</div><input class="note-title" data-field="note-title" aria-label="Заголовок заметки" value="${esc(note.title)}" placeholder="Без названия"><textarea data-field="note-body" class="note-body" aria-label="Текст заметки" placeholder="С чего начнём?" spellcheck="false">${esc(note.body)}</textarea></div><div class="note-footer"><span>${noteStats(note.body)}</span><span>${icon('leaf')} Мысли обретают форму</span></div>` : `<div class="app-empty">${icon('note')}<h2>Чистый лист</h2><p>Создайте заметку, чтобы начать.</p><button class="primary-button" data-action="note-new">Новая заметка</button></div>`;
-  return `<div class="notes-layout ${local.notes.sidebar ? 'with-sidebar' : ''}">${local.notes.sidebar ? sidebar : ''}<div class="note-pane"><div class="notes-toolbar app-toolbar"><button class="icon-button sidebar-toggle" data-action="note-sidebar" aria-label="${local.notes.sidebar ? 'Скрыть' : 'Показать'} список заметок" aria-pressed="${local.notes.sidebar}" title="Боковая панель">${icon('sidebar')}</button><div class="note-format">${tool('check', 'checklist', 'Список задач')}${tool('bullet', 'list', 'Маркер')}${tool('quote', 'edit', 'Цитата')}${tool('rule', 'minus', 'Разделитель')}</div><span class="note-autosave">${icon('check')} ${api.isSaved() ? 'Сохранено' : 'Не сохранено — хранилище заполнено'}</span><div><button class="icon-button" data-action="note-export" aria-label="Скачать заметку">${icon('download')}</button><button class="icon-button" data-action="note-delete" aria-label="Удалить заметку">${icon('trash')}</button></div></div>${editor}</div></div>`;
+  return `<div class="notes-layout ${local.notes.sidebar ? 'with-sidebar' : ''}">${local.notes.sidebar ? sidebar : ''}<div class="note-pane"><div class="notes-toolbar app-toolbar"><button class="icon-button sidebar-toggle" data-action="note-sidebar" aria-label="${local.notes.sidebar ? 'Скрыть' : 'Показать'} список заметок" aria-pressed="${local.notes.sidebar}" title="Боковая панель">${icon('sidebar')}</button><div class="note-format">${tool('check', 'checklist', 'Список задач')}${tool('bullet', 'list', 'Маркер')}${tool('quote', 'edit', 'Цитата')}${tool('rule', 'minus', 'Разделитель')}</div><span class="note-autosave">${icon('check')} ${api.isSaved() ? 'Сохранено' : 'Не сохранено — хранилище заполнено'}</span><div>${note ? `<button class="icon-button" data-action="note-window" aria-label="Открыть в новом окне" title="Открыть в новом окне · Ctrl+клик по заметке">${icon('external')}</button>` : ''}<button class="icon-button" data-action="note-export" aria-label="Скачать заметку">${icon('download')}</button><button class="icon-button" data-action="note-delete" aria-label="Удалить заметку">${icon('trash')}</button></div></div>${editor}</div></div>`;
 }
 function insertNote(kind, root) {
   const body = root.querySelector('.note-body'); if (!body) return;
@@ -35,9 +35,9 @@ export function bindNoteKeys(root) {
     updateNote('body', body.value, root);
   };
 }
-function newNote() {
+function newNote(root) {
   const note=api.fs.createNote();local.notes.selected=note.id;api.refresh('notes');
-  const input=document.querySelector('.note-title');input?.focus({preventScroll:true});input?.select();
+  const input=root.querySelector('.note-title');input?.focus({preventScroll:true});input?.select();
 }
 export function updateNote(field, value, root) {
   const note = currentNote(); if (!note) return;
@@ -63,8 +63,10 @@ function bindNoteChecks(root) {
 }
 export function notesClick(id, e, root, action, key, file) {
   if (action === 'note-sidebar') { local.notes.sidebar = !local.notes.sidebar; api.refresh('notes'); }
-  if (action === 'note-select') { local.notes.selected = key; api.refresh('notes'); }
-  if (action === 'note-new') newNote();
+  // Ctrl+клик по заметке открывает её в новом окне.
+  if (action === 'note-select') { if (e.ctrlKey || e.metaKey) { api.open('notes', { newWindow: true, noteId: key }); return; } local.notes.selected = key; api.refresh('notes'); }
+  if (action === 'note-window') api.open('notes', { newWindow: true, noteId: currentNote()?.id });
+  if (action === 'note-new') newNote(root);
   if (action === 'note-insert') insertNote(key, root);
   if (action === 'note-export' && currentNote()) download((currentNote().title || 'Заметка') + '.txt', currentNote().body);
   if (action === 'note-delete' && currentNote()) {

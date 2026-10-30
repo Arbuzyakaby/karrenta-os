@@ -1,6 +1,7 @@
 // Системные элементы управления KarrentaOS 3.3: собственные выпадающие списки и заполненные ползунки.
 // Настоящий <select> остаётся в разметке и хранит значение: приложения продолжают слушать его input и change.
 import { icon, esc } from './icons.js';
+import { viewWidth, viewHeight, rect as screenRect } from '../system/scale.js';
 
 let menu = null;
 
@@ -80,13 +81,13 @@ function openMenu(select, button) {
   list.innerHTML = options.map((option, i) => `<button type="button" role="option" class="k-option ${i === select.selectedIndex ? 'selected' : ''}" aria-selected="${i === select.selectedIndex}" data-index="${i}" ${option.disabled ? 'disabled' : ''}><span>${esc(option.textContent)}</span>${i === select.selectedIndex ? icon('check') : ''}</button>`).join('');
   (document.querySelector('#desktop') || document.body).append(list);
   // Меню ставится под кнопкой, а если внизу мало места — над ней.
-  const r = button.getBoundingClientRect(), height = Math.min(list.scrollHeight, 320);
-  const below = innerHeight - r.bottom - 12, above = r.top - 12;
+  const r = screenRect(button), height = Math.min(list.scrollHeight, 320), vw = viewWidth(), vh = viewHeight();
+  const below = vh - r.bottom - 12, above = r.top - 12;
   const up = below < Math.min(height, 200) && above > below;
   list.style.minWidth = `${Math.max(r.width, 160)}px`;
-  list.style.left = `${Math.max(8, Math.min(r.left, innerWidth - Math.max(r.width, 160) - 8))}px`;
+  list.style.left = `${Math.max(8, Math.min(r.left, vw - Math.max(r.width, 160) - 8))}px`;
   list.style.maxHeight = `${Math.max(120, Math.min(320, up ? above : below))}px`;
-  if (up) { list.style.bottom = `${innerHeight - r.top + 6}px`; list.classList.add('up'); }
+  if (up) { list.style.bottom = `${vh - r.top + 6}px`; list.classList.add('up'); }
   else list.style.top = `${r.bottom + 6}px`;
   button.setAttribute('aria-expanded', 'true');
   button.classList.add('open');

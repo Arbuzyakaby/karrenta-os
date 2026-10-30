@@ -1,5 +1,7 @@
 import { esc, apps, appIcon, icon } from '../ui/icons.js';
-import { windows, openApp, minimizeWindow, closeWindow } from './window-manager.js';
+import { windows, openApp, minimizeWindow, closeWindow, focusWindow, focused, windowTitle } from './window-manager.js';
+import { appOf, windowsOf, MULTI } from './instances.js';
+import { px, viewWidth, viewHeight, rect as screenRect } from './scale.js';
 import { panelMenu } from './panels.js';
 import { state, $, persist, desktop } from './state.js';
 import { appearanceDefaults } from '../ui/customization.js';
@@ -12,25 +14,30 @@ export let overlay = null;
 export function setOverlay(value) { overlay = value; }
 let previousFocus = null;
 export let shuttingDown = false;
-export function showArrange(id){showOverlay('arrange',`<div class="popup-title"><h2>${esc(apps[id].title)}</h2><span class="small-muted">Расположение</span></div><div class="arrange-options">${[['left','Левая половина'],['right','Правая половина'],['maximize','На весь экран'],['restore','Обычный размер']].map(([key,label])=>`<button data-arrange="${key}" data-app="${id}"><span class="arrange-diagram ${key}"><i></i></span>${label}</button>`).join('')}</div><p class="small-muted">Переместить на рабочий стол</p><div class="workspace-targets">${[0,1,2].map(n=>`<button data-move-workspace="${n}" data-app="${id}" class="${windows.get(id).workspace===n?'selected':''}">${n+1}<span>${['Личное','Работа','Идеи'][n]}</span></button>`).join('')}</div>`,'arrange-popup');}
-export function showOverview(){showOverlay('overview',`<div class="popup-title"><h2>Открытые окна</h2><span class="small-muted">${windows.size} приложений</span></div><div class="overview-grid">${[...windows.entries()].map(([id,w])=>`<button data-restore-window="${id}" class="overview-window"><span class="overview-preview">${appIcon(id)}<span>${w.minimized?'Свёрнуто':w.el.dataset.size||''}</span></span><b>${apps[id].title}</b><small>${['Личное','Работа','Идеи'][w.workspace]} · стол ${w.workspace+1}</small></button>`).join('')||'<p class="empty-message">Пока нет открытых окон</p>'}</div>`,'overview-popup');}
+export function showArrange(id){showOverlay('arrange',`<div class="popup-title"><h2>${esc(windowTitle(id))}</h2><span class="small-muted">Расположение</span></div><div class="arrange-options">${[['left','Левая половина'],['right','Правая половина'],['maximize','На весь экран'],['restore','Обычный размер']].map(([key,label])=>`<button data-arrange="${key}" data-app="${id}"><span class="arrange-diagram ${key}"><i></i></span>${label}</button>`).join('')}</div>`,'arrange-popup');}
+const windowsLabel=n=>`${n} ${n%10===1&&n%100!==11?'окно':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'окна':'окон'}`;
+export function showOverview(){showOverlay('overview',`<div class="popup-title"><h2>Открытые окна</h2><span class="small-muted">${windowsLabel(windows.size)}</span></div><div class="overview-grid">${[...windows.entries()].map(([id,w])=>`<button data-restore-window="${id}" class="overview-window"><span class="overview-preview">${appIcon(appOf(id))}<span>${w.minimized?'Свёрнуто':w.el.dataset.size||''}</span></span><b>${esc(windowTitle(id))}</b><small>${w.minimized?'Свёрнуто':'Открыто'}</small></button>`).join('')||'<p class="empty-message">Пока нет открытых окон</p>'}</div>`,'overview-popup');}
 // Меню панелей по правой кнопке или удержанию: одно и то же для верхней панели и Dock.
 let panelMenuAt=null;
 export function showPanelMenu(kind,app,x,y){
   panelMenuAt={kind,app,x,y};
-  const w=app&&windows.get(app);
-  if(!showOverlay('panel-menu',panelMenu(kind,{settings:state.settings,app,running:Boolean(w),minimized:w?.minimized}),'context-popup panel-popup'))return;
+  const own=app?windowsOf(app,windows.keys()):[];
+  const windowList=own.map(id=>({id,title:windowTitle(id),minimized:windows.get(id).minimized,focused:id===focused,detail:windows.get(id).el.querySelector('.note-title')?.value||windows.get(id).el.dataset.place||''}));
+  if(!showOverlay('panel-menu',panelMenu(kind,{settings:state.settings,app,running:own.length>0,minimized:own.length>0&&own.every(id=>windows.get(id).minimized),windowList,multi:MULTI.has(app)}),'context-popup panel-popup'))return;
   const el=$('.panel-popup');if(!el)return;
-  const r=el.getBoundingClientRect();
-  el.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';
-  el.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+  const r=screenRect(el);
+  el.style.left=Math.max(8,Math.min(px(x),viewWidth()-r.width-8))+'px';
+  el.style.top=Math.max(8,Math.min(px(y),viewHeight()-r.height-8))+'px';
 }
 const PANEL_KEYS={bar:['barStyle','barSize','barCenter','barClock','barSeconds','barAutoHide','barShowBrand','barShowApp','barShowSearch','barShowControls','barShowNotifications','menuOpacity','panelMaterial'],dock:['dockStyle','dockSize','dockAlign','dockAutoHide','dockMagnify','dockPosition','dockOpacity','dockSpacing','dockRadius','dockIndicator','dockPinned','dockLauncher','dockTrash','dockRecent','dockLabels','pinnedApps','panelMaterial']};
 export function panelAction(action){
   const [cmd,rest='']=action.split(/:(.*)/s),[key,value]=rest.split('='),s=state.settings;
   if(cmd==='open'){closeOverlay();openApp(key);return;}
-  if(cmd==='minimize'){closeOverlay();minimizeWindow(key);return;}
-  if(cmd==='close'){closeOverlay();closeWindow(key);return;}
+  if(cmd==='open-window'){closeOverlay();focusWindow(key);return;}
+  if(cmd==='new-window'){closeOverlay();openApp(key,{newWindow:true});return;}
+  // Меню значка действует на все окна приложения.
+  if(cmd==='minimize'){closeOverlay();windowsOf(key,windows.keys()).forEach(id=>{if(!windows.get(id).minimized)minimizeWindow(id);});return;}
+  if(cmd==='close'){closeOverlay();windowsOf(key,windows.keys()).forEach(closeWindow);return;}
   if(cmd==='settings'){openApp('settings',{section:key});return;}
   if(cmd==='set')s[key]=value==='true'?true:value==='false'?false:value;
   if(cmd==='toggle')s[key]=!s[key];
@@ -102,5 +109,5 @@ export function contextMenu(event) {
   event.preventDefault();
   showOverlay('context', `<div class="system-menu"><button data-open="notes">${icon('note')}Новая заметка</button><button data-w-action="gallery">${icon('layout')}Добавить виджет</button><button data-w-action="edit">${icon('edit')}Изменить виджеты</button><button data-open="files">${icon('folder')}Открыть файлы</button><hr><button data-open="settings">${icon('photo')}Изменить обои</button><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="fullscreen">${icon('maximize')}Полный экран</button></div>`, 'context-popup');
   const el = $('.context-popup');
-  if (el) { el.style.left = Math.min(event.clientX, innerWidth - 250) + 'px'; el.style.top = Math.min(event.clientY, innerHeight - 245) + 'px'; }
+  if (el) { el.style.left = Math.min(px(event.clientX), viewWidth() - 250) + 'px'; el.style.top = Math.min(px(event.clientY), viewHeight() - 245) + 'px'; }
 }

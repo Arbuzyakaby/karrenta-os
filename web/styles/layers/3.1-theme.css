@@ -57,7 +57,7 @@
 #desktop.dark .nav-tile { color: color-mix(in srgb, var(--user-accent) 40%, #fff); }
 .settings-sidebar .sidebar-link.selected .nav-tile { background: var(--user-accent); color: var(--on-accent, #fff); }
 .nav-tile .icon { width: 15px; height: 15px; }
-.settings-content { padding: 30px clamp(18px, 4vw, 44px) 40px; }
+.settings-content { padding: 30px clamp(18px, calc(4vw / var(--ui-scale, 1)), 44px) 40px; }
 .settings-page { max-width: 700px; margin: 0 auto; }
 .settings-page > h1 { font-family: 'Manrope', 'Segoe UI Variable', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -.8px; color: var(--t-text); }
 .settings-page .settings-description { font-size: 13px; color: var(--t-soft); margin: 6px 0 24px; line-height: 1.6; }
@@ -120,7 +120,7 @@
 .note-format { display: flex; gap: 2px; padding: 0 8px; margin-left: 4px; border-left: 1px solid var(--t-card-line); }
 .note-autosave { margin-left: auto; margin-right: 8px; font-size: 12px; color: var(--t-soft); }
 .note-autosave .icon { width: 13px; height: 13px; color: var(--user-accent); }
-.note-editor { padding: 26px clamp(22px, 6vw, 64px) 0; max-width: 820px; width: 100%; margin: 0 auto; }
+.note-editor { padding: 26px clamp(22px, calc(6vw / var(--ui-scale, 1)), 64px) 0; max-width: 820px; width: 100%; margin: 0 auto; }
 .note-date { font-size: 12px; color: var(--t-soft); margin-bottom: 8px; letter-spacing: .02em; }
 .note-title { font-size: 32px; letter-spacing: -1px; font-weight: 750; color: var(--t-text); padding-bottom: 14px; }
 .note-body { font-size: 16px; line-height: 1.75; color: var(--t-text); font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif; caret-color: var(--user-accent); }

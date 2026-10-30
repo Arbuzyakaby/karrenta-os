@@ -102,7 +102,7 @@ body.app-dragging #overlays { opacity:0; pointer-events:none; }
 .file-sort-button { white-space:nowrap; padding:4px 8px; }
 .file-sidebar .storage-info small { display:block; margin-top:4px; }
 .file-sidebar .storage-info span { display:block; }
-.desktop-shortcuts { flex-flow:column wrap; align-content:flex-start; max-height:calc(100vh - 300px); column-gap:14px; }
+.desktop-shortcuts { flex-flow:column wrap; align-content:flex-start; max-height:calc(calc(100vh / var(--ui-scale, 1)) - 300px); column-gap:14px; }
 
 /* Панель приложений: настройки и «лампа джина» */
 .dock { background:color-mix(in srgb, var(--dock-tint, #f3f6e9) calc(var(--dock-alpha, .7) * 100%), transparent) !important; gap:var(--dock-gap, 7px) !important; border-radius:var(--dock-radius, 24px) !important; }
@@ -121,6 +121,6 @@ body.app-dragging #overlays { opacity:0; pointer-events:none; }
 #desktop[data-dock-position="right"] .dock-item:hover .app-icon { transform:translateX(-7px); }
 #desktop[data-dock-position="left"] .dock-item.running .running-dot, #desktop[data-dock-position="right"] .dock-item.running .running-dot { bottom:auto; top:50%; left:auto; right:-6px; width:4px; height:4px; transform:translateY(-50%); }
 @media (max-width: 700px) { #desktop[data-dock-position="left"] .dock, #desktop[data-dock-position="right"] .dock { flex-direction:row; top:auto; bottom:12px; left:50%; right:auto; transform:translateX(-50%); } #desktop[data-dock-position] .dock-divider { width:1px; height:28px; margin:0 2px; } }
-#desktop[data-dock-position="left"] .dock, #desktop[data-dock-position="right"] .dock { max-height:calc(100vh - 90px); overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
+#desktop[data-dock-position="left"] .dock, #desktop[data-dock-position="right"] .dock { max-height:calc(calc(100vh / var(--ui-scale, 1)) - 90px); overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
 #desktop[data-dock-position="left"] .desktop-shortcuts { left:96px; }
 #desktop[data-dock-position="left"] .desktop-intro, #desktop[data-dock-position="left"] .desktop-signature { margin-left:70px; }

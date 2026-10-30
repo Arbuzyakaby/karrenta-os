@@ -19,8 +19,8 @@ export function agentSnapshot(api) {
   const overdue = open.filter(t => t.due && t.due < today);
   const windows = api.windowsInfo?.() || [];
   const lines = [
-    `KarrentaOS ${release.version}, рабочий стол ${(api.state.workspace || 0) + 1} из 3, тема ${s.dark ? 'тёмная' : 'светлая'}, акцент ${s.accent || '—'}, обои ${s.customWallpaper ? 'свои' : s.wallpaper}.`,
-    `Окна: ${windows.length ? windows.map(w => `${w.app}${w.focused ? ' (активно)' : ''}${w.minimized ? ' (свёрнуто)' : ''}`).join(', ') : 'нет открытых'}.`,
+    `KarrentaOS ${release.version}, тема ${s.dark ? 'тёмная' : 'светлая'}, акцент ${s.accent || '—'}, обои ${s.customWallpaper ? 'свои' : s.wallpaper}.`,
+    `Окна: ${windows.length ? windows.map(w => `${w.window || w.app}${w.focused ? ' (активно)' : ''}${w.minimized ? ' (свёрнуто)' : ''}`).join(', ') : 'нет открытых'}.`,
     `Задачи: ${open.length} открыто${overdue.length ? `, ${overdue.length} просрочено` : ''}. ${open.slice(0, 6).map(t => `«${text(t.title, 60)}»${t.due ? ' до ' + t.due : ''} [${t.id}]`).join('; ')}`,
     `События сегодня: ${eventsBetween(api, today, today).slice(0, 6).map(e => `${e.time || 'весь день'} ${text(e.title, 60)}`).join('; ') || 'нет'}.`,
     `Последние заметки: ${api.state.notes.filter(n => !n.deleted).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5).map(n => `«${text(n.title, 50)}» [${n.id}]`).join(', ') || 'нет'}.`,
@@ -35,6 +35,7 @@ const SETTINGS = {
   accent: value => { if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error('Акцент в формате #rrggbb'); return { accent: value.toLowerCase() }; },
   wallpaper: value => { if (!['sage', 'sand', 'dusk', 'lavender'].includes(value)) throw new Error('Обои: sage, sand, dusk или lavender'); return { wallpaper: value, customWallpaper: undefined }; },
   textSize: value => ({ textSize: Math.max(100, Math.min(130, Number(value) || 100)) }),
+  uiScale: value => { if (!['auto', '100', '125', '150', '175', '200'].includes(String(value))) throw new Error('Масштаб: auto, 100, 125, 150, 175 или 200'); return { uiScale: String(value) }; },
   motion: value => ({ motion: value === 'true' }),
   grain: value => ({ grain: value === 'true' }),
   dnd: value => ({ dnd: value === 'true' }),

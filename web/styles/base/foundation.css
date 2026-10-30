@@ -61,7 +61,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .desktop-intro { position: absolute; left: 53px; top: 42px; pointer-events: none; user-select: none; color: #f5f7eae8; text-shadow: 0 1px 12px #314f2922; }
 .desktop-date { font-size: 12px; letter-spacing: .2px; font-weight: 500; padding-left: 4px; }
 .desktop-date::first-letter { text-transform: uppercase; }
-.desktop-clock { font-family: 'Georgia', 'Times New Roman', serif; font-size: clamp(65px, 6.9vw, 104px); letter-spacing: -6px; line-height: 1.16; font-weight: 400; font-variant-numeric: lining-nums; }
+.desktop-clock { font-family: 'Georgia', 'Times New Roman', serif; font-size: clamp(65px, calc(6.9vw / var(--ui-scale, 1)), 104px); letter-spacing: -6px; line-height: 1.16; font-weight: 400; font-variant-numeric: lining-nums; }
 .desktop-intro p { font-size: 11px; padding-left: 4px; margin-top: 5px; color: #eef1dbe6; }
 .desktop-shortcuts { position: absolute; left: 38px; top: 238px; display: flex; flex-direction: column; gap: 22px; }
 .desktop-shortcut { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 6px; border-radius: 10px; min-width: 79px; color: #fbfdf3; text-shadow: 0 1px 5px #2a453b30; font-size: 11px; }

@@ -4,6 +4,7 @@ import { applyAppearance } from '../ui/customization.js';
 import { updateWorkArea, windows, focused } from './window-manager.js';
 import { scheduleWidgets } from './widgets.js';
 import { renderTopBar, renderDockBar, trayClock } from './panels.js';
+import { updateBridgeOrb } from './bridge-orb.js';
 
 let toastTimer;
 export function toast(message) {
@@ -38,12 +39,12 @@ export function renderDesktopShortcuts(){
 }
 export function renderDesktopWidgets(){scheduleWidgets();}
 export function renderMenubar() {
-  const spaceCounts=[0,1,2].map(n=>[...windows.values()].filter(w=>w.workspace===n).length);
-  $('#menubar').innerHTML = renderTopBar({settings:state.settings,focused,workspace:state.workspace,spaceCounts});
+  $('#menubar').innerHTML = renderTopBar({settings:state.settings,focused,windowCount:windows.size});
   updateClock();
 }
 export function renderDock() {
   $('#dock').innerHTML = renderDockBar({settings:state.settings,windows,focused});
+  updateBridgeOrb();
 }
 export function updateClock() {
   const now = new Date();

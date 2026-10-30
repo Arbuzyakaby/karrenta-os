@@ -2,8 +2,9 @@
 // Общие материал, кнопки, меню по правой кнопке (или удержанию) и настройки; Dock перетаскивается пальцем и мышью.
 import { icon, appIcon, apps, esc } from '../ui/icons.js';
 import { haptic } from './touch.js';
+import { appOf } from './instances.js';
+import { px, viewWidth, viewHeight, rect as screenRect } from './scale.js';
 
-export const SPACES = ['Личное', 'Работа', 'Идеи'];
 export const DEFAULT_PINNED = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
 
 // Подпись часов в верхней панели: только время, с датой или с днём недели.
@@ -19,16 +20,16 @@ export function trayClock(now, settings) {
 const group = (cls, items) => (items.filter(Boolean).length ? `<div class="kp-group ${cls}">${items.filter(Boolean).join('')}</div>` : '');
 
 // Верхняя панель: три зоны (слева, по центру, справа). Что показывать в каждой — решает пользователь.
-export function renderTopBar({ settings: s, focused, workspace, spaceCounts = [] }) {
-  const app = focused && apps[focused];
-  const spaces = `<div class="kp-spaces" role="group" aria-label="Рабочие столы">${SPACES.map((name, n) => `<button class="kp-space ${workspace === n ? 'selected' : ''}" data-workspace="${n}" aria-pressed="${workspace === n}" aria-label="Рабочий стол ${n + 1}: ${name}"><b>${n + 1}</b><span>${name}</span>${spaceCounts[n] ? '<i class="kp-space-dot"></i>' : ''}</button>`).join('')}<button class="kp-btn kp-icon" data-shell="overview" aria-label="Обзор окон">${icon('layout')}</button></div>`;
+export function renderTopBar({ settings: s, focused, windowCount = 0 }) {
+  const app = focused && apps[appOf(focused)];
   const clock = `<button class="kp-btn kp-clock" data-shell="calendar" id="tray-time" aria-label="Дата и время"></button>`;
-  const center = { workspaces: spaces, clock, app: app ? `<span class="kp-title">${esc(app.title)}</span>` : '<span class="kp-title">Рабочий стол</span>', none: '' }[s.barCenter];
+  const center = { clock, app: app ? `<span class="kp-title">${esc(app.title)}</span>` : '<span class="kp-title">Рабочий стол</span>', none: '' }[s.barCenter];
   const left = [
     s.barShowBrand && `<button class="kp-btn kp-brand" data-shell="system" aria-label="Меню KarrentaOS"><span class="kp-mark">k.</span><span class="kp-brand-name">Karrenta<span>OS</span></span></button>`,
-    s.barShowApp && s.barCenter !== 'app' && `<button class="kp-btn kp-app" data-shell="current">${app ? appIcon(focused, 'kp-app-icon') : `<span class="kp-app-icon kp-app-desk">${icon('desktop')}</span>`}<span>${app ? esc(app.title) : 'Рабочий стол'}</span></button>`,
+    s.barShowApp && s.barCenter !== 'app' && `<button class="kp-btn kp-app" data-shell="current">${app ? appIcon(appOf(focused), 'kp-app-icon') : `<span class="kp-app-icon kp-app-desk">${icon('desktop')}</span>`}<span>${app ? esc(app.title) : 'Рабочий стол'}</span></button>`,
   ];
   const right = [
+    windowCount > 1 && `<button class="kp-btn kp-icon" data-shell="overview" aria-label="Обзор окон">${icon('layout')}</button>`,
     s.barShowSearch && `<button class="kp-btn kp-icon" data-shell="search" aria-label="Поиск">${icon('search')}</button>`,
     s.barShowControls && `<button class="kp-btn kp-tray" data-shell="controls" aria-label="Центр управления">${icon(s.wifi ? 'wifi' : 'cloud')}${icon(s.volume ? 'volume' : 'mute')}<span class="kp-battery">${icon('battery')}</span></button>`,
     s.barClock !== 'hidden' && s.barCenter !== 'clock' && clock,
@@ -45,10 +46,13 @@ export function dockApps(settings, running) {
 }
 
 export function renderDockBar({ settings: s, windows, focused }) {
-  const { pinned, recent } = dockApps(s, [...windows.keys()]);
+  // Значок один на приложение, даже если окон несколько: точки под ним показывают, сколько окон открыто.
+  const running = [...new Set([...windows.keys()].map(appOf))];
+  const { pinned, recent } = dockApps(s, running);
   const item = id => {
-    const w = windows.get(id);
-    return `<button class="kd-item ${w ? 'running' : ''} ${w?.minimized ? 'minimized' : ''} ${focused === id ? 'focused' : ''}" data-open="${id}" data-dock-app="${id}" aria-label="${esc(apps[id].title)}${w ? ', открыто' : ''}">${appIcon(id)}<span class="kd-label">${esc(apps[id].title)}</span><span class="kd-dot"></span></button>`;
+    const own = [...windows.entries()].filter(([key]) => appOf(key) === id).map(([, w]) => w);
+    const count = own.length, minimized = count > 0 && own.every(w => w.minimized);
+    return `<button class="kd-item ${count ? 'running' : ''} ${minimized ? 'minimized' : ''} ${appOf(focused) === id ? 'focused' : ''} ${count > 1 ? 'kd-multi' : ''}" data-open="${id}" data-dock-app="${id}" aria-label="${esc(apps[id].title)}${count > 1 ? `, окон: ${count}` : count ? ', открыто' : ''}">${appIcon(id)}<span class="kd-label">${esc(apps[id].title)}</span><span class="kd-dot">${count > 1 ? '<i></i>'.repeat(Math.min(count, 3) - 1) : ''}</span></button>`;
   };
   const parts = [
     s.dockLauncher ? `<button class="kd-item kd-launcher" data-shell="launcher" aria-label="Все приложения"><span class="kd-launcher-icon">${icon('grid')}</span><span class="kd-label">Все приложения</span></button>` : '',
@@ -62,13 +66,15 @@ export function renderDockBar({ settings: s, windows, focused }) {
 // Меню панели — одно для обеих: по правой кнопке мыши или удержанию пальцем.
 const seg = (key, value, options) => `<div class="kp-menu-seg" role="radiogroup">${options.map(([v, label, ico]) => `<button role="radio" aria-checked="${value === v}" class="${value === v ? 'selected' : ''}" data-panel="set:${key}=${v}">${ico ? icon(ico) : ''}<span>${label}</span></button>`).join('')}</div>`;
 const check = (key, label, s) => `<button class="kp-menu-item" role="menuitemcheckbox" aria-checked="${Boolean(s[key])}" data-panel="toggle:${key}"><span class="kp-check">${s[key] ? icon('check') : ''}</span>${label}</button>`;
-export function panelMenu(kind, { settings: s, app, running, minimized }) {
+export function panelMenu(kind, { settings: s, app, running, minimized, windowList = [], multi = false }) {
   if (kind === 'app' && apps[app]) {
-    const pinned = (s.pinnedApps || []).includes(app);
-    return `<div class="kp-menu"><div class="kp-menu-head">${appIcon(app)}<b>${esc(apps[app].title)}</b></div>
-      <button class="kp-menu-item" data-panel="open:${app}">${icon(running ? 'restore' : 'external')}${running ? 'Показать окно' : 'Открыть'}</button>
-      ${running && !minimized ? `<button class="kp-menu-item" data-panel="minimize:${app}">${icon('minus')}Свернуть</button>` : ''}
-      ${running ? `<button class="kp-menu-item" data-panel="close:${app}">${icon('close')}Закрыть окно</button>` : ''}
+    const pinned = (s.pinnedApps || []).includes(app), many = windowList.length > 1;
+    const list = many ? `<span class="kp-menu-label">Окна</span>${windowList.map(w => `<button class="kp-menu-item kp-menu-window ${w.focused ? 'current' : ''}" data-panel="open-window:${w.id}">${icon(w.minimized ? 'minus' : 'restore')}<span>${esc(w.title)}</span>${w.detail ? `<small>${esc(w.detail)}</small>` : ''}</button>`).join('')}<hr>` : '';
+    return `<div class="kp-menu"><div class="kp-menu-head">${appIcon(app)}<b>${esc(apps[app].title)}</b></div>${list}
+      ${many ? '' : `<button class="kp-menu-item" data-panel="open:${app}">${icon(running ? 'restore' : 'external')}${running ? 'Показать окно' : 'Открыть'}</button>`}
+      ${multi && running ? `<button class="kp-menu-item" data-panel="new-window:${app}">${icon('plus')}Новое окно<kbd>Shift+клик</kbd></button>` : ''}
+      ${running && !minimized ? `<button class="kp-menu-item" data-panel="minimize:${app}">${icon('minus')}${many ? 'Свернуть все' : 'Свернуть'}</button>` : ''}
+      ${running ? `<button class="kp-menu-item" data-panel="close:${app}">${icon('close')}${many ? 'Закрыть все окна' : 'Закрыть окно'}</button>` : ''}
       ${app !== 'trash' ? `<button class="kp-menu-item" data-panel="${pinned ? 'unpin' : 'pin'}:${app}">${icon(pinned ? 'minus' : 'plus')}${pinned ? 'Убрать из Dock' : 'Оставить в Dock'}</button>` : ''}
       <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button></div>`;
   }
@@ -79,7 +85,7 @@ export function panelMenu(kind, { settings: s, app, running, minimized }) {
     <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button></div>`;
   return `<div class="kp-menu"><div class="kp-menu-head"><span class="kp-menu-glyph">${icon('list')}</span><b>Верхняя панель</b></div>
     <span class="kp-menu-label">Вид</span>${seg('barStyle', s.barStyle, [['islands', 'Острова'], ['floating', 'Парящая'], ['full', 'Строка']])}
-    <span class="kp-menu-label">В центре</span>${seg('barCenter', s.barCenter, [['workspaces', 'Столы'], ['clock', 'Часы'], ['app', 'Окно'], ['none', 'Пусто']])}
+    <span class="kp-menu-label">В центре</span>${seg('barCenter', s.barCenter, [['clock', 'Часы'], ['app', 'Окно'], ['none', 'Пусто']])}
     ${check('barSeconds', 'Секунды в часах', s)}${check('barAutoHide', 'Прятать автоматически', s)}
     <hr><button class="kp-menu-item" data-panel="settings:topbar">${icon('settings')}Настроить верхнюю панель…</button></div>`;
 }
@@ -114,15 +120,16 @@ export function initDockDrag(os) {
     session.thickness = Math.min(rect.width, rect.height);
   };
   const placeGhost = ({ position, align }) => {
-    const len = Math.min(session.length, (position === 'bottom' ? innerWidth : innerHeight) - 40), t = session.thickness, gap = 10;
+    const vw = viewWidth(), vh = viewHeight();
+    const len = Math.min(session.length, (position === 'bottom' ? vw : vh) - 40), t = session.thickness, gap = 10;
     const top = os.barBottom() + gap;
     let left, topPx, w, h;
     if (position === 'bottom') {
-      w = len; h = t; topPx = innerHeight - h - gap;
-      left = align === 'left' ? gap : align === 'right' ? innerWidth - w - gap : (innerWidth - w) / 2;
+      w = len; h = t; topPx = vh - h - gap;
+      left = align === 'left' ? gap : align === 'right' ? vw - w - gap : (vw - w) / 2;
     } else {
-      w = t; h = Math.min(len, innerHeight - top - gap); left = position === 'left' ? gap : innerWidth - w - gap;
-      topPx = align === 'left' ? top : align === 'right' ? innerHeight - h - gap : top + (innerHeight - top - h - gap) / 2;
+      w = t; h = Math.min(len, vh - top - gap); left = position === 'left' ? gap : vw - w - gap;
+      topPx = align === 'left' ? top : align === 'right' ? vh - h - gap : top + (vh - top - h - gap) / 2;
     }
     Object.assign(ghost.style, { left: left + 'px', top: topPx + 'px', width: w + 'px', height: h + 'px' });
     zones.querySelectorAll('[data-zone]').forEach(z => z.classList.toggle('active', z.dataset.zone === position));
@@ -130,7 +137,7 @@ export function initDockDrag(os) {
   const begin = () => {
     session.dragging = true;
     clearTimeout(session.timer);
-    const rect = dock.getBoundingClientRect();
+    const rect = screenRect(dock);
     session.rect = rect;
     os.closeOverlay();
     dock.classList.add('kd-dragging');
@@ -138,7 +145,7 @@ export function initDockDrag(os) {
     showZones(rect);
   };
   const update = e => {
-    const dx = e.clientX - session.x, dy = e.clientY - session.y;
+    const dx = px(e.clientX - session.x), dy = px(e.clientY - session.y);
     dock.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
     const zone = dockZone(e.clientX, e.clientY, innerWidth, innerHeight);
     if (!current || zone.position !== current.position || zone.align !== current.align) {
@@ -162,13 +169,13 @@ export function initDockDrag(os) {
   const settle = (from, apply) => {
     dock.style.transform = '';
     apply();
-    const to = dock.getBoundingClientRect();
+    const to = screenRect(dock);
     if (reduceMotion()) return;
     const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
     dock.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.96)`, opacity: 0.55 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.22,1.2,.36,1)' });
   };
   const finish = () => {
-    const from = dock.getBoundingClientRect(), zone = current;
+    const from = screenRect(dock), zone = current;
     cleanup();
     if (!zone) return;
     haptic(12);
@@ -239,9 +246,9 @@ export function initDockDrag(os) {
     const side = innerWidth < 700 ? 'bottom' : desktop.dataset.dockPosition || 'bottom';
     tip.dataset.side = side;
     tip.classList.add('visible');
-    const r = item.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    const r = screenRect(item), t = screenRect(tip);
     const [x, y] = side === 'left' ? [r.right + 14, r.top + (r.height - t.height) / 2] : side === 'right' ? [r.left - 14 - t.width, r.top + (r.height - t.height) / 2] : [r.left + (r.width - t.width) / 2, r.top - 14 - t.height];
-    tip.style.left = Math.max(6, Math.min(innerWidth - t.width - 6, x)) + 'px';
+    tip.style.left = Math.max(6, Math.min(viewWidth() - t.width - 6, x)) + 'px';
     tip.style.top = Math.max(6, y) + 'px';
   };
   dock.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') showTip(e.target.closest('.kd-item')); });
@@ -256,7 +263,7 @@ export function initDockDrag(os) {
     const position = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'bottom' }[e.key];
     if (!position) return;
     e.preventDefault();
-    settle(dock.getBoundingClientRect(), () => os.place({ dockPosition: position }));
+    settle(screenRect(dock), () => os.place({ dockPosition: position }));
     dock.querySelector('[data-dock-drag]')?.focus();
   });
 }

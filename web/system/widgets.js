@@ -1,4 +1,5 @@
 import { icon, esc, apps, appIcon } from '../ui/icons.js';
+import { px, rect as screenRect } from './scale.js';
 import { focusRemaining } from '../apps/focus/clock.js';
 
 // Desktop widget engine: grid placement, three sizes, edit mode, gallery.
@@ -129,7 +130,7 @@ export const WIDGET_TYPES = {
 /* ---------- Layout ---------- */
 function geometry() {
   const cs = getComputedStyle(layer), cell = parseFloat(cs.getPropertyValue('--wcell')) || 64, gap = parseFloat(cs.getPropertyValue('--wgap')) || 12;
-  const r = layer.getBoundingClientRect(), width = r.width || 800, height = r.height || 500;
+  const r = screenRect(layer), width = r.width || 800, height = r.height || 500;
   const cols = Math.max(2, Math.floor((width + gap) / (cell + gap))), rows = Math.max(2, Math.floor((height + gap) / (cell + gap)));
   return { cell, gap, cols, rows, offset: Math.max(0, width - (cols * (cell + gap) - gap)) };
 }
@@ -224,7 +225,7 @@ function startDrag(el, e) {
   let moved = false, target = null, ghost = null;
   el.setPointerCapture(e.pointerId);
   const move = ev => {
-    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    const dx = px(ev.clientX - sx), dy = px(ev.clientY - sy);
     if (!moved && Math.hypot(dx, dy) < 6) return;
     if (!moved) { moved = true; el.classList.add('dragging'); ghost = document.createElement('div'); ghost.className = 'kw-ghost'; layer.append(ghost); layer.querySelector('.kw-sizebar')?.remove(); }
     el.style.transform = `translate(${dx}px,${dy}px) scale(1.04)`;

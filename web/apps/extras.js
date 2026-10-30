@@ -1,6 +1,6 @@
 import { setExtrasApi, api, ui, changed } from './extras-shared.js';
 import { loadAgentConfig, agentAbort, agentAction, agentSend, agentChat, prefs } from '../agent/chat.js';
-import { loadBridge, renderWindows, windowsClick, windowsSubmit } from './windows/index.js';
+import { loadBridge, renderWindows, windowsClick, windowsSubmit, bindWindows, autoConnect } from './windows/index.js';
 import { completeFocus } from './focus/clock.js';
 import { clock, remaining, renderFocus, focusClick } from './focus/index.js';
 import { icon, esc } from '../ui/icons.js';
@@ -16,7 +16,7 @@ export function initExtras(value) {
   api.state.focus ||= {duration:25*60,remaining:25*60,endAt:null,sessions:0,mode:'focus'};
   api.state.settings.motion ??= true;
   api.state.settings.widgets ??= true;
-  if(!ticker){ticker=setInterval(tick,1000);window.addEventListener('focus',()=>{if(ui.windows.connected)loadBridge().then(()=>api.refresh('windows')).catch(e=>{ui.windows.error=e.message;api.refresh('windows');});});}
+  if(!ticker){ticker=setInterval(tick,1000);window.addEventListener('focus',()=>{if(ui.windows.connected&&!ui.windows.reconnecting)loadBridge().then(()=>api.refresh('windows')).catch(()=>{});});setTimeout(autoConnect,600);}
 }
 export function launchExtra(id,params) { if(id==='windows' && params.noteId) ui.windows.noteId=params.noteId; }
 function tick() {
@@ -47,6 +47,7 @@ export async function extraSubmit(form,element) {
 }
 export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);if(field==='agent-draft')ui.agent.draft=value;}
 export function bindExtra(id,root) {
+  if(id==='windows'){bindWindows(root);return;}
   if(id==='agent'){
     const log=root.querySelector('.agent-log');if(log)log.scrollTop=agentChat().log.length?log.scrollHeight:0;
     const area=root.querySelector('.agent-composer textarea');

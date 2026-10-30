@@ -41,7 +41,7 @@
 #desktop .agent-error { margin: 0 16px 8px; padding: 9px 14px; border-radius: 12px; font-size: 12px; background: color-mix(in srgb, var(--ag-bad) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ag-bad) 38%, transparent); color: var(--ag-bad); }
 
 /* ---------- Conversation ---------- */
-#desktop .agent-log { padding: 22px clamp(14px, 4vw, 40px) 12px; display: flex; flex-direction: column; gap: 4px; }
+#desktop .agent-log { padding: 22px clamp(14px, calc(4vw / var(--ui-scale, 1)), 40px) 12px; display: flex; flex-direction: column; gap: 4px; }
 #desktop .agent-log > * { width: 100%; max-width: 780px; margin-left: auto; margin-right: auto; }
 #desktop .agent-message { margin: 0 0 18px; }
 #desktop .agent-message.assistant { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; }
@@ -87,7 +87,7 @@
 #desktop .agent-approval pre { background: var(--ag-code); color: var(--ag-code-ink); border: 1px solid var(--ag-line); border-radius: 10px; }
 
 /* empty state */
-#desktop .agent-empty { max-width: 640px; min-height: 0; margin: 4vh auto 0; align-items: flex-start; }
+#desktop .agent-empty { max-width: 640px; min-height: 0; margin: calc(4vh / var(--ui-scale, 1)) auto 0; align-items: flex-start; }
 #desktop .agent-emblem { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; font-size: 28px; letter-spacing: -2px; background: var(--user-accent); color: var(--on-accent, #fff); }
 #desktop .agent-empty h1 { font-size: 30px; font-weight: 700; margin: 16px 0 6px; color: var(--ink); }
 #desktop .agent-empty > p { color: var(--muted); font-size: 14px; }
@@ -97,7 +97,7 @@
 #desktop .agent-chip:hover { border-color: color-mix(in srgb, var(--user-accent) 55%, transparent); transform: translateY(-1px); }
 
 /* ---------- Composer ---------- */
-#desktop .agent-composer-wrap { padding: 4px clamp(12px, 4vw, 40px) 16px; }
+#desktop .agent-composer-wrap { padding: 4px clamp(12px, calc(4vw / var(--ui-scale, 1)), 40px) 16px; }
 #desktop .agent-composer-wrap > * { max-width: 780px; margin-left: auto; margin-right: auto; }
 #desktop .agent-composer { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 10px 16px; background: var(--ag-field); border: 1px solid var(--ag-line); border-radius: 22px; box-shadow: none; transition: border-color .15s, box-shadow .15s; }
 #desktop .agent-composer:focus-within { border-color: color-mix(in srgb, var(--user-accent) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--user-accent) 20%, transparent); }

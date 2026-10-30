@@ -1,5 +1,7 @@
 import { panelAction, closeOverlay, showSystem, showLauncher, showControls, showCalendarPopup, showNotifications, showOverview, lockScreen, setOverlay, shuttingDown, contextMenu, overlay, showPanelMenu } from './system/overlays.js';
-import { switchWorkspace, snapWindow, windows, focusWindow, openApp, focused, minimizeWindow, closeWindow, updateWorkArea } from './system/window-manager.js';
+import { snapWindow, windows, focusWindow, openApp, focused, minimizeWindow, closeWindow, updateWorkArea, windowTitle, setWindowNotice } from './system/window-manager.js';
+import { appOf, windowsOf, MULTI } from './system/instances.js';
+import { windowSnapshot, restoreWindowState } from './apps/shared.js';
 import { state, persist, desktop, fs, storageWarning, setPersistedAgent, $ } from './system/state.js';
 import { openFile } from './apps/files/index.js';
 import { initApps } from './apps/index.js';
@@ -11,12 +13,12 @@ import { release } from './core/release.js';
 import { initWidgets } from './system/widgets.js';
 import { initControls } from './ui/controls.js';
 import { initDockDrag } from './system/panels.js';
+import { resolveScale } from './system/scale.js';
+import { initBridgeOrb, updateBridgeOrb } from './system/bridge-orb.js';
 
 document.addEventListener('click', e => {
   const panel=e.target.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
-  const workspace=e.target.closest('[data-workspace]');if(workspace){switchWorkspace(Number(workspace.dataset.workspace));return;}
   const arrange=e.target.closest('[data-arrange]');if(arrange){snapWindow(arrange.dataset.app,arrange.dataset.arrange);return;}
-  const move=e.target.closest('[data-move-workspace]');if(move){const w=windows.get(move.dataset.app);if(w){w.workspace=Number(move.dataset.moveWorkspace);state.windowSpaces[move.dataset.app]=w.workspace;switchWorkspace(state.workspace);}return;}
   const restore=e.target.closest('[data-restore-window]');if(restore){closeOverlay();focusWindow(restore.dataset.restoreWindow);return;}
   const note=e.target.closest('[data-search-note]');if(note){openApp('notes',{noteId:note.dataset.searchNote});return;}
   const file=e.target.closest('[data-search-file]');if(file){closeOverlay();openApp('files');openFile(file.dataset.searchFile);return;}
@@ -33,8 +35,8 @@ document.addEventListener('click', e => {
   const open = e.target.closest('[data-open]');
   if (open) {
     const id = open.dataset.open;
-    if (open.closest('#dock') && windows.has(id) && focused === id && !windows.get(id).minimized) minimizeWindow(id);
-    else openApp(id,open.dataset.noteWindows?{noteId:open.dataset.noteWindows}:{});
+    if (open.closest('#dock')) { dockOpen(id, e.shiftKey); return; }
+    openApp(id,open.dataset.noteWindows?{noteId:open.dataset.noteWindows}:{});
     return;
   }
   const shell = e.target.closest('[data-shell]')?.dataset.shell;
@@ -59,6 +61,20 @@ document.addEventListener('click', e => {
   const toggle = e.target.closest('[data-setting-toggle]')?.dataset.settingToggle;
   if (toggle) { state.settings[toggle] = !state.settings[toggle]; if (toggle === 'dark') state.settings.theme = state.settings.dark ? 'dark' : 'light'; persist(); applySettings(); setOverlay(null); showControls(); refresh('settings'); }
 });
+// Значок в Dock: открыть или показать окно; у активного приложения — следующее его окно, а после последнего свернуть.
+// Shift+клик и средняя кнопка открывают новое окно Блокнота или Файлов.
+function dockOpen(id, newWindow) {
+  if (newWindow && MULTI.has(id) && windows.size) { openApp(id, { newWindow: true }); return; }
+  const own = windowsOf(id, windows.keys()).sort((a, b) => Number(windows.get(a).el.style.zIndex) - Number(windows.get(b).el.style.zIndex));
+  if (!own.length || !focused || appOf(focused) !== id || windows.get(focused).minimized) { openApp(id); return; }
+  const shown = own.filter(w => !windows.get(w).minimized);
+  if (shown.length > 1) focusWindow(shown[0]);
+  else minimizeWindow(focused);
+}
+document.addEventListener('auxclick', e => {
+  const open = e.button === 1 && e.target.closest('#dock [data-open]');
+  if (open && MULTI.has(open.dataset.open)) { e.preventDefault(); openApp(open.dataset.open, { newWindow: true }); }
+});
 document.addEventListener('input', e => {
   const key = e.target.dataset.systemRange;
   if (key) { state.settings[key] = Number(e.target.value); persist(); applySettings(); }
@@ -66,28 +82,32 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeOverlay();
   if ((e.ctrlKey || e.metaKey) && e.code === 'Space') { e.preventDefault(); showLauncher(true); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && focused === 'notes') { e.preventDefault(); if(persist())toast('Заметка сохранена'); }
-  if(e.altKey&&!e.ctrlKey&&['Digit1','Digit2','Digit3'].includes(e.code)){e.preventDefault();switchWorkspace(Number(e.code.slice(-1))-1);}
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && appOf(focused) === 'notes') { e.preventDefault(); if(persist())toast('Заметка сохранена'); }
   if(e.altKey&&e.shiftKey&&focused&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();snapWindow(focused,e.key==='ArrowLeft'?'left':'right');}
   if(e.ctrlKey&&e.altKey&&e.code==='KeyO'){e.preventDefault();showOverview();}
   if(e.key==='Enter'&&shuttingDown)document.querySelector('[data-unlock]')?.click();
 });
 document.addEventListener('contextmenu', contextMenu);
 // Пока открыта экранная клавиатура, экран лишь кажется меньше: окна не подгоняются, чтобы они не прыгали.
-window.addEventListener('resize',()=>{if(desktop.classList.contains('keyboard-open')||(desktop.dataset.touch==='true'&&isTextField(document.activeElement)))return;updateWorkArea();});
-initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, close: closeWindow, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:id,title:apps[id].title,workspace:w.workspace+1,minimized:w.minimized,maximized:w.maximized,focused:id===focused})), icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts });
+window.addEventListener('resize',()=>{if(desktop.classList.contains('keyboard-open')||(desktop.dataset.touch==='true'&&isTextField(document.activeElement)))return;if(resolveScale(state.settings.uiScale,{width:innerWidth,height:innerHeight})!==Number(desktop.dataset.scale||100)){applySettings();refresh('settings');}else updateWorkArea();});
+initApps({ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, close: id=>{(windows.has(id)?[id]:windowsOf(id,windows.keys())).forEach(closeWindow);}, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:appOf(id),window:id,title:windowTitle(id),minimized:w.minimized,maximized:w.maximized,focused:id===focused})), icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts, orb:()=>updateBridgeOrb() });
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
 initWidgets({state,persist,toast,open:openApp,refresh,fs});
 initControls(desktop);
-initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,workspace:()=>state.workspace,switchWorkspace,controls:()=>{setOverlay(null);showControls();},closeOverlay});
+initBridgeOrb({open:()=>openApp('windows')});
+initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();
 setInterval(updateClock, 1000);
-const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[id]):['files'];
-const previousWorkspace=state.workspace;
-for(const id of previousApps)openApp(id);
-switchWorkspace(previousWorkspace);
+setWindowNotice(toast);
+// Окна открываются как были: каждое окно Блокнота и Файлов — на своей заметке и в своей папке.
+const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[appOf(id)]):['files'];
+state.windowInstances ||= {};
+for(const id of previousApps){restoreWindowState(id,state.windowInstances[id]);openApp(appOf(id),{winId:id});}
+const rememberWindows=()=>{state.windowInstances=windowSnapshot();persist();};
+addEventListener('pagehide',rememberWindows);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberWindows();});
 document.addEventListener('dragstart', e => {
   const app = e.target.closest?.('[data-drag-app]');
   if (!app) return;

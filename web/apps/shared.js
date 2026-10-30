@@ -4,9 +4,55 @@ import { normalizeAppearance } from '../ui/customization.js';
 
 export let api;
 export function setApi(value) { api = value; }
+// Состояние окон Блокнота и Файлов своё у каждого окна (3.7). local.notes и local.files указывают на окно,
+// с которым сейчас идёт работа: его выбирают фокус, перерисовка и обработчики событий через useWindow.
+const windowDefaults = {
+  files: () => ({ folder: 'home', view: 'grid', query: '', history: ['home'], position: 0, selected: [], anchor: null, sort: 'name' }),
+  notes: () => ({ selected: 'welcome', sidebar: true, query: '' }),
+};
+const instances = { files: windowDefaults.files(), notes: windowDefaults.notes() };
+const current = { files: 'files', notes: 'notes' };
+const appOfWindow = id => String(id).split('~')[0];
+// Делает окно текущим. Новое дополнительное окно начинает с того же места, что и окно, открытое последним.
+export function useWindow(id, fresh = false) {
+  const app = appOfWindow(id);
+  if (!windowDefaults[app]) return;
+  if (!instances[id] || (fresh && id !== app && !instances[id].restored)) {
+    const from = instances[current[app]] || windowDefaults[app]();
+    instances[id] = { ...structuredClone(from), query: '', ...(app === 'files' ? { selected: [], anchor: null } : {}) };
+  }
+  delete instances[id].restored;
+  current[app] = id;
+}
+// Работа с окном на время одного вызова: например, перерисовка соседнего окна не должна менять текущее.
+export function withWindow(id, fn) {
+  const app = appOfWindow(id);
+  if (!windowDefaults[app]) return fn();
+  const previous = current[app];
+  useWindow(id);
+  try { return fn(); } finally { if (instances[previous]) current[app] = previous; }
+}
+export function forgetWindow(id) {
+  const app = appOfWindow(id);
+  if (!windowDefaults[app] || id === app) return;
+  delete instances[id];
+  if (current[app] === id) current[app] = app;
+}
+export const currentWindow = app => current[app] || app;
+// Что запомнить, чтобы окна открылись на тех же заметках и папках после перезагрузки.
+export function windowSnapshot() {
+  return Object.fromEntries(Object.entries(instances).map(([id, s]) => [id, appOfWindow(id) === 'files' ? { folder: s.folder, view: s.view, sort: s.sort } : { selected: s.selected, sidebar: s.sidebar }]));
+}
+export function restoreWindowState(id, saved) {
+  const app = appOfWindow(id);
+  if (!windowDefaults[app] || !saved) return;
+  const base = windowDefaults[app]();
+  instances[id] = { ...base, ...saved, history: app === 'files' ? [saved.folder || 'home'] : undefined, position: 0, restored: true };
+  if (app === 'notes') delete instances[id].history;
+}
 export const local = {
-  files: { folder: 'home', view: 'grid', query: '', history: ['home'], position: 0, selected: [], anchor: null, sort: 'name' },
-  notes: { selected: 'welcome', sidebar: true, query: '' },
+  get files() { return instances[current.files] ||= windowDefaults.files(); },
+  get notes() { return instances[current.notes] ||= windowDefaults.notes(); },
   browser: { tabs: [{ url: 'karrenta://start', history: ['karrenta://start'], position: 0 }], active: 0 },
   gallery: { index: 0 },
   settings: { section: 'appearance' },
@@ -26,7 +72,7 @@ export function download(name, content, type = 'text/plain;charset=utf-8') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function ask(id, title, value, submit, label = 'Создать') {
-  const root = document.querySelector(`.window-${id} .app-content`);
+  const root = document.querySelector(`.window[data-win="${currentWindow(id)}"] .app-content`) || document.querySelector(`.window-${id} .app-content`);
   root.querySelector('.app-dialog-backdrop')?.remove();
   const div = document.createElement('div');
   div.className = 'app-dialog-backdrop';
