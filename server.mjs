@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,4 +25,13 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   } catch { res.writeHead(404); res.end('Not found'); }
 });
-server.listen(port, '127.0.0.1', () => console.log('Local: http://127.0.0.1:' + server.address().port));
+const openBrowser = url => {
+  if (process.env.KARRENTA_OPEN !== '1') return;
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try { spawn(cmd, args, { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).on('error', () => {}).unref(); } catch { /* Адрес остаётся в консоли. */ }
+};
+server.on('error', error => {
+  if (error.code === 'EADDRINUSE') { console.log('KarrentaOS уже запущена: http://127.0.0.1:' + port + '/'); openBrowser('http://127.0.0.1:' + port + '/'); setTimeout(() => process.exit(0), 1500); return; }
+  console.error('Не удалось запустить сервер:', error.message); process.exit(1);
+});
+server.listen(port, '127.0.0.1', () => { const url = 'http://127.0.0.1:' + server.address().port + '/'; console.log('Local: ' + url); openBrowser(url); });
