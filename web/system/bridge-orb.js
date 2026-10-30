@@ -49,7 +49,7 @@ export function updateBridgeOrb() {
 // Позиция хранится долями экрана, чтобы орб оставался у края при любом масштабе и размере окна.
 function place() {
   const p = prefs(), vw = viewWidth(), vh = viewHeight();
-  const x = Math.round((p.x ?? 1) * vw - SIZE / 2), y = Math.round((p.y ?? 0.42) * vh - SIZE / 2);
+  const x = Math.round((p.x ?? 1) * vw - SIZE / 2), y = Math.round((p.y ?? 0.62) * vh - SIZE / 2);
   orb.style.left = Math.max(30, Math.min(vw - SIZE - 30, x)) + 'px';
   orb.style.top = Math.max(50, Math.min(vh - SIZE - 6, y)) + 'px';
 }
