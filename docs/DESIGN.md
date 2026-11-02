@@ -1,4 +1,22 @@
-# KarrentaOS / SB Glass
+# KarrentaOS / SkeuoMint
+
+## Version 4.0 design contract — SkeuoMint
+
+Neo-skeuomorphism in mint: soft ceramic holds the form, water replaces glass. Palette: mint #9ED9C3, foam #F2FBF7, sea #4FB8B0, ink #15312B, muted #557870, default accent #2FA58A; the dark theme is night water #0E1D1B with bioluminescent mint. Onest for clocks, headings and large numerals; Segoe UI Variable for compact controls.
+
+Materials (web/styles/skeuomint/materials.css): ceramic — matte raised surfaces with fine noise and a highlight from the light source; well — inset fields, tracks and groups; water — translucent depth with a bright meniscus on top, a darker bottom and slow caustics; drop — buttons, badges and window controls. Every shadow is computed from the light angle (Settings → Material) and the relief depth, so all surfaces agree about where the light is.
+
+Water is stylized by default (highlights, caustics, press ripples, splashes). «Living water» adds a real SVG displacement backdrop under the Dock, the corner drop, popups and the active window title (Chromium only, silent fallback). «Calm» stops all water motion. Reduced transparency and reduced motion override everything.
+
+There is no top bar. The clock, search, status, notifications and a quick question to the agent live in the Dock tray or in a water drop in a chosen screen corner; the system menu opens from the launcher, the drop and the Control Center. The current app name moved into the window title, whose app glyph opens the window menu (snap halves and quarters, minimize others, new window, close). Hot corners run a chosen action.
+
+Motion is physical and short: windows emerge from a drop and evaporate when closed, minimize as a genie into the Dock icon with a splash, maximize and snap with a spring FLIP; the Dock magnifies like a lens; toggles fill like a tube of water; sliders show a liquid level that always ends under the thumb. Durations scale with «Animation speed», springs with «Springiness». Shaking a window by its title minimizes all others; shaking again brings them back.
+
+Layout: one settings registry (web/core/settings-schema.js) defines every setting, its range, section and agent access. Container size governs app layouts; each window also carries data-span (xs–xl) from a ResizeObserver. The work area starts at the top edge and reserves only the Dock side; a «smart» Dock hides only while a window covers it.
+
+---
+
+# Version 3 (SB Glass), kept for history
 
 ## Version 3 design contract
 

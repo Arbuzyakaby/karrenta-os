@@ -1,41 +1,38 @@
-// Панели KarrentaOS 3.5: верхняя панель и Dock построены на одной системе.
-// Общие материал, кнопки, меню по правой кнопке (или удержанию) и настройки; Dock перетаскивается пальцем и мышью.
+// Панели KarrentaOS 4.0: верхней панели больше нет. Часы, поиск, статус и уведомления живут в трее Dock
+// или в капле в углу (corner-drop.js). Меню по правой кнопке (или удержанию) и перетаскивание Dock — здесь.
 import { icon, appIcon, apps, esc } from '../ui/icons.js';
 import { haptic } from './touch.js';
 import { appOf } from './instances.js';
 import { px, viewWidth, viewHeight, rect as screenRect } from './scale.js';
+import { DEFAULT_PINNED } from '../core/settings-schema.js';
 
-export const DEFAULT_PINNED = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
+export { DEFAULT_PINNED };
 
-// Подпись часов в верхней панели: только время, с датой или с днём недели.
-export function trayClock(now, settings) {
+// Части подписи часов: время (с секундами по желанию) и дата — для трея, капли и подсказок.
+export function clockParts(now, settings) {
   const zone = settings.clockZone === 'local' ? undefined : settings.clockZone || 'Europe/Minsk';
-  const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: settings.barSeconds ? '2-digit' : undefined, timeZone: zone, hour12: settings.clockFormat === '12' });
-  if (settings.barClock === 'time') return time;
+  const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: settings.traySeconds ? '2-digit' : undefined, timeZone: zone, hour12: settings.clockFormat === '12' });
   const date = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: zone }).replace('.', '');
-  if (settings.barClock === 'full') return `${now.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: zone })} ${date}  ${time}`;
-  return `${date}  ${time}`;
+  const weekday = now.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: zone });
+  return { time, date: settings.trayClock === 'time' ? '' : settings.trayClock === 'full' ? `${weekday}, ${date}` : date };
 }
+// Подпись часов одной строкой: только время, с датой или с днём недели.
+export function trayClock(now, settings) {
+  const { time, date } = clockParts(now, settings);
+  return date ? `${date}  ${time}` : time;
+}
+export const unreadCount = state => (state.notifications || []).filter(n => n.at > (state.notificationsSeen || 0)).length;
 
-const group = (cls, items) => (items.filter(Boolean).length ? `<div class="kp-group ${cls}">${items.filter(Boolean).join('')}</div>` : '');
-
-// Верхняя панель: три зоны (слева, по центру, справа). Что показывать в каждой — решает пользователь.
-export function renderTopBar({ settings: s, focused, windowCount = 0 }) {
-  const app = focused && apps[appOf(focused)];
-  const clock = `<button class="kp-btn kp-clock" data-shell="calendar" id="tray-time" aria-label="Дата и время"></button>`;
-  const center = { clock, app: app ? `<span class="kp-title">${esc(app.title)}</span>` : '<span class="kp-title">Рабочий стол</span>', none: '' }[s.barCenter];
-  const left = [
-    s.barShowBrand && `<button class="kp-btn kp-brand" data-shell="system" aria-label="Меню KarrentaOS"><span class="kp-mark">k.</span><span class="kp-brand-name">Karrenta<span>OS</span></span></button>`,
-    s.barShowApp && s.barCenter !== 'app' && `<button class="kp-btn kp-app" data-shell="current">${app ? appIcon(appOf(focused), 'kp-app-icon') : `<span class="kp-app-icon kp-app-desk">${icon('desktop')}</span>`}<span>${app ? esc(app.title) : 'Рабочий стол'}</span></button>`,
-  ];
-  const right = [
-    windowCount > 1 && `<button class="kp-btn kp-icon" data-shell="overview" aria-label="Обзор окон">${icon('layout')}</button>`,
-    s.barShowSearch && `<button class="kp-btn kp-icon" data-shell="search" aria-label="Поиск">${icon('search')}</button>`,
-    s.barShowControls && `<button class="kp-btn kp-tray" data-shell="controls" aria-label="Центр управления">${icon(s.wifi ? 'wifi' : 'cloud')}${icon(s.volume ? 'volume' : 'mute')}<span class="kp-battery">${icon('battery')}</span></button>`,
-    s.barClock !== 'hidden' && s.barCenter !== 'clock' && clock,
-    s.barShowNotifications && `<button class="kp-btn kp-icon" data-shell="notifications" aria-label="Уведомления">${icon('bell')}</button>`,
-  ];
-  return group('kp-left', left) + (center ? `<div class="kp-group kp-center">${center}</div>` : '') + group('kp-right', right);
+// Трей в конце Dock: быстрый вопрос агенту, поиск, статус, уведомления и часы.
+export function renderTray(s, unread = 0) {
+  const items = [
+    s.trayShowAgent && `<button class="kd-tray-btn" data-shell="ask" aria-label="Спросить агента">${icon('spark')}</button>`,
+    s.trayShowSearch && `<button class="kd-tray-btn" data-shell="search" aria-label="Поиск">${icon('search')}</button>`,
+    s.trayShowStatus && `<button class="kd-tray-btn kd-status" data-shell="controls" aria-label="Центр управления">${icon(s.wifi ? 'wifi' : 'cloud')}${icon(s.volume ? 'volume' : 'mute')}<span class="kd-battery">${icon('battery')}</span></button>`,
+    s.trayShowNotifications && `<button class="kd-tray-btn kd-bell" data-shell="notifications" aria-label="Уведомления${unread ? `, новых: ${unread}` : ''}">${icon('bell')}${unread ? `<b class="kd-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</button>`,
+    s.trayClock !== 'hidden' && `<button class="kd-clock" data-shell="calendar" id="tray-time" aria-label="Дата и время"></button>`,
+  ].filter(Boolean);
+  return items.length ? `<div class="kd-tray" role="group" aria-label="Трей">${items.join('')}</div>` : '';
 }
 
 // Список значков Dock: закреплённые, затем открытые, затем корзина. Разделители только между непустыми частями.
@@ -45,7 +42,7 @@ export function dockApps(settings, running) {
   return { pinned, recent: settings.dockPinned === false || settings.dockRecent !== false ? recent : [] };
 }
 
-export function renderDockBar({ settings: s, windows, focused }) {
+export function renderDockBar({ settings: s, windows, focused, unread = 0 }) {
   // Значок один на приложение, даже если окон несколько: точки под ним показывают, сколько окон открыто.
   const running = [...new Set([...windows.keys()].map(appOf))];
   const { pinned, recent } = dockApps(s, running);
@@ -59,6 +56,7 @@ export function renderDockBar({ settings: s, windows, focused }) {
     pinned.map(item).join(''),
     recent.map(item).join(''),
     s.dockTrash ? item('trash') : '',
+    s.shellMode !== 'corner' ? renderTray(s, unread) : '',
   ].filter(Boolean);
   return `<span class="kd-handle" data-dock-drag role="button" tabindex="0" aria-label="Переместить Dock: стрелки или перетаскивание" title="Перетащите Dock к другому краю"><i></i></span>${parts.join('<span class="kd-sep" aria-hidden="true"></span>')}`;
 }
@@ -81,13 +79,19 @@ export function panelMenu(kind, { settings: s, app, running, minimized, windowLi
   if (kind === 'dock') return `<div class="kp-menu"><div class="kp-menu-head"><span class="kp-menu-glyph">${icon('grid')}</span><b>Dock</b></div>
     <span class="kp-menu-label">Край экрана</span>${seg('dockPosition', s.dockPosition, [['left', 'Слева'], ['bottom', 'Снизу'], ['right', 'Справа']])}
     <span class="kp-menu-label">Вид</span>${seg('dockStyle', s.dockStyle, [['floating', 'Парящий'], ['bar', 'Полоса'], ['minimal', 'Без фона']])}
-    ${check('dockAutoHide', 'Прятать автоматически', s)}${check('dockLabels', 'Подписи под значками', s)}
-    <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button></div>`;
-  return `<div class="kp-menu"><div class="kp-menu-head"><span class="kp-menu-glyph">${icon('list')}</span><b>Верхняя панель</b></div>
-    <span class="kp-menu-label">Вид</span>${seg('barStyle', s.barStyle, [['islands', 'Острова'], ['floating', 'Парящая'], ['full', 'Строка']])}
-    <span class="kp-menu-label">В центре</span>${seg('barCenter', s.barCenter, [['clock', 'Часы'], ['app', 'Окно'], ['none', 'Пусто']])}
-    ${check('barSeconds', 'Секунды в часах', s)}${check('barAutoHide', 'Прятать автоматически', s)}
-    <hr><button class="kp-menu-item" data-panel="settings:topbar">${icon('settings')}Настроить верхнюю панель…</button></div>`;
+    <span class="kp-menu-label">Часы и статус</span>${seg('shellMode', s.shellMode, [['tray', 'В трее'], ['corner', 'В капле']])}
+    <span class="kp-menu-label">Прятать</span>${seg('dockAutoHide', s.dockAutoHide, [['never', 'Нет'], ['smart', 'Умно'], ['always', 'Всегда']])}
+    ${check('dockLabels', 'Подписи под значками', s)}${check('dockMagnify', 'Увеличение под курсором', s)}
+    <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button><button class="kp-menu-item" data-panel="settings:shell">${icon('clock')}Трей и капля…</button></div>`;
+  if (kind === 'system') return systemMenu();
+  return '';
+}
+// Меню системы: раньше открывалось знаком k. на верхней панели, теперь — с лаунчера, капли и трея.
+export function systemMenu(version = '') {
+  return `<div class="kp-menu system-menu"><div class="kp-menu-head"><span class="kp-menu-glyph kp-mark">k.</span><b>KarrentaOS</b>${version ? `<small>${esc(version)}</small>` : ''}</div>
+    <button class="kp-menu-item" data-open="about">${icon('info')}О KarrentaOS</button><button class="kp-menu-item" data-open="settings">${icon('settings')}Настройки</button><hr>
+    <button class="kp-menu-item" data-shell="showdesktop">${icon('desktop')}Показать рабочий стол<kbd>Ctrl+Alt+D</kbd></button><button class="kp-menu-item" data-shell="overview">${icon('layout')}Обзор окон<kbd>Ctrl+Alt+O</kbd></button><hr>
+    <button class="kp-menu-item" data-shell="guest">${icon('leaf')}Гостевой сеанс</button><button class="kp-menu-item" data-shell="lock">${icon('lock')}Заблокировать</button><button class="kp-menu-item" data-shell="restart">${icon('refresh')}Перезагрузить</button><button class="kp-menu-item" data-shell="power">${icon('power')}Выключить</button></div>`;
 }
 
 // Куда поставить Dock: ближайший к пальцу край (кроме верхнего) и место вдоль него — начало, центр или конец.
@@ -122,7 +126,7 @@ export function initDockDrag(os) {
   const placeGhost = ({ position, align }) => {
     const vw = viewWidth(), vh = viewHeight();
     const len = Math.min(session.length, (position === 'bottom' ? vw : vh) - 40), t = session.thickness, gap = 10;
-    const top = os.barBottom() + gap;
+    const top = os.topInset() + gap;
     let left, topPx, w, h;
     if (position === 'bottom') {
       w = len; h = t; topPx = vh - h - gap;
@@ -266,4 +270,44 @@ export function initDockDrag(os) {
     settle(screenRect(dock), () => os.place({ dockPosition: position }));
     dock.querySelector('[data-dock-drag]')?.focus();
   });
+}
+
+// Увеличение значков как под линзой: значок под курсором растёт сильнее всех, соседи — меньше.
+// Каждый значок получает --m (масштаб); раздвигание соседей и подъём рисует CSS.
+export function magnifyScale(distance, size, amount) {
+  const range = size * 3.2;
+  if (amount <= 0 || distance >= range) return 1;
+  return 1 + amount * (Math.cos(Math.PI * distance / range) + 1) / 2;
+}
+export function initDockMagnify({ dock, desktop }) {
+  let frame = 0, last = null;
+  const reset = () => { cancelAnimationFrame(frame); frame = 0; last = null; dock.classList.remove('kd-magnifying'); dock.querySelectorAll('.kd-item').forEach(item => item.style.removeProperty('--m')); };
+  const apply = () => {
+    frame = 0;
+    if (!last) return;
+    const amount = Number.parseFloat(getComputedStyle(desktop).getPropertyValue('--dock-magnify')) || 0;
+    if (!amount || desktop.classList.contains('dock-no-magnify') || dock.classList.contains('kd-dragging') || innerWidth < 700) { reset(); return; }
+    const vertical = (desktop.dataset.dockPosition || 'bottom') !== 'bottom';
+    const size = Number.parseFloat(getComputedStyle(desktop).getPropertyValue('--dock-icon-size')) || 50;
+    dock.classList.add('kd-magnifying');
+    for (const item of dock.querySelectorAll('.kd-item')) {
+      const r = screenRect(item), center = vertical ? r.top + r.height / 2 : r.left + r.width / 2;
+      const m = magnifyScale(Math.abs((vertical ? last.y : last.x) - center), size, amount);
+      item.style.setProperty('--m', m.toFixed(3));
+    }
+  };
+  dock.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    last = { x: px(e.clientX), y: px(e.clientY) };
+    if (!frame) frame = requestAnimationFrame(apply);
+  });
+  dock.addEventListener('pointerleave', reset);
+  dock.addEventListener('pointerdown', reset);
+  // Спрятанный Dock выглядывает, когда указатель подходит к его краю экрана.
+  const sensor = document.createElement('div');
+  sensor.className = 'kd-sensor';
+  sensor.setAttribute('aria-hidden', 'true');
+  desktop.append(sensor);
+  sensor.addEventListener('pointerenter', () => desktop.classList.add('dock-peek'));
+  dock.addEventListener('pointerleave', e => { if (!e.relatedTarget?.closest?.('.kd-sensor, #overlays')) setTimeout(() => { if (!dock.matches(':hover')) desktop.classList.remove('dock-peek'); }, 380); });
 }

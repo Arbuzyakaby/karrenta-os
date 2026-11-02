@@ -53,7 +53,7 @@ test('manual, auto and full permission policies cover direct tools and shell ove
   assert.equal(approvalRequired(manual,'file_read',{path:'x.txt'},fs),false);assert.equal(approvalRequired(manual,'file_write',{path:'new.txt'},fs),true);
   assert.equal(approvalRequired(auto,'file_write',{path:'new.txt'},fs),false);assert.equal(approvalRequired(auto,'file_write',{path:'x.txt'},fs),true);assert.equal(approvalRequired(auto,'file_write',{path:'x.txt',append:true},fs),false);
   assert.equal(approvalRequired(auto,'file_move',{},fs),true);assert.equal(approvalRequired(auto,'terminal_run',{command:'echo x > x.txt'},fs),true);assert.equal(approvalRequired(full,'file_trash',{},fs),false);
-  assert.equal(agentSettings({agentSettings:{maxRounds:999,maxCalls:-5,access:'root'}}).maxRounds,50);assert.equal(agentSettings({agentSettings:{maxCalls:-5}}).maxCalls,1);
+  assert.equal(agentSettings({agentSettings:{maxRounds:999,maxCalls:-5,access:'root'}}).maxRounds,100);assert.equal(agentSettings({agentSettings:{maxCalls:-5}}).maxCalls,1);
 });
 test('agent file reads paginate, task changes validate and calendar updates preserve IDs',()=>{
   const api=fixture();api.fs.create('long.txt',{content:'abcdefgh'});const r=runWorkspaceTool(api,'file_read',{path:'long.txt',offset:2,limit:3});assert.equal(r.result.text,'cde');assert.equal(r.result.next,5);

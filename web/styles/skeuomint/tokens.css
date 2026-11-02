@@ -1,0 +1,115 @@
+/* KarrentaOS 4.0 SkeuoMint — токены.
+   Мята, пена и морская волна. Керамика держит форму, вода дышит и ловит свет.
+   Тени считаются из направления света (--light-x/--light-y) и глубины рельефа (--relief) — их задаёт customization.js. */
+:root { font-family: var(--user-font, 'Segoe UI Variable', 'Segoe UI', sans-serif); }
+#desktop {
+  /* Палитра */
+  --sm-mint: #9ed9c3; --sm-foam: #f2fbf7; --sm-sea: #4fb8b0; --sm-teal: #2fa58a; --sm-jade: #1e3a35;
+  --sm-bg: #d9f0e6;
+  --sm-surface: #eef8f3;      /* тело окна: светлая керамика */
+  --sm-surface-2: #f7fcf9;    /* выпуклые карточки */
+  --sm-surface-3: #e2f1ea;    /* колодцы и вдавленные группы */
+  --sm-deep: #17332d;
+  --ink: #15312b; --muted: #557870; --faint: #8aa79f;
+  --line: rgba(21, 49, 43, .09); --sm-line: rgba(21, 49, 43, .1); --sm-line-strong: rgba(21, 49, 43, .16);
+  --sm-white: #ffffff; --sm-white-soft: rgba(255, 255, 255, .72);
+  --sm-danger: #d4574c; --sm-warm: #cf9535; --sm-aqua: #2895c2; --sm-violet: #866bd0; --sm-ok: #2fa58a;
+  --sm-accent: var(--user-accent, #2fa58a);
+  --sm-accent-ink: color-mix(in srgb, var(--sm-accent) 78%, #0b2a24);
+  --sm-accent-soft: color-mix(in srgb, var(--sm-accent) 15%, transparent);
+  --sm-accent-glow: color-mix(in srgb, var(--sm-accent) 38%, transparent);
+  --sm-hover: color-mix(in srgb, var(--sm-accent) 8%, transparent);
+  --sm-press: color-mix(in srgb, var(--sm-accent) 14%, transparent);
+  --sm-select: color-mix(in srgb, var(--sm-accent) 14%, var(--sm-surface-2));
+  /* Вода: оттенок выбирается в Настройках → Материал */
+  --sm-water: 166 230 208; --sm-water-deep: 79 184 160;
+  /* Свет и рельеф */
+  --relief: .6; --highlight: .6; --light-x: .707; --light-y: .707; --light-angle: 135deg;
+  --d1: calc(var(--relief) * 3px + .5px); --d2: calc(var(--relief) * 8px + 1px); --d3: calc(var(--relief) * 18px + 2px);
+  --sh-dark: rgba(38, 86, 74, .2); --sh-deep: rgba(24, 58, 50, .26); --sh-light: rgba(255, 255, 255, .92);
+  --rim: rgba(255, 255, 255, calc(.35 + var(--highlight) * .6));
+  --rim-dark: rgba(30, 70, 60, calc(.04 + var(--relief) * .1));
+  /* Выпуклость: тень по свету и блик против него */
+  --raise-1: calc(var(--light-x) * var(--d1)) calc(var(--light-y) * var(--d1)) calc(var(--d1) * 2.4) var(--sh-dark), calc(var(--light-x) * var(--d1) * -1) calc(var(--light-y) * var(--d1) * -1) calc(var(--d1) * 2.2) var(--sh-light);
+  --raise-2: calc(var(--light-x) * var(--d2)) calc(var(--light-y) * var(--d2)) calc(var(--d2) * 2.2) var(--sh-dark), calc(var(--light-x) * var(--d2) * -.8) calc(var(--light-y) * var(--d2) * -.8) calc(var(--d2) * 2) var(--sh-light);
+  --press-1: inset calc(var(--light-x) * var(--d1)) calc(var(--light-y) * var(--d1)) calc(var(--d1) * 2.2) var(--sh-dark), inset calc(var(--light-x) * var(--d1) * -1) calc(var(--light-y) * var(--d1) * -1) calc(var(--d1) * 2) var(--sh-light);
+  --well: inset calc(var(--light-x) * 2px) calc(var(--light-y) * 2px) 5px rgba(30, 70, 60, calc(.06 + var(--relief) * .14)), inset calc(var(--light-x) * -1.5px) calc(var(--light-y) * -1.5px) 3px var(--sh-light);
+  --bevel: inset calc(var(--light-x) * -1px) calc(var(--light-y) * -1px) 0 var(--rim), inset calc(var(--light-x) * 1px) calc(var(--light-y) * 1px) 0 var(--rim-dark);
+  /* Тень окна над обоями: мягкая, глубокая, по свету */
+  --window-shadow: .6;
+  --float: calc(var(--light-x) * 6px) calc(var(--light-y) * 10px) calc(14px + var(--window-shadow) * 26px) rgba(16, 52, 44, calc(.08 + var(--window-shadow) * .16)), calc(var(--light-x) * 18px) calc(var(--light-y) * 34px) calc(30px + var(--window-shadow) * 60px) rgba(16, 52, 44, calc(.05 + var(--window-shadow) * .14));
+  --float-low: calc(var(--light-x) * 3px) calc(var(--light-y) * 5px) 14px rgba(16, 52, 44, .12), 0 1px 2px rgba(16, 52, 44, .06);
+  /* Форма */
+  --r-k: 1.28; --r-xs: 8px; --r-sm: 11px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+  --custom-radius: 18px;
+  /* Движение */
+  --motion-scale: 1;
+  --spring: cubic-bezier(.22, 1, .36, 1);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-in: cubic-bezier(.55, 0, .8, .4);
+  --t-fast: calc(140ms * var(--motion-scale)); --t-mid: calc(240ms * var(--motion-scale)); --t-slow: calc(420ms * var(--motion-scale));
+  --caustic-speed: 40s;
+  /* Фактура керамики: тонкий шум */
+  --sm-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E");
+  --sm-caustic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='c' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0085' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 0 .05 .55 1 .55 .05 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur stdDeviation='.7'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23c)'/%3E%3C/svg%3E");
+  /* Совместимость со структурой 1.0–3.7 */
+  --accent: var(--sm-accent); --k-accent: var(--sm-accent); --k-accent-soft: var(--sm-accent-soft); --k-line: var(--sm-line); --k-ease: var(--ease); --k-spring: var(--spring); --k-fast: var(--t-fast);
+  --t-text: var(--ink); --t-soft: var(--muted); --t-card-line: var(--sm-line); --t-hover: var(--sm-hover); --t-select: var(--sm-select); --t-card: var(--sm-surface-2); --t-side: transparent;
+  --kp-ink: var(--ink); --kp-ease: var(--ease); --kp-border: var(--sm-line); --kp-btn: 34px; --kd-icon: var(--dock-icon-size, 50px);
+  --ag-line: var(--sm-line); --ag-bad: var(--sm-danger); --ag-warn: var(--sm-warm); --ag-code-ink: var(--ink);
+  --bh-ink: var(--ink); --bh-muted: var(--muted); --bh-blue: var(--sm-accent); --bh-line: var(--sm-line);
+  --c-red: var(--sm-danger); --c-orange: var(--sm-warm); --c-cyan: var(--sm-aqua); --c-grey: var(--faint); --c-blue: var(--sm-aqua); --c-green: var(--sm-ok); --c-pink: #d16a9a;
+  --radius-control: 10px; --radius-window: var(--custom-radius); --window-bg: var(--sm-surface);
+  --surface: var(--sm-surface); --panel: var(--sm-surface-3); --hover: var(--sm-hover); --input: var(--sm-surface-3);
+  --win-solid: var(--sm-surface); --menu-solid: var(--sm-surface-2); --widget-solid: var(--sm-surface-2);
+  color: var(--ink);
+  font-size: calc(14px * var(--text-size, 1));
+}
+#desktop[data-water-tint="lagoon"] { --sm-water: 150 220 230; --sm-water-deep: 40 160 190; }
+#desktop[data-water-tint="sea"] { --sm-water: 140 200 220; --sm-water-deep: 34 120 160; }
+#desktop[data-water-tint="pearl"] { --sm-water: 232 240 236; --sm-water-deep: 150 180 170; }
+#desktop[data-water-tint="accent"] { --sm-water: 170 225 210; --sm-water-deep: 70 160 140; }
+#desktop[data-water-tint="accent"] { --sm-water-mix: var(--sm-accent); }
+
+/* Тёмная тема: ночная вода и светящаяся мята */
+#desktop.dark {
+  --sm-bg: #0d1c19;
+  --sm-surface: #13261f; --sm-surface-2: #183029; --sm-surface-3: #0f201b; --sm-deep: #13261f;
+  --ink: #e2f6ee; --muted: #93b8ad; --faint: #62857b;
+  --line: rgba(196, 255, 230, .08); --sm-line: rgba(196, 255, 230, .09); --sm-line-strong: rgba(196, 255, 230, .15);
+  --sm-white-soft: rgba(226, 246, 238, .7);
+  --sm-accent-ink: color-mix(in srgb, var(--sm-accent) 70%, #e9fff7);
+  --sm-hover: color-mix(in srgb, var(--sm-accent) 11%, transparent);
+  --sm-press: color-mix(in srgb, var(--sm-accent) 18%, transparent);
+  --sm-select: color-mix(in srgb, var(--sm-accent) 20%, var(--sm-surface-2));
+  --sm-water: 46 120 104; --sm-water-deep: 14 52 44;
+  --sh-dark: rgba(0, 0, 0, .42); --sh-deep: rgba(0, 0, 0, .55); --sh-light: rgba(150, 255, 215, .045);
+  --rim: rgba(190, 255, 230, calc(.04 + var(--highlight) * .1));
+  --rim-dark: rgba(0, 0, 0, calc(.18 + var(--relief) * .2));
+  --well: inset calc(var(--light-x) * 2px) calc(var(--light-y) * 2px) 6px rgba(0, 0, 0, calc(.25 + var(--relief) * .25)), inset calc(var(--light-x) * -1px) calc(var(--light-y) * -1px) 2px rgba(150, 255, 215, .04);
+  --float: calc(var(--light-x) * 6px) calc(var(--light-y) * 12px) calc(16px + var(--window-shadow) * 26px) rgba(0, 0, 0, calc(.22 + var(--window-shadow) * .2)), calc(var(--light-x) * 20px) calc(var(--light-y) * 40px) calc(40px + var(--window-shadow) * 60px) rgba(0, 0, 0, calc(.16 + var(--window-shadow) * .2));
+  --float-low: calc(var(--light-x) * 3px) calc(var(--light-y) * 6px) 16px rgba(0, 0, 0, .35), 0 1px 2px rgba(0, 0, 0, .25);
+  --sm-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .7 0 0 0 0 1 0 0 0 0 .9 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+}
+#desktop.dark[data-water-tint="lagoon"] { --sm-water: 30 112 128; --sm-water-deep: 10 46 58; }
+#desktop.dark[data-water-tint="sea"] { --sm-water: 26 84 118; --sm-water-deep: 8 30 50; }
+#desktop.dark[data-water-tint="pearl"] { --sm-water: 70 92 86; --sm-water-deep: 24 34 31; }
+#desktop[data-texture="smooth"] { --sm-noise: none; }
+#desktop[data-texture="none"] { --sm-noise: none; --relief: .25; }
+#desktop.high-contrast { --ink: #071c17; --muted: #2f4d45; --line: rgba(7, 28, 23, .22); --sm-line: rgba(7, 28, 23, .24); }
+#desktop.dark.high-contrast { --ink: #ffffff; --muted: #c8e8de; --line: rgba(255, 255, 255, .22); --sm-line: rgba(255, 255, 255, .24); }
+#desktop.no-motion { --motion-scale: 0; }
+
+/* Основа */
+#desktop { width: 100%; height: 100%; position: relative; isolation: isolate; background: var(--sm-bg); }
+#desktop ::selection { background: var(--sm-accent-glow); }
+#desktop :focus-visible { outline: 2px solid color-mix(in srgb, var(--sm-accent) 70%, transparent); outline-offset: 2px; }
+#desktop input::placeholder, #desktop textarea::placeholder { color: var(--faint); }
+#desktop button { color: inherit; }
+#desktop button:where(:not(:disabled)):hover { background-color: transparent; }
+#desktop * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent; }
+#desktop ::-webkit-scrollbar { width: 10px; height: 10px; }
+#desktop ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+#desktop ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+#desktop .icon { stroke-width: 1.7; }
+.screen-dimmer { position: fixed; inset: 0; z-index: 9000; pointer-events: none; background: #000; opacity: calc(1 - var(--screen-brightness, 1)); }

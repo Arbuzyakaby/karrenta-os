@@ -1,7 +1,6 @@
 // Системные инструменты агента 3.3: план задачи, память, браузер, окна, музыка, настройки и уведомления.
 // Плюс снимок состояния системы, который отправляется модели вместе с каждым запросом.
 import { apps } from '../ui/icons.js';
-import { normalizeAppearance } from '../ui/customization.js';
 import { eventsBetween, todayIso } from '../apps/calendar.js';
 import { release } from '../core/release.js';
 
@@ -20,7 +19,9 @@ export function agentSnapshot(api) {
   const windows = api.windowsInfo?.() || [];
   const lines = [
     `KarrentaOS ${release.version}, тема ${s.dark ? 'тёмная' : 'светлая'}, акцент ${s.accent || '—'}, обои ${s.customWallpaper ? 'свои' : s.wallpaper}.`,
-    `Окна: ${windows.length ? windows.map(w => `${w.window || w.app}${w.focused ? ' (активно)' : ''}${w.minimized ? ' (свёрнуто)' : ''}`).join(', ') : 'нет открытых'}.`,
+    `Окна: ${windows.length ? windows.map(w => `${w.window || w.app}${w.focused ? ' (активно)' : ''}${w.minimized ? ' (свёрнуто)' : ''}${w.maximized ? ' (развёрнуто)' : ''}${w.bounds ? ` [${Math.round(w.bounds.left)},${Math.round(w.bounds.top)} ${Math.round(w.bounds.width)}×${Math.round(w.bounds.height)}]` : ''}`).join(', ') : 'нет открытых'}.`,
+    `Рабочая область: ${(() => { const a = api.desk?.area?.(); return a ? `${Math.round(a.left)},${Math.round(a.top)} ${Math.round(a.width)}×${Math.round(a.height)}` : '—'; })()}. Часы и статус: ${s.shellMode === 'corner' ? 'капля в углу' : 'трей Dock'}, Dock ${s.dockPosition}, вода ${s.waterMode}.`,
+    `Запланировано: ${(api.state.agentSchedule || []).slice(0, 5).map(x => `${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} «${text(x.text, 40)}» [${x.id}]`).join('; ') || 'ничего'}.`,
     `Задачи: ${open.length} открыто${overdue.length ? `, ${overdue.length} просрочено` : ''}. ${open.slice(0, 6).map(t => `«${text(t.title, 60)}»${t.due ? ' до ' + t.due : ''} [${t.id}]`).join('; ')}`,
     `События сегодня: ${eventsBetween(api, today, today).slice(0, 6).map(e => `${e.time || 'весь день'} ${text(e.title, 60)}`).join('; ') || 'нет'}.`,
     `Последние заметки: ${api.state.notes.filter(n => !n.deleted).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5).map(n => `«${text(n.title, 50)}» [${n.id}]`).join(', ') || 'нет'}.`,
@@ -30,31 +31,19 @@ export function agentSnapshot(api) {
   return lines.join('\n').slice(0, 5000);
 }
 
-const SETTINGS = {
-  theme: value => { if (!['light', 'dark', 'system', 'auto'].includes(value)) throw new Error('Тема: light, dark или system'); return { theme: value === 'system' ? 'auto' : value }; },
-  accent: value => { if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error('Акцент в формате #rrggbb'); return { accent: value.toLowerCase() }; },
-  wallpaper: value => { if (!['sage', 'sand', 'dusk', 'lavender'].includes(value)) throw new Error('Обои: sage, sand, dusk или lavender'); return { wallpaper: value, customWallpaper: undefined }; },
-  textSize: value => ({ textSize: Math.max(100, Math.min(130, Number(value) || 100)) }),
-  uiScale: value => { if (!['auto', '100', '125', '150', '175', '200'].includes(String(value))) throw new Error('Масштаб: auto, 100, 125, 150, 175 или 200'); return { uiScale: String(value) }; },
-  motion: value => ({ motion: value === 'true' }),
-  grain: value => ({ grain: value === 'true' }),
-  dnd: value => ({ dnd: value === 'true' }),
-  dockPosition: value => { if (!['bottom', 'left', 'right'].includes(value)) throw new Error('Dock: bottom, left или right'); return { dockPosition: value }; },
-  dockStyle: value => { if (!['floating', 'bar', 'minimal'].includes(value)) throw new Error('Вид Dock: floating, bar или minimal'); return { dockStyle: value }; },
-  barStyle: value => { if (!['islands', 'floating', 'full'].includes(value)) throw new Error('Верхняя панель: islands, floating или full'); return { barStyle: value }; },
-  volume: value => ({ volume: Math.max(0, Math.min(100, Number(value) || 0)) }),
-  brightness: value => ({ brightness: Math.max(45, Math.min(100, Number(value) || 100)) }),
-};
-
 // Возвращает {label, result} или null, если инструмент не системный. onPlan получает новый план.
 export async function runSystemTool(api, name, args, { chat, onPlan } = {}) {
   if (name === 'plan_update') {
-    const steps = (Array.isArray(args.steps) ? args.steps : []).slice(0, 12).map(step => ({ title: text(step?.title, 120).trim(), status: ['pending', 'active', 'done'].includes(step?.status) ? step.status : 'pending' })).filter(step => step.title);
+    const status = value => ['pending', 'active', 'done', 'failed'].includes(value) ? value : 'pending';
+    const steps = (Array.isArray(args.steps) ? args.steps : []).slice(0, 16).map(step => ({
+      title: text(step?.title, 120).trim(), status: status(step?.status),
+      substeps: (Array.isArray(step?.substeps) ? step.substeps : []).slice(0, 6).map(sub => ({ title: text(sub?.title, 100).trim(), status: status(sub?.status) })).filter(sub => sub.title),
+    })).filter(step => step.title);
     if (!steps.length) throw new Error('План пуст');
     if (chat) chat.plan = steps;
     onPlan?.(steps);
-    const done = steps.filter(step => step.status === 'done').length;
-    return { label: `${done} из ${steps.length}`, result: { steps: steps.length, done } };
+    const done = steps.filter(step => step.status === 'done').length, failed = steps.filter(step => step.status === 'failed').length;
+    return { label: `${done} из ${steps.length}${failed ? `, не удалось: ${failed}` : ''}`, result: { steps: steps.length, done, failed } };
   }
   if (name === 'memory_save') {
     const fact = text(args.fact, 300).trim();
@@ -93,18 +82,6 @@ export async function runSystemTool(api, name, args, { chat, onPlan } = {}) {
     if (!['play', 'pause', 'next', 'prev', 'status'].includes(args.action)) throw new Error('Неизвестное действие');
     const result = await api.music.control(args.action);
     return { label: `${result.playing ? '▶' : '❚❚'} ${result.track}`, result };
-  }
-  if (name === 'settings_set') {
-    const change = SETTINGS[args.key];
-    if (!change) throw new Error('Эту настройку агент не меняет');
-    const patch = change(text(args.value, 20).trim());
-    const before = { ...api.state.settings };
-    Object.assign(api.state.settings, patch);
-    if (patch.customWallpaper === undefined && 'customWallpaper' in patch) delete api.state.settings.customWallpaper;
-    api.state.settings = normalizeAppearance(api.state.settings);
-    if (api.persist() === false) { api.state.settings = before; throw new Error('Не удалось сохранить настройку'); }
-    api.applySettings(); api.refresh('settings');
-    return { label: `${args.key} → ${args.value}`, result: { key: args.key, value: api.state.settings[args.key] ?? args.value } };
   }
   if (name === 'notify') {
     const message = text(args.message, 160).trim();

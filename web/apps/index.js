@@ -63,7 +63,7 @@ async function handleClick(id, e, root) {
   const customAccent=e.target.closest('[data-custom-accent]');
   if(customAccent){api.state.settings.accent=customAccent.dataset.customAccent;customChanged();return;}
   const customPreset=e.target.closest('[data-custom-preset]');
-  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
+  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,waterTint:preset.waterTint,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
   const customApp=e.target.closest('[data-custom-app]');
   if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
   const savedStyle=e.target.closest('[data-custom-saved]');
@@ -88,6 +88,13 @@ async function handleClick(id, e, root) {
   musicClick(id, e, root, action, key, file);
   trashClick(id, e, root, action, key, file);
 }
+// Ползунки двигаются без задержки: оформление применяется не чаще раза за кадр, а сохраняется после паузы.
+let applyFrame = 0, persistTimer = 0;
+function applyCustomSoon() {
+  if (!applyFrame) applyFrame = requestAnimationFrame(() => { applyFrame = 0; api.state.settings = normalizeAppearance(api.state.settings); api.applySettings(); });
+  clearTimeout(persistTimer); persistTimer = setTimeout(() => api.persist(), 450);
+}
+addEventListener('change', e => { if (e.target?.dataset?.custom) { clearTimeout(persistTimer); api?.persist(); } }, true);
 export function bindApp(id, root, winId = id) {
   // Все обработчики сначала делают своё окно текущим: у Блокнота и Файлов состояние у каждого окна своё.
   const here = () => useWindow(winId);
@@ -98,7 +105,7 @@ export function bindApp(id, root, winId = id) {
   if(id==='notes') { bindNoteChecks(root); bindNoteKeys(root); }
   // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
   const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
-  if(id==='settings') root.querySelectorAll('.settings-page > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
+  if(id==='settings') root.querySelectorAll(':is(.settings-page, .settings-page .custom-section) > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
   if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
@@ -109,7 +116,7 @@ export function bindApp(id, root, winId = id) {
   root.oninput = e => {
     here();
     if(e.target.dataset.agentSetting){const key=e.target.dataset.agentSetting;api.state.agentSettings={...agentSettings(api.state),[key]:e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value};api.state.agentSettings=agentSettings(api.state);api.persist();const output=root.querySelector('[data-agent-output="'+key+'"]');if(output)output.textContent=api.state.agentSettings[key];if(key==='access')api.refresh('settings');api.refresh('agent');return;}
-    if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;api.state.settings=normalizeAppearance(api.state.settings);api.persist();api.applySettings();const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=api.state.settings[key]+(e.target.dataset.unit||'');return;}
+    if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=e.target.value+(e.target.dataset.unit||'');applyCustomSoon();return;}
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
     const field = e.target.dataset.field;
     if(field==='search-engine'){api.state.browser.engine=e.target.value;saveBrowser();}
@@ -121,7 +128,7 @@ export function bindApp(id, root, winId = id) {
       const input = e.target, pos = input.selectionStart; local.files.query = input.value;
       api.refresh(winId); const next = root.querySelector('[data-field="file-search"]'); next?.focus({preventScroll:true}); next?.setSelectionRange(pos, pos);
     }
-    if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); api.persist(); api.applySettings(); }
+    if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); applyCustomSoon(); }
     if (field === 'profile-name') { api.state.settings.name = e.target.value || 'Гость'; api.persist(); }
     if (field === 'calc-expression') local.calculator.expression = e.target.value.replace(/[^0-9.()+\-*/%×÷]/g, '');
     if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }

@@ -158,9 +158,9 @@ function resolve(g) {
 function commit(g = geometry()) { for (const { it, pos } of resolve(g)) if (pos) { it.x = pos.x; it.y = pos.y; } }
 const others = (id, g) => resolve(g).filter(r => r.pos && r.it.id !== id).map(r => r.pos);
 
+// Виджеты по умолчанию стоят у правого края: x за пределами сетки прижимается к краю при каждой раскладке.
 function seed() {
-  const g = geometry(), x = Math.max(0, g.cols - 4);
-  api.state.widgets = { v: 1, items: [{ id: crypto.randomUUID(), type: 'tasks', size: 'M', x, y: 0 }, { id: crypto.randomUUID(), type: 'focus', size: 'S', x, y: 2 }, { id: crypto.randomUUID(), type: 'date', size: 'S', x: x + 2, y: 2 }] };
+  api.state.widgets = { v: 1, items: [{ id: crypto.randomUUID(), type: 'tasks', size: 'M', x: 99, y: 0 }, { id: crypto.randomUUID(), type: 'date', size: 'S', x: 99, y: 2 }, { id: crypto.randomUUID(), type: 'focus', size: 'S', x: 97, y: 2 }] };
 }
 const cardStyle = (it, pos) => `--x:${pos.x};--y:${pos.y};--w:${pos.w};--h:${pos.h}`;
 function widgetHtml(it, pos) {
@@ -334,3 +334,36 @@ export function initWidgets(value) {
   setInterval(() => { if (!editing && !gallery) scheduleWidgets(); }, 60000);
   renderWidgetLayer();
 }
+
+// Для агента: список, добавление, изменение и удаление виджетов без режима правки.
+export const widgetApi = {
+  list() {
+    if (!api.state.widgets) seed();
+    return {
+      items: api.state.widgets.items.map(({ id, type, size, x, y }) => ({ id, type, size, x, y, title: WIDGET_TYPES[type]?.title })),
+      types: Object.entries(WIDGET_TYPES).map(([id, t]) => ({ id, title: t.title, sizes: t.sizes })),
+    };
+  },
+  add(type, size) {
+    if (!WIDGET_TYPES[type]) throw new Error('Нет такого виджета');
+    const before = api.state.widgets?.items.length || 0;
+    addWidget(type, size);
+    editing = false; selected = null; renderWidgetLayer();
+    if ((api.state.widgets?.items.length || 0) === before) throw new Error('На рабочем столе нет свободного места');
+    return api.state.widgets.items.at(-1);
+  },
+  update(id, { size, x, y } = {}) {
+    const it = find(id); if (!it) throw new Error('Виджет не найден');
+    if (size && size !== it.size) setSize(id, size);
+    if (x !== undefined || y !== undefined) {
+      const g = geometry(); commit(g);
+      const [w, h] = SIZES[it.size], rest = others(id, g);
+      const r = { x: Math.max(0, Math.min(x ?? it.x, g.cols - w)), y: Math.max(0, Math.min(y ?? it.y, g.rows - h)), w, h };
+      const spot = rest.some(o => overlap(r, o)) ? nearest(r, rest, g) : r;
+      if (!spot) throw new Error('Там нет свободного места');
+      Object.assign(it, { x: spot.x, y: spot.y }); api.persist(); renderWidgetLayer();
+    }
+    return { id: it.id, type: it.type, size: it.size, x: it.x, y: it.y };
+  },
+  remove(id) { if (!find(id)) throw new Error('Виджет не найден'); removeWidget(id); return { id, removed: true }; },
+};

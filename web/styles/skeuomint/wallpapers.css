@@ -1,0 +1,31 @@
+/* SkeuoMint — обои: капля над кругами на спокойной воде. Поверх — медленные блики (каустика). */
+#desktop::before {
+  content: ''; position: absolute; inset: calc(var(--wallpaper-blur, 0px) * -2); z-index: -2; pointer-events: none;
+  background: var(--wallpaper-image, url('../../assets/wallpapers/mint.svg')) var(--wallpaper-position, center) / var(--wallpaper-fit, cover) no-repeat, var(--sm-bg);
+  filter: blur(var(--wallpaper-blur, 0px));
+  transition: filter .7s var(--ease), opacity .5s;
+}
+#desktop[data-wallpaper="lagoon"]::before { background-image: var(--wallpaper-image, url('../../assets/wallpapers/lagoon.svg')); }
+#desktop[data-wallpaper="pearl"]::before { background-image: var(--wallpaper-image, url('../../assets/wallpapers/pearl.svg')); }
+#desktop[data-wallpaper="deep"]::before { background-image: var(--wallpaper-image, url('../../assets/wallpapers/deep.svg')); }
+#desktop[data-wallpaper="sand"]::before { background-image: var(--wallpaper-image, url('../../assets/wallpaper.png')); }
+/* Тёмная тема на светлых обоях: вода темнеет, но картинка узнаётся. */
+#desktop.dark:not([data-wallpaper="deep"])::before { filter: blur(var(--wallpaper-blur, 0px)) brightness(.42) saturate(1.15) contrast(1.05); }
+
+#desktop::after {
+  content: ''; position: absolute; inset: -260px; z-index: -1; pointer-events: none;
+  background: var(--sm-caustic) 0 0 / 600px 600px repeat;
+  opacity: 0; mix-blend-mode: soft-light;
+  transition: opacity .8s;
+}
+#desktop[data-caustics="true"]::after { opacity: .5; animation: sm-drift var(--caustic-speed) ease-in-out infinite alternate; }
+#desktop.dark[data-caustics="true"]::after { opacity: .09; mix-blend-mode: screen; }
+#desktop.sm-paused::after, #desktop.no-motion::after { animation-play-state: paused; }
+@keyframes sm-drift { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(180px, 120px, 0) rotate(3deg); } }
+
+/* Миниатюры обоев в Настройках и пресетах */
+#desktop .sm-wall-mint { background: url('../../assets/wallpapers/mint.svg') center / cover; }
+#desktop .sm-wall-lagoon { background: url('../../assets/wallpapers/lagoon.svg') center / cover; }
+#desktop .sm-wall-pearl { background: url('../../assets/wallpapers/pearl.svg') center / cover; }
+#desktop .sm-wall-deep { background: url('../../assets/wallpapers/deep.svg') center / cover; }
+#desktop .sm-wall-sand { background: url('../../assets/wallpaper.png') center / cover; }

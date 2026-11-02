@@ -1,0 +1,287 @@
+/* SkeuoMint — оболочка: рабочий стол, Dock с треем, капля в углу, всплывающие окна, лаунчер, блокировка. */
+
+/* ---------- Рабочий стол ---------- */
+#desktop #workspace { position: absolute; inset: 0; }
+#desktop .desktop-intro { position: absolute; left: calc(var(--work-left, 8px) + 34px); top: calc(var(--work-top, 8px) + 34px); color: var(--ink); pointer-events: none; }
+#desktop .desktop-date { font-size: calc(14px * var(--text-size, 1)); font-weight: 600; letter-spacing: .01em; text-transform: capitalize; color: color-mix(in srgb, var(--ink) 80%, transparent); }
+#desktop .desktop-clock { font-family: 'Onest', var(--user-font); font-weight: 300; font-size: 104px; line-height: 1; letter-spacing: -.045em; margin: 6px 0 10px -4px; color: var(--ink);
+  text-shadow: calc(var(--light-x) * 2px) calc(var(--light-y) * 3px) 6px rgba(20, 70, 58, .14), calc(var(--light-x) * -1px) calc(var(--light-y) * -1px) 1px rgba(255, 255, 255, .8); }
+#desktop.dark .desktop-clock { text-shadow: 0 0 30px color-mix(in srgb, var(--sm-accent) 35%, transparent), calc(var(--light-x) * 2px) calc(var(--light-y) * 3px) 8px rgba(0, 0, 0, .4); }
+#desktop[data-clock-style="serif"] .desktop-clock { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; letter-spacing: -.03em; }
+#desktop[data-clock-style="mono"] .desktop-clock { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 300; font-size: 84px; letter-spacing: -.02em; }
+#desktop .desktop-intro p { font-size: calc(13px * var(--text-size, 1)); color: var(--muted); }
+#desktop[data-hide-clock="true"] .desktop-intro { display: none; }
+#desktop .desktop-shortcut { color: var(--ink); border-radius: 18px; transition: transform var(--t-fast) var(--spring), background-color var(--t-mid); }
+#desktop .desktop-shortcut:hover { background-color: color-mix(in srgb, var(--sm-surface-2) 45%, transparent); }
+#desktop .desktop-shortcut:active { transform: scale(.95); }
+#desktop .desktop-shortcut span:last-child { text-shadow: 0 1px 2px rgba(255, 255, 255, .75); font-weight: 550; }
+#desktop.dark .desktop-shortcut span:last-child { text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+#desktop .shortcut-remove { background: var(--sm-surface-2); color: var(--muted); box-shadow: var(--raise-1); }
+#desktop .desktop-signature { color: color-mix(in srgb, var(--ink) 70%, transparent); }
+#desktop .signature-mark { font-family: 'Onest', var(--user-font); font-weight: 700; color: var(--sm-accent-ink); }
+#desktop .desktop-signature small { color: var(--muted); letter-spacing: .14em; text-transform: uppercase; font-size: 9.5px; }
+#desktop.drop-ready #workspace::after { content: ''; position: absolute; inset: 12px; border-radius: 28px; border: 2px dashed color-mix(in srgb, var(--sm-accent) 55%, transparent); background: color-mix(in srgb, var(--sm-accent) 6%, transparent); pointer-events: none; }
+
+/* ---------- Dock: водяной жёлоб с выпуклыми значками ---------- */
+#desktop .kd { border-radius: var(--dock-radius, 26px); padding: 8px 10px; gap: var(--dock-gap, 8px); }
+#desktop .kd > * { position: relative; z-index: 1; }
+@media (min-width: 700px) {
+  #desktop .kd { overflow: visible; }
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) .kd { padding: 10px 8px; }
+}
+#desktop[data-dock-style="minimal"] .kd { background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#desktop[data-dock-style="minimal"] .kd::before { display: none; }
+#desktop[data-dock-style="bar"] .kd { border-radius: 0; }
+#desktop .kd-item { transition: margin calc(140ms * var(--motion-scale)) var(--ease); }
+#desktop .kd-item .app-icon, #desktop .kd-launcher-icon { transform-origin: 50% 100%; transition: transform calc(260ms * var(--motion-scale)) var(--spring); }
+/* Лупа: --m ставит panels.js. Значок растёт от края экрана, соседи раздвигаются. */
+#desktop .kd.kd-magnifying .kd-item { --mm: calc(var(--m, 1) - 1); transition: margin calc(90ms * var(--motion-scale)) linear; }
+/* Два id: лупа сильнее правил наведения — значок под курсором самый крупный. */
+#desktop #dock.kd-magnifying .kd-item :is(.app-icon, .kd-launcher-icon) { transform: scale(var(--m, 1)); transition: transform calc(90ms * var(--motion-scale)) linear; }
+#desktop[data-dock-position="bottom"] .kd.kd-magnifying .kd-item { margin-inline: calc(var(--mm) * var(--kd-icon) * .5); }
+@media (min-width: 700px) {
+  #desktop[data-dock-position="left"] .kd-item :is(.app-icon, .kd-launcher-icon) { transform-origin: 0% 50%; }
+  #desktop[data-dock-position="right"] .kd-item :is(.app-icon, .kd-launcher-icon) { transform-origin: 100% 50%; }
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) .kd.kd-magnifying .kd-item { margin-block: calc(var(--mm) * var(--kd-icon) * .5); }
+}
+#desktop .kd:not(.kd-magnifying) .kd-item:hover :is(.app-icon, .kd-launcher-icon) { transform: translateY(-3px); }
+@media (min-width: 700px) {
+  #desktop[data-dock-position="left"] .kd:not(.kd-magnifying) .kd-item:hover :is(.app-icon, .kd-launcher-icon) { transform: translateX(3px); }
+  #desktop[data-dock-position="right"] .kd:not(.kd-magnifying) .kd-item:hover :is(.app-icon, .kd-launcher-icon) { transform: translateX(-3px); }
+}
+#desktop .kd-item:active :is(.app-icon, .kd-launcher-icon) { transform: scale(calc(var(--m, 1) * .9)) !important; transition-duration: calc(90ms * var(--motion-scale)) !important; }
+#desktop .kd-launcher-icon { color: var(--ink); background: radial-gradient(120% 90% at 30% 15%, rgba(255, 255, 255, .9), rgba(255, 255, 255, .55)); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(20, 60, 50, .1), calc(var(--light-x) * 2px) calc(var(--light-y) * 3px) 6px -1px rgba(20, 60, 50, .25); }
+#desktop.dark .kd-launcher-icon { background: radial-gradient(120% 90% at 30% 15%, rgba(190, 255, 230, .2), rgba(190, 255, 230, .07)); box-shadow: inset 0 1px 0 rgba(190, 255, 230, .18), calc(var(--light-x) * 2px) calc(var(--light-y) * 3px) 6px -1px rgba(0, 0, 0, .4); }
+/* Отметка открытого приложения — капля */
+#desktop .kd-dot { background: var(--ink); width: 5px; height: 5px; margin-left: -2.5px; bottom: -7px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+#desktop .kd-item.focused .kd-dot { background: var(--sm-accent); box-shadow: 0 0 8px var(--sm-accent-glow), 0 0 0 1px rgba(255, 255, 255, .6); }
+#desktop .kd-item.minimized .kd-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+#desktop .kd-dot i { background: var(--ink); }
+#desktop .kd-sep { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 18%, transparent) 20%, color-mix(in srgb, var(--ink) 18%, transparent) 80%, transparent); box-shadow: 1px 0 0 rgba(255, 255, 255, .45); }
+#desktop .kd-handle { color: var(--ink); }
+#desktop .kd-handle i { background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 55%, transparent) 1.2px, transparent 1.6px); background-size: 4px 5.5px; }
+#desktop .kd-tip { border-radius: 12px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--ink); }
+#desktop .kd-tip::before { display: none; }
+#desktop .kd.kd-drop { outline: 2px dashed color-mix(in srgb, var(--sm-accent) 80%, transparent); }
+#desktop .kd-zones { background: color-mix(in srgb, var(--sm-deep) 8%, transparent); }
+#desktop .kd-zones [data-zone] { background: var(--sm-accent); }
+#desktop .kd-ghost { border-radius: var(--dock-radius, 26px); border: 2px dashed color-mix(in srgb, var(--sm-accent) 70%, transparent); background: color-mix(in srgb, var(--sm-accent) 10%, transparent); }
+
+/* Трей: агент, поиск, статус, уведомления и часы */
+#desktop .kd-tray { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: calc(var(--dock-radius, 26px) - 6px); background: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 2px rgba(20, 60, 50, .12), inset 0 -1px 0 rgba(255, 255, 255, .4); }
+#desktop.dark .kd-tray { background: rgba(0, 0, 0, .18); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35), inset 0 -1px 0 rgba(170, 255, 225, .06); }
+#desktop .kd-tray-btn, #desktop .kd-clock {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: calc(var(--kd-icon) - 6px); min-width: calc(var(--kd-icon) * .74); padding: 0 8px; border: 0; border-radius: calc(var(--dock-radius, 26px) - 10px);
+  color: var(--ink); background: transparent; transition: background-color var(--t-mid), box-shadow var(--t-mid) var(--ease), transform var(--t-fast) var(--spring);
+}
+#desktop .kd-tray-btn:hover, #desktop .kd-clock:hover { background: rgba(255, 255, 255, .55); box-shadow: inset 0 1px 0 #fff, 0 2px 6px -2px rgba(20, 60, 50, .25); }
+#desktop.dark .kd-tray-btn:hover, #desktop.dark .kd-clock:hover { background: rgba(190, 255, 230, .1); box-shadow: inset 0 1px 0 rgba(190, 255, 230, .12), 0 2px 6px -2px rgba(0, 0, 0, .4); }
+#desktop .kd-tray-btn:active, #desktop .kd-clock:active { transform: scale(.94); }
+#desktop .kd-tray-btn .icon { width: 17px; height: 17px; }
+#desktop .kd-status { gap: 6px; padding: 0 10px; }
+#desktop .kd-status .icon { width: 15px; height: 15px; display: block; }
+#desktop .kd-battery { display: inline-grid; place-items: center; height: 15px; }
+#desktop .kd-battery .icon { width: 19px; height: 15px; }
+#desktop .kd-tray > * { flex-shrink: 0; }
+#desktop .kd-badge { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; font-size: 9.5px; font-weight: 700; line-height: 16px; text-align: center; font-style: normal;
+  color: #fff; background: radial-gradient(circle at 35% 30%, #ff9a8a, var(--sm-danger)); box-shadow: 0 1px 3px rgba(150, 30, 20, .4), inset 0 1px 0 rgba(255, 255, 255, .5); animation: sm-pop calc(380ms * var(--motion-scale)) var(--spring); }
+#desktop .kd-clock { flex-direction: column; gap: 0; padding: 0 10px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#desktop .kd-clock b { font-size: 13px; font-weight: 650; letter-spacing: .01em; }
+#desktop .kd-clock small { font-size: 10.5px; color: var(--muted); font-weight: 550; }
+@media (min-width: 700px) {
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) .kd-tray { flex-direction: column; }
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) :is(.kd-tray-btn, .kd-clock) { width: calc(var(--kd-icon) - 4px); min-width: 0; height: calc(var(--kd-icon) * .78); padding: 0; }
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) .kd-status { flex-direction: column; gap: 0; height: auto; padding: 6px 0; }
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) .kd-clock { height: auto; padding: 6px 0; }
+  #desktop:is([data-dock-position="left"], [data-dock-position="right"]) .kd-clock small { font-size: 9.5px; }
+}
+@media (max-width: 699px) { #desktop .kd-tray :is(.kd-tray-btn:not(.kd-bell), .kd-status) { display: none; } }
+
+/* Автоскрытие: всегда или когда окно мешает Dock */
+@media (min-width: 700px) {
+  #desktop .kd { transition: translate calc(380ms * var(--motion-scale)) var(--spring), opacity calc(260ms * var(--motion-scale)); }
+  #desktop:is([data-dock-autohide="always"], [data-dock-autohide="smart"][data-dock-covered="true"]):not([data-touch="true"]):not(.dock-peek) .kd:not(:hover):not(:focus-within):not(.kd-dragging):not(.kd-drop) { translate: 0 calc(100% + var(--kd-edge) + 6px); opacity: 0; transition-delay: .3s; }
+  #desktop:is([data-dock-autohide="always"], [data-dock-autohide="smart"][data-dock-covered="true"])[data-dock-position="left"]:not([data-touch="true"]):not(.dock-peek) .kd:not(:hover):not(:focus-within):not(.kd-dragging):not(.kd-drop) { translate: calc(-100% - var(--kd-edge) - 6px) 0; }
+  #desktop:is([data-dock-autohide="always"], [data-dock-autohide="smart"][data-dock-covered="true"])[data-dock-position="right"]:not([data-touch="true"]):not(.dock-peek) .kd:not(:hover):not(:focus-within):not(.kd-dragging):not(.kd-drop) { translate: calc(100% + var(--kd-edge) + 6px) 0; }
+}
+#desktop .kd-sensor { position: fixed; z-index: 1190; display: none; left: 0; right: 0; bottom: 0; height: 6px; }
+#desktop:is([data-dock-autohide="always"], [data-dock-autohide="smart"]) .kd-sensor { display: block; }
+#desktop[data-dock-position="left"] .kd-sensor { top: 0; bottom: 0; right: auto; width: 6px; height: auto; }
+#desktop[data-dock-position="right"] .kd-sensor { top: 0; bottom: 0; left: auto; width: 6px; height: auto; }
+
+/* ---------- Капля в углу ---------- */
+#desktop .sm-drop { position: fixed; z-index: 1300; display: block; --gap: 12px; }
+#desktop .sm-drop[hidden] { display: none; }
+#desktop .sm-drop[data-corner="tr"] { top: calc(var(--gap) + env(safe-area-inset-top)); right: var(--gap); }
+#desktop .sm-drop[data-corner="tl"] { top: calc(var(--gap) + env(safe-area-inset-top)); left: var(--gap); }
+#desktop .sm-drop[data-corner="br"] { bottom: var(--gap); right: var(--gap); }
+#desktop .sm-drop[data-corner="bl"] { bottom: var(--gap); left: var(--gap); }
+#desktop .sm-drop-bead {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 14px; border-radius: 22px 22px 22px 22px / 24px 24px 20px 20px;
+  color: var(--ink); font-weight: 650; font-size: 13.5px; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: transform calc(320ms * var(--motion-scale)) var(--spring), border-radius calc(400ms * var(--motion-scale)) var(--spring), opacity calc(200ms * var(--motion-scale));
+}
+#desktop .sm-drop-bead:hover { transform: scale(1.04); border-radius: 24px 20px 24px 20px / 22px 24px 20px 22px; }
+#desktop .sm-drop-bead:active { transform: scale(.95); }
+#desktop .sm-drop-dot { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sm-accent) 50%, #fff), var(--sm-accent)); box-shadow: 0 0 8px var(--sm-accent-glow); }
+#desktop .sm-drop[data-unread="true"] .sm-drop-dot { background: radial-gradient(circle at 35% 30%, #ffb3a7, var(--sm-danger)); box-shadow: 0 0 8px rgba(212, 87, 76, .55); animation: sm-pulse 2.4s ease-in-out infinite; }
+#desktop .sm-drop-capsule {
+  position: absolute; width: 330px; padding: 16px; border-radius: 30px; display: grid; gap: 14px;
+  opacity: 0; pointer-events: none; transform: scale(.35); filter: blur(6px);
+  transition: transform calc(460ms * var(--motion-scale)) var(--spring), opacity calc(220ms * var(--motion-scale)), filter calc(300ms * var(--motion-scale)), border-radius calc(500ms * var(--motion-scale)) var(--spring);
+}
+#desktop .sm-drop-capsule > * { position: relative; z-index: 1; }
+#desktop .sm-drop[data-corner="tr"] .sm-drop-capsule { top: 0; right: 0; transform-origin: calc(100% - 40px) 20px; }
+#desktop .sm-drop[data-corner="tl"] .sm-drop-capsule { top: 0; left: 0; transform-origin: 40px 20px; }
+#desktop .sm-drop[data-corner="br"] .sm-drop-capsule { bottom: 0; right: 0; transform-origin: calc(100% - 40px) calc(100% - 20px); }
+#desktop .sm-drop[data-corner="bl"] .sm-drop-capsule { bottom: 0; left: 0; transform-origin: 40px calc(100% - 20px); }
+#desktop .sm-drop[data-open="true"] .sm-drop-capsule { opacity: 1; pointer-events: auto; transform: none; filter: none; }
+#desktop .sm-drop[data-open="true"] .sm-drop-bead { opacity: 0; transform: scale(.6); pointer-events: none; }
+#desktop .sm-drop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#desktop .sm-drop-clock { display: grid; text-align: left; border-radius: 16px; padding: 4px 8px; margin: -4px -8px; color: var(--ink); }
+#desktop .sm-drop-clock:hover { background: rgba(255, 255, 255, .3); }
+#desktop .sm-drop-clock b { font-family: 'Onest', var(--user-font); font-weight: 300; font-size: 44px; line-height: 1; letter-spacing: -.04em; }
+#desktop .sm-drop-clock small { font-size: 12.5px; color: var(--muted); font-weight: 600; text-transform: capitalize; margin-top: 4px; }
+#desktop .sm-drop-mark { width: 40px; height: 40px; border-radius: 50%; font-family: 'Onest', var(--user-font); font-weight: 700; font-size: 17px; color: var(--sm-accent-ink); background: rgba(255, 255, 255, .5); box-shadow: inset 0 1px 0 #fff, 0 2px 6px -2px rgba(20, 60, 50, .3); }
+#desktop.dark .sm-drop-mark { background: rgba(190, 255, 230, .1); box-shadow: inset 0 1px 0 rgba(190, 255, 230, .15); }
+#desktop .sm-drop-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+#desktop .sm-drop-tile { position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px; border-radius: 18px; font-size: 11.5px; font-weight: 600; color: var(--ink);
+  background: rgba(255, 255, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 3px 8px -4px rgba(20, 60, 50, .3); transition: transform var(--t-fast) var(--spring), background-color var(--t-mid); }
+#desktop.dark .sm-drop-tile { background: rgba(190, 255, 230, .08); box-shadow: inset 0 1px 0 rgba(190, 255, 230, .1), 0 3px 8px -4px rgba(0, 0, 0, .5); }
+#desktop .sm-drop-tile:hover:not(:disabled) { background: rgba(255, 255, 255, .7); }
+#desktop.dark .sm-drop-tile:hover:not(:disabled) { background: rgba(190, 255, 230, .14); }
+#desktop .sm-drop-tile:active:not(:disabled) { transform: scale(.94); }
+#desktop .sm-drop-tile .icon { width: 20px; height: 20px; color: var(--sm-accent-ink); }
+#desktop .sm-drop-tile .kd-badge { top: 6px; right: 14px; }
+#desktop .sm-drop-ask { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px 0 14px; border-radius: 23px; background: rgba(255, 255, 255, .5); box-shadow: inset 0 2px 4px rgba(20, 60, 50, .12), inset 0 -1px 0 rgba(255, 255, 255, .6); }
+#desktop.dark .sm-drop-ask { background: rgba(0, 0, 0, .2); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35); }
+#desktop .sm-drop-ask input { flex: 1; min-width: 0; height: 100%; background: transparent !important; box-shadow: none !important; border: 0; font-size: 13.5px; color: var(--ink); }
+#desktop .sm-drop-ask-icon .icon { width: 18px; height: 18px; color: var(--sm-accent-ink); }
+#desktop .sm-drop-ask button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px -1px color-mix(in srgb, var(--sm-accent) 60%, transparent); }
+#desktop .sm-drop-ask button .icon { width: 16px; height: 16px; }
+#desktop .sm-edge-top { position: fixed; top: 0; left: 30%; right: 0; height: 14px; z-index: 1200; display: none; }
+#desktop[data-touch="true"] .sm-edge-top { display: block; }
+
+/* ---------- Всплывающие окна ---------- */
+#desktop .popup { border-radius: 24px; color: var(--ink); animation: sm-popup calc(360ms * var(--motion-scale)) var(--spring) both; transform-origin: var(--origin-x, 50%) var(--origin-y, 0); }
+#desktop .popup.anchored { animation-name: sm-popup-anchor; }
+@keyframes sm-popup { from { opacity: 0; transform: translateY(-8px) scale(.96); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes sm-popup-anchor { from { opacity: 0; transform: scale(.4); filter: blur(6px); border-radius: 50%; } 60% { filter: none; } to { opacity: 1; transform: none; filter: none; } }
+#desktop .popup-title h2 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+#desktop .popup-title button { border-radius: 12px; }
+#desktop .overlay-dismiss { background: transparent; }
+#desktop .small-muted { color: var(--muted); }
+
+/* Меню (контекстное, Dock, системное, окна) */
+#desktop .context-popup, #desktop .panel-popup { padding: 6px; border-radius: 18px; }
+#desktop .kp-menu { display: grid; gap: 1px; min-width: 232px; }
+#desktop .kp-menu-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; }
+#desktop .kp-menu-head .app-icon { width: 28px; height: 28px; border-radius: 9px; }
+#desktop .kp-menu-head .app-icon .icon { width: 16px; height: 16px; }
+#desktop .kp-menu-head b { font-size: 13.5px; }
+#desktop .kp-menu-head small { margin-left: auto; color: var(--muted); font-size: 11px; }
+#desktop .kp-menu-glyph { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--sm-surface-3); box-shadow: var(--well); color: var(--sm-accent-ink); }
+#desktop .kp-menu-glyph.kp-mark { font-family: 'Onest', var(--user-font); font-weight: 700; font-size: 14px; }
+#desktop .kp-menu-glyph .icon { width: 15px; height: 15px; }
+#desktop .kp-menu-label { padding: 8px 10px 4px; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+#desktop .kp-menu-item, #desktop .system-menu > button, #desktop .context-popup .system-menu button {
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: 11px; font-size: 13px; color: var(--ink); text-align: left; width: 100%;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+#desktop .kp-menu-item:hover:not(:disabled), #desktop .context-popup .system-menu button:hover { background: var(--sm-hover); color: var(--sm-accent-ink); }
+#desktop .kp-menu-item.danger:hover { background: color-mix(in srgb, var(--sm-danger) 10%, transparent); color: var(--sm-danger); }
+#desktop .kp-menu-item .icon, #desktop .context-popup .system-menu button .icon { width: 16px; height: 16px; opacity: .8; }
+#desktop .kp-menu-item kbd { margin-left: auto; font: 600 10.5px var(--user-font); color: var(--faint); background: none; border: 0; }
+#desktop .kp-menu-item.current { color: var(--sm-accent-ink); font-weight: 600; }
+#desktop .kp-menu-item small { margin-left: auto; color: var(--faint); font-size: 11px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .kp-check { width: 16px; display: grid; place-items: center; color: var(--sm-accent); }
+#desktop .kp-menu hr, #desktop .system-menu hr { border: 0; height: 1px; margin: 4px 8px; background: var(--sm-line); }
+#desktop .kp-menu-seg { margin: 2px 6px 4px; display: flex; }
+#desktop .kp-menu-seg button { flex: 1; min-height: 30px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+/* Меню окна: сетка привязки */
+#desktop .wm-snap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px 8px 6px; }
+#desktop .wm-snap button { height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--sm-surface-3); box-shadow: var(--well); transition: transform var(--t-fast) var(--spring), box-shadow var(--t-mid); }
+#desktop .wm-snap button:hover { background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .wm-snap button:active { transform: scale(.94); }
+#desktop .arrange-diagram { position: relative; width: 30px; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; display: block; }
+#desktop .arrange-diagram i { position: absolute; inset: 2px; border-radius: 3px; background: var(--sm-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+#desktop .arrange-diagram.left i { right: 50%; } #desktop .arrange-diagram.right i { left: 50%; }
+#desktop .arrange-diagram.tl i { right: 50%; bottom: 50%; } #desktop .arrange-diagram.tr i { left: 50%; bottom: 50%; }
+#desktop .arrange-diagram.bl i { right: 50%; top: 50%; } #desktop .arrange-diagram.br i { left: 50%; top: 50%; }
+#desktop .arrange-diagram.restore i { inset: 5px 7px; }
+
+/* Лаунчер */
+#desktop .launcher-popup { border-radius: 30px; padding: 22px; }
+#desktop .launcher-heading h2 { font-family: 'Onest', var(--user-font); font-weight: 500; font-size: 22px; letter-spacing: -.02em; }
+#desktop .brand-symbol { font-family: 'Onest', var(--user-font); font-weight: 700; color: var(--sm-accent-ink); }
+#desktop .version-badge { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; color: var(--sm-accent-ink); background: var(--sm-accent-soft); }
+#desktop .launcher-search { border-radius: 18px; min-height: 46px; padding: 0 14px; }
+#desktop .launcher-search input { font-size: 15px; }
+#desktop .launcher-search kbd { border: 0; border-radius: 7px; padding: 2px 7px; font-size: 10.5px; color: var(--muted); background: var(--sm-surface-2); box-shadow: var(--raise-1); }
+#desktop .launcher-app { border-radius: 18px; color: var(--ink); transition: transform var(--t-fast) var(--spring), background-color var(--t-mid); }
+#desktop .launcher-app:hover { background: var(--sm-hover); }
+#desktop .launcher-app:active { transform: scale(.94); }
+#desktop .launcher-app .app-icon { width: 54px; height: 54px; border-radius: 17px; }
+#desktop .launcher-app .app-icon .icon { width: 27px; height: 27px; }
+#desktop .launcher-ask { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; margin: 6px 0 2px; border-radius: 18px; text-align: left; color: var(--ink); background: var(--sm-accent-soft); }
+#desktop .launcher-ask:hover { background: color-mix(in srgb, var(--sm-accent) 22%, transparent); }
+#desktop .launcher-ask .icon { width: 20px; height: 20px; color: var(--sm-accent-ink); }
+#desktop .launcher-ask span { display: grid; } #desktop .launcher-ask small { color: var(--muted); }
+#desktop .search-result { border-radius: 14px; color: var(--ink); }
+#desktop .search-result:hover { background: var(--sm-hover); }
+#desktop .search-result small { color: var(--muted); }
+#desktop .launcher-footer { border-top: 1px solid var(--sm-line); }
+#desktop .launcher-footer button { width: 36px; height: 36px; border-radius: 12px; display: inline-grid; place-items: center; }
+#desktop .launcher-footer button:hover { background: var(--sm-surface-2); box-shadow: var(--raise-1); }
+#desktop .avatar { color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px -2px color-mix(in srgb, var(--sm-accent) 60%, transparent); }
+
+/* Центр управления */
+#desktop .controls-popup { width: 340px; border-radius: 28px; }
+#desktop .control-tiles { gap: 10px; }
+#desktop .control-tile { border-radius: 20px; padding: 12px; color: var(--ink); text-align: left; transition: transform var(--t-fast) var(--spring), background-color var(--t-mid), box-shadow var(--t-mid); }
+#desktop .control-tile .icon { width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--sm-surface-3); box-shadow: var(--well); color: var(--muted); }
+#desktop .control-tile small { color: var(--muted); }
+#desktop .control-tile.on { background-color: var(--sm-select); }
+#desktop .control-tile.on .icon { color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 8px -2px color-mix(in srgb, var(--sm-accent) 70%, transparent); }
+#desktop .control-tile:active { transform: scale(.96); box-shadow: var(--press-1); }
+#desktop .slider-label { display: grid; grid-template-columns: 18px auto 1fr; align-items: center; gap: 10px; color: var(--ink); }
+#desktop .slider-label .icon { width: 17px; height: 17px; color: var(--muted); }
+#desktop .control-footer { border-top: 1px solid var(--sm-line); color: var(--muted); }
+#desktop .control-note { color: var(--faint); }
+#desktop .control-power { display: flex; gap: 8px; margin-top: 4px; }
+#desktop .control-power button { flex: 1; height: 38px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--spring); }
+#desktop .control-power button:active { transform: scale(.95); box-shadow: var(--press-1); }
+#desktop .control-power .icon { width: 15px; height: 15px; }
+
+/* Уведомления и календарь */
+#desktop .notifications-popup, #desktop .calendar-popup { width: 340px; border-radius: 26px; }
+#desktop .notification-card { border-radius: 16px; padding: 12px; color: var(--ink); }
+#desktop .notification-card > .icon { color: var(--sm-accent-ink); }
+#desktop .notification-card small { color: var(--muted); }
+#desktop .today-date { font-family: 'Onest', var(--user-font); font-size: 22px; font-weight: 500; letter-spacing: -.02em; text-transform: capitalize; }
+#desktop .quiet-message { color: var(--muted); }
+
+/* Обзор окон */
+#desktop .overview-popup { border-radius: 30px; }
+#desktop .overview-window { border-radius: 20px; color: var(--ink); transition: transform var(--t-fast) var(--spring); }
+#desktop .overview-window:hover { transform: translateY(-2px); }
+#desktop .overview-preview { border-radius: 14px; background: var(--sm-surface-3); box-shadow: var(--well); color: var(--muted); }
+
+/* Тост */
+#desktop .toast { border-radius: 20px; color: var(--ink); font-weight: 550; }
+#desktop .toast .icon { color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); border-radius: 50%; padding: 3px; width: 20px; height: 20px; }
+
+/* Привязка окна: водяная подсветка зоны */
+#desktop .snap-preview { border-radius: calc(var(--custom-radius) + 2px); border: 2px solid color-mix(in srgb, var(--sm-accent) 55%, transparent); background: color-mix(in srgb, var(--sm-accent) 14%, transparent); -webkit-backdrop-filter: blur(6px) saturate(1.3); backdrop-filter: blur(6px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 10px 30px -10px color-mix(in srgb, var(--sm-accent) 50%, transparent); animation: sm-snap calc(260ms * var(--motion-scale)) var(--spring); }
+#desktop .snap-preview.leaving { opacity: 0; transform: scale(.97); transition: opacity .16s, transform .16s; }
+@keyframes sm-snap { from { opacity: 0; transform: scale(.94); } }
+
+/* Экран блокировки */
+#desktop .lock-screen { color: var(--ink); background: color-mix(in srgb, var(--sm-bg) 40%, transparent); -webkit-backdrop-filter: blur(40px) saturate(1.4); backdrop-filter: blur(40px) saturate(1.4); animation: sm-fade calc(400ms * var(--motion-scale)) var(--ease); }
+#desktop .lock-clock { font-family: 'Onest', var(--user-font); font-weight: 200; letter-spacing: -.05em; }
+#desktop .lock-brand { font-family: 'Onest', var(--user-font); font-weight: 700; color: var(--sm-accent-ink); }
+#desktop .lock-screen p { color: var(--muted); }
+@keyframes sm-fade { from { opacity: 0; } }
+@keyframes sm-pop { from { transform: scale(0); } }
+@keyframes sm-pulse { 50% { transform: scale(1.25); opacity: .7; } }

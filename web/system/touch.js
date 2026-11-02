@@ -85,8 +85,8 @@ export function initTouch(os) {
     },
   });
 
-  // Свайп вниз по правой части меню открывает Центр управления, как на телефоне.
-  swipe(document.querySelector('#menubar'), {
+  // Свайп вниз от правой части верхнего края открывает Центр управления, как на телефоне.
+  swipe(document.querySelector('#edge-top'), {
     start: e => e.clientX > innerWidth * 0.55,
     end: (dx, dy) => { if (dy > 40 && Math.abs(dx) < dy) { haptic(6); os.controls(); } },
   });

@@ -1,0 +1,12 @@
+/* SkeuoMint — сенсорный экран и телефон. Окна на весь экран начинаются от верхнего края: панели больше нет. */
+@media (max-width: 699px) {
+  #desktop .window, #desktop .window.maximized { top: var(--work-top, 8px) !important; left: 6px !important; width: calc(calc(100vw / var(--ui-scale, 1)) - 12px) !important; height: var(--work-height, calc(100dvh - 110px)) !important; border-radius: 22px; }
+  #desktop .desktop-intro { left: 22px; top: calc(28px + env(safe-area-inset-top)); }
+  #desktop .desktop-clock { font-size: 78px; }
+  #desktop .kd { overflow-x: auto; overflow-y: hidden; }
+  #desktop .sm-drop-capsule { width: min(330px, calc(100vw - 24px)); }
+}
+#desktop[data-touch="true"] :is(.kd-tray-btn, .kd-clock) { min-width: 44px; }
+#desktop[data-touch="true"] .sm-drop-bead { height: 46px; padding: 0 18px; }
+#desktop[data-touch="true"] .wm-snap button { height: 48px; }
+#desktop[data-touch="true"] input[type="range"] { --thumb: 28px; }

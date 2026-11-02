@@ -6,7 +6,7 @@ const paths = {
   settings: '<path d="m9 3-.6 2.2-2 .9L4.3 5.5 2 9.5l1.7 1.7v2L2 14.8l2.3 4 2.1-.6 2 .9L9 21h6l.6-2.2 2-.9 2.1.6 2.3-4-1.7-1.7v-2L22 9.2l-2.3-4-2.1.6-2-.9L15 3Z"/><circle cx="12" cy="12" r="3.5"/>',
   photo: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
   music: '<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="17" cy="16" rx="3" ry="3"/>',
-  calc: '<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M8 6h8M8 11h1m6 0h1m-8 4h1m6 0h1m-8 4h1m6 0h1"/>',
+  calc: '<path d="M7.5 4.5v6M4.5 7.5h6M13.5 7.5h6M5 14l5 5m0-5-5 5M13.5 15h6M13.5 18.5h6"/>',
   terminal: '<rect x="2" y="3" width="20" height="18" rx="4"/><path d="m6 8 4 4-4 4m7 0h5"/>',
   trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -72,6 +72,7 @@ const paths = {
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h0a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h0a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
   sparkles: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="2.5"/>',
+  update: '<path d="M12 3.5v10m-4.2-4.2L12 13.5l4.2-4.2"/><path d="M4.5 14.5v2.5a3.5 3.5 0 0 0 3.5 3.5h8a3.5 3.5 0 0 0 3.5-3.5v-2.5"/>',
   spark: '<path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6"/>',
 };
 export function icon(name, cls = '') { return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.file}</svg>`; }
@@ -82,7 +83,7 @@ export const apps = {
   gallery: { title: 'Галерея', icon: 'photo', color: 'mauve' },
   music: { title: 'Музыка', icon: 'music', color: 'coral' },
   calendar: { title: 'Календарь', icon: 'calendar', color: 'cream' },
-  calculator: { title: 'Калькулятор', icon: 'calc', color: 'stone' },
+  calculator: { title: 'Калькулятор', icon: 'calc', color: 'tangerine' },
   terminal: { title: 'Терминал', icon: 'terminal', color: 'dark' },
   settings: { title: 'Настройки', icon: 'settings', color: 'silver' },
   trash: { title: 'Корзина', icon: 'trash', color: 'silver' },

@@ -1,0 +1,148 @@
+/* SkeuoMint — приложения. Общая обвязка: боковая панель — вдавленная ниша, выбранный пункт — выпуклая плитка,
+   панели инструментов — тихие, кнопки проявляются при наведении. Ниже — особенности каждого приложения. */
+
+/* ---------- Общая обвязка ---------- */
+#desktop :is(.app-sidebar, .file-sidebar, .notes-sidebar, .browser-sidebar, .settings-sidebar, .calendar-agenda-side, .music-playlist) { border: 0; }
+#desktop :is(.app-sidebar, .file-sidebar, .notes-sidebar, .browser-sidebar, .settings-v33 .settings-sidebar) {
+  background: color-mix(in srgb, var(--sm-surface-3) 72%, transparent);
+  box-shadow: inset calc(var(--light-x) * -1px) 0 0 var(--sm-line), inset -10px 0 18px -16px rgba(20, 60, 50, .25);
+}
+#desktop.dark :is(.app-sidebar, .file-sidebar, .notes-sidebar, .browser-sidebar, .settings-v33 .settings-sidebar) { background: color-mix(in srgb, var(--sm-surface-3) 80%, transparent); box-shadow: inset -1px 0 0 var(--sm-line), inset -10px 0 18px -14px rgba(0, 0, 0, .45); }
+#desktop .sidebar-link { border-radius: 12px; color: var(--ink); transition: background-color var(--t-fast), box-shadow var(--t-mid) var(--ease), color var(--t-fast); }
+#desktop .sidebar-link .icon { color: var(--muted); }
+#desktop .sidebar-link:hover:not(.selected) { background: var(--sm-hover); }
+#desktop .sidebar-link.selected { color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); font-weight: 650; }
+#desktop .sidebar-link.selected .icon { color: var(--sm-accent-ink); }
+#desktop :is(.sidebar-group-label, .settings-nav-label, .section-kicker) { color: var(--faint); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; }
+#desktop .sidebar-count { color: var(--muted); background: var(--sm-surface-3); box-shadow: var(--well); border-radius: 99px; padding: 1px 7px; font-size: 10.5px; }
+#desktop :is(.app-toolbar, .file-toolbar, .notes-toolbar, .browser-toolbar, .gallery-toolbar, .paint-toolbar) { border: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--sm-line); }
+#desktop .app-empty { color: var(--muted); }
+#desktop .app-empty .icon { width: 44px; height: 44px; padding: 10px; border-radius: 16px; color: var(--sm-accent-ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .app-empty h2 { color: var(--ink); }
+#desktop .sidebar-toggle { border-radius: 11px; }
+#desktop .new-button { border: 0; border-radius: 99px; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); font-weight: 600; }
+#desktop .new-button:hover { color: var(--sm-accent-ink); }
+#desktop .new-button:active { box-shadow: var(--press-1); }
+#desktop .settings-help, #desktop .small-muted, #desktop .file-meta { color: var(--muted); }
+#desktop .inline-error { color: var(--sm-danger); background: color-mix(in srgb, var(--sm-danger) 9%, transparent); border-radius: 14px; }
+
+/* ---------- Файлы ---------- */
+#desktop .file-crumb { border-radius: 9px; color: var(--muted); }
+#desktop .file-crumb:last-child, #desktop .file-title { color: var(--ink); }
+#desktop .file-crumb:hover { background: var(--sm-hover); color: var(--ink); }
+#desktop .file-title { font-family: 'Onest', var(--user-font); font-weight: 500; letter-spacing: -.02em; }
+#desktop .file-tile { border-radius: 18px; transition: background-color var(--t-fast), box-shadow var(--t-mid) var(--ease), transform var(--t-fast) var(--spring); }
+#desktop .file-tile:hover { background: color-mix(in srgb, var(--sm-surface-2) 70%, transparent); box-shadow: var(--raise-1); }
+#desktop .file-tile.selected { background: var(--sm-select); box-shadow: var(--raise-1), inset 0 0 0 1.5px color-mix(in srgb, var(--sm-accent) 45%, transparent); }
+#desktop .file-tile:active { transform: scale(.97); }
+#desktop .file-name { color: var(--ink); }
+/* Папка: керамическая с водяной вкладкой */
+#desktop .folder-illustration { position: relative; border-radius: 10px 10px 12px 12px; background: linear-gradient(180deg, rgb(var(--sm-water) / .9), rgb(var(--sm-water-deep) / .9)) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -3px 6px rgb(var(--sm-water-deep) / .35), calc(var(--light-x) * 2px) calc(var(--light-y) * 4px) 8px -2px rgba(20, 60, 50, .28) !important; }
+#desktop .folder-illustration::before { background: color-mix(in srgb, rgb(var(--sm-water-deep)) 70%, #fff) !important; border-radius: 6px 6px 0 0; }
+#desktop .folder-illustration::after { background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .55)) !important; border-radius: 4px 4px 10px 10px; box-shadow: 0 -1px 0 rgba(255, 255, 255, .7); }
+#desktop .document-preview { border-radius: 8px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); color: var(--muted); }
+#desktop .file-row { border-radius: 12px; }
+#desktop .file-row:hover { background: var(--sm-hover); }
+#desktop .file-row.selected { background: var(--sm-select); }
+#desktop .file-table-head { color: var(--faint); border-color: var(--sm-line); }
+#desktop .file-row-star { color: var(--sm-warm); }
+#desktop .file-status { border-color: var(--sm-line); color: var(--muted); }
+#desktop .file-selection { border-radius: 16px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .storage-info { color: var(--muted); }
+#desktop .file-empty { color: var(--muted); }
+
+/* ---------- Блокнот ---------- */
+#desktop .note-item { border-radius: 14px; border: 0; transition: background-color var(--t-fast), box-shadow var(--t-mid); }
+#desktop .note-item:hover { background: var(--sm-hover); }
+#desktop .note-item.selected { background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .note-item small, #desktop .note-item span { color: var(--muted); }
+#desktop .note-title { font-family: 'Onest', var(--user-font); font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+#desktop .note-body { color: var(--ink); line-height: 1.7; }
+#desktop .note-date, #desktop .note-footer, #desktop .note-autosave { color: var(--muted); }
+#desktop .note-footer { border-color: var(--sm-line); }
+#desktop .note-format { border-radius: 14px; background: var(--sm-surface-3); box-shadow: var(--well); }
+
+/* ---------- Браузер ---------- */
+#desktop .browser-tab { border-radius: 12px 12px 0 0; color: var(--muted); }
+#desktop .browser-tab.active { color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1); }
+#desktop .address-bar { border-radius: 99px; }
+#desktop .browser-home-mark { font-family: 'Onest', var(--user-font); color: var(--sm-accent-ink); }
+#desktop .browser-search { border-radius: 99px; min-height: 48px; }
+#desktop .browser-saved-link, #desktop .browser-quick-links button, #desktop .browser-quick-links a { border-radius: 16px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); color: var(--ink); }
+#desktop .browser-page { background: var(--sm-surface-2); border-radius: 16px; box-shadow: var(--well); }
+
+/* ---------- Календарь ---------- */
+#desktop .calendar-heading h2, #desktop .calendar-heading { font-family: 'Onest', var(--user-font); letter-spacing: -.02em; }
+#desktop .calendar-day { border-radius: 12px; color: var(--ink); transition: background-color var(--t-fast); }
+#desktop .calendar-day:hover { background: var(--sm-hover); }
+#desktop .calendar-day.today { color: var(--sm-accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sm-accent) 45%, transparent); }
+#desktop .calendar-day.selected { color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 8px -2px color-mix(in srgb, var(--sm-accent) 60%, transparent); }
+#desktop .calendar-dot { background: var(--sm-accent); }
+#desktop .weekday { color: var(--faint); }
+#desktop .calendar-event { border-radius: 12px; background: var(--sm-surface-2); box-shadow: var(--raise-1); border-left: 3px solid var(--sm-accent); }
+#desktop .calendar-event-time { color: var(--sm-accent-ink); }
+#desktop .calendar-form { border-radius: 18px; background: var(--sm-surface-3); box-shadow: var(--well); }
+
+/* ---------- Мои планы ---------- */
+#desktop .tasks-hero { border-radius: 22px; }
+#desktop .task-row { border-radius: 14px; transition: background-color var(--t-fast); }
+#desktop .task-row:hover { background: var(--sm-hover); }
+#desktop .task-row.done .task-text { color: var(--faint); text-decoration-color: var(--faint); }
+#desktop .task-due { color: var(--muted); }
+#desktop .tasks-warn { color: var(--sm-danger); }
+#desktop .task-flag, #desktop .task-star-toggle[aria-pressed="true"] { color: var(--sm-warm); }
+#desktop .task-create { border-radius: 18px; background: var(--sm-surface-3); box-shadow: var(--well); }
+#desktop .task-create input { background: transparent !important; box-shadow: none !important; }
+
+/* ---------- Музыка ---------- */
+#desktop .album-art { border-radius: 24px; background: radial-gradient(circle at 30% 25%, #ffd2c4, #e9846c 45%, #b5503d); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), inset 0 -8px 20px rgba(0, 0, 0, .2), var(--float); }
+#desktop .play-button { border-radius: 50%; color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 3px rgba(0, 0, 0, .12), 0 6px 16px -4px color-mix(in srgb, var(--sm-accent) 65%, transparent); transition: transform var(--t-fast) var(--spring); }
+#desktop .play-button:active { transform: scale(.93); }
+#desktop .playlist-track { border-radius: 12px; }
+#desktop .playlist-track:hover { background: var(--sm-hover); }
+#desktop .playlist-track.active, #desktop .playlist-track.selected { background: var(--sm-surface-2); box-shadow: var(--raise-1); }
+#desktop .track-index, #desktop .track-time { color: var(--muted); }
+
+/* ---------- Фокус ---------- */
+#desktop .focus-dial { border-radius: 50%; }
+#desktop .focus-dial::before { background: conic-gradient(var(--sm-accent) var(--progress, 0deg), var(--sm-surface-3) 0); }
+
+/* ---------- Калькулятор: клавиши как физические кнопки ---------- */
+#desktop .calc-display { color: var(--ink); background: var(--sm-surface-3); box-shadow: var(--well); border-radius: 20px; }
+#desktop .calc-keys button {
+  border: 0; border-radius: 16px; color: var(--ink); font-weight: 550;
+  background: var(--sm-surface-2); background-image: linear-gradient(var(--light-angle), rgba(255, 255, 255, calc(var(--highlight) * .7)), rgba(255, 255, 255, 0) 70%);
+  box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast);
+}
+#desktop.dark .calc-keys button { background-image: linear-gradient(var(--light-angle), rgba(170, 255, 225, .06), rgba(170, 255, 225, 0) 70%); }
+#desktop .calc-keys button:hover { color: var(--sm-accent-ink); }
+#desktop .calc-keys button:active { transform: translateY(1px) scale(.98); box-shadow: var(--press-1); }
+#desktop .calc-keys .equals { color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 10px -3px color-mix(in srgb, var(--sm-accent) 65%, transparent); }
+#desktop .calc-tape-item { color: var(--muted); }
+
+/* ---------- Терминал: тёмная вода ---------- */
+#desktop .terminal-layout { background: linear-gradient(180deg, #0f2420, #0a1916); color: #c9f7e6; }
+#desktop .terminal-output { color: #c9f7e6; }
+#desktop .terminal-path { color: #6ff0cc; }
+#desktop .terminal-prompt input { color: #e8fff7; caret-color: #6ff0cc; }
+
+/* ---------- Галерея, Альбом, Корзина, О системе ---------- */
+#desktop .gallery-stage { background: var(--sm-surface-3); box-shadow: var(--well); border-radius: 20px; }
+#desktop .gallery-stage img { border-radius: 14px; box-shadow: var(--float-low); }
+#desktop .gallery-arrow { border-radius: 50%; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); color: var(--ink); }
+#desktop .gallery-filmstrip button { border-radius: 12px; }
+#desktop .gallery-filmstrip button.active, #desktop .gallery-filmstrip button.selected { box-shadow: 0 0 0 2px var(--sm-accent); }
+#desktop .paint-stage canvas { border-radius: 16px; box-shadow: var(--float-low); background: #fff; }
+#desktop .paint-colors button { border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 2px 4px rgba(0, 0, 0, .2); }
+#desktop .trash-heading h2 { font-family: 'Onest', var(--user-font); }
+#desktop .about-mark { font-family: 'Onest', var(--user-font); font-weight: 700; color: var(--sm-accent-ink); text-shadow: calc(var(--light-x) * 2px) calc(var(--light-y) * 3px) 6px rgba(20, 70, 58, .18); }
+#desktop .about-copyright { color: var(--muted); }
+
+/* Прокрутка колесом: внутренние блоки отдают прокрутку соседней панели, а дальше окна она не уходит.
+   Раньше contain стоял на каждом элементе, и карточки с overflow: hidden глотали колесо. */
+#desktop .app-content * { overscroll-behavior: auto; }
+#desktop .app-content, #desktop .app-content :is(textarea, .agent-log, .terminal-output, .k-select-menu) { overscroll-behavior: contain; }
+
+/* Списки в боковых панелях не вылезают за край: во всю ширину панели, без минимальной ширины. */
+#desktop :is(.app-sidebar, .browser-sidebar, .notes-sidebar, .file-sidebar, .agent-sidebar) .k-select { width: 100%; min-width: 0; box-sizing: border-box; }
+#desktop :is(.app-sidebar, .browser-sidebar) :is(label, .browser-engine) { min-width: 0; max-width: 100%; box-sizing: border-box; }

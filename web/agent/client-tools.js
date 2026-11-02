@@ -1,6 +1,7 @@
 import { runWorkspaceTool } from './actions.js';
 import { api } from '../apps/extras-shared.js';
 import { runSystemTool } from './system.js';
+import { runDesktopTool } from './desktop-tools.js';
 import { agentChat, agentOpen, agentText } from './chat.js';
 import { apps } from '../ui/icons.js';
 import { todayIso, eventsBetween, addEvent } from '../apps/calendar.js';
@@ -11,6 +12,7 @@ const agentTerminalCommands=['help','ls','cd','pwd','cat','head','grep','wc','to
 export const agentLimit=8000;
 export async function agentTool(name,args) {
   const workspace=runWorkspaceTool(api,name,args);if(workspace)return workspace;
+  const desktop=await runDesktopTool(api,name,args);if(desktop)return desktop;
   const system=await runSystemTool(api,name,args,{chat:agentChat(),onPlan:()=>api.refresh('agent')});if(system)return system;
   if(name==='open_app'){if(!agentApps.includes(args.app))throw new Error('Нет такого приложения');api.open(args.app);return {label:apps[args.app].title,result:{opened:args.app}};}
   if(name==='calc_type'){agentOpen('calculator');api.calculator.type(agentText(args.expression,80));api.refresh('calculator');const state=api.calculator.state();return {label:state.expression||'пусто',result:state};}

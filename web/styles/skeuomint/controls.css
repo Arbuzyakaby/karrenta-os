@@ -1,0 +1,150 @@
+/* SkeuoMint — элементы управления. Кнопки с ходом клавиши, тумблер «трубка с водой»,
+   ползунок «уровень жидкости», поля-колодцы и сегменты. */
+
+/* ---------- Кнопки ---------- */
+#desktop :is(.primary-button, .soft-button, .icon-button, .text-button) { transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease), background-color var(--t-mid) var(--ease), color var(--t-fast); }
+#desktop .primary-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-pill);
+  color: var(--on-accent, #fff); font-weight: 600; font-size: calc(13px * var(--text-size, 1)); text-decoration: none;
+  background-color: var(--sm-accent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 55%), linear-gradient(0deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, 0) 50%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .12), calc(var(--light-x) * 3px) calc(var(--light-y) * 5px) 12px -2px color-mix(in srgb, var(--sm-accent) 55%, transparent);
+}
+#desktop .primary-button:hover:not(:disabled) { background-color: var(--accent-hover, var(--sm-accent)); transform: translateY(-1px); }
+#desktop .primary-button:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .22), inset 0 -1px 0 rgba(255, 255, 255, .15); }
+#desktop .primary-button .icon { width: 16px; height: 16px; }
+
+#desktop .soft-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill);
+  color: var(--ink); font-weight: 550; font-size: calc(13px * var(--text-size, 1)); text-decoration: none;
+  background-color: var(--sm-surface-2);
+  background-image: linear-gradient(var(--light-angle), rgba(255, 255, 255, calc(var(--highlight) * .6)), rgba(255, 255, 255, 0) 70%);
+  box-shadow: var(--raise-1), var(--bevel);
+}
+#desktop.dark .soft-button { background-image: linear-gradient(var(--light-angle), rgba(170, 255, 225, .06), rgba(170, 255, 225, 0) 70%); }
+#desktop .soft-button:hover:not(:disabled) { color: var(--sm-accent-ink); transform: translateY(-1px); }
+#desktop .soft-button:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press-1); }
+#desktop .soft-button .icon { width: 16px; height: 16px; }
+#desktop .soft-button.danger, #desktop .soft-button.danger:hover { color: var(--sm-danger); }
+
+#desktop .icon-button {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 11px; color: var(--muted); background-color: transparent;
+}
+#desktop .icon-button:hover:not(:disabled) { color: var(--ink); background-color: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .icon-button:active:not(:disabled), #desktop .icon-button[aria-pressed="true"], #desktop .icon-button.active, #desktop .icon-button.selected { color: var(--sm-accent-ink); background-color: var(--sm-surface-3); box-shadow: var(--press-1); transform: none; }
+#desktop .icon-button .icon { width: 17px; height: 17px; }
+#desktop .text-button { color: var(--sm-accent-ink); text-decoration: none; font-weight: 550; }
+#desktop .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+#desktop button.danger, #desktop .kp-menu-item.danger { color: var(--sm-danger); }
+
+/* ---------- Тумблер: трубка с водой ---------- */
+/* Плавный ход без рывка и перелёта: бегунок разгоняется мягко и долго тормозит, вода заливается следом. */
+#desktop { --toggle-ease: cubic-bezier(.32, .72, 0, 1); }
+#desktop button.toggle {
+  position: relative; width: 48px; height: 28px; padding: 0; border: 0; border-radius: var(--r-pill); overflow: hidden; isolation: isolate;
+  background-color: var(--sm-surface-3); box-shadow: var(--well);
+  transition: box-shadow var(--t-mid) var(--ease);
+}
+#desktop button.toggle::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: radial-gradient(80% 120% at 30% 0%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 60%), linear-gradient(90deg, color-mix(in srgb, var(--sm-accent) 85%, #fff), var(--sm-accent));
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .15), inset 0 2px 3px rgba(255, 255, 255, .35);
+  clip-path: inset(0 calc(100% - 28px) 0 0 round 99px); opacity: 0;
+  transition: clip-path calc(460ms * var(--motion-scale)) var(--toggle-ease), opacity calc(260ms * var(--motion-scale)) var(--toggle-ease);
+}
+#desktop button.toggle.on::before { clip-path: inset(0 0 0 0 round 99px); opacity: 1; }
+#desktop button.toggle:hover:not(.on) { background-color: var(--sm-surface-3); }
+#desktop button.toggle i {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: var(--r-pill);
+  background: radial-gradient(circle at 35% 28%, #ffffff, #f1f7f4 55%, #d6e6df);
+  box-shadow: 0 2px 4px rgba(20, 60, 50, .25), 0 0 0 .5px rgba(20, 60, 50, .08), inset 0 -1px 2px rgba(20, 60, 50, .12);
+  transform: none;
+  transition: transform calc(460ms * var(--motion-scale)) var(--toggle-ease), width calc(260ms * var(--motion-scale)) var(--toggle-ease), box-shadow calc(260ms * var(--motion-scale));
+  will-change: transform;
+}
+#desktop.dark button.toggle i { background: radial-gradient(circle at 35% 28%, #f4fffb, #cfe6de 60%, #9cbbb1); }
+#desktop button.toggle.on i { transform: translateX(20px); }
+#desktop button.toggle:active i { width: 28px; }
+#desktop button.toggle.on:active i { transform: translateX(14px); }
+
+/* ---------- Ползунок: уровень жидкости ---------- */
+/* Заливка доходит ровно до центра бегунка; бегунок отвечает мягко, без перелёта. */
+#desktop input[type="range"] { height: 26px; --thumb: 22px; --fill-to: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill-n, .5)); }
+#desktop input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px; border-radius: var(--r-pill);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 60%) 0 0 / var(--fill-to) 100% no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--sm-accent) 72%, #fff), var(--sm-accent)) 0 0 / var(--fill-to) 100% no-repeat,
+    var(--sm-surface-3);
+  box-shadow: var(--well);
+}
+#desktop input[type="range"]::-moz-range-track { height: 10px; border-radius: var(--r-pill); background: var(--sm-surface-3); box-shadow: var(--well); }
+#desktop input[type="range"]::-moz-range-progress { height: 10px; border-radius: var(--r-pill); background: linear-gradient(90deg, color-mix(in srgb, var(--sm-accent) 72%, #fff), var(--sm-accent)); }
+#desktop input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: calc((10px - var(--thumb)) / 2); border-radius: 50%; border: 0;
+  background: radial-gradient(circle at 35% 28%, #ffffff, #eef6f2 55%, #d2e4dc);
+  box-shadow: 0 2px 5px rgba(20, 60, 50, .26), 0 0 0 .5px rgba(20, 60, 50, .1), inset 0 -1px 2px rgba(20, 60, 50, .12), 0 0 0 0 color-mix(in srgb, var(--sm-accent) 0%, transparent);
+  transition: transform calc(300ms * var(--motion-scale)) var(--toggle-ease), box-shadow calc(300ms * var(--motion-scale)) var(--toggle-ease);
+}
+#desktop input[type="range"]::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 28%, #ffffff, #eef6f2 55%, #d2e4dc); box-shadow: 0 2px 5px rgba(20, 60, 50, .26); transition: transform calc(300ms * var(--motion-scale)) var(--toggle-ease); }
+#desktop input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.06); }
+#desktop input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 3px 8px rgba(20, 60, 50, .3), 0 0 0 .5px rgba(20, 60, 50, .1), inset 0 -1px 2px rgba(20, 60, 50, .12), 0 0 0 6px color-mix(in srgb, var(--sm-accent) 18%, transparent); }
+#desktop input[type="range"]:active::-moz-range-thumb { transform: scale(1.12); }
+#desktop input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 2px 5px rgba(20, 60, 50, .26), 0 0 0 4px color-mix(in srgb, var(--sm-accent) 35%, transparent); }
+#desktop.dark input[type="range"]::-webkit-slider-thumb { background: radial-gradient(circle at 35% 28%, #f4fffb, #cfe6de 60%, #9cbbb1); }
+#desktop .custom-range output, #desktop .settings-range output { background: var(--sm-accent-soft); color: var(--sm-accent-ink); }
+
+/* ---------- Поля и списки ---------- */
+#desktop :is(input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="date"], input[type="time"], input:not([type]), textarea):not(.note-title):not(.note-body) { border-radius: 12px; color: var(--ink); }
+#desktop .k-select { border: 0; border-radius: 12px; min-height: 34px; padding: 0 12px 0 14px; }
+#desktop .k-select:hover { border: 0; color: var(--sm-accent-ink); }
+#desktop .k-select.open { box-shadow: var(--well), 0 0 0 2px color-mix(in srgb, var(--sm-accent) 40%, transparent); }
+#desktop .k-select-menu { border: 0; border-radius: 16px; padding: 6px; }
+#desktop .k-option { border-radius: 10px; transition: background-color var(--t-fast); }
+#desktop .k-option:hover, #desktop .k-option.active { background-color: var(--sm-hover); }
+#desktop .k-option.selected { color: var(--sm-accent-ink); }
+
+/* ---------- Сегменты ---------- */
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort) {
+  display: inline-flex; gap: 3px; padding: 3px; border: 0; border-radius: var(--r-pill); background-color: var(--sm-surface-3); box-shadow: var(--well);
+}
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort) > button {
+  border: 0; border-radius: var(--r-pill); color: var(--muted); background: transparent; box-shadow: none;
+  transition: color var(--t-fast), background-color var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease);
+}
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort) > button:hover { color: var(--ink); background: transparent; }
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort) > button:is(.selected, .active, [aria-checked="true"], [aria-pressed="true"]) {
+  color: var(--ink); background-color: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel);
+}
+
+/* ---------- Флажки-капли ---------- */
+#desktop :is(.task-check, .file-row-star) { transition: transform var(--t-fast) var(--spring); }
+#desktop .task-check { border: 0; background: var(--sm-surface-3); box-shadow: var(--well); }
+#desktop .task-check[aria-checked="true"] { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sm-accent) 60%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px -1px color-mix(in srgb, var(--sm-accent) 60%, transparent); color: var(--on-accent, #fff); }
+#desktop .task-check:active { transform: scale(.9); }
+
+/* ---------- Значки приложений: керамические плитки с цветной глазурью ---------- */
+#desktop .app-icon {
+  --glaze: #8fd3bd; --glaze-2: #4fb39a; --glyph: #ffffff;
+  display: inline-grid; place-items: center; border-radius: 30%; color: var(--glyph); position: relative; isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .06) 46%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(170deg, color-mix(in srgb, var(--glaze) 78%, #fff), var(--glaze) 48%, var(--glaze-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1.5px 2px rgba(0, 0, 0, .12), calc(var(--light-x) * 2px) calc(var(--light-y) * 3px) 6px -1px rgba(20, 60, 50, .28);
+}
+#desktop .app-icon::after, #desktop .kd-item .app-icon::after { content: none; }
+#desktop .app-icon .icon { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .18)); stroke-width: 1.9; }
+#desktop .app-icon.blue { --glaze: #8cc8f0; --glaze-2: #3f8fd0; }
+#desktop .app-icon.teal { --glaze: #7fdccc; --glaze-2: #2aa38e; }
+#desktop .app-icon.yellow { --glaze: #ffe08a; --glaze-2: #e8ac3c; --glyph: #5b4210; }
+#desktop .app-icon.mauve { --glaze: #d6b8f0; --glaze-2: #9a72cf; }
+#desktop .app-icon.coral { --glaze: #ffb59e; --glaze-2: #e2694f; }
+#desktop .app-icon.cream { --glaze: #fff4dc; --glaze-2: #e9cf9e; --glyph: #7a5a28; }
+#desktop .app-icon.tangerine { --glaze: #ffc98f; --glaze-2: #ea7f37; }
+/* Калькулятор читается издалека: четыре крупных знака жирной линией. */
+#desktop .app-icon.tangerine .icon { stroke-width: 2.6; }
+#desktop .app-icon.stone { --glaze: #dfe7e3; --glaze-2: #a9bab3; --glyph: #2f4a43; }
+#desktop .app-icon.dark { --glaze: #4a5f5a; --glaze-2: #1d2b28; --glyph: #9ff5dd; }
+#desktop .app-icon.silver { --glaze: #f1f6f4; --glaze-2: #b9c8c2; --glyph: #3d5751; }
+#desktop .app-icon.sage { --glaze: #a9ecd6; --glaze-2: #2fa58a; }
+#desktop .app-icon.harmony { --glaze: #9fe7f0; --glaze-2: #2a8fb3; }

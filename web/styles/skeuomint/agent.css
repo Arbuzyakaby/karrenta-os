@@ -1,0 +1,59 @@
+/* SkeuoMint — агент: ниша со списком чатов, керамические пузыри, водяная строка ввода с каплей-кнопкой. */
+#desktop .agent-sidebar { border: 0; background: color-mix(in srgb, var(--sm-surface-3) 72%, transparent); box-shadow: inset -1px 0 0 var(--sm-line), inset -10px 0 18px -16px rgba(20, 60, 50, .25); }
+#desktop .agent-chat-row { border-radius: 12px; color: var(--ink); }
+#desktop .agent-chat-row:hover { background: var(--sm-hover); }
+#desktop .agent-chat-row.selected, #desktop .agent-chat-row.active { background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .agent-top { border: 0; box-shadow: inset 0 -1px 0 var(--sm-line); }
+#desktop .agent-title { font-family: 'Onest', var(--user-font); font-weight: 600; letter-spacing: -.01em; }
+#desktop .agent-model-button { border: 0; border-radius: 99px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); color: var(--ink); }
+#desktop .agent-emblem, #desktop .agent-avatar { color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sm-accent) 50%, #fff), var(--sm-accent) 60%, color-mix(in srgb, var(--sm-accent) 70%, #000)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 12px -3px color-mix(in srgb, var(--sm-accent) 60%, transparent); border: 0; }
+#desktop .agent-empty :is(h1, h2) { font-family: 'Onest', var(--user-font); font-weight: 500; letter-spacing: -.02em; }
+#desktop .agent-suggestions button, #desktop .agent-chip { border: 0; border-radius: 18px; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--spring); }
+#desktop .agent-suggestions button:hover { transform: translateY(-2px); }
+#desktop .agent-suggestions button:active { transform: scale(.98); box-shadow: var(--press-1); }
+#desktop .agent-message .agent-body { border: 0; border-radius: 18px; color: var(--ink); }
+#desktop .agent-message.user .agent-body { background: color-mix(in srgb, var(--sm-accent) 16%, var(--sm-surface-2)); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .agent-message :is(pre, code) { background: var(--sm-surface-3); box-shadow: var(--well); border: 0; border-radius: 10px; }
+#desktop :is(.agent-step, .agent-tool) { border: 0; border-radius: 14px; background: var(--sm-surface-3); box-shadow: var(--well); color: var(--muted); }
+#desktop .agent-step-icon { color: var(--sm-accent-ink); }
+#desktop .agent-plan { border: 0; border-radius: 18px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .agent-plan-mark { border: 0; background: var(--sm-surface-3); box-shadow: var(--well); }
+#desktop .agent-plan li.failed, #desktop .agent-plan .failed { color: var(--sm-danger); }
+#desktop .agent-plan .agent-sub { margin-left: 22px; font-size: 12px; color: var(--muted); }
+#desktop .agent-approval { border: 0; border-radius: 18px; background: color-mix(in srgb, var(--sm-warm) 10%, var(--sm-surface-2)); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .agent-error { border: 0; border-radius: 14px; color: var(--sm-danger); background: color-mix(in srgb, var(--sm-danger) 9%, transparent); }
+#desktop .agent-composer-wrap { background: transparent; }
+#desktop .agent-composer {
+  border: 0; border-radius: 26px;
+  background: rgb(var(--sm-water) / .4);
+  background-image: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -12px 20px -14px rgb(var(--sm-water-deep) / .5), var(--float-low);
+}
+#desktop.dark .agent-composer { background-image: none; box-shadow: inset 0 1px 0 rgba(170, 255, 225, .14), inset 0 -12px 20px -14px rgba(0, 0, 0, .5), var(--float-low); }
+#desktop .agent-composer:focus-within { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -12px 20px -14px rgb(var(--sm-water-deep) / .5), var(--float-low), 0 0 0 2px color-mix(in srgb, var(--sm-accent) 40%, transparent); }
+#desktop .agent-composer textarea { color: var(--ink); background: transparent !important; box-shadow: none !important; }
+#desktop .agent-send { border: 0; border-radius: 50%; color: var(--on-accent, #fff); background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sm-accent) 55%, #fff), var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 9px -2px color-mix(in srgb, var(--sm-accent) 65%, transparent); transition: transform var(--t-fast) var(--spring); }
+#desktop .agent-send:active { transform: scale(.92); }
+#desktop .agent-send:disabled { opacity: .45; box-shadow: none; }
+#desktop :is(.agent-keys, .agent-hint, .agent-note) { color: var(--faint); }
+#desktop .agent-picker { border: 0; border-radius: 20px; background: color-mix(in srgb, var(--sm-surface-2) 96%, transparent); box-shadow: var(--float), var(--bevel); }
+#desktop .agent-picker-item { border-radius: 12px; }
+#desktop .agent-picker-item:hover, #desktop .agent-picker-item.selected { background: var(--sm-hover); }
+#desktop .agent-live-dot { background: var(--sm-accent); box-shadow: 0 0 8px var(--sm-accent-glow); }
+#desktop .agent-memory { border: 0; border-radius: 18px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+/* Настройки агента: без второго знака, радиокнопки — капли, переключатели — трубки с водой */
+#desktop .agent-settings-page .settings-agent-mark { display: none; }
+#desktop .agent-settings-page input[type="radio"] { -webkit-appearance: none; appearance: none; flex-shrink: 0; width: 18px; height: 18px; margin: 0; border-radius: 50%; background: var(--sm-surface-3); box-shadow: var(--well); cursor: pointer; transition: background var(--t-mid) var(--ease), box-shadow var(--t-mid); }
+#desktop .agent-settings-page input[type="radio"]:checked { background: radial-gradient(circle at 35% 30%, #fff 0 18%, color-mix(in srgb, var(--sm-accent) 60%, #fff) 30%, var(--sm-accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px -1px color-mix(in srgb, var(--sm-accent) 60%, transparent); }
+#desktop .agent-settings-page input[type="checkbox"][role="switch"] {
+  -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; width: 48px; height: 28px; margin: 0; border-radius: 99px; cursor: pointer;
+  background: var(--sm-surface-3); box-shadow: var(--well); transition: background calc(380ms * var(--motion-scale)) var(--toggle-ease);
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffff, #f1f7f4 55%, #d6e6df); box-shadow: 0 2px 4px rgba(20, 60, 50, .25), inset 0 -1px 2px rgba(20, 60, 50, .12);
+  transition: transform calc(460ms * var(--motion-scale)) var(--toggle-ease);
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]:checked { background: radial-gradient(80% 120% at 30% 0%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 60%), linear-gradient(90deg, color-mix(in srgb, var(--sm-accent) 85%, #fff), var(--sm-accent)); box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .15), inset 0 2px 3px rgba(255, 255, 255, .35); }
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20px); }
+#desktop .agent-access-options label, #desktop .agent-access-options > * { border-radius: 18px; }

@@ -18,7 +18,7 @@ export function initExtras(value) {
   api.state.settings.widgets ??= true;
   if(!ticker){ticker=setInterval(tick,1000);window.addEventListener('focus',()=>{if(ui.windows.connected&&!ui.windows.reconnecting)loadBridge().then(()=>api.refresh('windows')).catch(()=>{});});setTimeout(autoConnect,600);}
 }
-export function launchExtra(id,params) { if(id==='windows' && params.noteId) ui.windows.noteId=params.noteId; }
+export function launchExtra(id,params) { if(id==='windows' && params.noteId) ui.windows.noteId=params.noteId; if(id==='agent' && params.prompt) setTimeout(()=>agentSend(String(params.prompt).slice(0,8000)),0); }
 function tick() {
   const f=api.state.focus;
   const completed=completeFocus(f);

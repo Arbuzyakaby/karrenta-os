@@ -1,0 +1,83 @@
+/* SkeuoMint — окна. Керамическая плита с водяной шапкой; кнопки — капли, клавиши или строгие значки. */
+#desktop .window { border-radius: var(--custom-radius, 18px); animation: none; transition: box-shadow var(--t-mid) var(--ease), opacity var(--t-mid); }
+#desktop .window.active { box-shadow: var(--float), var(--bevel), 0 0 0 .5px color-mix(in srgb, var(--ink) 6%, transparent); }
+#desktop .window:not(.active) { box-shadow: var(--float-low), var(--bevel); }
+#desktop[data-inactive-dim="true"] .window:not(.active):not(.dragging) { opacity: .82; }
+#desktop[data-inactive-dim="true"] .window:not(.active) .app-content { filter: saturate(.75); }
+#desktop .window.dragging { box-shadow: var(--float), var(--bevel), 0 30px 70px -20px rgba(16, 52, 44, .3); cursor: grabbing; }
+#desktop .window.morphing { will-change: transform; }
+#desktop .window.closing, #desktop .window.minimizing { pointer-events: none; }
+
+/* Водяная шапка окна */
+#desktop .window-titlebar {
+  position: relative; height: 44px; min-height: 44px; padding: 0 10px 0 8px; gap: 10px; border: 0;
+  background: linear-gradient(180deg, rgb(var(--sm-water) / .34), rgb(var(--sm-water) / .1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(.4 + var(--highlight) * .5)), inset 0 -1px 0 var(--sm-line);
+}
+#desktop.dark .window-titlebar { background: linear-gradient(180deg, rgb(var(--sm-water) / .32), rgb(var(--sm-water) / .08)); box-shadow: inset 0 1px 0 rgba(170, 255, 225, calc(.04 + var(--highlight) * .1)), inset 0 -1px 0 var(--sm-line); }
+#desktop .window:not(.active) .window-titlebar { background: linear-gradient(180deg, rgb(var(--sm-water) / .14), transparent); }
+#desktop .window-terminal .window-titlebar, #desktop .window-notes .window-titlebar { background: linear-gradient(180deg, rgb(var(--sm-water) / .3), rgb(var(--sm-water) / .08)); border: 0; }
+#desktop .window-app-label {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 10px 0 6px; border-radius: 12px; font-size: 12.5px; font-weight: 650; color: var(--ink); letter-spacing: .005em;
+  transition: background-color var(--t-fast), box-shadow var(--t-mid);
+}
+#desktop .window-app-label:hover { background: rgba(255, 255, 255, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 6px -3px rgba(20, 60, 50, .3); }
+#desktop.dark .window-app-label:hover { background: rgba(190, 255, 230, .08); box-shadow: inset 0 1px 0 rgba(190, 255, 230, .1); }
+#desktop .window-app-glyph { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: var(--sm-accent-ink); background: rgba(255, 255, 255, .5); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(20, 60, 50, .18); }
+#desktop.dark .window-app-glyph { background: rgba(190, 255, 230, .1); box-shadow: inset 0 1px 0 rgba(190, 255, 230, .14); }
+#desktop .window-app-glyph .icon { width: 14px; height: 14px; color: inherit; }
+#desktop .window-title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .window-number { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; color: var(--sm-accent-ink); background: var(--sm-accent-soft); }
+#desktop .window-controls { display: flex; align-items: center; gap: 8px; }
+#desktop[data-buttons-side="left"] .window-titlebar { flex-direction: row-reverse; }
+#desktop[data-buttons-side="left"] .window-controls { flex-direction: row-reverse; }
+
+/* Капли: цветные водяные капли, значок проступает при наведении */
+#desktop[data-window-buttons="drops"] .window-controls { gap: 9px; padding: 0 4px; }
+#desktop[data-window-buttons="drops"] .window-controls button {
+  --drop: #7fd6bb; --drop-2: #2fa58a;
+  position: relative; width: 15px; height: 15px; min-width: 15px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .95) 0 12%, color-mix(in srgb, var(--drop) 85%, #fff) 26%, var(--drop) 55%, var(--drop-2));
+  box-shadow: inset 0 -1.5px 2px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .1);
+  transition: transform calc(240ms * var(--motion-scale)) var(--spring), filter var(--t-fast);
+}
+#desktop[data-window-buttons="drops"] .window-controls button::after { content: ''; position: absolute; inset: -6px; }
+#desktop[data-window-buttons="drops"] .window-controls .wc-close { --drop: #ff9d8c; --drop-2: #dc5744; }
+#desktop[data-window-buttons="drops"] .window-controls .wc-min { --drop: #ffd77d; --drop-2: #dda233; }
+#desktop[data-window-buttons="drops"] .window-controls .wc-max { --drop: #8de0c4; --drop-2: #2fa58a; }
+#desktop[data-window-buttons="drops"] .window-controls button i { display: grid; place-items: center; opacity: 0; transition: opacity var(--t-fast); color: rgba(0, 0, 0, .55); }
+#desktop[data-window-buttons="drops"] .window-controls .icon { width: 9px; height: 9px; stroke-width: 2.6; }
+#desktop[data-window-buttons="drops"] .window-controls:hover button i, #desktop[data-window-buttons="drops"] .window-controls button:focus-visible i { opacity: 1; }
+#desktop[data-window-buttons="drops"] .window-controls button:hover { transform: scale(1.18); background-color: transparent; color: inherit; }
+#desktop[data-window-buttons="drops"] .window-controls button:active { transform: scale(.88); filter: brightness(.92); }
+#desktop[data-window-buttons="drops"] .window:not(.active) .window-controls:not(:hover) button { --drop: #d5e2dd; --drop-2: #aabdb6; }
+#desktop.dark[data-window-buttons="drops"] .window:not(.active) .window-controls:not(:hover) button { --drop: #4a625b; --drop-2: #2a3c37; }
+
+/* Клавиши: выпуклые керамические кнопки */
+#desktop[data-window-buttons="keys"] .window-controls { gap: 6px; }
+#desktop[data-window-buttons="keys"] .window-controls button { width: 30px; height: 28px; border-radius: 10px; color: var(--muted); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--spring), color var(--t-fast), box-shadow var(--t-mid); }
+#desktop[data-window-buttons="keys"] .window-controls button:hover { color: var(--ink); transform: translateY(-1px); background: var(--sm-surface-2); }
+#desktop[data-window-buttons="keys"] .window-controls button:active { transform: translateY(1px); box-shadow: var(--press-1); }
+#desktop[data-window-buttons="keys"] .window-controls .wc-close:hover { color: #fff; background: radial-gradient(circle at 35% 30%, #ff9d8c, var(--sm-danger)); }
+#desktop[data-window-buttons="keys"] .window-controls .icon { width: 13px; height: 13px; stroke-width: 2; }
+#desktop[data-window-buttons="keys"] .window-controls i { display: grid; place-items: center; }
+
+/* Строгие: тонкие значки */
+#desktop[data-window-buttons="minimal"] .window-controls { gap: 2px; }
+#desktop[data-window-buttons="minimal"] .window-controls button { width: 32px; height: 30px; border-radius: 10px; color: var(--muted); transition: background-color var(--t-fast), color var(--t-fast); }
+#desktop[data-window-buttons="minimal"] .window-controls button:hover { background: var(--sm-hover); color: var(--ink); }
+#desktop[data-window-buttons="minimal"] .window-controls .wc-close:hover { background: var(--sm-danger); color: #fff; }
+#desktop[data-window-buttons="minimal"] .window-controls i { display: grid; place-items: center; }
+#desktop[data-window-buttons="minimal"] .window-controls .icon { width: 14px; height: 14px; }
+
+/* Развёрнутое окно занимает всю рабочую область — верхней панели больше нет */
+#desktop .window.maximized { left: var(--work-left, 8px) !important; top: var(--work-top, 8px) !important; width: var(--work-width) !important; height: var(--work-height) !important; border-radius: calc(var(--custom-radius, 18px) * .8); }
+#desktop .app-content { color: var(--ink); background: transparent; }
+#desktop .resize-edge { background: transparent; }
+
+/* Сенсорный экран: крупные кнопки окна */
+#desktop[data-touch="true"] .window-titlebar { height: 52px; min-height: 52px; }
+#desktop[data-touch="true"][data-window-buttons="drops"] .window-controls { gap: 16px; padding: 0 8px; }
+#desktop[data-touch="true"][data-window-buttons="drops"] .window-controls button { width: 22px; height: 22px; min-width: 22px; }
+#desktop[data-touch="true"][data-window-buttons="drops"] .window-controls button i { opacity: 1; }
+#desktop[data-touch="true"][data-window-buttons="drops"] .window-controls .icon { width: 12px; height: 12px; }

@@ -82,8 +82,10 @@ export async function agentSend(text) {
   chat.updated=Date.now();
   a.busy=true;a.error='';a.draft='';a.step=0;agentAbort=new AbortController();api.refresh('agent');
   try{
-    const maxRounds=prefs().maxRounds;
+    // «Продолжать длинные задачи»: после лимита шагов агент сам берёт ещё два захода.
+    const maxRounds=prefs().maxRounds*(prefs().autoContinue?3:1);
     for(let round=0;round<maxRounds;round++){
+      if(round&&round%prefs().maxRounds===0){chat.log.push({role:'note',text:`Выполнено ${round} шагов — продолжаю задачу.`});chat.history.push({role:'user',content:'Системная заметка: лимит шагов достигнут, продолжай задачу с того места, где остановился. Обнови план.'});}
       a.step=round+1;
       a.stream={text:'',status:round?'Продолжает задачу…':'Думает…'};api.refresh('agent');
       const reply=await agentRequest(agentTrim(chat.history),event=>{if(event.type==='delta')a.stream.text+=event.text;if(event.type==='thinking')a.stream.status='Размышляет…';if(event.type==='tool')a.stream.status=`Готовит действие: ${agentLabels[event.name]||event.name}`;paintStream();});
@@ -111,7 +113,7 @@ export async function agentSend(text) {
       }
       api.refresh('agent');
     }
-    chat.log.push({role:'note',text:`Агент выполнил ${prefs().maxRounds} шагов подряд и остановился, чтобы не уйти в цикл. Прогресс сохранён.`,more:true});
+    chat.log.push({role:'note',text:`Агент выполнил ${maxRounds} шагов подряд и остановился, чтобы не уйти в цикл. Прогресс сохранён.`,more:true});
   }catch(error){
     agentCloseOpenCalls(chat);
     if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено. Прогресс сохранён: напишите «продолжай», чтобы вернуться к задаче.',more:true});

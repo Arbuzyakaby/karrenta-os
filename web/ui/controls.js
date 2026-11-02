@@ -7,7 +7,10 @@ let menu = null;
 
 function fill(range) {
   const min = Number(range.min || 0), max = Number(range.max || 100), value = Number(range.value);
-  range.style.setProperty('--fill', `${max > min ? ((value - min) / (max - min)) * 100 : 0}%`);
+  const part = max > min ? (value - min) / (max - min) : 0;
+  range.style.setProperty('--fill', `${part * 100}%`);
+  // Доля для SkeuoMint: заливка заканчивается ровно под центром бегунка на любом значении.
+  range.style.setProperty('--fill-n', String(part));
 }
 
 function label(select) {
@@ -32,10 +35,15 @@ export function autoFocus(element) {
 }
 
 function enhanceSelect(select) {
-  if (select.dataset.kSelect) {
+  if (select.dataset.kSelect || select.nextElementSibling?.classList.contains('k-select')) {
     // Список уже улучшен, а разметка обновилась на месте: подпись и доступность берём из нового состояния.
+    // Перерисовка могла снять с родного списка служебные атрибуты — без них он снова виден рядом с нашим.
     const button = select.nextElementSibling;
     if (button?.classList.contains('k-select')) {
+      select.dataset.kSelect = '1';
+      select.classList.add('k-select-native');
+      select.tabIndex = -1;
+      select.setAttribute('aria-hidden', 'true');
       const value = button.querySelector('.k-select-value');
       if (value && value.textContent !== label(select)) value.textContent = label(select);
       button.disabled = select.disabled;

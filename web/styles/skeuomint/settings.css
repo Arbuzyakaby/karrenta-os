@@ -1,0 +1,137 @@
+/* SkeuoMint — Настройки: ниша со списком разделов, керамические карточки, эскизы трея и капли. */
+#desktop .settings-content { background: transparent; }
+#desktop .settings-page h1 { font-family: 'Onest', var(--user-font); font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
+#desktop .settings-description { color: var(--muted); }
+#desktop .custom-section { border: 0; }
+#desktop .custom-section h2 { color: var(--ink); font-weight: 650; letter-spacing: -.005em; }
+#desktop .settings-v33 .settings-card { border: 0; border-radius: 20px; overflow: hidden; }
+#desktop .settings-v33 .settings-card > * + :is(.settings-row, .custom-range, .settings-range, .custom-select) { border-top: 1px solid var(--sm-line); }
+#desktop .settings-row { border: 0; color: var(--ink); }
+#desktop .settings-row small { color: var(--muted); }
+#desktop .settings-v33 .settings-profile { border: 0; border-radius: 18px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .settings-v33 .settings-profile:hover, #desktop .settings-v33 .settings-profile.selected { border: 0; box-shadow: var(--raise-1), var(--bevel), inset 0 0 0 1.5px color-mix(in srgb, var(--sm-accent) 40%, transparent); }
+#desktop .settings-search { border-radius: 14px; }
+#desktop .settings-sidebar-foot { color: var(--faint); }
+#desktop .nav-tile, #desktop .settings-hero-icon { color: #fff; border-radius: 30%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 3px rgba(0, 0, 0, .14), 0 2px 5px -1px rgba(20, 60, 50, .3); }
+#desktop :is(.nav-tile, .settings-hero-icon) { --t1: #8fd3bd; --t2: #2fa58a; background: radial-gradient(120% 90% at 30% 15%, color-mix(in srgb, var(--t1) 70%, #fff), var(--t1) 45%, var(--t2)); }
+#desktop .tone-violet { --t1: #c9b1f2; --t2: #8a6fd1; } #desktop .tone-sky { --t1: #9fdcf2; --t2: #2895c2; } #desktop .tone-teal { --t1: #8fe0cf; --t2: #1f9b86; }
+#desktop .tone-indigo { --t1: #a9b8f5; --t2: #5a6fd1; } #desktop .tone-slate { --t1: #b9cac4; --t2: #5f7a73; } #desktop .tone-mint { --t1: #a6ecd5; --t2: #2fa58a; }
+#desktop .tone-coral { --t1: #ffbca6; --t2: #e2694f; } #desktop .tone-amber { --t1: #ffd98a; --t2: #d99a2b; } #desktop .tone-grey { --t1: #d2ddd9; --t2: #8a9e98; }
+#desktop .tone-accent { --t1: color-mix(in srgb, var(--sm-accent) 50%, #fff); --t2: var(--sm-accent); } #desktop .tone-rose { --t1: #ffb6c9; --t2: #d1557a; }
+#desktop .tone-green { --t1: #b4ecae; --t2: #4fa35a; } #desktop .tone-ink { --t1: #5d7a73; --t2: #1d3b35; }
+#desktop .settings-back { color: var(--sm-accent-ink); }
+
+/* Выбор вариантов: выпуклые плитки */
+#desktop .kp-choice { border: 0; border-radius: 18px; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--spring), box-shadow var(--t-mid) var(--ease); }
+#desktop .kp-choice:hover { border: 0; transform: translateY(-1px); }
+#desktop .kp-choice.selected { border: 0; box-shadow: var(--raise-1), var(--bevel), inset 0 0 0 2px var(--sm-accent); }
+#desktop .kp-choice small { color: var(--muted); }
+#desktop .kp-choice:active { transform: scale(.97); box-shadow: var(--press-1); }
+
+/* Эскиз рабочего стола: окно, Dock с треем, капля в углу */
+#desktop .kp-sketch { border-radius: 12px; overflow: hidden; background: url('../../assets/wallpapers/mint.svg') center / cover; box-shadow: var(--well); }
+#desktop.dark .kp-sketch { background-image: url('../../assets/wallpapers/deep.svg'); }
+#desktop .ks-win { background: color-mix(in srgb, var(--sm-surface) 85%, transparent); box-shadow: 0 2px 6px rgba(20, 60, 50, .2); }
+#desktop .ks-win i { border: 0; background: rgb(var(--sm-water) / .5); border-radius: 1.6cqw 1.6cqw 0 0; }
+#desktop .ks-dock { background: rgb(var(--sm-water) / .75); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 5px rgba(20, 60, 50, .2); border-radius: 2.4cqw; align-items: center; }
+#desktop .ks-dock i { background: linear-gradient(180deg, #fff, #d9eee6); box-shadow: 0 1px 1px rgba(20, 60, 50, .2); }
+#desktop .ks-dock i:nth-child(2) { background: linear-gradient(180deg, #ffe08a, #e8ac3c); }
+#desktop .ks-dock i:nth-child(3) { background: linear-gradient(180deg, #8cc8f0, #3f8fd0); }
+#desktop .ks-dock b { display: block; width: 9cqw; height: 4cqw; margin-left: 1cqw; border-radius: 1.4cqw; background: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 1px rgba(20, 60, 50, .15); }
+#desktop .kp-sketch:is([data-pos="left"], [data-pos="right"]) .ks-dock b { width: 4cqw; height: 8cqw; margin: 1cqw 0 0; }
+#desktop .kp-sketch[data-shell="corner"] .ks-dock b { display: none; }
+#desktop .ks-drop { position: absolute; display: none; width: 12cqw; height: 6cqw; border-radius: 3cqw; background: rgb(var(--sm-water) / .85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 5px rgba(20, 60, 50, .25); z-index: 2; }
+#desktop .kp-sketch[data-shell="corner"] .ks-drop { display: block; }
+#desktop .kp-sketch[data-corner="tr"] .ks-drop { top: 2.4cqw; right: 2.4cqw; } #desktop .kp-sketch[data-corner="tl"] .ks-drop { top: 2.4cqw; left: 2.4cqw; }
+#desktop .kp-sketch[data-corner="br"] .ks-drop { bottom: 2.4cqw; right: 2.4cqw; } #desktop .kp-sketch[data-corner="bl"] .ks-drop { bottom: 2.4cqw; left: 2.4cqw; }
+#desktop .kp-sketch[data-shell="corner"][data-pos="bottom"]:is([data-corner="br"], [data-corner="bl"]) .ks-drop { bottom: 12cqw; }
+
+/* Обои, тема, настроения, акцент */
+#desktop .wallpaper-choice { border-radius: 18px; color: var(--ink); }
+#desktop .wallpaper-thumb { border-radius: 14px; box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--spring); }
+#desktop .wallpaper-choice:hover .wallpaper-thumb { transform: translateY(-2px); }
+#desktop .wallpaper-choice.chosen .wallpaper-thumb { box-shadow: var(--raise-1), 0 0 0 2.5px var(--sm-accent); }
+#desktop .wallpaper-choice .icon { color: var(--sm-accent-ink); }
+#desktop .theme-card { border: 0; border-radius: 18px; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .theme-card.selected { box-shadow: var(--raise-1), var(--bevel), inset 0 0 0 2px var(--sm-accent); }
+#desktop .theme-card small { color: var(--muted); }
+#desktop .theme-sample { border-radius: 12px; overflow: hidden; background: url('../../assets/wallpapers/mint.svg') center / cover; box-shadow: var(--well); }
+#desktop .theme-sample.dark { background-image: url('../../assets/wallpapers/deep.svg'); }
+#desktop .theme-sample.auto { background: linear-gradient(105deg, transparent 50%, transparent 50%), url('../../assets/wallpapers/mint.svg') left / cover; }
+#desktop .theme-sample i { background: rgba(255, 255, 255, .8); box-shadow: 0 1px 2px rgba(20, 60, 50, .2); }
+#desktop .theme-sample.dark i { background: rgba(20, 50, 44, .8); }
+#desktop .style-presets button { border: 0; border-radius: 18px; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); transition: transform var(--t-fast) var(--spring); }
+#desktop .style-presets button:hover { transform: translateY(-2px); }
+#desktop .style-presets small { color: var(--muted); }
+#desktop .style-preview { border-radius: 14px; box-shadow: var(--well); }
+#desktop .style-preview b { font-family: 'Onest', var(--user-font); color: var(--ink); }
+#desktop .style-preview i { background: var(--sample-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+#desktop .accent-palette button { border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--swatch) 55%, #fff), var(--swatch)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 3px rgba(0, 0, 0, .15), 0 2px 5px -1px rgba(20, 60, 50, .3); color: #fff; transition: transform var(--t-fast) var(--spring); }
+#desktop .accent-palette button:hover { transform: scale(1.1); }
+#desktop .accent-palette button.selected { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 3px var(--sm-surface), 0 0 0 5px var(--swatch); }
+#desktop .accent-palette label { border: 0; background: var(--sm-surface-3); box-shadow: var(--well); color: var(--muted); }
+#desktop .material-sample { border: 0; border-radius: 20px; background: rgb(var(--sm-water) / .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), var(--raise-1); color: var(--ink); }
+#desktop .type-sample { border: 0; border-radius: 18px; background: var(--sm-surface-3); box-shadow: var(--well); }
+#desktop .app-choices button { border: 0; border-radius: 14px; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1); }
+#desktop .app-choices button.selected { box-shadow: var(--raise-1), inset 0 0 0 1.5px var(--sm-accent); }
+#desktop .app-choices i { color: var(--sm-accent-ink); }
+#desktop .kp-order-row { border-color: var(--sm-line); }
+#desktop .saved-style { border: 0; border-radius: 14px; background: var(--sm-surface-2); box-shadow: var(--raise-1); color: var(--ink); }
+
+/* Превью материала: керамика, вода, колодец и солнце по углу света */
+#desktop .sm-material-preview { position: relative; display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 16px; align-items: center; height: 150px; padding: 22px; margin: 0 0 18px; border-radius: 22px; overflow: hidden; background: url('../../assets/wallpapers/mint.svg') center / cover; box-shadow: var(--well); }
+#desktop.dark .sm-material-preview { background-image: url('../../assets/wallpapers/deep.svg'); }
+#desktop .sm-material-preview > span { height: 100%; border-radius: 20px; position: relative; }
+#desktop .smp-ceramic { background: var(--sm-surface-2) linear-gradient(var(--light-angle), rgba(255, 255, 255, calc(var(--highlight) * .7)), rgba(255, 255, 255, 0) 60%); box-shadow: var(--raise-2), var(--bevel); display: grid; place-content: center; gap: 8px; }
+#desktop .smp-ceramic i { display: block; width: 54px; height: 8px; border-radius: 4px; background: var(--sm-surface-3); box-shadow: var(--well); }
+#desktop .smp-water { background: rgb(var(--sm-water) / .6); -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -16px 24px -14px rgb(var(--sm-water-deep) / .6), var(--float-low); display: grid; place-items: center; overflow: hidden; }
+#desktop .smp-water b { font-family: 'Onest', var(--user-font); font-weight: 500; color: var(--ink); z-index: 1; }
+#desktop .smp-water i { position: absolute; inset: 0; background: var(--sm-caustic) 0 0 / 220px 220px; mix-blend-mode: soft-light; opacity: .7; animation: sm-flow calc(var(--caustic-speed) * .4) linear infinite; }
+#desktop[data-caustics="false"] .smp-water i { display: none; }
+#desktop .smp-well { background: var(--sm-surface-3); box-shadow: var(--well); display: grid; place-items: center; }
+#desktop .smp-well i { width: 60%; height: 12px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--sm-accent) 70%, #fff), var(--sm-accent)); }
+#desktop .smp-sun { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(calc(-1 * var(--a))); }
+#desktop .smp-sun::after { content: ''; position: absolute; left: 92px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fff, #fff6c9 50%, rgba(255, 240, 180, 0) 72%); box-shadow: 0 0 20px 6px rgba(255, 250, 210, .7); transform: rotate(var(--a)); }
+#desktop .sm-water-swatch { display: block; height: 44px; border-radius: 14px; background: rgb(var(--sm-water) / .6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -10px 16px -10px rgb(var(--sm-water-deep) / .6); position: relative; overflow: hidden; margin-bottom: 8px; }
+#desktop .sm-water-swatch i { position: absolute; inset: 0; background: var(--sm-caustic) 0 0 / 120px 120px; mix-blend-mode: soft-light; opacity: .8; }
+#desktop .sm-water-swatch[data-mode="styled"] i { animation: sm-flow 14s linear infinite; }
+#desktop .sm-water-swatch[data-mode="living"] i { animation: sm-flow 7s linear infinite; filter: url(#sm-water); opacity: 1; }
+#desktop .sm-water-swatch[data-mode="calm"] i { display: none; }
+#desktop .sm-tint { display: block; height: 30px; border-radius: 12px; margin-bottom: 6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 4px -1px rgba(20, 60, 50, .2); }
+#desktop .sm-tint[data-tint="mint"] { background: rgb(166 230 208); } #desktop .sm-tint[data-tint="lagoon"] { background: rgb(150 220 230); }
+#desktop .sm-tint[data-tint="sea"] { background: rgb(140 200 220); } #desktop .sm-tint[data-tint="pearl"] { background: rgb(232 240 236); } #desktop .sm-tint[data-tint="accent"] { background: var(--sm-accent); }
+/* Образцы кнопок окна */
+#desktop .sm-buttons-sample { display: flex; gap: 8px; justify-content: center; align-items: center; height: 40px; margin-bottom: 6px; border-radius: 12px; background: rgb(var(--sm-water) / .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+#desktop .sm-buttons-sample i { display: block; }
+#desktop .sm-buttons-sample[data-buttons="drops"] i { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 12%, #ffd77d 30%, #dda233); box-shadow: inset 0 -1px 2px rgba(0, 0, 0, .18); }
+#desktop .sm-buttons-sample[data-buttons="drops"] i:nth-child(3) { background: radial-gradient(circle at 34% 28%, #fff 0 12%, #ff9d8c 30%, #dc5744); }
+#desktop .sm-buttons-sample[data-buttons="drops"] i:nth-child(2) { background: radial-gradient(circle at 34% 28%, #fff 0 12%, #8de0c4 30%, #2fa58a); }
+#desktop .sm-buttons-sample[data-buttons="keys"] i { width: 20px; height: 18px; border-radius: 6px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .sm-buttons-sample[data-buttons="minimal"] i { width: 12px; height: 2px; border-radius: 1px; background: var(--muted); }
+/* Клавиатура */
+#desktop .sm-shortcuts { display: grid; gap: 0; border-radius: 20px; overflow: hidden; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); }
+#desktop .sm-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 16px; color: var(--ink); }
+#desktop .sm-shortcut + .sm-shortcut { border-top: 1px solid var(--sm-line); }
+#desktop .sm-shortcut kbd { display: inline-flex; align-items: center; gap: 4px; font: inherit; background: none; border: 0; }
+#desktop .sm-shortcut kbd b { min-width: 28px; height: 26px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 8px; font-size: 11.5px; font-weight: 650; color: var(--ink); background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel), inset 0 -2px 0 rgba(20, 60, 50, .08); }
+#desktop .sm-shortcut kbd i { font-style: normal; color: var(--faint); font-size: 11px; }
+#desktop .release-history article { border-radius: 18px; }
+#desktop .release-history time { color: var(--muted); }
+#desktop .settings-about .about-mark { font-family: 'Onest', var(--user-font); }
+/* Переход между разделами: на узком окне страница въезжает, список возвращается — мягко, на пружине. */
+@container app-window (max-width: 640px) {
+  #desktop .settings-v33.show-page .settings-content { animation: sm-page-in calc(420ms * var(--motion-scale)) var(--spring) both; }
+  #desktop .settings-v33.show-list .settings-sidebar { animation: sm-page-back calc(420ms * var(--motion-scale)) var(--spring) both; }
+}
+@keyframes sm-page-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes sm-page-back { from { opacity: 0; transform: translateX(-32px); } }
+#desktop .settings-v33 .sidebar-link { transition: background-color calc(260ms * var(--motion-scale)) var(--ease), box-shadow calc(320ms * var(--motion-scale)) var(--ease), color var(--t-fast); }
+#desktop .settings-v33 .sidebar-link .nav-tile { transition: transform calc(320ms * var(--motion-scale)) var(--spring); }
+#desktop .settings-v33 .sidebar-link.selected .nav-tile { transform: scale(1.06); }
+#desktop .settings-v33 .sidebar-link:active .nav-tile { transform: scale(.92); }
+/* «Обновления» — аквамарин со стрелкой в лоток, «О системе» — перламутр с фирменным знаком k. */
+#desktop .tone-update { --t1: #a8ecf2; --t2: #1f97ad; }
+#desktop .tone-pearl { --t1: #ffffff; --t2: #cfdfd8; color: var(--sm-accent-ink) !important; }
+#desktop .nav-mark { font-family: 'Onest', var(--user-font); font-weight: 750; font-size: 14px; line-height: 1; letter-spacing: -.04em; transform: translateY(-1px); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+#desktop .settings-hero-icon .nav-mark { font-size: 28px; }
+#desktop.dark .tone-pearl { --t1: #e9f6f1; --t2: #9fbab2; color: #1d4a40 !important; }

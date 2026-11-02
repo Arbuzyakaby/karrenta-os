@@ -1,0 +1,29 @@
+/* SkeuoMint — вода в движении: рябь от нажатий и всплески. Слой поверх рабочего стола, без влияния на разметку. */
+#desktop .sm-water-layer { position: fixed; inset: 0; z-index: 8000; pointer-events: none; overflow: hidden; }
+#desktop .sm-ripple { position: absolute; overflow: hidden; pointer-events: none; }
+#desktop .sm-ripple i {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sm-accent) 22%, transparent) 0 40%, color-mix(in srgb, var(--sm-accent) 14%, transparent) 55%, rgba(255, 255, 255, .5) 62%, transparent 68%);
+  transform: scale(.05); opacity: .9;
+  animation: sm-ripple calc(640ms * var(--motion-scale)) cubic-bezier(.2, .7, .3, 1) forwards;
+}
+#desktop.dark .sm-ripple i { background: radial-gradient(circle, color-mix(in srgb, var(--sm-accent) 28%, transparent) 0 40%, color-mix(in srgb, var(--sm-accent) 16%, transparent) 55%, rgba(170, 255, 225, .25) 62%, transparent 68%); }
+@keyframes sm-ripple { to { transform: scale(1); opacity: 0; } }
+#desktop .sm-splash { position: absolute; pointer-events: none; }
+#desktop .sm-splash i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--sm-accent) 60%, #fff); opacity: 0; transform: scale(.2) rotateX(62deg);
+  animation: sm-splash calc(900ms * var(--motion-scale)) cubic-bezier(.15, .7, .3, 1) forwards; }
+#desktop .sm-splash i:nth-child(2) { animation-delay: calc(110ms * var(--motion-scale)); border-width: 1.5px; }
+#desktop .sm-splash i:nth-child(3) { animation-delay: calc(220ms * var(--motion-scale)); border-width: 1px; }
+#desktop .sm-splash-soft i { border-color: color-mix(in srgb, var(--sm-accent) 25%, rgba(255, 255, 255, .6)); transform: scale(.4); animation-name: sm-splash-flat; }
+@keyframes sm-splash { 0% { opacity: .9; transform: scale(.2) rotateX(62deg); } 100% { opacity: 0; transform: scale(1.6) rotateX(62deg); } }
+@keyframes sm-splash-flat { 0% { opacity: .55; transform: scale(.45); } 100% { opacity: 0; transform: scale(1.15); } }
+
+/* Пример движения в Настройках */
+#desktop .sm-motion-sample { display: flex; align-items: center; gap: 16px; padding: 12px 0 4px; }
+#desktop .sm-motion-ball { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--sm-accent) 60%, #fff) 40%, var(--sm-accent)); box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--sm-accent) 60%, transparent); }
+#desktop .sm-motion-ball.go { animation: sm-ball calc(900ms * var(--motion-scale)) var(--spring); }
+@keyframes sm-ball { 0% { transform: translateX(0); } 50% { transform: translateX(140px) scale(1.1, .9); } 100% { transform: translateX(0); } }
+
+/* Без анимаций: системная настройка или выключатель «Анимации» */
+#desktop.no-motion *, #desktop.no-motion *::before, #desktop.no-motion *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) { #desktop *, #desktop *::before, #desktop *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
