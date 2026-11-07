@@ -3,7 +3,7 @@ import { icon, esc, apps, appIcon } from '../ui/icons.js';
 import { applyAppearance } from '../ui/customization.js';
 import { updateWorkArea, windows, focused } from './window-manager.js';
 import { scheduleWidgets } from './widgets.js';
-import { renderDockBar, clockParts, trayClock, unreadCount } from './panels.js';
+import { renderDockBar, clockParts, trayClock, unreadCount, fitDock } from './panels.js';
 import { renderCornerDrop } from './corner-drop.js';
 import { updateBridgeOrb } from './bridge-orb.js';
 
@@ -45,6 +45,7 @@ export function renderDock() {
   renderCornerDrop({settings:state.settings,unread:unreadCount(state),windowCount:windows.size});
   updateBridgeOrb();
   updateClock();
+  fitDock();
 }
 export function updateClock() {
   const now = new Date();

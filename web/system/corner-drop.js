@@ -26,7 +26,7 @@ function markup(s, windowCount) {
 export function setDropOpen(value, focus = true) {
   if (!root) return;
   open = Boolean(value) && root.dataset.active === 'true';
-  root.dataset.open = String(open);
+  root.dataset.expanded = String(open); // не data-open: этот атрибут у кнопок значит «открыть приложение»
   root.querySelector('[data-drop-toggle]')?.setAttribute('aria-expanded', String(open));
   if (open && focus) requestAnimationFrame(() => root.querySelector('.sm-drop-ask input, .sm-drop-tile')?.focus({ preventScroll: true }));
 }

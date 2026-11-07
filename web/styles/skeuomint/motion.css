@@ -9,6 +9,9 @@
 }
 #desktop.dark .sm-ripple i { background: radial-gradient(circle, color-mix(in srgb, var(--sm-accent) 28%, transparent) 0 40%, color-mix(in srgb, var(--sm-accent) 16%, transparent) 55%, rgba(170, 255, 225, .25) 62%, transparent 68%); }
 @keyframes sm-ripple { to { transform: scale(1); opacity: 0; } }
+/* Спокойная вода: без расходящегося кольца — поверхность мягко светлеет под пальцем и гаснет */
+#desktop .sm-ripple-calm i { background: radial-gradient(circle, color-mix(in srgb, var(--sm-accent) 16%, transparent), transparent 62%); transform: scale(.55); opacity: 0; animation: sm-glow calc(520ms * var(--motion-scale)) ease-out forwards; }
+@keyframes sm-glow { 30% { opacity: 1; } to { opacity: 0; transform: scale(.7); } }
 #desktop .sm-splash { position: absolute; pointer-events: none; }
 #desktop .sm-splash i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--sm-accent) 60%, #fff); opacity: 0; transform: scale(.2) rotateX(62deg);
   animation: sm-splash calc(900ms * var(--motion-scale)) cubic-bezier(.15, .7, .3, 1) forwards; }

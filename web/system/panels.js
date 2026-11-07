@@ -232,7 +232,8 @@ export function initDockDrag(os) {
     addEventListener('pointercancel', cancel);
   });
   // После удержания палец ведёт Dock, а не прокручивает страницу: иначе браузер прервёт жест.
-  addEventListener('touchmove', e => { if (session?.armed) e.preventDefault(); }, { passive: false });
+  // 4.1: слушатель только на самом Dock — глобальный non-passive touchmove тормозил прокрутку всего экрана.
+  dock.addEventListener('touchmove', e => { if (session?.armed) e.preventDefault(); }, { passive: false });
   // Удержание пальцем обрабатывается здесь (меню или перенос), поэтому системное меню браузера не нужно.
   dock.addEventListener('contextmenu', e => { if (session) { e.preventDefault(); e.stopPropagation(); } });
   dock.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
@@ -311,3 +312,32 @@ export function initDockMagnify({ dock, desktop }) {
   sensor.addEventListener('pointerenter', () => desktop.classList.add('dock-peek'));
   dock.addEventListener('pointerleave', e => { if (!e.relatedTarget?.closest?.('.kd-sensor, #overlays')) setTimeout(() => { if (!dock.matches(':hover')) desktop.classList.remove('dock-peek'); }, 380); });
 }
+
+// 4.1: Dock никогда не обрезается. Если значки с треем не помещаются вдоль края, Dock плавно ужимает
+// значки и промежутки (--kd-fit, не меньше 0,55). Меряем без лупы, повторяем, пока ширина не сойдётся.
+export function fitDock(dock = document.querySelector('#dock')) {
+  if (!dock || !dock.isConnected) return;
+  const desktop = dock.closest('#desktop');
+  const side = desktop?.dataset.dockPosition || 'bottom';
+  const vertical = (side === 'left' || side === 'right') && innerWidth >= 700;
+  if (desktop?.dataset.dockStyle === 'bar' && innerWidth >= 700) { dock.style.removeProperty('--kd-fit'); dock.classList.remove('kd-fit'); return; }
+  const edge = 10, top = vertical ? (Number.parseFloat(desktop?.style.getPropertyValue('--work-top')) || 8) : 0;
+  const room = vertical ? viewHeight() - top - edge * 2 : viewWidth() - edge * 2;
+  let fit = 1;
+  const magnifying = dock.classList.contains('kd-magnifying');
+  dock.classList.remove('kd-magnifying');
+  dock.style.setProperty('--kd-fit', '1');
+  for (let i = 0; i < 4; i++) {
+    const need = vertical ? dock.scrollHeight : dock.scrollWidth;
+    if (need <= room + .5) break;
+    fit = Math.max(.55, fit * (room / need) - .005);
+    dock.style.setProperty('--kd-fit', fit.toFixed(3));
+    if (fit <= .55) break;
+  }
+  dock.classList.toggle('kd-magnifying', magnifying);
+  dock.classList.toggle('kd-fit', fit < 1);
+  if (fit >= 1) dock.style.removeProperty('--kd-fit');
+}
+let fitQueued = 0;
+export function fitDockSoon() { cancelAnimationFrame(fitQueued); fitQueued = requestAnimationFrame(() => fitDock()); }
+if (typeof window !== 'undefined') addEventListener('resize', fitDockSoon);

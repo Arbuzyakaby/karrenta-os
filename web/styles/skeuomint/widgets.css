@@ -50,3 +50,8 @@
 #desktop .kw-card { border-radius: 20px; background: var(--sm-surface-2); box-shadow: var(--raise-1), var(--bevel); color: var(--ink); }
 #desktop .kw-stage { border-radius: 16px; background: var(--sm-surface-3); box-shadow: var(--well); }
 #desktop .kw-add { border-radius: 99px; color: var(--on-accent, #fff); background: var(--sm-accent); }
+
+/* 4.1: кольца прогресса снова видны (в 4.0 их заливка потерялась при переносе стилей) */
+#desktop .kw-ring { background: conic-gradient(var(--sm-accent) var(--progress), color-mix(in srgb, var(--ink) 11%, transparent) 0); box-shadow: inset 0 1px 2px rgba(20, 60, 50, .12); }
+#desktop .kw-ring::before { background: color-mix(in srgb, var(--sm-surface-2) 96%, transparent); box-shadow: 0 1px 2px rgba(20, 60, 50, .12), inset 0 1px 0 rgba(255, 255, 255, .6); }
+#desktop.dark .kw-ring::before { background: var(--sm-surface-2); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }

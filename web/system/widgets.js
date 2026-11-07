@@ -284,7 +284,7 @@ export function initWidgets(value) {
     if (editing) { if (e.button === 0 || e.pointerType !== 'mouse') { e.preventDefault(); startDrag(el, e); } return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const sx = e.clientX, sy = e.clientY, id = el.dataset.wid;
-    const t = setTimeout(() => { stop(); suppressClick = true; setTimeout(() => { suppressClick = false; }, 700); navigator.vibrate?.(12); enterEdit(id); }, 520);
+    const t = setTimeout(() => { stop(); suppressClick = true; setTimeout(() => { suppressClick = false; }, 700); navigator.vibrate?.(12); enterEdit(id); }, 420);
     const mv = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) stop(); };
     const stop = () => { clearTimeout(t); removeEventListener('pointermove', mv); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
     addEventListener('pointermove', mv); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
@@ -324,7 +324,7 @@ export function initWidgets(value) {
   const ws = document.querySelector('#workspace');
   ws?.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' || editing || e.target.closest('.window, .kw, .desktop-shortcut, button, a, input')) return;
-    const sx = e.clientX, sy = e.clientY, t = setTimeout(() => { stop(); navigator.vibrate?.(12); enterEdit(); }, 650);
+    const sx = e.clientX, sy = e.clientY, t = setTimeout(() => { stop(); navigator.vibrate?.(12); enterEdit(); }, 500);
     const mv = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) stop(); };
     const stop = () => { clearTimeout(t); removeEventListener('pointermove', mv); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
     addEventListener('pointermove', mv); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);

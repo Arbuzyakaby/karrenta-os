@@ -1,36 +1,48 @@
-// Водяной движок SkeuoMint (4.0): рябь от нажатий, всплески, фильтр «Живой воды» и тихие звуки капель.
-// Всё рисуется в одном слое поверх рабочего стола и не меняет разметку приложений.
+// Водяной движок SkeuoMint. В 4.1 три режима воды — три разные механики:
+//  • «Спокойная» (calm) — неподвижная гладь: блики стоят, нажатие отвечает мягким свечением без колец;
+//  • «Стилизованная» (styled) — нарисованная вода: блики плывут, от нажатий бегут кольца ряби, всплески;
+//  • «Живая» (living) — настоящая волна (water-sim.js): след от курсора и пальца, капли от нажатий,
+//    отражения от краёв Dock и капли, редкие капли сами по себе, круги по обоям от касания пустого стола.
+// Всё рисуется поверх или под содержимым и не меняет разметку приложений.
 import { rect as screenRect, point } from './scale.js';
+import { addSurface, drop, initWaterSim, refreshColors, clearAll } from './water-sim.js';
 
 let layer = null, os = null, audio = null;
-const reduce = () => !os || !os.settings().motion || os.desktop.dataset.waterMode === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mode = () => os?.desktop.dataset.waterMode || 'styled';
+const motionOff = () => !os || !os.settings().motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const living = () => !motionOff() && mode() === 'living';
 
 // Что отвечает рябью: кнопки, значки Dock, плитки, клавиши. Поля ввода и текст — нет.
 const RIPPLE = 'button:not(:disabled), [role="button"], [role="switch"], .kd-item, .launcher-app, .desktop-shortcut, a.soft-button, a.primary-button';
 const NO_RIPPLE = '.resize-edge, .window-titlebar, [data-dock-drag], .terminal-output, input, textarea, select, [contenteditable]';
 
 export function ripple(el, x, y) {
-  if (!layer || reduce() || os.desktop.dataset.ripple === 'false') return;
+  if (!layer || motionOff() || os.desktop.dataset.ripple === 'false') return;
+  // Живая вода: на Dock и в капле нажатие — это капля в настоящую воду.
+  if (living() && el.closest('#dock, #corner-drop') && drop(x, y, 1.1, 2.6)) return;
   const r = screenRect(el);
   if (r.width < 8 || r.height < 8 || r.width > 900) return;
+  const calm = mode() === 'calm';
   const host = document.createElement('span');
-  host.className = 'sm-ripple';
+  host.className = 'sm-ripple' + (calm ? ' sm-ripple-calm' : '');
   const style = getComputedStyle(el);
   Object.assign(host.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: style.borderRadius });
   const size = Math.hypot(Math.max(x - r.left, r.right - x), Math.max(y - r.top, r.bottom - y)) * 2;
-  const drop = document.createElement('i');
-  Object.assign(drop.style, { left: x - r.left - size / 2 + 'px', top: y - r.top - size / 2 + 'px', width: size + 'px', height: size + 'px' });
-  host.append(drop);
+  const ring = document.createElement('i');
+  Object.assign(ring.style, { left: x - r.left - size / 2 + 'px', top: y - r.top - size / 2 + 'px', width: size + 'px', height: size + 'px' });
+  host.append(ring);
   layer.append(host);
   setTimeout(() => host.remove(), 720);
 }
-// Всплеск: кольца на воде в точке (окно ушло в Dock, окно появилось).
+// Всплеск: окно ушло в Dock, окно появилось. Спокойная вода — только мягкий круг, живая — ещё и волна.
 export function splash(x, y, size = 48, kind = '') {
-  if (!layer || reduce()) return;
+  if (!layer || motionOff()) return;
+  if (living()) drop(x, y, 1.8, 3.4);
+  const calm = mode() === 'calm';
   const el = document.createElement('span');
-  el.className = 'sm-splash' + (kind ? ' sm-splash-' + kind : '');
+  el.className = 'sm-splash' + (calm ? ' sm-splash-soft' : kind ? ' sm-splash-' + kind : '');
   Object.assign(el.style, { left: x - size / 2 + 'px', top: y - size / 2 + 'px', width: size + 'px', height: size + 'px' });
-  el.innerHTML = '<i></i><i></i><i></i>';
+  el.innerHTML = calm ? '<i></i>' : '<i></i><i></i><i></i>';
   layer.append(el);
   setTimeout(() => el.remove(), 1100);
 }
@@ -62,20 +74,20 @@ export function sound(kind = 'drop') {
   } catch { /* Звук недоступен — интерфейс работает без него. */ }
 }
 
-// Фильтр «Живой воды»: турбулентность медленно дышит, смещение искажает фон под поверхностью.
-function waterFilter() {
-  if (document.querySelector('#sm-water-defs')) return;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.id = 'sm-water-defs';
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
-  svg.style.position = 'absolute';
-  svg.innerHTML = `<filter id="sm-water" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="2" seed="4" result="noise"><animate attributeName="baseFrequency" dur="18s" values="0.011 0.016;0.014 0.012;0.011 0.016" repeatCount="indefinite"/></feTurbulence>
-    <feGaussianBlur in="noise" stdDeviation="2" result="soft"/>
-    <feDisplacementMap in="SourceGraphic" in2="soft" scale="22" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>`;
-  document.body.append(svg);
+// Поверхности живой воды: Dock, капля и её капсула. Капля перестраивает разметку — следим за ней.
+function watchSurfaces() {
+  const dock = document.querySelector('#dock');
+  if (dock) addSurface(dock);
+  const corner = document.querySelector('#corner-drop');
+  const scan = () => corner?.querySelectorAll('.sm-drop-bead, .sm-drop-capsule').forEach(addSurface);
+  if (corner) { scan(); new MutationObserver(scan).observe(corner, { childList: true }); }
+}
+
+// Режим сменился: спокойной и стилизованной воде волна не нужна, цвета берутся из новой темы.
+export function waterChanged() {
+  if (!os) return;
+  if (!living()) clearAll();
+  refreshColors();
 }
 
 export function initWater(options) {
@@ -84,15 +96,24 @@ export function initWater(options) {
   layer.className = 'sm-water-layer';
   layer.setAttribute('aria-hidden', 'true');
   os.desktop.append(layer);
-  waterFilter();
+  document.querySelector('#sm-water-defs')?.remove();
+  initWaterSim({ isEnabled: living });
+  watchSurfaces();
   document.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
+    const p = point(e);
+    // Живая вода: касание пустого рабочего стола расходится кругами по обоям.
+    if (living() && (e.target.id === 'workspace' || e.target.id === 'desktop' || e.target.closest?.('.desktop-intro')) && !e.target.closest?.('.window, .kw, .desktop-shortcut')) {
+      splash(p.x, p.y, 120, 'soft');
+      return;
+    }
     const el = e.target.closest?.(RIPPLE);
     if (!el || e.target.closest(NO_RIPPLE) || !os.desktop.contains(el)) return;
-    const p = point(e);
     ripple(el, p.x, p.y);
     sound('tick');
   }, { passive: true });
+  // Тема, оттенок или режим воды поменялись — подхватываем без перезагрузки.
+  new MutationObserver(waterChanged).observe(os.desktop, { attributes: true, attributeFilter: ['data-water-mode', 'data-water-tint', 'class'] });
   // Каустика стоит на паузе, пока вкладка скрыта: незачем гонять анимацию в фоне.
   document.addEventListener('visibilitychange', () => { os.desktop.classList.toggle('sm-paused', document.hidden); });
 }

@@ -1,4 +1,4 @@
-// Сенсорный экран KarrentaOS 3.4: клавиатура, жесты, шторки и тактильный отклик.
+// Сенсорный экран KarrentaOS 3.4 (отклик переработан в 4.1): клавиатура, жесты, шторки и тактильный отклик.
 // Всё здесь срабатывает только от пальца (pointerType === 'touch') и не меняет работу мышью.
 import { isTouch } from '../ui/controls.js';
 
@@ -110,6 +110,24 @@ export function initTouch(os) {
       else { target.style.transition = 'translate .3s cubic-bezier(.22,1,.36,1)'; target.style.translate = ''; }
     },
   });
+
+  // 4.1: мгновенный отклик на касание. Браузер включает :active с задержкой (ждёт, не прокрутка ли это),
+  // поэтому нажатую кнопку отмечаем сами в тот же кадр, а при сдвиге пальца или отпускании снимаем отметку.
+  const PRESSABLE = 'button:not(:disabled), [role="button"], [role="switch"], a[href], .kd-item, .launcher-app, .desktop-shortcut, .file-main, .kw, label.toggle, .segmented button';
+  let pressed = null, px0 = 0, py0 = 0, releaseTimer = 0;
+  const release = () => { clearTimeout(releaseTimer); if (pressed) { const el = pressed; pressed = null; releaseTimer = setTimeout(() => el.classList.remove('is-pressed'), 70); } };
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    release();
+    const el = e.target.closest?.(PRESSABLE);
+    if (!el || el.closest('.resize-edge, .window-titlebar > :not(button), input, textarea, [contenteditable]')) return;
+    clearTimeout(releaseTimer);
+    pressed = el; px0 = e.clientX; py0 = e.clientY;
+    el.classList.add('is-pressed');
+  }, { passive: true, capture: true });
+  document.addEventListener('pointermove', e => { if (pressed && e.pointerType === 'touch' && Math.hypot(e.clientX - px0, e.clientY - py0) > 10) { pressed.classList.remove('is-pressed'); pressed = null; } }, { passive: true });
+  document.addEventListener('pointerup', release, { passive: true });
+  document.addEventListener('pointercancel', release, { passive: true });
 
   // Тактильный отклик на переключателях и удержании.
   document.addEventListener('pointerdown', e => {

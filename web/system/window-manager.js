@@ -221,15 +221,20 @@ function dragWindow(id, win, titlebar, event) {
   let frame = 0, last = null, moved = false, cooldown = 0;
   const vp = viewportSize(), min = minimumSize(id), samples = [];
   const place = e => { const p = point(e); setBounds(el, fitBounds({ ...rect, left: rect.left + p.x - x, top: rect.top + p.y - y }, vp, min)); return p; };
+  // 4.1: палец захватывается сразу — быстрый рывок не теряет окно, даже если палец ушёл с заголовка.
+  // Кнопку меню в заголовке не захватываем сразу, иначе её щелчок уйдёт заголовку; захват — с началом переноса.
+  const capture = () => { try { titlebar.setPointerCapture(event.pointerId); } catch { /* синтетический указатель */ } };
+  if (!event.target.closest('button')) capture();
+  const slop = event.pointerType === 'touch' ? 3 : 4;
   const start = () => {
     moved = true;
-    try { titlebar.setPointerCapture(event.pointerId); } catch { /* синтетический указатель */ }
+    capture();
     win.effect?.cancel(); el.style.animation = 'none';
     el.classList.add('dragging'); desktop.classList.add('is-dragging');
   };
   const move = e => {
     last = e;
-    if (!moved) { const p = point(e); if (Math.hypot(p.x - x, p.y - y) < 4) return; start(); }
+    if (!moved) { const p = point(e); if (Math.hypot(p.x - x, p.y - y) < slop) return; start(); }
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0; win.snap = null;

@@ -95,7 +95,10 @@
 #desktop .sm-water-swatch { display: block; height: 44px; border-radius: 14px; background: rgb(var(--sm-water) / .6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -10px 16px -10px rgb(var(--sm-water-deep) / .6); position: relative; overflow: hidden; margin-bottom: 8px; }
 #desktop .sm-water-swatch i { position: absolute; inset: 0; background: var(--sm-caustic) 0 0 / 120px 120px; mix-blend-mode: soft-light; opacity: .8; }
 #desktop .sm-water-swatch[data-mode="styled"] i { animation: sm-flow 14s linear infinite; }
-#desktop .sm-water-swatch[data-mode="living"] i { animation: sm-flow 7s linear infinite; filter: url(#sm-water); opacity: 1; }
+#desktop .sm-water-swatch[data-mode="living"] i { animation: sm-flow 7s linear infinite; opacity: 1; }
+#desktop .sm-water-swatch[data-mode="living"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .8); box-shadow: 0 0 0 7px rgba(255, 255, 255, .18); animation: sm-swatch-wave 2.4s cubic-bezier(.2, .7, .3, 1) infinite; }
+@keyframes sm-swatch-wave { 0% { transform: scale(.1); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+#desktop .sm-water-swatch[data-mode="calm"]::after { content: ''; position: absolute; inset: 0; background: var(--sm-caustic) 0 0 / 120px 120px; mix-blend-mode: soft-light; opacity: .45; }
 #desktop .sm-water-swatch[data-mode="calm"] i { display: none; }
 #desktop .sm-tint { display: block; height: 30px; border-radius: 12px; margin-bottom: 6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 4px -1px rgba(20, 60, 50, .2); }
 #desktop .sm-tint[data-tint="mint"] { background: rgb(166 230 208); } #desktop .sm-tint[data-tint="lagoon"] { background: rgb(150 220 230); }

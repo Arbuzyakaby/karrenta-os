@@ -79,12 +79,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === '
 const ANCHORED = ['controls', 'calendar', 'notifications', 'system'];
 export function anchorPopup(el, from) {
   if (!el || !from?.isConnected || innerWidth < 700) return;
-  const a = screenRect(from), r = screenRect(el), vw = viewWidth(), vh = viewHeight(), gap = 12;
+  // Размер берём из раскладки: во время появления окно ещё уменьшено анимацией, и прямоугольник занижен.
+  const a = screenRect(from), r = { width: el.offsetWidth, height: el.offsetHeight }, vw = viewWidth(), vh = viewHeight(), gap = 12;
   const inDock = from.closest('#dock'), side = inDock ? (desktop.dataset.dockPosition || 'bottom') : null;
+  // 4.1: отступ считается от края самого Dock, а не от кнопки в нём — окно больше не наезжает на Dock.
+  const d = inDock ? screenRect(inDock) : a;
   let left, top;
-  if (side === 'left') { left = a.right + gap; top = a.top + a.height / 2 - r.height / 2; }
-  else if (side === 'right') { left = a.left - gap - r.width; top = a.top + a.height / 2 - r.height / 2; }
-  else if (side === 'bottom') { left = a.left + a.width / 2 - r.width / 2; top = a.top - gap - r.height; }
+  if (side === 'left') { left = d.right + gap; top = a.top + a.height / 2 - r.height / 2; }
+  else if (side === 'right') { left = d.left - gap - r.width; top = a.top + a.height / 2 - r.height / 2; }
+  else if (side === 'bottom') { left = a.left + a.width / 2 - r.width / 2; top = d.top - gap - r.height; }
   else { left = a.left + a.width / 2 - r.width / 2; top = a.top > vh / 2 ? a.top - gap - r.height : a.bottom + gap; }
   left = Math.max(8, Math.min(vw - r.width - 8, left)); top = Math.max(8, Math.min(vh - r.height - 8, top));
   Object.assign(el.style, { left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto', transform: 'none', margin: '0' });

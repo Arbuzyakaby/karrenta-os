@@ -146,3 +146,42 @@
 /* Списки в боковых панелях не вылезают за край: во всю ширину панели, без минимальной ширины. */
 #desktop :is(.app-sidebar, .browser-sidebar, .notes-sidebar, .file-sidebar, .agent-sidebar) .k-select { width: 100%; min-width: 0; box-sizing: border-box; }
 #desktop :is(.app-sidebar, .browser-sidebar) :is(label, .browser-engine) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* ---------- 4.1: исправления графики ---------- */
+/* Кольца прогресса: «Мои планы», план агента, Фокус, заполненность дисков в Мосте */
+#desktop .tasks-ring { background: conic-gradient(var(--sm-accent) var(--p), color-mix(in srgb, var(--ink) 11%, transparent) 0); }
+#desktop .agent-plan-ring { background: conic-gradient(var(--sm-accent) var(--p), color-mix(in srgb, var(--ink) 14%, transparent) 0); }
+#desktop .focus-dial { background-image: conic-gradient(var(--sm-accent) var(--progress, 0deg), var(--sm-surface-3) 0) !important; }
+#desktop .bh-sphere::before { background: conic-gradient(var(--ring, var(--c-grey)) calc(var(--used) * 1%), var(--bh-line, color-mix(in srgb, var(--ink) 14%, transparent)) 0); }
+
+/* Рисунки галереи: пейзаж и абстракция снова цветные */
+#desktop .art-landscape { background: linear-gradient(#cfe6dc 0%, #e6efe2 49%, #8fc0ad 50%, #5f9c87 100%); }
+#desktop .art-landscape::before { background-color: #7fb39f; box-shadow: 110px 30px 0 30px #5a927d; }
+#desktop .art-landscape > span { background-color: #fff6d8; box-shadow: 0 0 18px rgba(255, 240, 190, .8); }
+#desktop .art-abstract { background: #f1d8bd; }
+#desktop .art-abstract::before { background-color: #e6b593; box-shadow: 20px 0 40px rgba(161, 126, 92, .15); }
+#desktop .art-abstract::after { border-color: rgba(250, 236, 214, .75); }
+#desktop .gallery-filmstrip button { overflow: hidden; }
+
+/* Папка: задняя стенка с ушком, лист бумаги и передняя стенка поверх него */
+#desktop .folder-illustration { background: linear-gradient(180deg, rgb(var(--sm-water-deep) / .95), rgb(var(--sm-water-deep) / .75)) !important; border-radius: 6px 10px 10px 10px !important; }
+#desktop .folder-illustration::before { left: 0 !important; top: -6px !important; height: 11px !important; width: 42% !important; border-radius: 6px 8px 0 0 !important; background: rgb(var(--sm-water-deep) / .95) !important; }
+#desktop .folder-illustration i { inset: -3px 7px 10px !important; z-index: 1; background: linear-gradient(180deg, #fff, #f1f6f3) !important; border-radius: 3px !important; box-shadow: 0 1px 2px rgba(20, 60, 50, .15) !important; }
+#desktop .folder-illustration::after { inset: 9px 0 0 !important; z-index: 2; border: 0 !important; border-radius: 4px 4px 10px 10px !important;
+  background: linear-gradient(180deg, rgb(var(--sm-water) / 1), color-mix(in srgb, rgb(var(--sm-water)) 70%, rgb(var(--sm-water-deep)))) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 -3px 6px rgb(var(--sm-water-deep) / .25) !important; }
+#desktop.dark .folder-illustration i { background: linear-gradient(180deg, #e8f3ee, #c9ddd5) !important; }
+
+/* Терминал: читаемый текст на тёмной воде, без серого «muted» */
+#desktop .terminal-line { color: #a9dccb; }
+#desktop .terminal-line.welcome { color: #8cc7b3; }
+#desktop .terminal-line.command { color: #e8fff7; }
+#desktop .terminal-line.error { color: #ffb4a2; }
+#desktop .terminal-prompt { font-size: inherit; }
+#desktop .terminal-prompt > span:first-child { color: #6ff0cc; }
+
+/* Календарь: форма нового события с отступами, поля не прилипают к краям карточки */
+#desktop .calendar-v3 .calendar-form { padding: 16px 14px; border-top: 0; margin-top: 18px; }
+#desktop .calendar-form label { width: 100%; }
+/* «Мои планы»: шапка-карточка с воздухом, подзаголовок больше не срезан сверху */
+#desktop .tasks-hero { padding: 18px 22px; margin-bottom: 14px; }

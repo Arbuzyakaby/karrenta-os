@@ -83,17 +83,20 @@
 #desktop.sm-paused :is(.kd, .sm-drop-capsule, .sm-water)::before { animation-play-state: paused; }
 @keyframes sm-flow { to { background-position: 300px 180px; } }
 
-/* Живая вода: фон под Dock, каплей и меню преломляется (Chrome и Edge) */
-@supports (backdrop-filter: url(#sm-water)) {
-  #desktop[data-water-mode="living"] :is(.kd, .sm-drop-capsule, .sm-drop-bead) {
-    -webkit-backdrop-filter: url(#sm-water) blur(calc(var(--glass-blur, 24px) * .5 + 2px)) saturate(1.7) brightness(1.05);
-    backdrop-filter: url(#sm-water) blur(calc(var(--glass-blur, 24px) * .5 + 2px)) saturate(1.7) brightness(1.05);
-  }
-  #desktop[data-water-mode="living"] :is(.popup, .window.active .window-titlebar) {
-    -webkit-backdrop-filter: url(#sm-water) blur(var(--glass-blur, 24px)) saturate(1.4);
-    backdrop-filter: url(#sm-water) blur(var(--glass-blur, 24px)) saturate(1.4);
-  }
+/* Живая вода (4.1): настоящая волна рисуется в canvas под значками (water-sim.js).
+   Слой лежит поверх значков в режиме наложения: волна проходит по ним, как вода над камешками.
+   Прежнее «преломление» через backdrop-filter: url() убрано — в Chrome оно мерцало и рвало картинку. */
+#desktop :is(.kd, .sm-drop-bead, .sm-drop-capsule) > canvas.sm-sim {
+  position: absolute !important; inset: 0; z-index: 3 !important; width: 100%; height: 100%;
+  border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; mix-blend-mode: overlay;
 }
+#desktop.dark :is(.kd, .sm-drop-bead, .sm-drop-capsule) > canvas.sm-sim { mix-blend-mode: screen; }
+#desktop[data-water-mode="living"] :is(.kd, .sm-drop-bead, .sm-drop-capsule) > canvas.sm-sim { opacity: 1; }
+#desktop .sm-drop-bead > :not(canvas) { position: relative; z-index: 1; }
+/* Живая вода: блики текут чуть быстрее, чем у нарисованной */
+#desktop[data-water-mode="living"][data-caustics="true"] :is(.kd, .sm-drop-capsule, .sm-water)::before { animation-duration: calc(var(--caustic-speed) * .45); }
+/* Спокойная вода: блики стоят на месте и чуть тише */
+#desktop[data-water-mode="calm"][data-caustics="true"] :is(.kd, .sm-drop-capsule, .sm-water)::before { opacity: .35; }
 #desktop[data-water-mode="calm"] :is(.kd, .sm-drop-capsule, .sm-water)::before, #desktop[data-water-mode="calm"]::after { animation: none !important; }
 
 /* Без прозрачности: сплошные поверхности */
