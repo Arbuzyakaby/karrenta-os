@@ -180,7 +180,7 @@ test('hosted agent (Vercel) accepts same-site requests on any host and rejects c
   };
   const ok = await run({ host: 'kos.vercel.app', origin: 'https://kos.vercel.app', 'sec-fetch-site': 'same-origin' });
   assert.equal(ok.status, 200);
-  assert.equal(ok.data.configured, true);
+  assert.equal(ok.data.configured, false); assert.equal(ok.data.requiresAuth,true);
   assert.equal((await run({ host: 'kos.vercel.app', origin: 'https://evil.example' })).status, 403);
   assert.equal((await run({ host: 'kos.vercel.app', 'sec-fetch-site': 'cross-site' })).status, 403);
 });

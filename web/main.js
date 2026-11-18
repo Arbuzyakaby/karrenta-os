@@ -2,14 +2,16 @@ import { panelAction, closeOverlay, showSystem, showLauncher, showControls, show
 import { snapWindow, windows, focusWindow, openApp, focused, minimizeWindow, closeWindow, updateWorkArea, windowTitle, setWindowNotice, minimizeOthers, showDesktop, windowBounds, setWindowBounds, arrangeWindows, currentArea } from './system/window-manager.js';
 import { appOf, windowsOf, MULTI } from './system/instances.js';
 import { windowSnapshot, restoreWindowState } from './apps/shared.js';
-import { state, persist, desktop, fs, storageWarning, setPersistedAgent, $ } from './system/state.js';
+import { state, persist, desktop, fs, checkpoint, exportBackup, flushWrites, installBackup, storageWarning, setPersistedAgent, $ } from './system/state.js';
 import { openFile } from './apps/files/index.js';
 import { initApps } from './apps/index.js';
-import { renderDesktopShortcuts, toast, applySettings, renderDesktopWidgets, renderDock, updateClock, dragKind, desktopDropZone, addToDesktop } from './system/desktop.js';
+import { renderDesktopShortcuts, toast, applySettings, renderDesktopWidgets, renderDock, updateClock, dragKind, desktopDropZone, shortcutMenu, pinDesktopApp, addToDesktop } from './system/desktop.js';
 import { refresh } from './system/render.js';
 import { isTextField, initTouch } from './system/touch.js';
 import { apps, icon, appIcon } from './ui/icons.js';
 import { release } from './core/release.js';
+import { ui } from './apps/extras-shared.js';
+import {bridgeEvents, isLocal} from './apps/windows/client.js';
 import { initWidgets, widgetApi } from './system/widgets.js';
 import { scheduleTick } from './agent/schedule.js';
 import { initControls } from './ui/controls.js';
@@ -26,14 +28,10 @@ document.addEventListener('click', e => {
   const ask=e.target.closest('[data-launcher-ask]');if(ask){askAgent(ask.dataset.launcherAsk);return;}
   const note=e.target.closest('[data-search-note]');if(note){openApp('notes',{noteId:note.dataset.searchNote});return;}
   const file=e.target.closest('[data-search-file]');if(file){closeOverlay();openApp('files');openFile(file.dataset.searchFile);return;}
-  const removeShortcut = e.target.closest('[data-remove-shortcut]');
-  if (removeShortcut) {
-    const [kind, id] = removeShortcut.dataset.removeShortcut.split(/:(.*)/s);
-    if (kind === 'app') state.settings.desktopApps = state.settings.desktopApps.filter(item => item !== id);
-    else state.settings.desktopFiles = (state.settings.desktopFiles || []).filter(item => item !== id);
-    persist(); renderDesktopShortcuts();
-    return;
-  }
+  const pin = e.target.closest('[data-pin-desktop]');
+  if (pin) { pinDesktopApp(pin.dataset.pinDesktop); closeOverlay(); return; }
+  const menu = e.target.closest('[data-shortcut-menu]');
+  if (menu) { shortcutMenu(menu.dataset.shortcutMenu); return; }
   const openFileShortcut = e.target.closest('[data-open-file]');
   if (openFileShortcut) { openApp('files'); openFile(openFileShortcut.dataset.openFile); return; }
   const open = e.target.closest('[data-open]');
@@ -93,10 +91,10 @@ document.addEventListener('input', e => {
   // Яркость и громкость в Центре управления: применяем раз за кадр, сохраняем после паузы — ползунок не отстаёт.
   if (key) { state.settings[key] = Number(e.target.value); if (!rangeFrame) rangeFrame = requestAnimationFrame(() => { rangeFrame = 0; applySettings(); }); clearTimeout(rangeSave); rangeSave = setTimeout(persist, 450); }
 });
-document.addEventListener('keydown', e => {
+document.addEventListener('keydown', async e => {
   if (e.key === 'Escape') closeOverlay();
   if ((e.ctrlKey || e.metaKey) && e.code === 'Space') { e.preventDefault(); showLauncher(true); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && appOf(focused) === 'notes') { e.preventDefault(); if(persist())toast('Заметка сохранена'); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && appOf(focused) === 'notes') { e.preventDefault(); if(persist() && await flushWrites())toast('Заметка сохранена'); }
   const snap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'maximize',ArrowDown:'restore'}[e.key];
   if(e.altKey&&e.shiftKey&&focused&&snap){e.preventDefault();snapWindow(focused,snap);}
   if(e.ctrlKey&&e.altKey&&e.code==='KeyO'){e.preventDefault();showOverview();}
@@ -112,14 +110,15 @@ window.addEventListener('resize',()=>{if(desktop.classList.contains('keyboard-op
 const desk={focus:focusWindow,minimize:minimizeWindow,snap:snapWindow,bounds:windowBounds,setBounds:setWindowBounds,arrange:arrangeWindows,minimizeOthers,showDesktop,close:closeWindow,area:currentArea,
   shell:part=>{setOverlay(null);({launcher:()=>showLauncher(),controls:showControls,notifications:showNotifications,overview:showOverview,lock:()=>lockScreen()})[part]?.();},
   screen:id=>document.querySelector(`.window[data-win="${CSS.escape(id)}"] .app-content`)?.innerText||''};
-const osApi={ state, fs, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, close: id=>{(windows.has(id)?[id]:windowsOf(id,windows.keys())).forEach(closeWindow);}, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:appOf(id),window:id,title:windowTitle(id),minimized:w.minimized,maximized:w.maximized,focused:id===focused,bounds:windowBounds(id)})), desk, widgetApi, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts, orb:()=>updateBridgeOrb() };
+const osApi={ state, fs, exportBackup, flushWrites, installBackup, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, close: id=>{(windows.has(id)?[id]:windowsOf(id,windows.keys())).forEach(closeWindow);}, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:appOf(id),window:id,title:windowTitle(id),minimized:w.minimized,maximized:w.maximized,focused:id===focused,bounds:windowBounds(id)})), desk, widgetApi, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts, orb:()=>updateBridgeOrb() };
 initApps(osApi);
 // Расписание агента: напоминание — уведомлением, задача — запуском агента с её текстом.
 const runScheduled=item=>{if(item.action==='agent'){toast('Агент берётся за запланированное: '+item.text.slice(0,60));openApp('agent',{prompt:'Запланированная задача: '+item.text});}else toast('Напоминание: '+item.text);};
 setTimeout(()=>scheduleTick(osApi,runScheduled),3000);setInterval(()=>scheduleTick(osApi,runScheduled),15000);
 document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
 applySettings();
-initWidgets({state,persist,toast,open:openApp,refresh,fs});
+initWidgets({state,persist,toast,open:openApp,refresh,fs,bridgeStatus:()=>!isLocal()?'Нужен локальный запуск':ui.windows.reconnecting?'Переподключение':ui.windows.connected?'Подключён':'Отключён'});
+bridgeEvents.addEventListener('change',renderDesktopWidgets);
 initControls(desktop);
 initBridgeOrb({open:()=>openApp('windows')});
 initCornerDrop({ask:askAgent});
@@ -136,7 +135,7 @@ const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[
 state.windowInstances ||= {};
 for(const id of previousApps){restoreWindowState(id,state.windowInstances[id]);openApp(appOf(id),{winId:id});}
 const rememberWindows=()=>{state.windowInstances=windowSnapshot();persist();};
-addEventListener('pagehide',rememberWindows);
+addEventListener('pagehide',()=>{rememberWindows();checkpoint();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberWindows();});
 document.addEventListener('dragstart', e => {
   const app = e.target.closest?.('[data-drag-app]');
@@ -150,7 +149,7 @@ document.addEventListener('dragover', e => {
   // Приложение, брошенное на Dock, закрепляется в нём.
   const onDock=dragKind(e)==='application/x-karrenta-app'&&e.target.closest?.('#dock');$('#dock').classList.toggle('kd-drop',Boolean(onDock));
   if(onDock){e.preventDefault();e.dataTransfer.dropEffect='copy';desktop.classList.remove('drop-ready');return;}
-  if (desktopDropZone(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; desktop.classList.add('drop-ready'); }
+  if (desktopDropZone(e)) { e.preventDefault(); e.dataTransfer.dropEffect = e.shiftKey && dragKind(e)==='application/x-karrenta-file'?'move':'copy'; desktop.classList.add('drop-ready'); }
   else desktop.classList.remove('drop-ready');
 });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) desktop.classList.remove('drop-ready'); });
@@ -162,7 +161,7 @@ document.addEventListener('drop', e => {
   if(kind==='application/x-karrenta-app'&&e.target.closest?.('#dock')){e.preventDefault();const id=e.dataTransfer.getData(kind);if(apps[id]&&id!=='trash'){if(state.settings.pinnedApps.includes(id))toast('Уже в Dock');else{panelAction('pin:'+id);toast(apps[id].title+' теперь в Dock');}}if(overlay==='launcher')closeOverlay();return;}
   if (!desktopDropZone(e)) return;
   e.preventDefault();
-  if (addToDesktop(kind, e.dataTransfer) && overlay === 'launcher') closeOverlay();
+  if (addToDesktop(kind, e.dataTransfer,e.shiftKey) && overlay === 'launcher') closeOverlay();
 });
 document.addEventListener('dragend', () => { document.body.classList.remove('app-dragging'); desktop.classList.remove('drop-ready'); $('#dock').classList.remove('kd-drop'); });
 // Dock переезжает к любому краю: мышью за ручку, пальцем после удержания. Сам перенос и анимация — в panels.js.

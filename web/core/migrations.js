@@ -12,6 +12,16 @@ export function migrateState(state) {
   // 4.0 SkeuoMint: верхняя панель уехала в трей и каплю, стекло стало водой, обои — новыми.
   if(previous<5){for(const settings of [state.settings,...(state.styleProfiles||[]).map(profile=>profile?.settings)])if(settings)upgradeInPlace(settings);state.agentSchedule ||= [];}
   migrateKNFS(state);
+  let desktop = state.files.find(f=>f.id===state.desktopFolder && f.type==='folder' && f.parent==='home' && !f.deleted)
+    || state.files.find(f=>f.type==='folder' && f.parent==='home' && f.name==='Рабочий стол' && !f.deleted);
+  if (!desktop) {
+    const used = new Set(state.files.filter(f=>f.parent==='home' && !f.deleted).map(f=>f.name));
+    let name = 'Рабочий стол', n = 1;
+    while (used.has(name)) name = 'Рабочий стол (' + n++ + ')';
+    desktop = {id:state.files.some(f=>f.id==='desktop')?crypto.randomUUID():'desktop',parent:'home',name,type:'folder'};
+    state.files.push(desktop);
+  }
+  state.desktopFolder = desktop.id;
   for(const file of state.files||[])if(file?.src)file.src=assetPath(file.src);
   for(const settings of [state.settings,...(state.styleProfiles||[]).map(profile=>profile?.settings)])if(settings?.customWallpaper)settings.customWallpaper=assetPath(settings.customWallpaper);
   state.schemaVersion=Math.max(previous,release.dataSchema);

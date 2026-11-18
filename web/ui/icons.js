@@ -1,4 +1,16 @@
 const paths = {
+  layers: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  wall: '<rect x="3" y="4" width="18" height="15" rx="3"/><path d="m4 16 5-6 4 4 3-3 4 5"/><circle cx="15.5" cy="8" r="1"/>',
+  tray: '<rect x="3" y="6" width="18" height="12" rx="5"/><path d="M7 10h5m-5 4h3"/><circle cx="16" cy="12" r="1"/>',
+  dockbar: '<rect x="2" y="8" width="20" height="9" rx="3"/><path d="M7 11v3m5-3v3m5-3v3"/>',
+  pane: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16m-13-3h1"/>',
+  waveform: '<path d="M3 12h2l3-7 4 14 4-12 3 5h2"/>',
+  access: '<circle cx="12" cy="5" r="2"/><path d="M4 9l8 2 8-2m-8 2v3m0 0-4 7m4-7 4 7"/>',
+  keys: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h1m3 0h1m3 0h1m3 0h.2M6 12h1m3 0h1m3 0h1m-7 3h8"/>',
+  sliders: '<path d="M4 7h4m5 0h7M4 17h9m5 0h2"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
+  profile: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  releaseInfo: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/>',
+
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6h14M5 18h14"/>',

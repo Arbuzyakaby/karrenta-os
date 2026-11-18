@@ -14,7 +14,7 @@ export function eventsBetween(api,from,to){return (api.state.events||[]).filter(
 function normalized({date,time='',title}){if(!validDate(date))throw new Error('Дата должна быть в формате ГГГГ-ММ-ДД и существовать');if(time&&!clock.test(time))throw new Error('Время должно быть в формате ЧЧ:ММ');const text=String(title??'').trim().slice(0,200);if(!text)throw new Error('Укажите название события');return {date,time,title:text};}
 function save(api,before){if(api.persist()===false){api.state.events=before;throw new Error('Не удалось сохранить календарь');}api.refresh('calendar');}
 export function addEvent(api,values){const event={id:crypto.randomUUID(),...normalized(values)};const before=[...(api.state.events||[])];api.state.events=[...before,event];save(api,before);return event;}
-export function updateEvent(api,id,patch){const before=api.state.events||[],old=before.find(e=>e.id===id);if(!old)throw new Error('Событие не найдено');const event={id,...normalized({...old,...patch})};api.state.events=before.map(e=>e.id===id?event:e);save(api,before);return event;}
+export function updateEvent(api,id,patch){const before=api.state.events||[],old=before.find(e=>e.id===id);if(!old)throw new Error('Событие не найдено');const event={...old,id,...normalized({...old,...patch})};api.state.events=before.map(e=>e.id===id?event:e);save(api,before);return event;}
 export function deleteEvent(api,id){const before=api.state.events||[];if(!before.some(e=>e.id===id))throw new Error('Событие не найдено');api.state.events=before.filter(e=>e.id!==id);save(api,before);}
 function pick(view,iso){const [year,month,day]=iso.split('-').map(Number);Object.assign(view,{year,month:month-1,day});}
 export function calendarAction(api,view,action,key){

@@ -55,3 +55,18 @@
 #desktop .kw-ring { background: conic-gradient(var(--sm-accent) var(--progress), color-mix(in srgb, var(--ink) 11%, transparent) 0); box-shadow: inset 0 1px 2px rgba(20, 60, 50, .12); }
 #desktop .kw-ring::before { background: color-mix(in srgb, var(--sm-surface-2) 96%, transparent); box-shadow: 0 1px 2px rgba(20, 60, 50, .12), inset 0 1px 0 rgba(255, 255, 255, .6); }
 #desktop.dark .kw-ring::before { background: var(--sm-surface-2); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+
+#desktop dialog.kw-gallery-root {position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:transparent;color:var(--ink)}
+#desktop .kw-gallery {inset:5% max(12px,calc((100% - 1080px)/2));padding:16px;overflow:hidden}
+#desktop .kw-close {position:absolute;right:10px;top:12px;width:40px;height:40px;border-radius:50%;background:var(--sm-surface-2);color:var(--ink);font-size:24px}
+#desktop .kw-gsearch {width:min(520px,calc(100% - 72px))}
+#desktop .kw-ggrid,#desktop .kw-gcats {overscroll-behavior:contain;touch-action:pan-y}
+#desktop .kw-gallery :focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:640px) {
+  #desktop .kw-gallery {inset:8px 6px max(8px,env(safe-area-inset-bottom));padding:12px;gap:8px}
+  #desktop .kw-gbody {flex-direction:column;gap:6px}
+  #desktop .kw-gcats {width:100%;flex-direction:row;overflow:auto;padding:3px;touch-action:pan-x}
+  #desktop .kw-gcats button {white-space:nowrap;font-size:12px;padding:5px 10px}
+  #desktop .kw-gcats button span {display:none}
+  #desktop .kw-ggrid {min-height:0;padding-bottom:12px}
+}

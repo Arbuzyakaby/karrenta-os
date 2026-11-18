@@ -12,13 +12,19 @@
 #desktop .settings-v33 .settings-profile:hover, #desktop .settings-v33 .settings-profile.selected { border: 0; box-shadow: var(--raise-1), var(--bevel), inset 0 0 0 1.5px color-mix(in srgb, var(--sm-accent) 40%, transparent); }
 #desktop .settings-search { border-radius: 14px; }
 #desktop .settings-sidebar-foot { color: var(--faint); }
-#desktop .nav-tile, #desktop .settings-hero-icon { color: #fff; border-radius: 30%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 3px rgba(0, 0, 0, .14), 0 2px 5px -1px rgba(20, 60, 50, .3); }
-#desktop :is(.nav-tile, .settings-hero-icon) { --t1: #8fd3bd; --t2: #2fa58a; background: radial-gradient(120% 90% at 30% 15%, color-mix(in srgb, var(--t1) 70%, #fff), var(--t1) 45%, var(--t2)); }
-#desktop .tone-violet { --t1: #c9b1f2; --t2: #8a6fd1; } #desktop .tone-sky { --t1: #9fdcf2; --t2: #2895c2; } #desktop .tone-teal { --t1: #8fe0cf; --t2: #1f9b86; }
-#desktop .tone-indigo { --t1: #a9b8f5; --t2: #5a6fd1; } #desktop .tone-slate { --t1: #b9cac4; --t2: #5f7a73; } #desktop .tone-mint { --t1: #a6ecd5; --t2: #2fa58a; }
-#desktop .tone-coral { --t1: #ffbca6; --t2: #e2694f; } #desktop .tone-amber { --t1: #ffd98a; --t2: #d99a2b; } #desktop .tone-grey { --t1: #d2ddd9; --t2: #8a9e98; }
-#desktop .tone-accent { --t1: color-mix(in srgb, var(--sm-accent) 50%, #fff); --t2: var(--sm-accent); } #desktop .tone-rose { --t1: #ffb6c9; --t2: #d1557a; }
-#desktop .tone-green { --t1: #b4ecae; --t2: #4fa35a; } #desktop .tone-ink { --t1: #5d7a73; --t2: #1d3b35; }
+#desktop .settings-v33 :is(.nav-tile,.settings-hero-icon) {
+  border-radius:28%;color:var(--glyph);background:color-mix(in srgb,var(--glyph) 12%,white);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glyph) 16%,transparent);
+}
+#desktop.dark .settings-v33 :is(.nav-tile,.settings-hero-icon) {
+  color:color-mix(in srgb,var(--glyph) 20%,white);background:color-mix(in srgb,var(--glyph) 50%,#101c1b);
+}
+#desktop .tone-violet,#desktop .tone-indigo {--glyph:#514383}
+#desktop .tone-sky,#desktop .tone-update {--glyph:#215979}
+#desktop .tone-teal,#desktop .tone-mint,#desktop .tone-accent {--glyph:#16624e}
+#desktop .tone-slate,#desktop .tone-grey,#desktop .tone-pearl {--glyph:#3f5359}
+#desktop .tone-coral,#desktop .tone-amber {--glyph:#814519}
+#desktop .tone-rose {--glyph:#853b59}
 #desktop .settings-back { color: var(--sm-accent-ink); }
 
 /* Выбор вариантов: выпуклые плитки */
@@ -133,8 +139,5 @@
 #desktop .settings-v33 .sidebar-link.selected .nav-tile { transform: scale(1.06); }
 #desktop .settings-v33 .sidebar-link:active .nav-tile { transform: scale(.92); }
 /* «Обновления» — аквамарин со стрелкой в лоток, «О системе» — перламутр с фирменным знаком k. */
-#desktop .tone-update { --t1: #a8ecf2; --t2: #1f97ad; }
-#desktop .tone-pearl { --t1: #ffffff; --t2: #cfdfd8; color: var(--sm-accent-ink) !important; }
-#desktop .nav-mark { font-family: 'Onest', var(--user-font); font-weight: 750; font-size: 14px; line-height: 1; letter-spacing: -.04em; transform: translateY(-1px); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
-#desktop .settings-hero-icon .nav-mark { font-size: 28px; }
-#desktop.dark .tone-pearl { --t1: #e9f6f1; --t2: #9fbab2; color: #1d4a40 !important; }
+
+.backup-preview {margin:auto;max-width:min(92vw,420px);padding:22px;border:0;border-radius:18px;color:var(--text);background:var(--surface,#eff5f1)} .backup-preview::backdrop {background:#10221d70} .backup-preview dl div {display:flex;justify-content:space-between;padding:3px 0} .backup-preview dl {margin:12px 0}

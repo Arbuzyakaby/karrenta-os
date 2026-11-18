@@ -1,4 +1,4 @@
-import { state, persist, $, desktop } from './state.js';
+import { state, fs, persist, $, desktop } from './state.js';
 import { icon, esc, apps, appIcon } from '../ui/icons.js';
 import { applyAppearance } from '../ui/customization.js';
 import { updateWorkArea, windows, focused } from './window-manager.js';
@@ -31,12 +31,69 @@ export function applySettings() {
   renderDesktopWidgets();
   renderDesktopShortcuts();renderDock();updateClock();
 }
-export function renderDesktopShortcuts(){
-  const appIds=state.settings.desktopApps.filter(id=>apps[id]);
-  const files=(state.settings.desktopFiles||[]).map(id=>state.files.find(f=>f.id===id&&!f.deleted)).filter(Boolean);
-  const appItems=appIds.map(id=>`<div class="desktop-shortcut-wrap"><button data-open="${id}" class="desktop-shortcut" aria-label="Открыть ${apps[id].title}">${appIcon(id)}<span>${apps[id].title}</span></button><button class="shortcut-remove" data-remove-shortcut="app:${id}" aria-label="Убрать ${apps[id].title} с рабочего стола">×</button></div>`);
-  const fileItems=files.map(f=>`<div class="desktop-shortcut-wrap"><button data-open-file="${esc(f.id)}" class="desktop-shortcut file-shortcut" aria-label="Открыть ${esc(f.name)}"><span class="app-icon files file-shortcut-icon">${icon(f.type==='folder'?'folder':f.type==='image'||f.type==='art'?'photo':'file')}</span><span>${esc(f.name)}</span></button><button class="shortcut-remove" data-remove-shortcut="file:${esc(f.id)}" aria-label="Убрать ${esc(f.name)} с рабочего стола">×</button></div>`);
-  $('#desktop-shortcuts').innerHTML=[...appItems,...fileItems].join('');
+function desktopItems() {
+  const aliases = state.settings.shortcutNames || {};
+  const items = state.settings.desktopApps.filter(id=>Object.hasOwn(apps,id)).map(id=>({
+    key:'app:'+id, label:aliases[id] || apps[id].title, attr:'data-open', id, glyph:appIcon(id)
+  }));
+  for (const f of state.files.filter(f=>!f.deleted && (f.parent===state.desktopFolder || state.settings.desktopFiles?.includes(f.id)))) {
+    items.push({key:'file:'+f.id,label:f.name,attr:'data-open-file',id:f.id,
+      glyph:'<span class="app-icon files file-shortcut-icon">'+icon(f.type==='folder'?'folder':['image','art'].includes(f.type)?'photo':'file')+'</span>'});
+  }
+  const order = new Map((state.settings.shortcutOrder||[]).map((key,i)=>[key,i]));
+  return items.sort((a,b)=>(order.get(a.key)??Infinity)-(order.get(b.key)??Infinity));
+}
+export function renderDesktopShortcuts() {
+  $('#desktop-shortcuts').innerHTML = desktopItems().map(it=>
+    '<div class="desktop-shortcut-wrap"><button '+it.attr+'="'+esc(it.id)+'" class="desktop-shortcut" aria-label="Открыть '+esc(it.label)+'">'+it.glyph+'<span>'+esc(it.label)+'</span></button>'+
+    '<button class="shortcut-remove" data-shortcut-menu="'+esc(it.key)+'" aria-label="Действия с '+esc(it.label)+'">'+icon('more')+'</button></div>').join('');
+}
+export function shortcutMenu(key) {
+  const items = desktopItems(), index = items.findIndex(it=>it.key===key), item=items[index];
+  if (!item) return;
+  const app = item.attr==='data-open', file = !app && fs.get(item.id);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'shortcut-dialog';
+  dialog.innerHTML = '<form><label>Название<input name="label" maxlength="180" required></label><button class="primary-button">Сохранить</button></form>'+
+    '<div><button data-step="-1">Раньше</button><button data-step="1">Позже</button></div>'+
+    '<button data-remove>'+(!app && file.parent===state.desktopFolder?'В корзину':'Убрать ярлык')+'</button><button data-close>Закрыть</button><p role="alert"></p>';
+  dialog.setAttribute('aria-label','Действия с '+item.label);
+  desktop.append(dialog);
+  const input = dialog.querySelector('input'); input.value = item.label;
+  dialog.querySelector('[data-step="-1"]').disabled = index===0;
+  dialog.querySelector('[data-step="1"]').disabled = index===items.length-1;
+  const finish = () => { dialog.close(); dialog.remove(); persist(); renderDesktopShortcuts(); };
+  dialog.onclose = () => dialog.remove();
+  dialog.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const name=input.value.trim(); if (!name) return;
+    try {
+      if (app) (state.settings.shortcutNames ||= {})[item.id]=name;
+      else if (file.name !== name) { if (name.includes('/') || name.includes('\\')) throw new Error('Недопустимое имя'); fs.move(item.id,fs.path(file.parent)+'/'+name); }
+      finish();
+    } catch (error) { dialog.querySelector('[role=alert]').textContent=error.message; }
+  };
+  dialog.onclick = e => {
+    if (e.target.hasAttribute('data-close')) dialog.close();
+    if (e.target.hasAttribute('data-remove')) {
+      if (app) state.settings.desktopApps=state.settings.desktopApps.filter(id=>id!==item.id);
+      else {
+        if (file.parent===state.desktopFolder) fs.trash(file.id);
+        state.settings.desktopFiles=(state.settings.desktopFiles||[]).filter(id=>id!==file.id);
+      }
+      finish();
+    }
+    if (e.target.dataset.step) {
+      const to=index+Number(e.target.dataset.step);
+      items.splice(to,0,...items.splice(index,1));
+      state.settings.shortcutOrder=items.map(it=>it.key); finish();
+    }
+  };
+  dialog.showModal(); input.select();
+}
+export function pinDesktopApp(id) {
+  if (!Object.hasOwn(apps,id) || id==='trash') return false;
+  if (state.settings.desktopApps.includes(id)) { toast('Уже на рабочем столе'); return false; }
+  state.settings.desktopApps.push(id); persist(); renderDesktopShortcuts(); toast('Ярлык добавлен'); return true;
 }
 export function renderDesktopWidgets(){scheduleWidgets();}
 // Трей и капля зависят от окон и уведомлений: перерисовываются вместе с Dock.
@@ -62,19 +119,12 @@ export function updateClock() {
 const DROP_TYPES = ['application/x-karrenta-app', 'application/x-karrenta-file'];
 export const dragKind = e => [...(e.dataTransfer?.types || [])].find(type => DROP_TYPES.includes(type));
 export const desktopDropZone = e => dragKind(e) && e.target.closest?.('#workspace') && !e.target.closest('.window, #dock, #corner-drop, #overlays');
-export function addToDesktop(kind, data) {
-  if (kind === 'application/x-karrenta-app') {
-    const id = data.getData(kind);
-    if (!apps[id] || id === 'trash') return false;
-    if (state.settings.desktopApps.includes(id)) { toast('Уже на рабочем столе'); return false; }
-    state.settings.desktopApps.push(id);
-  } else {
-    const ids = JSON.parse(data.getData(kind) || '[]');
-    state.settings.desktopFiles ||= [];
-    const added = ids.filter(id => state.files.some(f => f.id === id && !f.deleted) && !state.settings.desktopFiles.includes(id));
-    if (!added.length) { toast('Уже на рабочем столе'); return false; }
-    state.settings.desktopFiles.push(...added);
-  }
-  persist(); renderDesktopShortcuts(); toast('Добавлено на рабочий стол');
-  return true;
+export function addToDesktop(kind, data, move = false) {
+  if (kind === 'application/x-karrenta-app') return pinDesktopApp(data.getData(kind));
+  try {
+    const ids = JSON.parse(data.getData(kind));
+    fs.toDesktop(ids,move?'move':'copy');
+    toast(move?'Перемещено на рабочий стол':'Скопировано на рабочий стол');
+    return true;
+  } catch (error) { toast(error.message); return false; }
 }

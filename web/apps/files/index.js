@@ -5,7 +5,7 @@ import { imageFiles, galleryDownload } from '../gallery.js';
 
 function fileCount(id) { return activeFiles().filter(f => f.parent === id).length; }
 export function art(file, cls = '') {
-  return file.type === 'image' ? `<img class="art-image ${cls}" src="${esc(file.src)}" alt="${esc(file.name)}">` : `<div class="artwork art-${file.art || 'landscape'} ${cls}" role="img" aria-label="${esc(file.name)}"><span></span><i></i></div>`;
+  return file.type === 'image' ? `<img class="art-image ${cls}" src="${esc(file.src)}" alt="${esc(file.name)}">` : `<div class="artwork art-${esc(file.art || 'landscape')} ${cls}" role="img" aria-label="${esc(file.name)}"><span></span><i></i></div>`;
 }
 export function renderFiles() {
   return renderFilesView(api, local.files, { art });
@@ -111,7 +111,7 @@ function showFileMenu(id, root) {
   const f = api.state.files.find(f => f.id === id);
   root.querySelector('.file-context')?.remove();
   const div = document.createElement('div'); div.className = 'file-context glass';
-  div.innerHTML = `<div class="small-muted">${esc(f.name)}</div><button data-action="file-favorite" data-id="${id}">${icon('star')}${f.favorite ? 'Убрать из избранного' : 'В избранное'}</button>${f.type === 'folder' ? `<button data-action="file-window" data-id="${id}">${icon('external')}Открыть в новом окне</button>` : ''}<button data-action="file-rename" data-id="${id}">${icon('edit')}Переименовать</button>${f.type !== 'folder' ? `<button data-action="file-download" data-id="${id}">${icon('download')}Скачать</button>` : ''}<button data-action="file-delete" data-id="${id}">${icon('trash')}В корзину</button>`;
+  div.innerHTML = `<div class="small-muted">${esc(f.name)}</div><button data-action="file-favorite" data-id="${id}">${icon('star')}${f.favorite ? 'Убрать из избранного' : 'В избранное'}</button>${f.type === 'folder' ? `<button data-action="file-window" data-id="${id}">${icon('external')}Открыть в новом окне</button>` : ''}${f.id===api.state.desktopFolder?'':'<button data-action="file-desktop-copy" data-id="'+esc(id)+'">Копировать на рабочий стол</button><button data-action="file-desktop-move" data-id="'+esc(id)+'">Переместить на рабочий стол</button>'}<button data-action="file-rename" data-id="${id}">${icon('edit')}Переименовать</button>${f.type !== 'folder' ? `<button data-action="file-download" data-id="${id}">${icon('download')}Скачать</button>` : ''}<button data-action="file-delete" data-id="${id}">${icon('trash')}В корзину</button>`;
   root.append(div);
   const dismiss = e => { if (!div.contains(e.target) && !e.target.closest('[data-action="file-menu"]')) { div.remove(); document.removeEventListener('pointerdown', dismiss); } };
   document.addEventListener('pointerdown', dismiss);
@@ -160,6 +160,11 @@ export function filesClick(id, e, root, action, key, file) {
       }
       api.persist(); api.refresh('files'); api.refresh('gallery'); api.refresh('browser');api.toast('Файлы добавлены');
     }; upload.click();
+  }
+  if (action === 'file-desktop-copy' || action === 'file-desktop-move') {
+    root.querySelector('.file-context')?.remove();
+    api.fs.toDesktop([key],action === 'file-desktop-move' ? 'move' : 'copy');
+    api.toast('Файл на рабочем столе');
   }
   if (action === 'file-menu') showFileMenu(key, root);
   if (action === 'file-favorite') { file.favorite = !file.favorite; api.persist(); api.refresh('files'); }

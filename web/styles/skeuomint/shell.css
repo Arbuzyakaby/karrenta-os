@@ -303,3 +303,16 @@
 #desktop .control-tile.on .icon { color: var(--on-accent, #fff); }
 #desktop .control-power { gap: 6px; }
 #desktop .control-power button { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; font-size: 12px; padding-inline: 8px; }
+
+#save-messages {position:fixed;z-index:2147483647;bottom:1rem;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:12px 16px;background:#263a34;color:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap} #save-messages:empty {display:none} #save-messages aside {display:flex;align-items:center;gap:8px;flex-wrap:wrap} #save-messages {max-height:40vh;overflow:auto} #save-messages button {color:#18332a;background:#e0f6ed;padding:6px 10px;border-radius:6px}
+
+.launcher-entry {position:relative;min-width:0} .launcher-entry .launcher-app {width:100%}
+.launcher-pin {position:absolute;right:0;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sm-surface-2);color:var(--ink)}
+.launcher-pin .icon,.shortcut-remove .icon {width:16px;height:16px}
+.app-dragging #overlays,.app-dragging #overlays * {pointer-events:none!important}
+.shortcut-dialog {margin:auto;padding:18px;max-width:92vw;border:0;border-radius:16px;background:var(--sm-surface);color:var(--ink)}
+.shortcut-dialog form,.shortcut-dialog label {display:grid;gap:6px} .shortcut-dialog button {padding:8px 12px}
+.shortcut-dialog input {padding:8px;color:var(--ink);background:var(--sm-surface-2)}
+.shortcut-dialog::backdrop {background:#162b254f}
+#desktop .shortcut-remove {width:26px;height:26px;display:grid;place-items:center}
+@media(pointer:coarse) {#desktop .shortcut-remove {opacity:1;min-width:32px;min-height:32px}}

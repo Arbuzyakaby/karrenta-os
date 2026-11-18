@@ -1859,7 +1859,7 @@ body.app-dragging #overlays { opacity:0; pointer-events:none; }
 #desktop.widgets-editing #desktop-widgets { z-index: 1100; }
 #desktop.widgets-editing .desktop-shortcuts, #desktop.widgets-editing .desktop-intro { opacity: .5; }
 #desktop-widgets .kw-body[inert] { pointer-events: none; }
-#desktop.widgets-editing .kw { cursor: grab; touch-action: none; animation: kw-wiggle .34s ease-in-out infinite alternate; }
+#desktop.widgets-editing .kw { cursor: grab; touch-action: none; animation: kw-wiggle .34s ease-in-out 2 alternate; }
 #desktop.widgets-editing .kw:nth-child(even) { animation-delay: -.17s; }
 #desktop.widgets-editing .kw.selected { animation: none; }
 #desktop.widgets-editing .kw.dragging { z-index: 20; animation: none; transition: box-shadow .2s; cursor: grabbing; }

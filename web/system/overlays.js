@@ -106,7 +106,7 @@ function showOverlay(type, html, cls = '') {
 }
 function launcher(search = '') {
   const list = Object.entries(apps).filter(([id, a]) => id !== 'trash' && (a.title + ' ' + id).toLowerCase().includes(search.toLowerCase()));
-  const markup = list.map(([id, a]) => `<button class="launcher-app" data-open="${id}" draggable="true" data-drag-app="${id}">${appIcon(id)}<span>${a.title}</span></button>`).join('');
+  const markup = list.map(([id, a]) => `<div class="launcher-entry"><button class="launcher-app" data-open="${id}" draggable="true" data-drag-app="${id}">${appIcon(id)}<span>${a.title}</span></button><button class="launcher-pin" data-pin-desktop="${id}" aria-label="Добавить ярлык ${a.title} на рабочий стол" title="На рабочий стол">${icon('plus')}</button></div>`).join('');
   if(!search.trim())return markup;
   const query=search.toLowerCase();
   const ask=`<button class="launcher-ask" data-launcher-ask="${esc(search.trim())}">${icon('spark')}<span><b>Спросить агента</b><small>«${esc(search.trim().slice(0,80))}»</small></span></button>`;

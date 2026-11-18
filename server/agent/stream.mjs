@@ -10,6 +10,7 @@ export async function readStream(body, on = {}) {
     let chunk;
     try { chunk = JSON.parse(payload); } catch { return; }
     if (chunk.error) throw new Error(chunk.error.message || 'Ошибка модели');
+    if (chunk.usage) on.usage?.(chunk.usage);
     const delta = chunk.choices?.[0]?.delta || {};
     if (delta.reasoning || delta.reasoning_content) on.thinking?.();
     if (typeof delta.content === 'string' && delta.content) { content += delta.content; on.text?.(delta.content); }

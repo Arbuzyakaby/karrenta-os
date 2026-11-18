@@ -82,7 +82,7 @@ async function handleClick(id, e, root) {
   notesClick(id, e, root, action, key, file);
   browserClick(id, e, root, action, key, file);
   galleryClick(id, e, root, action, key, file);
-  settingsDataClick(id, e, root, action, key, file);
+  await settingsDataClick(id, e, root, action, key, file);
   calculatorClick(id, e, root, action, key, file);
   if (action === 'calendar-note') { const c=local.calendar;const note=api.fs.createNote('Планы на '+new Date(c.year,c.month,c.day).toLocaleDateString('ru-RU'));api.open('notes',{noteId:note.id}); }
   musicClick(id, e, root, action, key, file);
@@ -115,6 +115,7 @@ export function bindApp(id, root, winId = id) {
   if (id === 'files') bindFiles(root, here);
   root.oninput = e => {
     here();
+    if(e.target.hasAttribute('data-agent-access')) { sessionStorage.setItem('karrenta-agent-access',e.target.value.trim()); return; }
     if(e.target.dataset.agentSetting){const key=e.target.dataset.agentSetting;api.state.agentSettings={...agentSettings(api.state),[key]:e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value};api.state.agentSettings=agentSettings(api.state);api.persist();const output=root.querySelector('[data-agent-output="'+key+'"]');if(output)output.textContent=api.state.agentSettings[key];if(key==='access')api.refresh('settings');api.refresh('agent');return;}
     if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=e.target.value+(e.target.dataset.unit||'');applyCustomSoon();return;}
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);

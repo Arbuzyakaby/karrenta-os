@@ -43,7 +43,7 @@ function monthGrid() {
 function taskRow(t) { return `<button class="kw-task" data-w-task="${esc(t.id)}" aria-label="Отметить: ${esc(t.title)}"><i class="kw-check"></i><span>${esc(t.title)}</span></button>`; }
 function noteRow(n) { return `<button class="kw-note" data-w-note="${esc(n.id)}"><b>${esc(n.title || 'Без названия')}</b><span>${esc((n.body || '').replace(/\s+/g, ' ').slice(0, 90)) || 'Пустая заметка'}</span></button>`; }
 function ring(inner, label, progress) { return `<div class="kw-ring" style="--progress:${progress}deg"><div><b>${inner}</b><small>${label}</small></div></div>`; }
-function storageUsed() { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += (k.length + localStorage.getItem(k).length) * 2; } return n; } catch { return 0; } }
+function storageUsed() { return new Blob([JSON.stringify(api.state)]).size; }
 function progressRows() {
   const now = new Date(), day = (now.getHours() * 60 + now.getMinutes()) / 1440;
   const month = (now.getDate() - 1 + day) / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -52,6 +52,22 @@ function progressRows() {
 }
 
 export const WIDGET_TYPES = {
+  favorites: { title:'Избранные файлы', cat:'quick', desc:'Отмеченные файлы KNFS', sizes:['S','M'], render(size) {
+    const files = api.state.files.filter(f=>f.favorite && !f.deleted && f.type!=='folder');
+    return files.length ? '<div class="kw-stack"><header><b>Избранные файлы</b></header>' + files.slice(0,size==='S'?1:3).map(f=>'<button class="kw-note" data-open-file="'+esc(f.id)+'">'+esc(f.name)+'</button>').join('')+'</div>' : empty('star','Нет избранных файлов');
+  } },
+  upcoming: { title:'Ближайшие события', cat:'plans', desc:'Повестка календаря', sizes:['S','M'], render(size) {
+    const zone = mainZone(), now = new Date(), date = now.toLocaleDateString('en-CA',{timeZone:zone}), time = hm(zone);
+    const events = (api.state.events||[]).filter(e=>e.date>date || (e.date===date && (!e.time || e.time>=time))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+    return events.length ? '<div class="kw-stack"><header><b>Ближайшие события</b></header><ul class="kw-agenda">'+events.slice(0,size==='S'?1:3).map(e=>'<li><time>'+esc(e.date.slice(5)+' '+(e.time||''))+'</time><span>'+esc(e.title)+'</span></li>').join('')+'</ul></div>' : empty('calendar','Нет предстоящих событий');
+  } },
+  reminder: { title:'Следующее напоминание', cat:'plans', desc:'Ближайшее уведомление из расписания', sizes:['S','M'], render() {
+    const item = (api.state.agentSchedule||[]).filter(s=>s.action==='notify').sort((a,b)=>a.at-b.at)[0];
+    return item ? '<div class="kw-text"><small>'+esc(new Date(item.at).toLocaleString('ru-RU',{timeZone:mainZone(),dateStyle:'short',timeStyle:'short'}))+'</small><b>'+esc(item.text)+'</b></div>' : empty('clock','Нет напоминаний');
+  } },
+  bridge: { title:'Windows-мост', cat:'system', desc:'Подключение локального моста', sizes:['S','M'], render() {
+    return '<button class="kw-text" data-open="windows">'+icon('windows')+'<b>Windows-мост</b><small>'+esc(api.bridgeStatus())+'</small></button>';
+  } },
   clock: { title: 'Часы', cat: 'time', desc: 'Аналоговые и цифровые, с мировым временем', sizes: ['S', 'M', 'L'], render(size) {
     const z = mainZone(), date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
     if (size === 'S') return analog(z);
@@ -103,10 +119,10 @@ export const WIDGET_TYPES = {
     return `<div class="kw-apps ${size}">${list.map(id => `<button data-open="${id}" aria-label="${esc(apps[id].title)}">${appIcon(id)}<span>${esc(apps[id].title)}</span></button>`).join('')}</div>`;
   } },
   system: { title: 'Система', cat: 'system', desc: 'Хранилище, файлы и версия системы', sizes: ['S', 'M'], open: 'settings', render(size) {
-    const used = storageUsed(), pct = Math.min(100, Math.round(used / 5242880 * 100));
-    if (size === 'S') return ring(pct + '%', 'хранилище', pct * 3.6);
+    const used = (storageUsed()/1048576).toFixed(2);
+    if (size === 'S') return ring(used, 'МБ данных', 360);
     const files = api.state.files.filter(f => !f.deleted && f.type !== 'folder').length;
-    return `<div class="kw-stack"><header><b>KarrentaOS</b><small>${(used / 1048576).toFixed(1)} МБ из ~5</small></header><div class="kw-bar"><i style="width:${pct}%"></i></div><div class="kw-stats"><span><b>${files}</b>файлов</span><span><b>${liveNotes().length}</b>заметок</span><span><b>${api.state.tasks.filter(t => !t.done).length}</b>задач</span></div></div>`;
+    return `<div class="kw-stack"><header><b>KarrentaOS</b><small>${used} МБ</small></header><div class="kw-stats"><span><b>${files}</b>файлов</span><span><b>${liveNotes().length}</b>заметок</span><span><b>${api.state.tasks.filter(t => !t.done).length}</b>задач</span></div></div>`;
   } },
   progress: { title: 'Год и день', cat: 'time', desc: 'Сколько прошло: день, месяц, год', sizes: ['S', 'M'], render(size) {
     const rows = progressRows();
@@ -160,7 +176,7 @@ const others = (id, g) => resolve(g).filter(r => r.pos && r.it.id !== id).map(r 
 
 // Виджеты по умолчанию стоят у правого края: x за пределами сетки прижимается к краю при каждой раскладке.
 function seed() {
-  api.state.widgets = { v: 1, items: [{ id: crypto.randomUUID(), type: 'tasks', size: 'M', x: 99, y: 0 }, { id: crypto.randomUUID(), type: 'date', size: 'S', x: 99, y: 2 }, { id: crypto.randomUUID(), type: 'focus', size: 'S', x: 97, y: 2 }] };
+  api.state.widgets = { v: 1, items: [{ id: 'default-tasks', type: 'tasks', size: 'M', x: 99, y: 0 }, { id: 'default-date', type: 'date', size: 'S', x: 99, y: 2 }, { id: 'default-focus', type: 'focus', size: 'S', x: 97, y: 2 }] };
 }
 const cardStyle = (it, pos) => `--x:${pos.x};--y:${pos.y};--w:${pos.w};--h:${pos.h}`;
 function widgetHtml(it, pos) {
@@ -214,10 +230,18 @@ function addWidget(type, size) {
   if (!api.state.widgets) seed();
   const g = geometry(); commit(g); const [w, h] = SIZES[size];
   const n = nearest({ x: Math.max(0, g.cols - w), y: 0, w, h }, others('', g), g);
-  if (!n) { api.toast('На рабочем столе нет свободного места'); return; }
+  if (!n) {
+    const message = 'На рабочем столе нет свободного места';
+    if (gallery) {
+      let status = gallery.querySelector('[role=status]');
+      if (!status) { status=document.createElement('p'); status.setAttribute('role','status'); gallery.querySelector('.kw-gbody').before(status); }
+      status.textContent = message;
+    } else api.toast(message);
+    return;
+  }
   const it = { id: crypto.randomUUID(), type, size, ...n };
   api.state.widgets.items.push(it); api.state.settings.widgets = true; api.persist();
-  closeGallery(); editing = true; selected = it.id; renderWidgetLayer(); api.toast('Виджет «' + t.title + '» добавлен');
+  closeGallery(); editing = true; selected = it.id; renderWidgetLayer(); layer.querySelector('[data-w-action=done]')?.focus({preventScroll:true}); api.toast('Виджет «' + t.title + '» добавлен');
 }
 function startDrag(el, e) {
   const g = geometry(); commit(g); const id = el.dataset.wid, it = find(id); if (!it) return;
@@ -248,7 +272,7 @@ function startDrag(el, e) {
 function cardHtml(type, t) {
   const size = gstate.sizes[type] && t.sizes.includes(gstate.sizes[type]) ? gstate.sizes[type] : t.sizes[0], [w, h] = SIZES[size];
   const chips = t.sizes.length > 1 ? `<div class="kw-chips" role="group" aria-label="Размер">${t.sizes.map(s => `<button class="${s === size ? 'on' : ''}" data-w-chip="${type}" data-size="${s}" aria-pressed="${s === size}">${s}</button>`).join('')}</div>` : '';
-  return `<article class="kw-card"><div class="kw-stage"><div class="kw kw-static kwt-${type} kws-${size}" style="--w:${w};--h:${h}" aria-hidden="true"><div class="kw-body">${t.render(size)}</div></div></div><div class="kw-cardfoot"><div><b>${esc(t.title)}</b><small>${esc(t.desc)}</small></div>${chips}<button class="kw-add" data-w-add="${type}" data-size="${size}" aria-label="Добавить виджет: ${esc(t.title)}">${icon('plus')}</button></div></article>`;
+  return `<article class="kw-card"><div class="kw-stage"><div class="kw kw-static kwt-${type} kws-${size}" style="--w:${w};--h:${h}" aria-hidden="true" inert><div class="kw-body">${t.render(size)}</div></div></div><div class="kw-cardfoot"><div><b>${esc(t.title)}</b><small>${esc(t.desc)}</small></div>${chips}<button class="kw-add" data-w-add="${type}" data-size="${size}" aria-label="Добавить виджет: ${esc(t.title)}">${icon('plus')}</button></div></article>`;
 }
 function gridHtml() {
   const q = gstate.query.trim().toLowerCase();
@@ -259,12 +283,18 @@ function fillGrid() { const grid = gallery?.querySelector('.kw-ggrid'); if (grid
 function openGallery() {
   if (gallery) return;
   if (!editing) enterEdit();
-  gallery = document.createElement('div'); gallery.id = 'widget-gallery'; gallery.className = 'kw-gallery-root';
-  gallery.innerHTML = `<div class="kw-backdrop" data-w-action="close-gallery"></div><section class="kw-gallery" role="dialog" aria-modal="true" aria-label="Галерея виджетов"><div class="kw-grabber" data-w-action="close-gallery"></div><label class="kw-gsearch">${icon('search')}<input type="search" data-w-search placeholder="Поиск в виджетах" aria-label="Поиск в виджетах" value="${esc(gstate.query)}"></label><div class="kw-gbody"><nav class="kw-gcats" aria-label="Категории">${WIDGET_CATEGORIES.map(([id, name, ico]) => `<button data-w-cat="${id}" class="${id === gstate.cat ? 'selected' : ''}"><span>${icon(ico)}</span>${name}</button>`).join('')}</nav><div class="kw-ggrid">${gridHtml()}</div></div></section>`;
+  gallery = document.createElement('dialog'); gallery.setAttribute('aria-label','Галерея виджетов'); gallery.id = 'widget-gallery'; gallery.className = 'kw-gallery-root';
+  gallery.innerHTML = `<div class="kw-backdrop" data-w-action="close-gallery"></div><section class="kw-gallery"><button class="kw-close" data-w-action="close-gallery" aria-label="Закрыть каталог">×</button><label class="kw-gsearch">${icon('search')}<input type="search" data-w-search placeholder="Поиск в виджетах" aria-label="Поиск в виджетах" value="${esc(gstate.query)}"></label><div class="kw-gbody"><nav class="kw-gcats" aria-label="Категории">${WIDGET_CATEGORIES.map(([id, name, ico]) => `<button data-w-cat="${id}" class="${id === gstate.cat ? 'selected' : ''}"><span>${icon(ico)}</span>${name}</button>`).join('')}</nav><div class="kw-ggrid">${gridHtml()}</div></div></section>`;
   document.querySelector('#desktop').append(gallery);
+  gallery.addEventListener('cancel', e=>{e.preventDefault();closeGallery();});
+  gallery.showModal();
   gallery.querySelector('[data-w-search]').focus({ preventScroll: true });
 }
-function closeGallery() { gallery?.remove(); gallery = null; }
+function closeGallery() {
+  if (!gallery) return;
+  gallery.close(); gallery.remove(); gallery = null;
+  layer.querySelector('[data-w-action="gallery"]')?.focus({preventScroll:true});
+}
 
 /* ---------- Clocks ---------- */
 function tick() {
@@ -311,7 +341,9 @@ export function initWidgets(value) {
     const rm = t.closest('[data-w-remove]'); if (rm) { removeWidget(rm.dataset.wRemove); return; }
     const sz = t.closest('[data-w-size]'); if (sz && selected) { setSize(selected, sz.dataset.wSize); return; }
     const add = t.closest('[data-w-add]'); if (add) { addWidget(add.dataset.wAdd, add.dataset.size); return; }
-    const chip = t.closest('[data-w-chip]'); if (chip) { gstate.sizes[chip.dataset.wChip] = chip.dataset.size; fillGrid(); return; }
+    const chip = t.closest('[data-w-chip]'); if (chip) { const {wChip:type,size} = chip.dataset; gstate.sizes[type] = size;
+      chip.closest('article').outerHTML = cardHtml(type,WIDGET_TYPES[type]);
+      gallery.querySelector('[data-w-chip="'+type+'"][data-size="'+size+'"]').focus({preventScroll:true}); return; }
     const cat = t.closest('[data-w-cat]'); if (cat) { gstate.cat = cat.dataset.wCat; fillGrid(); return; }
     const act = t.closest('[data-w-action]')?.dataset.wAction; if (!act) return;
     document.querySelector('.overlay-dismiss')?.click();
@@ -319,7 +351,7 @@ export function initWidgets(value) {
     else if (act === 'reset') { delete api.state.widgets; api.state.settings.widgets = true; selected = null; api.persist(); renderWidgetLayer(); api.toast('Виджеты возвращены к начальным'); }
   });
   document.addEventListener('input', e => { if (e.target.matches('[data-w-search]')) { gstate.query = e.target.value; fillGrid(); } });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (gallery || editing)) { if (gallery) closeGallery(); else exitEdit(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (gallery || editing)) { if (gallery) { e.preventDefault(); closeGallery(); } else exitEdit(); } });
   // Long press on the empty desktop starts edit mode (touch has no context menu).
   const ws = document.querySelector('#workspace');
   ws?.addEventListener('pointerdown', e => {

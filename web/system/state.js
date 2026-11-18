@@ -1,3 +1,4 @@
+import { reconcile } from '../core/reconcile.js';
 import { migrateState } from '../core/migrations.js';
 import { agentSettings } from '../agent/settings.js';
 import { createKNFS } from '../core/knfs.js';
@@ -29,17 +30,225 @@ const initial = {
     { id: 'project-note', name: 'Новый замысел.txt', type: 'text', parent: 'projects', content: 'Каждый большой проект начинается с маленькой идеи.\n\nЧто хочется создать?', favorite: false },
   ],
 };
-let saved;
-try { saved = JSON.parse(storage.getItem(STORAGE)); } catch { /* Use a fresh desktop if saved data is damaged. */ }
-export const state = migrateState(saved?.notes && saved?.files ? saved : structuredClone(initial));
-state.settings = { ...initial.settings, ...state.settings };
-state.windowLayout ||= {};
-state.notifications ||= [];
-export let storageWarning = false;
-let persistedAgent=saved?.agent;
-export function setPersistedAgent(value){persistedAgent=value;}
-export function persist() {
-  try { const snapshot={...state};if(!agentSettings(state).saveHistory)snapshot.agent=persistedAgent;storage.setItem(STORAGE,JSON.stringify(snapshot));if(agentSettings(state).saveHistory)persistedAgent=state.agent?JSON.parse(JSON.stringify(state.agent)):undefined;storageWarning=false; return true; }
-  catch { storageWarning=true; const el=$('#toast');if(el){el.textContent='Хранилище заполнено. Скачайте резервную копию в Настройках.';el.classList.add('visible');}return false; }
+const draftPrefix = STORAGE + '-draft-';
+const draftKey = draftPrefix + crypto.randomUUID();
+const pendingKey = STORAGE + '-pending';
+const clone = value => JSON.parse(JSON.stringify(value));
+// IndexedDB serializes read/compare/write transactions across browser processes.
+const db = guestSession ? null : await new Promise((resolve, reject) => {
+  const request = indexedDB.open('karrenta-workspace', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('state');
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+function transact(transform, key = STORAGE) {
+  if (guestSession) return Promise.resolve().then(() => {
+    const next = transform(JSON.parse(storage.getItem(key)));
+    if (next) storage.setItem(key, JSON.stringify(next));
+    return next;
+  });
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('state', 'readwrite'), store = tx.objectStore('state');
+    const request = store.get(key);
+    let next, error;
+    request.onsuccess = () => {
+      try {
+        next = transform(request.result);
+        if (next) store.put(next, key);
+      } catch (cause) { error = cause; tx.abort(); }
+    };
+    tx.oncomplete = () => resolve(next);
+    tx.onabort = () => reject(error || tx.error);
+  });
 }
+function initialize(data) {
+  if (!data) try { data = JSON.parse(storage.getItem(STORAGE)); } catch {}
+  const next = migrateState(data?.notes && data?.files ? data : structuredClone(initial));
+  next.settings = { ...initial.settings, ...next.settings };
+  next.windowLayout ||= {};
+  next.notifications ||= [];
+  next.revision ||= 0;
+  return next;
+}
+export const state = await transact(initialize);
+export let storageWarning = false;
+let persistedAgent = state.agent && clone(state.agent);
+export function setPersistedAgent(value){persistedAgent=value;}
+let baseline = clone(state);
+let aligned = true;
+let pending = null;
+let saving = null;
+let inFlight = null;
+let latestDraft;
+let conflicted = false;
+let replacing = false;
+export async function installBackup(candidate, expectedRevision) {
+  if (!await flushWrites()) throw new Error('Сначала сохраните черновик и обновите вкладку.');
+  replacing = true;
+  try {
+    await transact(current => {
+      if (current.revision !== expectedRevision) throw new Error('Пространство изменилось. Откройте копию заново.');
+      const next = typeof candidate === 'function' ? candidate(current) : candidate;
+      return {...next, revision:current.revision+1, workspaceEpoch:crypto.randomUUID()};
+    });
+  } catch (error) { replacing = false; throw error; }
+  location.reload();
+}
+function notice(message, key) {
+  let bar = document.getElementById(key || 'save-notice');
+  if (!bar) {
+    bar = document.createElement('aside');
+    bar.id = key || 'save-notice';
+    let stack = document.querySelector('#save-messages');
+    if (!stack) { stack = document.createElement('div'); stack.id = 'save-messages'; document.body.append(stack); }
+    stack.append(bar);
+    bar.setAttribute('role', 'alert');
+  }
+  const label = document.createElement('span');
+  label.textContent = message;
+  bar.replaceChildren(label);
+  if (!key) return;
+  const button = (text,action) => {
+    const el = document.createElement('button');
+    el.textContent = text; el.onclick = action; bar.append(el);
+  };
+  button('Скачать черновик',async () => {
+    let draft = key === draftKey && latestDraft;
+    if (!draft) await transact(value => { draft = value; },key);
+    if (!draft) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
+    link.download = 'karrenta-draft-'+key.slice(-8)+'.json';
+    link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  });
+  if (conflicted && key === draftKey) button('Обновить вкладку',async()=>{await flushWrites(); location.reload();});
+  else button('Удалить черновик',async () => {
+    if (!confirm('Удалить этот сохранённый черновик?')) return;
+    if (guestSession) storage.removeItem(key);
+    else await new Promise((resolve,reject)=>{
+      const tx=db.transaction('state','readwrite'); tx.objectStore('state').delete(key);
+      tx.oncomplete=resolve; tx.onabort=()=>reject(tx.error);
+    });
+    bar.remove();
+  });
+}
+async function storeDraft(next) {
+  latestDraft = next;
+  storageWarning = true;
+  await transact(()=>next,draftKey);
+  notice('Другая вкладка изменила данные. Ваш ввод сохранён в черновике.', draftKey);
+  return false;
+}
+function snapshot() {
+  const result = clone(state);
+  if (!agentSettings(state).saveHistory) {
+    if (persistedAgent) result.agent = persistedAgent;
+    else delete result.agent;
+  }
+  return result;
+}
+async function commit(next) {
+  const stored = await transact(remote => {
+    let merged;
+    try {
+      if (!remote || baseline.workspaceEpoch !== remote.workspaceEpoch) throw new Error();
+      // The local baseline can intentionally omit unrelated changes from another tab.
+      // Keep comparing it until that tab's changes have been loaded into this view.
+      merged = aligned && remote.revision === baseline.revision ? next : reconcile(baseline, next, remote);
+    } catch (error) {
+      conflicted = true;
+      return false;
+    }
+    // Two notes created from the same listing can have the same initial filename.
+    const existingIds = new Set(remote.files.map(f=>f.id));
+    const names = new Set(remote.files.filter(f => !f.deleted).map(f => f.parent + '/' + f.name.toLowerCase()));
+    for (const file of merged.files) {
+      if (file.deleted || existingIds.has(file.id)) continue;
+      const original = file.name;
+      let n = 1;
+      while (names.has(file.parent + '/' + file.name.toLowerCase())) {
+        const dot = original.lastIndexOf('.');
+        file.name = dot > 0 ? original.slice(0,dot) + ' (' + n++ + ')' + original.slice(dot) : original + ' (' + n++ + ')';
+      }
+      names.add(file.parent + '/' + file.name.toLowerCase());
+      if (file.name !== original) {
+        for (const view of [state, next]) {
+          const added = view.files.find(f => f.id === file.id);
+          if (added?.name === original) added.name = file.name;
+          const note = view === next && view.notes.find(item => item.fileId === file.id);
+          if (note) note.title = file.name.replace(/\.(txt|md)$/i, '');
+        }
+      }
+    }
+    merged.revision = (remote.revision || 0) + 1;
+    return merged;
+  });
+  if (!stored) return storeDraft(next);
+  baseline = next;
+  state.revision = baseline.revision = stored.revision;
+  aligned = JSON.stringify(baseline) === JSON.stringify(stored);
+  if (agentSettings(state).saveHistory) persistedAgent = next.agent;
+  storageWarning = false;
+  return true;
+}
+function failed(error) {
+  storageWarning = true;
+  notice('Не удалось сохранить данные. Скачайте резервную копию в Настройках.', conflicted && draftKey);
+  return false;
+}
+export function persist() {
+  if (replacing) return false;
+  try {
+    pending = snapshot();
+    if (!saving) saving = Promise.resolve().then(async () => {
+      while (pending) {
+        inFlight = pending;
+        pending = null;
+        if (conflicted) await storeDraft(inFlight);
+        else await commit(inFlight);
+        inFlight = null;
+        // Capture any changes made while the transaction was in progress,
+        // including the assigned revision and resolved filenames.
+        if (pending) pending = snapshot();
+      }
+    }).catch(failed).finally(() => { saving = null; inFlight = null; if (pending) persist(); });
+    return !conflicted;
+  } catch (error) { return failed(error); }
+}
+export async function flushWrites() {
+  while (saving) await saving;
+  return !storageWarning;
+}
+export async function exportBackup() {
+  if (!persist() || !await flushWrites()) return clone(state);
+  let saved;
+  await transact(current => { saved = current; });
+  if (!agentSettings(state).saveHistory && state.agent) saved.agent = clone(state.agent);
+  return saved;
+}
+export function checkpoint() {
+  if (conflicted) return;
+  const last = pending || inFlight;
+  if (last && !replacing) {
+    try { sessionStorage.setItem(pendingKey, JSON.stringify({baseline, pending:last})); } catch { failed(); }
+  }
+}
+const interrupted = sessionStorage.getItem(pendingKey);
+if (interrupted) {
+  const last = JSON.parse(interrupted);
+  baseline = last.baseline;
+  aligned = false;
+  await commit(last.pending);
+  Object.assign(state, await transact(initialize));
+  baseline = clone(state);
+  aligned = true;
+  conflicted = storageWarning = false;
+  persistedAgent = state.agent && clone(state.agent);
+  sessionStorage.removeItem(pendingKey);
+}
+const keys = guestSession ? Object.keys(storage) : await new Promise((resolve,reject) => {
+  const request = db.transaction('state').objectStore('state').getAllKeys();
+  request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+});
+for (const key of keys.filter(key=>key.startsWith(draftPrefix))) notice('Сохранён черновик предыдущего конфликта.', key);
 export const fs = createKNFS(state,{persist,changed(){for(const id of ['files','gallery','trash','notes'])refresh(id);renderDesktopShortcuts();}});

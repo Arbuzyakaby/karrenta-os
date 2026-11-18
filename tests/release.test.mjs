@@ -28,7 +28,7 @@ test('real release command increments patch/minor/major and generates matching m
     for(const script of ['release.mjs','build-release.mjs'])await copyFile(new URL('../scripts/'+script,import.meta.url),join(folder,'scripts',script));
     await writeFile(join(folder,'package.json'),JSON.stringify({type:'module',version:'1.2.3'}));
     await writeFile(join(folder,'release.config.json'),JSON.stringify({channel:'stable',codename:'Test',dataSchema:2,history:[{version:'1.2.3',date:'2026-10-29',changes:['Initial']}]}));
-    for(const file of ['server.mjs','server/bridge.mjs','web/main.js'])await writeFile(join(folder,file),'// Fixture\n');
+    for(const file of ['server.mjs','server/bridge.mjs','web/main.js','Start-Karrenta.cmd'])await writeFile(join(folder,file),'// Fixture\n');
     for(const [kind,expected] of [['patch','1.2.4'],['minor','1.3.0'],['major','2.0.0']]){
       await promisify(execFile)(process.execPath,[join(folder,'scripts/release.mjs'),kind,'--note','Verified change'],{windowsHide:true});
       const pkg=JSON.parse(await readFile(join(folder,'package.json'),'utf8'));const manifest=JSON.parse(await readFile(join(folder,'web/release.json'),'utf8'));

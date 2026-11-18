@@ -8,8 +8,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-set KARRENTA_OPEN=1
-echo Starting KarrentaOS at http://127.0.0.1:4173/
+if not defined KARRENTA_OPEN set KARRENTA_OPEN=1
+if not defined PORT set PORT=4173
+echo Starting KarrentaOS at http://127.0.0.1:%PORT%/
 echo The browser will open by itself. Close this window or press Ctrl+C to stop.
 node server.mjs
 if errorlevel 1 (

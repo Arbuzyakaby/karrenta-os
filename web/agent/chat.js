@@ -26,8 +26,8 @@ export async function loadAgentConfig(){
 async function agentRequest(history,onEvent) {
   const s=agentStore();
   const signal=AbortSignal.any?AbortSignal.any([agentAbort.signal,AbortSignal.timeout(120000)]):agentAbort.signal;
-  const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history,model:s.model||prefs().model||agentConfig?.defaultModel,now:new Date().toISOString(),timeZone:api.state.settings.clockZone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:api.state.settings.clockZone||'Europe/Minsk',settings:prefs(),stream:true,context:agentSnapshot(api),memory:agentMemory(api)}),signal});
-  if(!String(res.headers.get('content-type')||'').includes('ndjson')||!res.body){const data=await res.json();if(!res.ok)throw new Error(data.error||'Агент не ответил');return data;}
+  const res=await fetch('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json',...(agentConfig?.requiresAuth ? {Authorization:'Bearer '+(sessionStorage.getItem('karrenta-agent-access')||'')} : {})},body:JSON.stringify({messages:history,model:s.model||prefs().model||agentConfig?.defaultModel,now:new Date().toISOString(),timeZone:api.state.settings.clockZone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:api.state.settings.clockZone||'Europe/Minsk',settings:prefs(),stream:true,context:agentSnapshot(api),memory:agentMemory(api)}),signal});
+  if(!String(res.headers.get('content-type')||'').includes('ndjson')||!res.body){const data=await res.json();if(!res.ok)throw Object.assign(new Error(data.error||'Агент не ответил'),{status:res.status});return data;}
   const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',final=null;
   const handle=line=>{if(!line.trim())return;let event;try{event=JSON.parse(line);}catch{return;}if(event.type==='error')throw new Error(event.error||'Агент не ответил');if(event.type==='done')final=event;else onEvent?.(event);};
   for(;;){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let i;while((i=buffer.indexOf('\n'))>=0){handle(buffer.slice(0,i));buffer=buffer.slice(i+1);}}
@@ -116,7 +116,8 @@ export async function agentSend(text) {
     chat.log.push({role:'note',text:`Агент выполнил ${maxRounds} шагов подряд и остановился, чтобы не уйти в цикл. Прогресс сохранён.`,more:true});
   }catch(error){
     agentCloseOpenCalls(chat);
-    if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено. Прогресс сохранён: напишите «продолжай», чтобы вернуться к задаче.',more:true});
+    if ([401,429,503].includes(error.status)) a.error=error.message;
+    else if(error.name==='AbortError')chat.log.push({role:'note',text:'Остановлено. Прогресс сохранён: напишите «продолжай», чтобы вернуться к задаче.',more:true});
     else chat.log.push({role:'note',text:`Ошибка: ${error.name==='TimeoutError'?'агент отвечает слишком долго':error.message}. Прогресс сохранён.`,more:true});
   }
   finally{a.busy=false;a.step=0;a.operation='';a.stream=null;agentAbort=null;chat.updated=Date.now();agentSave();api.refresh('agent');}
