@@ -124,3 +124,6 @@
 /* Светлые обои: подписи значков тёмные с белым ореолом */
 #desktop[data-wallpaper-tone="light"]:not(.dark) .desktop-shortcut span:last-child { color: var(--as-ink); text-shadow: 0 0 6px rgba(255, 255, 255, .95), 0 0 14px rgba(255, 255, 255, .8); }
 #desktop[data-wallpaper-tone="light"]:not(.dark) :is(.desktop-signature) { color: var(--as-ink-2); text-shadow: 0 0 10px rgba(255, 255, 255, .8); }
+/* Колонка значков прокручивается без видимой полосы */
+#desktop .desktop-shortcuts { scrollbar-width: none; overflow-x: hidden; }
+#desktop .desktop-shortcuts::-webkit-scrollbar { display: none; }

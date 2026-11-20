@@ -200,7 +200,7 @@ export function appArt(id) {
 }
 export function appIcon(id, cls = '') {
   const a = apps[id] || apps.files;
-  return `<span class="app-icon as-app ${a.color} as-${apps[id] ? id : 'files'} ${cls}">${appArt(id)}</span>`;
+  return `<span class="app-icon as-app ${a.color} as-app-${apps[id] ? id : 'files'} ${cls}">${appArt(id)}</span>`;
 }
 
 // ——— Значки файлов, папок и дисков (Проводник) ———
