@@ -31,7 +31,7 @@
 #desktop .tone-aurora { --tile: linear-gradient(135deg, #6c8bff, #a86bff 55%, #ff7ab6); --tile-c: #a86bff; }
 
 #desktop .as-settings-main { min-width: 0; min-height: 0; overflow: auto; }
-#desktop .as-settings-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 28px; background: linear-gradient(var(--as-glass-strong), color-mix(in srgb, var(--as-glass-strong) 0%, transparent)); }
+#desktop .as-settings-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 28px; background: var(--as-glass-strong); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); border-bottom: 1px solid var(--as-line); }
 #desktop .as-back { display: none; width: 34px; height: 34px; border-radius: 10px; place-items: center; }
 #desktop .as-back:hover { background: var(--as-hover); }
 #desktop .as-crumbs { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }

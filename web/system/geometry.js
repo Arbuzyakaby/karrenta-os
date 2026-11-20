@@ -8,9 +8,11 @@ export function workArea(viewport, settings = {}, dock = {}) {
   // Парящий Dock стоит в 10 px от края, «Полоса» прилегает к нему; ещё 10 px отделяют окна от панели.
   const offset=settings.dockStyle==='bar'&&viewport.width>=700?0:10;
   const reserve=hidden?12:(side==='bottom'?(dock.height||Number(settings.dockSize||48)+30):(dock.width||Number(settings.dockSize||48)+24))+offset+10;
-  const left=side==='left'?reserve:8,top=topInset(viewport);
+  // Капля в углу (40 px + 12 px отступа) лежит поверх окон и закрывала бы их кнопки: освобождаем под неё полосу.
+  const cornerBand=settings.shellMode==='corner'&&viewport.width>=700?58:0,corner=settings.cornerPosition||'tr';
+  const left=side==='left'?reserve:8,top=Math.max(topInset(viewport),cornerBand&&corner[0]==='t'?cornerBand+(viewport.safeTop||0):0);
   const right=Math.max(left+1,viewport.width-(side==='right'?reserve:8));
-  const bottom=Math.max(top+1,viewport.height-(side==='bottom'?reserve:8));
+  const bottom=Math.max(top+1,viewport.height-Math.max(side==='bottom'?reserve:8,cornerBand&&corner[0]==='b'?cornerBand:0));
   return {left,top,width:right-left,height:bottom-top,right,bottom};
 }
 const area = viewport => viewport.area || workArea(viewport);
