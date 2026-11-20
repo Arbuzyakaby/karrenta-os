@@ -22,7 +22,9 @@ test('top bar settings from 3.x move into the tray and old keys disappear', () =
   assert.equal(s.trayShowSearch, false);
   assert.equal(s.trayShowStatus, false);
   assert.equal(s.dockAutoHide, 'always');
-  assert.equal(s.wallpaper, 'deep');
+  assert.equal(s.wallpaper, 'dusk', 'AstraSky keeps the dusk sky');
+  assert.equal(normalizeAppearance({ wallpaper: 'deep' }).wallpaper, 'aurora', 'deep water becomes the aurora night sky');
+  assert.equal(normalizeAppearance({ wallpaper: 'mint', windowButtons: 'drops' }).windowButtons, 'astra', 'SkeuoMint defaults move to AstraSky');
   assert.equal(s.texture, 'smooth');
   assert.equal(s.accent, appearanceDefaults.accent);
   assert.ok(!('barStyle' in s) && !('panelMaterial' in s) && !('grain' in s));

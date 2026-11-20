@@ -2,11 +2,11 @@
 // Возвращают {label, result} или null, если инструмент не отсюда. Окна и оболочку даёт api.desk (main.js).
 import { apps } from '../ui/icons.js';
 import { normalizeAppearance, stylePresets } from '../ui/customization.js';
-import { SETTING, checkSetting, describeSettings, sectionKeys, DEFAULTS } from '../core/settings-schema.js';
+import { SETTING, checkSetting, describeSettings, sectionKeys, DEFAULTS, SECTIONS } from '../core/settings-schema.js';
 import { scheduleAdd, scheduleList, scheduleCancel } from './schedule.js';
 
 const text = (value, max) => String(value ?? '').slice(0, max);
-const SECTION_NAMES = { appearance: 'Оформление', material: 'Материал', desktop: 'Рабочий стол', shell: 'Трей и капля', dock: 'Dock', windows: 'Окна', motion: 'Движение и звук', accessibility: 'Удобство', system: 'Система' };
+const SECTION_NAMES = { ...SECTIONS, appearance: SECTIONS.personalization, material: SECTIONS.sky };
 
 function windowOf(api, id) {
   const list = api.windowsInfo?.() || [];
@@ -122,7 +122,7 @@ export async function runDesktopTool(api, name, args = {}) {
     const preset = stylePresets.find(p => p.id === args.id);
     if (!preset) throw new Error('Нет такого настроения');
     const before = { ...api.state.settings };
-    Object.assign(api.state.settings, { wallpaper: preset.wallpaper, accent: preset.accent, waterTint: preset.waterTint, theme: preset.dark ? 'dark' : 'light', dark: preset.dark });
+    Object.assign(api.state.settings, { wallpaper: preset.wallpaper, accent: preset.accent, theme: preset.dark ? 'dark' : 'light', dark: preset.dark });
     delete api.state.settings.customWallpaper;
     saveSettings(api, before);
     return { label: preset.name, result: { preset: preset.id } };

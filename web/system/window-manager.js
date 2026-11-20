@@ -3,7 +3,7 @@ import { refresh } from './render.js';
 import { renderDock, toast } from './desktop.js';
 import { closeOverlay, shuttingDown, showWindowMenu } from './overlays.js';
 import { workArea, fitBounds, elementBounds, resizeBounds } from './geometry.js';
-import { apps, icon } from '../ui/icons.js';
+import { apps, icon, appIcon } from '../ui/icons.js';
 import { launchApp, cleanupApp } from '../apps/index.js';
 import { useWindow, forgetWindow } from '../apps/shared.js';
 import { genieFrames, detectShake, spanOf, placeWindow, openFrames, closeFrames, flipFrames } from './motion.js';
@@ -164,7 +164,7 @@ export function openApp(app, params = {}) {
   const base = windows.get(latestWindow(app)), from = base && elementBounds(base.el);
   const layout = state.windowLayout[id] || (id !== app && from ? { ...from, left: from.left + 32, top: from.top + 32 } : null);
   setBounds(el, fitBounds(!small && layout ? layout : place, vp, minimumSize(id)));
-  el.innerHTML = `<div class="window-titlebar"><button class="window-app-label" data-window="menu" aria-label="Меню окна «${apps[app].title}»" aria-haspopup="menu"><span class="window-app-glyph">${icon(apps[app].icon)}</span><span class="window-title-text">${apps[app].title}</span>${n > 1 ? `<small class="window-number" aria-hidden="true">${n}</small>` : ''}</button>${controls()}</div><div class="app-content"></div>`;
+  el.innerHTML = `<div class="window-titlebar"><button class="window-app-label" data-window="menu" aria-label="Меню окна «${apps[app].title}»" aria-haspopup="menu"><span class="window-app-glyph">${appIcon(app)}</span><span class="window-title-text">${apps[app].title}</span>${n > 1 ? `<small class="window-number" aria-hidden="true">${n}</small>` : ''}</button>${controls()}</div><div class="app-content"></div>`;
   for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
     const handle = document.createElement('div');
     handle.className = `resize-edge resize-${edge}`;
@@ -208,6 +208,7 @@ export function openApp(app, params = {}) {
     if (state.settings.windowOpen === 'drop') { const r = screenRect(el); splash(r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) * .7, 'soft'); }
   }
   sound('drop');
+  if (state.settings.appsOpenMaximized && innerWidth >= 700 && !state.windowLayout[id]) requestAnimationFrame(() => { if (windows.get(id) && !windows.get(id).maximized) maximizeWindow(id, false); });
   return id;
 }
 

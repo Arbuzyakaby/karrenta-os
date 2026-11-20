@@ -7,7 +7,7 @@ export function setApi(value) { api = value; }
 // Состояние окон Блокнота и Файлов своё у каждого окна (3.7). local.notes и local.files указывают на окно,
 // с которым сейчас идёт работа: его выбирают фокус, перерисовка и обработчики событий через useWindow.
 const windowDefaults = {
-  files: () => ({ folder: 'home', view: 'grid', query: '', history: ['home'], position: 0, selected: [], anchor: null, sort: 'name' }),
+  files: () => ({ folder: null, view: null, query: '', history: [], position: 0, selected: [], anchor: null, sort: 'name', dir: 'asc', group: null, tabs: null, tab: 0, expanded: ['::pc', 'home'], filter: 'all', cols: '' }),
   notes: () => ({ selected: 'welcome', sidebar: true, query: '' }),
 };
 const instances = { files: windowDefaults.files(), notes: windowDefaults.notes() };
@@ -19,7 +19,7 @@ export function useWindow(id, fresh = false) {
   if (!windowDefaults[app]) return;
   if (!instances[id] || (fresh && id !== app && !instances[id].restored)) {
     const from = instances[current[app]] || windowDefaults[app]();
-    instances[id] = { ...structuredClone(from), query: '', ...(app === 'files' ? { selected: [], anchor: null } : {}) };
+    instances[id] = { ...structuredClone(from), query: '', ...(app === 'files' ? { selected: [], anchor: null, renaming: null, editingAddress: false, tabs: null, tab: 0 } : {}) };
   }
   delete instances[id].restored;
   current[app] = id;
@@ -41,13 +41,14 @@ export function forgetWindow(id) {
 export const currentWindow = app => current[app] || app;
 // Что запомнить, чтобы окна открылись на тех же заметках и папках после перезагрузки.
 export function windowSnapshot() {
-  return Object.fromEntries(Object.entries(instances).map(([id, s]) => [id, appOfWindow(id) === 'files' ? { folder: s.folder, view: s.view, sort: s.sort } : { selected: s.selected, sidebar: s.sidebar }]));
+  return Object.fromEntries(Object.entries(instances).map(([id, s]) => [id, appOfWindow(id) === 'files' ? { folder: s.folder, view: s.view, sort: s.sort, dir: s.dir, group: s.group, expanded: s.expanded, cols: s.cols, tabFolders: (s.tabs || []).map((t, i) => i === s.tab ? s.folder : t.folder), tab: s.tab } : { selected: s.selected, sidebar: s.sidebar }]));
 }
 export function restoreWindowState(id, saved) {
   const app = appOfWindow(id);
   if (!windowDefaults[app] || !saved) return;
   const base = windowDefaults[app]();
   instances[id] = { ...base, ...saved, history: app === 'files' ? [saved.folder || 'home'] : undefined, position: 0, restored: true };
+  if (app === 'files' && Array.isArray(saved.tabFolders) && saved.tabFolders.length > 1) { instances[id].tabs = saved.tabFolders.map(folder => ({ folder, history: [folder], position: 0, query: '' })); instances[id].tab = Math.min(saved.tab || 0, saved.tabFolders.length - 1); }
   if (app === 'notes') delete instances[id].history;
 }
 export const local = {
@@ -55,7 +56,7 @@ export const local = {
   get notes() { return instances[current.notes] ||= windowDefaults.notes(); },
   browser: { tabs: [{ url: 'karrenta://start', history: ['karrenta://start'], position: 0 }], active: 0 },
   gallery: { index: 0 },
-  settings: { section: 'appearance' },
+  settings: { section: 'home' },
   calculator: { expression: '', result: '0', history: '' },
   calendar: { year: new Date().getFullYear(), month: new Date().getMonth(), day: new Date().getDate() },
   terminal: { lines: [{ text: 'Karrenta Shell ' + release.version + '\nТихое место для ваших команд. Введите help, чтобы осмотреться.', kind: 'welcome' }], history: [], cursor: 0, cwd: 'home' },

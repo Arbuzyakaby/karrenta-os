@@ -1,4 +1,22 @@
-# KarrentaOS / SkeuoMint
+# KarrentaOS / AstraSky
+
+## Version 5.0 design contract — AstraSky
+
+Sky instead of water. Light theme is a daytime sky: azure #DBE7FF to peach horizon, ink #10183A, muted #5B6488, default accent astra blue #4C6FFF, with cyan #2EC5E6, violet #8B6BFF, rose #FF6FA3 and sun #FFB547 as supporting hues. The dark theme is a night sky #070B1F with stars, aurora and nebula colours. Manrope for the interface, Unbounded (light weights) for clocks, page titles and large numerals.
+
+Material «aether» (web/styles/astrasky/materials.css): light frosted glass with a thin luminous rim (inset 1px white highlight) and a soft shadow cast from the sky above. No ceramic relief, no light-angle shadows. Cards are flat clouds on a hairline; fields are hairline wells that glow with the accent on focus. The SkeuoMint token names are kept and remapped in web/styles/astrasky/tokens.css, so older structural layers inherit the new palette.
+
+The living sky (web/system/sky.js + styles/astrasky/sky.css) is a single layer behind the windows: twinkling stars at night (optionally by day), drifting clouds by day, an aurora in the dark theme and an occasional shooting star. Everything animates only transform and opacity, and stops with «Animations off», reduced motion or the power saver.
+
+Icons are drawn from scratch in web/ui/icons.js: a 24-grid line set (1.6 stroke, round caps), colour app icons on a 64-unit superellipse with their own gradient and gloss, and file, folder and drive art for the Explorer.
+
+Explorer follows Windows 11: tabs, back/forward/up/refresh, breadcrumb address bar, command bar, navigation tree, Home, Gallery and This PC, eight views, grouping, details and preview panes, Windows 11 context menu, properties, inline rename, clipboard, undo, marquee selection and Windows keyboard shortcuts.
+
+Settings are built from the registry (web/core/settings-schema.js): every row has an icon, a label, a hint and a control chosen by type; search finds individual settings. Phones get a status bar, a home screen grid and a four-app Dock.
+
+---
+
+# Version 4 (SkeuoMint), kept for history
 
 ## Version 4.0 design contract — SkeuoMint
 

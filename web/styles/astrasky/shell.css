@@ -1,0 +1,126 @@
+/* AstraSky — оболочка: рабочий стол, Dock с треем, звёздная капля, меню, Пуск, Центр управления, уведомления, виджеты. */
+
+/* ---------- Рабочий стол ---------- */
+#desktop .desktop-intro { color: #fff; text-shadow: 0 2px 18px rgba(20, 30, 90, .25); }
+#desktop .desktop-date { font-family: var(--as-display); font-weight: 500; font-size: 15px; letter-spacing: .02em; color: rgba(255, 255, 255, .92); text-transform: capitalize; }
+#desktop .desktop-clock { font-family: var(--as-display); font-weight: 300; letter-spacing: -.02em; color: #fff; background: none; -webkit-text-fill-color: currentColor; text-shadow: 0 4px 30px rgba(30, 40, 120, .25); }
+#desktop.dark .desktop-clock { color: #f2f4ff; text-shadow: 0 0 40px rgba(140, 160, 255, .35); }
+#desktop[data-clock-style="serif"] .desktop-clock { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
+#desktop[data-clock-style="mono"] .desktop-clock { font-family: 'Cascadia Mono', Consolas, monospace; font-weight: 300; letter-spacing: -.04em; }
+#desktop[data-clock-style="thin"] .desktop-clock { font-family: 'Manrope', sans-serif; font-weight: 200; }
+#desktop .desktop-intro p { color: rgba(255, 255, 255, .85); font-weight: 500; }
+#desktop[data-wallpaper-tone="light"]:not(.dark) .desktop-intro, #desktop[data-wallpaper-tone="light"]:not(.dark) .desktop-intro :is(.desktop-date, .desktop-clock, p) { color: var(--as-ink); text-shadow: 0 1px 20px rgba(255, 255, 255, .6); }
+#desktop .desktop-shortcut { border-radius: 14px; }
+#desktop .desktop-shortcut:hover { background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+#desktop.dark .desktop-shortcut:hover { background: rgba(160, 180, 255, .12); box-shadow: inset 0 0 0 1px rgba(160, 180, 255, .2); }
+#desktop .desktop-shortcut span:last-child { color: #fff; font-weight: 600; text-shadow: 0 1px 3px rgba(10, 20, 60, .55), 0 0 12px rgba(10, 20, 60, .3); }
+#desktop .desktop-shortcut .app-icon.as-app { width: calc(52px * var(--desk-icon-k, 1)); height: calc(52px * var(--desk-icon-k, 1)); }
+#desktop[data-desk-icons="small"] { --desk-icon-k: .8; }
+#desktop[data-desk-icons="large"] { --desk-icon-k: 1.25; }
+#desktop .shortcut-remove { background: var(--as-glass-strong); box-shadow: var(--as-shadow-sm), inset 0 0 0 1px var(--as-rim-soft); color: var(--ink); }
+#desktop .desktop-signature { color: rgba(255, 255, 255, .85); text-shadow: 0 1px 8px rgba(10, 20, 60, .3); }
+#desktop .signature-mark { font-family: var(--as-display); background: var(--as-aurora); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+#desktop[data-signature="false"] .desktop-signature { display: none; }
+#desktop.drop-ready #workspace::after { border-color: color-mix(in srgb, var(--sm-accent) 70%, white); background: color-mix(in srgb, var(--sm-accent) 8%, transparent); }
+
+/* ---------- Dock: эфирная капсула со светящейся кромкой ---------- */
+#desktop :is(.kd, .sm-drop-bead, .sm-drop-capsule, .kd-tip, .sm-water) {
+  background-color: color-mix(in srgb, var(--as-glass-strong) calc(var(--dock-alpha, .78) * 100%), transparent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .05));
+  -webkit-backdrop-filter: blur(calc(var(--as-blur) + 8px)) saturate(1.8);
+  backdrop-filter: blur(calc(var(--as-blur) + 8px)) saturate(1.8);
+  box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim);
+}
+#desktop.dark :is(.kd, .sm-drop-bead, .sm-drop-capsule, .kd-tip, .sm-water) {
+  background-color: color-mix(in srgb, #0d1334 calc(var(--dock-alpha, .78) * 100%), transparent);
+  background-image: linear-gradient(180deg, rgba(150, 170, 255, .1), rgba(150, 170, 255, 0));
+  box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim);
+}
+#desktop[data-dock-glow="true"] .kd { box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim), 0 0 0 1px color-mix(in srgb, var(--sm-accent) 25%, transparent), 0 10px 40px -12px var(--as-glow); }
+#desktop[data-dock-style="minimal"] .kd { background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#desktop .kd-item .app-icon.as-app, #desktop .kd-launcher-icon { border-radius: 24%; }
+#desktop .kd-launcher-icon { background: var(--as-aurora); color: #fff; box-shadow: 0 4px 12px -4px rgba(108, 100, 255, .6), inset 0 1px 0 rgba(255, 255, 255, .4); }
+#desktop .kd-launcher-icon .icon { color: #fff; stroke-width: 2; }
+#desktop.dark .kd-launcher-icon { background: var(--as-aurora); }
+#desktop .kd-dot { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+#desktop .kd-item.focused .kd-dot { background: var(--sm-accent); box-shadow: 0 0 8px var(--as-glow); }
+#desktop .kd-dot i { background: currentColor; }
+#desktop .kd-sep { background: var(--as-line-strong); }
+#desktop .kd-handle i { background: color-mix(in srgb, var(--ink) 25%, transparent); }
+#desktop .kd-tip { color: var(--ink); font-weight: 650; border-radius: 10px; }
+#desktop .kd-tip::before { display: none; }
+#desktop .kd-tray { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop.dark .kd-tray { background: rgba(255, 255, 255, .04); }
+#desktop .kd-tray-btn:hover, #desktop .kd-clock:hover, #desktop.dark .kd-tray-btn:hover, #desktop.dark .kd-clock:hover { background: var(--as-hover); box-shadow: none; }
+#desktop .kd-clock b { font-weight: 700; font-variant-numeric: tabular-nums; }
+#desktop .kd-clock small { color: var(--muted); }
+#desktop .kd-badge { background: linear-gradient(135deg, #ff6f91, #e8365c); color: #fff; box-shadow: 0 0 0 2px var(--as-glass-strong); }
+#desktop .kd.kd-drop { box-shadow: var(--as-shadow-md), 0 0 0 2px var(--sm-accent), 0 0 30px var(--as-glow); }
+
+/* Звёздная капля в углу */
+#desktop .sm-drop-bead { border-radius: 50%; }
+#desktop .sm-drop-mark { font-family: var(--as-display); background: var(--as-aurora); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#desktop.dark .sm-drop-mark { background: var(--as-aurora); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#desktop .sm-drop-tile, #desktop.dark .sm-drop-tile { background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .sm-drop-tile:hover:not(:disabled), #desktop.dark .sm-drop-tile:hover:not(:disabled) { background: var(--as-hover); }
+#desktop .sm-drop-ask, #desktop.dark .sm-drop-ask { background: var(--as-well); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .sm-drop-ask button { background: var(--sm-accent); color: #fff; }
+
+/* ---------- Всплывающие панели и меню ---------- */
+#desktop .popup { border-radius: 20px; }
+#desktop .popup-title h2 { font-family: var(--as-display); font-weight: 500; font-size: 17px; letter-spacing: -.01em; }
+#desktop .kp-menu, #desktop .context-popup, #desktop .panel-popup { border-radius: 14px; padding: 6px; }
+#desktop :is(.kp-menu-item, .system-menu > button, .context-popup .system-menu button) { border-radius: 9px; min-height: 34px; font-weight: 550; }
+#desktop :is(.kp-menu-item, .system-menu > button, .context-popup .system-menu button):hover { background: var(--as-hover); }
+#desktop .kp-menu-glyph { color: var(--sm-accent-ink); }
+#desktop .kp-menu-label { color: var(--faint); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+#desktop .kp-menu-head .app-icon.as-app { width: 34px; height: 34px; }
+
+/* Пуск: поиск, закреплённые, все приложения */
+#desktop .launcher-search { border-radius: 14px; min-height: 44px; }
+#desktop .launcher-search .icon { color: var(--sm-accent-ink); }
+#desktop .launcher-heading { font-family: var(--as-display); font-weight: 500; font-size: 13px; letter-spacing: 0; color: var(--ink); }
+#desktop .launcher-app { border-radius: 14px; }
+#desktop .launcher-app:hover { background: var(--as-hover); }
+#desktop .launcher-app .app-icon.as-app { width: 46px; height: 46px; }
+#desktop .launcher-ask { background: linear-gradient(120deg, color-mix(in srgb, var(--as-violet) 12%, transparent), color-mix(in srgb, var(--as-azure) 10%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--as-violet) 25%, transparent); border-radius: 14px; }
+#desktop .launcher-footer { border-top: 1px solid var(--as-line); }
+#desktop .avatar { background: var(--as-aurora); color: #fff; font-weight: 750; }
+#desktop .search-result { border-radius: 10px; }
+#desktop .search-result:hover, #desktop .search-result.active { background: var(--as-hover); }
+
+/* Центр управления */
+#desktop .control-tile { border-radius: 16px; }
+#desktop .control-tile.active, #desktop .control-tile.on, #desktop .control-tile[aria-pressed="true"] { background: linear-gradient(135deg, color-mix(in srgb, var(--sm-accent) 92%, white), var(--sm-accent)); color: var(--on-accent, #fff); box-shadow: 0 8px 22px -10px var(--as-glow), inset 0 1px 0 rgba(255, 255, 255, .3); }
+#desktop :is(.control-tile.active, .control-tile.on, .control-tile[aria-pressed="true"]) :is(small, .icon) { color: inherit; opacity: .9; }
+#desktop .control-power { border-radius: 12px; }
+
+/* Уведомления */
+#desktop .notification-card { border-radius: 16px; }
+#desktop .notification-card .app-icon.as-app { width: 30px; height: 30px; }
+
+/* Обзор окон */
+#desktop .overview-window { border-radius: 16px; }
+#desktop .overview-window:hover { box-shadow: var(--as-shadow-md), 0 0 0 2px var(--sm-accent); }
+
+/* Экран блокировки */
+#desktop .lock-clock { font-family: var(--as-display); font-weight: 300; }
+#desktop .lock-card { border-radius: 26px; }
+
+/* ---------- Виджеты: облачные карточки ---------- */
+#desktop .kw { --kw-bg: color-mix(in srgb, var(--as-glass-strong) calc(var(--widget-alpha, .84) * 100%), transparent); }
+#desktop .kw, #desktop .kw-card {
+  background: var(--kw-bg); background-image: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 70%);
+  -webkit-backdrop-filter: blur(calc(var(--as-blur) + 4px)) saturate(1.7); backdrop-filter: blur(calc(var(--as-blur) + 4px)) saturate(1.7);
+  box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim); border: 0; border-radius: 24px;
+}
+#desktop .kw .kw-body { background: none; box-shadow: none; }
+#desktop .kw.selected { box-shadow: var(--as-shadow-md), 0 0 0 2px var(--sm-accent); }
+#desktop.dark .kw, #desktop.dark .kw-card { background-color: color-mix(in srgb, #10173d calc(var(--widget-alpha, .84) * 100%), transparent); background-image: linear-gradient(180deg, rgba(150, 170, 255, .08), transparent 70%); }
+#desktop .kw :is(header b, .kw-eyebrow) { color: var(--sm-accent-ink); }
+#desktop .kw-huge, #desktop .kw-time, #desktop .kw-ring b { font-family: var(--as-display); font-weight: 400; letter-spacing: -.02em; }
+#desktop .kw-ring { --ring: var(--sm-accent); }
+#desktop .kw-gallery { border-radius: 24px; }
+/* Светлые обои: подписи значков тёмные с белым ореолом */
+#desktop[data-wallpaper-tone="light"]:not(.dark) .desktop-shortcut span:last-child { color: var(--as-ink); text-shadow: 0 0 6px rgba(255, 255, 255, .95), 0 0 14px rgba(255, 255, 255, .8); }
+#desktop[data-wallpaper-tone="light"]:not(.dark) :is(.desktop-signature) { color: var(--as-ink-2); text-shadow: 0 0 10px rgba(255, 255, 255, .8); }

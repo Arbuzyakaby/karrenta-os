@@ -131,7 +131,7 @@ export function bindApp(id, root, winId = id) {
     }
     if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); applyCustomSoon(); }
     if (field === 'profile-name') { api.state.settings.name = e.target.value || 'Гость'; api.persist(); }
-    if (field === 'calc-expression') local.calculator.expression = e.target.value.replace(/[^0-9.()+\-*/%×÷]/g, '');
+    if (field === 'calc-expression') local.calculator.expression = e.target.value.replace(/−/g, '-').replace(/[^0-9.()+\-*/%×÷^²πe√a-z]/gi, '');
     if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }
   };
   root.onsubmit = e => {

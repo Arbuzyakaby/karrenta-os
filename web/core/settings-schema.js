@@ -1,58 +1,82 @@
-// Реестр настроек KarrentaOS 4.0 (SkeuoMint). Один список описывает каждую настройку: тип, значение
-// по умолчанию, допустимые значения, раздел и подпись. Из него строятся значения по умолчанию,
-// проверка сохранённых данных, поиск в Настройках, сброс разделов и инструменты агента.
+// Реестр настроек KarrentaOS 5.0 (AstraSky). Один список описывает каждую настройку: тип, значение
+// по умолчанию, допустимые значения, раздел, подпись и пояснение. Из него строятся значения по умолчанию,
+// проверка сохранённых данных, поиск в Настройках, страницы разделов, сброс разделов и инструменты агента.
 
 export const SECTIONS = {
-  appearance: 'Оформление', material: 'Материал', desktop: 'Рабочий стол', shell: 'Трей и капля', dock: 'Dock',
-  windows: 'Окна', motion: 'Движение и звук', accessibility: 'Удобство', system: 'Система',
+  personalization: 'Персонализация', sky: 'Небо и материал', desktop: 'Рабочий стол', shell: 'Трей и уголок', dock: 'Dock',
+  windows: 'Окна и многозадачность', explorer: 'Проводник', notifications: 'Уведомления', display: 'Экран', sound: 'Звук',
+  motion: 'Анимации', accessibility: 'Специальные возможности', time: 'Время и язык', privacy: 'Конфиденциальность',
+  apps: 'Приложения', power: 'Питание', developer: 'Для разработчиков', system: 'Сеть и устройства', legacy: 'SkeuoMint',
 };
+// Старые имена разделов (4.x) — для агента и сброса.
+export const SECTION_ALIASES = { appearance: 'personalization', material: 'sky' };
 
 const bool = (key, def, section, label, extra = {}) => ({ key, type: 'bool', def, section, label, agent: true, ...extra });
 const choice = (key, values, def, section, label, extra = {}) => ({ key, type: 'enum', values, def, section, label, agent: true, ...extra });
 const range = (key, min, max, def, section, label, extra = {}) => ({ key, type: 'range', min, max, def, section, label, agent: true, ...extra });
+const text = (key, def, max, section, label, extra = {}) => ({ key, type: 'text', def, max, section, label, agent: true, ...extra });
+const legacy = (item) => ({ ...item, section: 'legacy', agent: false, hidden: true });
 
-export const WALLPAPERS = [['mint', 'Мятная гладь'], ['lagoon', 'Лагуна'], ['pearl', 'Жемчуг'], ['deep', 'Глубина'], ['sand', 'Тихая форма']];
-export const HOT_ACTIONS = [['none', 'Ничего'], ['desktop', 'Рабочий стол'], ['overview', 'Обзор окон'], ['launcher', 'Все приложения'], ['controls', 'Центр управления'], ['notifications', 'Уведомления'], ['agent', 'Агент']];
+export const WALLPAPERS = [
+  ['dawn', 'Рассвет', 'light'], ['zenith', 'Зенит', 'light'], ['cirrus', 'Перистые облака', 'light'], ['dusk', 'Сумерки', 'dark'],
+  ['aurora', 'Северное сияние', 'dark'], ['nebula', 'Туманность', 'dark'], ['daycycle', 'Небо по времени суток', 'auto'],
+  ['mint', 'Мятная гладь (4.0)', 'light'], ['lagoon', 'Лагуна (4.0)', 'light'], ['sand', 'Тихая форма', 'light'],
+];
+export const HOT_ACTIONS = [['none', 'Ничего'], ['desktop', 'Рабочий стол'], ['overview', 'Обзор окон'], ['launcher', 'Все приложения'], ['controls', 'Центр управления'], ['notifications', 'Уведомления'], ['agent', 'Агент'], ['lock', 'Блокировка']];
 export const DEFAULT_PINNED = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
+export const DEFAULT_GREETING = 'Ясного неба над вашими делами.';
 
 export const SCHEMA = [
-  // Оформление
-  choice('theme', ['light', 'dark', 'auto'], 'light', 'appearance', 'Тема', { words: 'тёмная светлая ночь' }),
-  { key: 'accent', type: 'color', def: '#2fa58a', section: 'appearance', label: 'Цвет акцента', agent: true, words: 'цвет' },
-  choice('wallpaper', WALLPAPERS.map(([id]) => id), 'mint', 'appearance', 'Обои', { words: 'фон картинка' }),
-  choice('font', ['system', 'onest', 'humanist', 'classic'], 'system', 'appearance', 'Шрифт интерфейса'),
-  range('rounding', 8, 28, 18, 'appearance', 'Скругление окон', { unit: ' px' }),
-  // Материал SkeuoMint: вода вместо стекла
-  choice('waterMode', ['styled', 'living', 'calm'], 'styled', 'material', 'Вода', { words: 'живая преломление волны' }),
-  range('relief', 0, 100, 60, 'material', 'Рельеф поверхностей', { unit: ' %', words: 'тень объём выпуклость' }),
-  range('lightAngle', 0, 359, 135, 'material', 'Направление света', { unit: '°', words: 'тень свет угол' }),
-  bool('caustics', true, 'material', 'Блики воды', { words: 'каустика' }),
-  range('causticSpeed', 0, 100, 40, 'material', 'Скорость бликов', { unit: ' %' }),
-  bool('rippleOnPress', true, 'material', 'Рябь при нажатии', { words: 'волна клик' }),
-  choice('waterTint', ['mint', 'lagoon', 'sea', 'pearl', 'accent'], 'mint', 'material', 'Оттенок воды'),
-  choice('texture', ['ceramic', 'smooth', 'none'], 'ceramic', 'material', 'Фактура', { words: 'керамика зерно шум' }),
-  range('highlight', 0, 100, 60, 'material', 'Сила бликов на кромке', { unit: ' %' }),
-  range('glassOpacity', 40, 100, 92, 'material', 'Плотность окон', { unit: ' %', words: 'прозрачность' }),
-  range('glassBlur', 0, 40, 24, 'material', 'Размытие под водой', { unit: ' px', words: 'размытие' }),
-  range('widgetOpacity', 30, 100, 84, 'material', 'Плотность виджетов', { unit: ' %' }),
-  range('menuOpacity', 30, 100, 88, 'material', 'Плотность меню', { unit: ' %' }),
-  bool('reduceTransparency', false, 'material', 'Без прозрачности', { words: 'читаемость сплошной' }),
-  // Рабочий стол
-  range('wallpaperBlur', 0, 12, 0, 'desktop', 'Мягкость обоев', { unit: ' px' }),
+  // ——— Персонализация ———
+  choice('theme', ['light', 'dark', 'auto', 'sun'], 'light', 'personalization', 'Тема', { words: 'тёмная светлая ночь день режим', hint: 'Светлое небо, ночное или по времени суток' }),
+  { key: 'accent', type: 'color', def: '#4c6fff', section: 'personalization', label: 'Цвет акцента', agent: true, words: 'цвет', hint: 'Кнопки, выделение, переключатели' },
+  choice('wallpaper', WALLPAPERS.map(([id]) => id), 'dawn', 'personalization', 'Обои', { words: 'фон картинка небо' }),
+  choice('font', ['astra', 'system', 'onest', 'humanist', 'classic', 'mono', 'readable'], 'astra', 'personalization', 'Шрифт интерфейса', { words: 'текст гарнитура', hint: 'Гарнитура всех окон и меню' }),
+  choice('fontWeight', ['light', 'normal', 'bold'], 'normal', 'personalization', 'Насыщенность текста', { hint: 'Тоньше или плотнее' }),
+  range('rounding', 6, 28, 14, 'personalization', 'Скругление окон', { unit: ' px', words: 'углы радиус' }),
+  choice('density', ['compact', 'normal', 'spacious'], 'normal', 'personalization', 'Плотность интерфейса', { words: 'компактный просторный отступы', hint: 'Высота строк, кнопок и заголовков' }),
+  choice('iconShape', ['squircle', 'circle', 'square'], 'squircle', 'personalization', 'Форма значков', { words: 'иконки круг квадрат', hint: 'Контур цветных значков приложений' }),
+  choice('iconStyle', ['color', 'tinted', 'mono'], 'color', 'personalization', 'Цвет значков', { words: 'иконки монохром оттенок', hint: 'Цветные, в оттенке акцента или монохромные' }),
+  choice('iconWeight', ['light', 'normal', 'bold'], 'normal', 'personalization', 'Толщина линий значков', { words: 'иконки линии' }),
+  choice('titlebar', ['clear', 'accent', 'sky'], 'clear', 'personalization', 'Заголовки окон', { words: 'шапка заголовок цвет', hint: 'Прозрачные, с оттенком акцента или небесным градиентом' }),
+
+  // ——— Небо и материал ———
+  choice('skyMotion', ['living', 'still'], 'living', 'sky', 'Живое небо', { words: 'анимация облака звёзды движение', hint: 'Звёзды мерцают, облака плывут' }),
+  range('skyStars', 0, 100, 70, 'sky', 'Звёзды', { unit: ' %', words: 'ночь звёзды', hint: 'Сколько звёзд видно ночью' }),
+  bool('skyDayStars', false, 'sky', 'Звёзды и днём', { hint: 'Показывать звёзды в светлой теме' }),
+  range('skyClouds', 0, 100, 55, 'sky', 'Облака', { unit: ' %', words: 'облака' }),
+  bool('meteors', true, 'sky', 'Падающие звёзды', { words: 'метеор комета', hint: 'Иногда пролетают по ночному небу' }),
+  choice('meteorRate', ['rare', 'normal', 'often'], 'normal', 'sky', 'Частота падающих звёзд'),
+  range('aurora', 0, 100, 45, 'sky', 'Полярное сияние', { unit: ' %', words: 'сияние ночь', hint: 'Мягкое сияние в тёмной теме' }),
+  range('glassOpacity', 40, 100, 90, 'sky', 'Плотность окон', { unit: ' %', words: 'прозрачность стекло эфир' }),
+  range('glassBlur', 0, 40, 26, 'sky', 'Размытие под окнами', { unit: ' px', words: 'размытие' }),
+  range('widgetOpacity', 30, 100, 84, 'sky', 'Плотность виджетов', { unit: ' %' }),
+  range('menuOpacity', 30, 100, 92, 'sky', 'Плотность меню', { unit: ' %' }),
+  bool('reduceTransparency', false, 'sky', 'Без прозрачности', { words: 'читаемость сплошной', hint: 'Сплошные поверхности без размытия' }),
+  bool('rippleOnPress', true, 'sky', 'Искра при нажатии', { words: 'волна клик искра', hint: 'Мягкое кольцо света от точки нажатия' }),
+
+  // ——— Рабочий стол ———
+  range('wallpaperBlur', 0, 12, 0, 'desktop', 'Мягкость обоев', { unit: ' px', words: 'размытие обоев' }),
+  range('wallpaperDim', 40, 120, 100, 'desktop', 'Яркость обоев', { unit: ' %', words: 'затемнение' }),
+  range('wallpaperSaturation', 0, 160, 100, 'desktop', 'Насыщенность обоев', { unit: ' %' }),
+  bool('parallax', false, 'desktop', 'Параллакс обоев', { words: 'глубина движение мышь', hint: 'Небо чуть смещается за указателем' }),
   choice('wallpaperFit', ['cover', 'contain'], 'cover', 'desktop', 'Заполнение обоев'),
   choice('wallpaperPosition', ['center', 'left', 'right'], 'center', 'desktop', 'Положение обоев'),
   bool('showClock', true, 'desktop', 'Часы на рабочем столе'),
-  choice('clockStyle', ['soft', 'serif', 'mono'], 'soft', 'desktop', 'Циферблат'),
-  choice('clockFormat', ['24', '12'], '24', 'desktop', 'Формат времени'),
-  choice('clockZone', ['Europe/Minsk', 'local', 'UTC'], 'Europe/Minsk', 'desktop', 'Часовой пояс'),
+  choice('clockStyle', ['soft', 'thin', 'serif', 'mono'], 'soft', 'desktop', 'Циферблат'),
+  bool('showGreeting', true, 'desktop', 'Приветствие под часами'),
+  text('desktopGreeting', DEFAULT_GREETING, 80, 'desktop', 'Текст приветствия', { words: 'девиз фраза' }),
+  bool('showSignature', true, 'desktop', 'Подпись KarrentaOS в углу'),
   bool('widgets', true, 'desktop', 'Виджеты рабочего стола'),
   bool('showLabels', true, 'desktop', 'Подписи значков'),
+  choice('desktopIcons', ['small', 'medium', 'large'], 'medium', 'desktop', 'Размер значков', { words: 'ярлыки крупные' }),
   choice('desktopLayout', ['column', 'grid'], 'column', 'desktop', 'Расположение значков'),
   { key: 'desktopApps', type: 'apps', def: ['files', 'browser', 'notes', 'settings'], section: 'desktop', label: 'Значки на рабочем столе', agent: true },
-  // Трей и капля: что было верхней панелью
+
+  // ——— Трей и уголок ———
   choice('shellMode', ['tray', 'corner'], 'tray', 'shell', 'Где часы и статус', { words: 'верхняя панель трей капля угол меню' }),
-  choice('cornerPosition', ['tr', 'tl', 'br', 'bl'], 'tr', 'shell', 'Угол капли'),
-  choice('cornerReveal', ['click', 'hover'], 'click', 'shell', 'Капля раскрывается'),
+  choice('cornerPosition', ['tr', 'tl', 'br', 'bl'], 'tr', 'shell', 'Угол звезды'),
+  choice('cornerReveal', ['click', 'hover'], 'click', 'shell', 'Звезда раскрывается'),
   choice('trayClock', ['time', 'date', 'full', 'hidden'], 'date', 'shell', 'Часы', { words: 'дата время' }),
   bool('traySeconds', false, 'shell', 'Секунды'),
   bool('trayShowSearch', true, 'shell', 'Поиск'),
@@ -63,58 +87,143 @@ export const SCHEMA = [
   choice('hotCornerTR', HOT_ACTIONS.map(([id]) => id), 'none', 'shell', 'Правый верхний угол', { words: 'горячие углы' }),
   choice('hotCornerBL', HOT_ACTIONS.map(([id]) => id), 'none', 'shell', 'Левый нижний угол', { words: 'горячие углы' }),
   choice('hotCornerBR', HOT_ACTIONS.map(([id]) => id), 'desktop', 'shell', 'Правый нижний угол', { words: 'горячие углы' }),
-  // Dock
+
+  // ——— Dock ———
   choice('dockStyle', ['floating', 'bar', 'minimal'], 'floating', 'dock', 'Вид Dock'),
   choice('dockPosition', ['bottom', 'left', 'right'], 'bottom', 'dock', 'Край экрана'),
   choice('dockAlign', ['center', 'left', 'right'], 'center', 'dock', 'Место вдоль края'),
-  range('dockSize', 36, 64, 50, 'dock', 'Размер значков', { unit: ' px' }),
-  range('dockSpacing', 0, 16, 8, 'dock', 'Расстояние между значками', { unit: ' px' }),
+  range('dockSize', 36, 64, 48, 'dock', 'Размер значков', { unit: ' px' }),
+  range('dockSpacing', 0, 16, 6, 'dock', 'Расстояние между значками', { unit: ' px' }),
   bool('dockMagnify', true, 'dock', 'Увеличение под курсором', { words: 'лупа' }),
-  range('dockMagnifyScale', 10, 80, 40, 'dock', 'Сила увеличения', { unit: ' %' }),
+  range('dockMagnifyScale', 10, 80, 35, 'dock', 'Сила увеличения', { unit: ' %' }),
   bool('dockLabels', false, 'dock', 'Подписи под значками'),
   choice('dockIndicator', ['dot', 'line', 'none'], 'dot', 'dock', 'Отметка открытых приложений'),
   bool('dockLauncher', true, 'dock', 'Кнопка всех приложений'),
   bool('dockPinned', true, 'dock', 'Закреплённые приложения'),
   bool('dockRecent', true, 'dock', 'Открытые приложения'),
   bool('dockTrash', true, 'dock', 'Корзина'),
-  range('dockOpacity', 40, 100, 78, 'dock', 'Плотность Dock', { unit: ' %' }),
-  range('dockRadius', 12, 40, 26, 'dock', 'Скругление Dock', { unit: ' px' }),
+  bool('dockGlow', false, 'dock', 'Сияние кромки', { words: 'подсветка свечение', hint: 'Акцентное свечение вокруг Dock' }),
+  range('dockOpacity', 40, 100, 80, 'dock', 'Плотность Dock', { unit: ' %' }),
+  range('dockRadius', 12, 40, 24, 'dock', 'Скругление Dock', { unit: ' px' }),
   choice('dockAutoHide', ['never', 'smart', 'always'], 'never', 'dock', 'Прятать Dock', { words: 'скрытие автоматически' }),
   { key: 'pinnedApps', type: 'apps', def: DEFAULT_PINNED, section: 'dock', label: 'Закреплённые приложения', agent: true },
-  // Окна
-  choice('windowButtons', ['drops', 'keys', 'minimal'], 'drops', 'windows', 'Кнопки окна', { words: 'закрыть свернуть' }),
+
+  // ——— Окна и многозадачность ———
+  choice('windowButtons', ['astra', 'orbs', 'minimal'], 'astra', 'windows', 'Кнопки окна', { words: 'закрыть свернуть' }),
   choice('windowButtonsSide', ['right', 'left'], 'right', 'windows', 'Сторона кнопок'),
+  choice('titleAlign', ['left', 'center'], 'left', 'windows', 'Название окна', { words: 'заголовок по центру' }),
+  choice('windowBorder', ['subtle', 'glow', 'accent', 'none'], 'subtle', 'windows', 'Кромка активного окна', { words: 'рамка граница свечение' }),
   choice('titlebarDoubleClick', ['maximize', 'minimize', 'none'], 'maximize', 'windows', 'Двойной щелчок по заголовку'),
   bool('shakeToMinimize', true, 'windows', 'Встряхнуть, чтобы свернуть остальные', { words: 'aero shake тряска' }),
   choice('shakeSensitivity', ['low', 'normal', 'high'], 'normal', 'windows', 'Чувствительность встряски'),
   choice('windowOpen', ['drop', 'rise', 'none'], 'drop', 'windows', 'Появление окна', { words: 'анимация' }),
   range('windowShadow', 0, 100, 60, 'windows', 'Глубина тени', { unit: ' %' }),
-  bool('snapQuarters', true, 'windows', 'Привязка к четвертям', { words: 'углы привязка' }),
+  bool('snapQuarters', true, 'windows', 'Привязка к четвертям', { words: 'углы привязка snap' }),
   bool('inactiveDim', false, 'windows', 'Приглушать неактивные окна'),
-  // Движение и звук
+  bool('restoreWindows', true, 'windows', 'Открывать окна после перезагрузки', { words: 'сессия восстановление' }),
+
+  // ——— Проводник ———
+  choice('explorerStart', ['home', 'pc', 'files', 'desktop', 'downloads'], 'home', 'explorer', 'Открывать Проводник в', { words: 'начальная папка главная этот компьютер' }),
+  choice('explorerView', ['xl', 'large', 'medium', 'small', 'list', 'details', 'tiles', 'content'], 'medium', 'explorer', 'Вид папок по умолчанию', { words: 'значки таблица список плитка' }),
+  choice('explorerGroup', ['none', 'type', 'date', 'size'], 'none', 'explorer', 'Группировка по умолчанию'),
+  choice('explorerOpenFolders', ['same', 'tab', 'window'], 'same', 'explorer', 'Открывать папки', { words: 'вкладка окно' }),
+  bool('explorerSingleClick', false, 'explorer', 'Открывать одним щелчком', { words: 'клик' }),
+  bool('explorerExtensions', false, 'explorer', 'Расширения имён файлов', { words: 'txt расширение' }),
+  bool('explorerCheckboxes', false, 'explorer', 'Флажки элементов', { words: 'выделение галочки' }),
+  bool('explorerFoldersFirst', true, 'explorer', 'Папки перед файлами'),
+  bool('explorerNavPane', true, 'explorer', 'Область навигации', { words: 'дерево боковая панель' }),
+  bool('explorerDetailsPane', false, 'explorer', 'Область сведений', { words: 'свойства справа' }),
+  bool('explorerPreviewPane', false, 'explorer', 'Область просмотра', { words: 'предпросмотр' }),
+  bool('explorerStatusBar', true, 'explorer', 'Строка состояния'),
+  bool('explorerTabs', true, 'explorer', 'Вкладки', { words: 'tabs' }),
+  bool('explorerCompact', false, 'explorer', 'Компактный вид', { words: 'плотно отступы' }),
+  bool('explorerShowRecent', true, 'explorer', 'Недавние файлы на Главной'),
+  bool('explorerShowFavorites', true, 'explorer', 'Избранное на Главной'),
+  bool('explorerShowDrives', true, 'explorer', 'Диски в области навигации'),
+  bool('explorerFullPath', false, 'explorer', 'Полный путь в заголовке'),
+  bool('explorerConfirmDelete', true, 'explorer', 'Спрашивать перед удалением', { words: 'корзина подтверждение' }),
+
+  // ——— Уведомления ———
+  bool('dnd', false, 'notifications', 'Не беспокоить', { words: 'тишина фокус' }),
+  bool('notifyBanners', true, 'notifications', 'Всплывающие подсказки', { words: 'тост баннер' }),
+  choice('notifyPosition', ['bottom', 'top', 'top-right', 'bottom-right'], 'bottom', 'notifications', 'Где появляются подсказки'),
+  range('notifyDuration', 2, 10, 4, 'notifications', 'Сколько держится подсказка', { unit: ' с' }),
+  bool('notifyBadges', true, 'notifications', 'Счётчики на значках', { words: 'бейдж' }),
+  bool('notifySound', false, 'notifications', 'Звук уведомления'),
+
+  // ——— Экран ———
+  range('brightness', 45, 100, 100, 'display', 'Яркость', { unit: ' %' }),
+  bool('nightLight', false, 'display', 'Ночной свет', { words: 'тёплый жёлтый глаза вечер', hint: 'Тёплые оттенки, меньше синего' }),
+  range('nightLightStrength', 5, 60, 22, 'display', 'Сила ночного света', { unit: ' %' }),
+  choice('nightLightSchedule', ['manual', 'evening'], 'manual', 'display', 'Расписание ночного света', { hint: '«Вечером» — с 20:00 до 7:00' }),
+  choice('colorFilter', ['none', 'grayscale', 'invert', 'protanopia', 'deuteranopia', 'tritanopia', 'sepia'], 'none', 'display', 'Цветовой фильтр', { words: 'дальтонизм оттенки серого инверсия' }),
+  choice('uiScale', ['auto', '100', '125', '150', '175', '200'], 'auto', 'display', 'Масштаб интерфейса'),
+  range('textSize', 100, 130, 100, 'display', 'Размер текста', { unit: ' %' }),
+
+  // ——— Звук ———
+  range('volume', 0, 100, 40, 'sound', 'Громкость музыки', { unit: ' %' }),
+  bool('waterSounds', false, 'sound', 'Звуки интерфейса', { words: 'звук нажатие щелчок', hint: 'Тихие звуки нажатий и сворачивания' }),
+  range('soundVolume', 0, 100, 45, 'sound', 'Громкость звуков', { unit: ' %' }),
+  bool('haptics', true, 'sound', 'Вибрация', { words: 'отклик тактильный' }),
+
+  // ——— Анимации ———
   bool('motion', true, 'motion', 'Анимации'),
   range('motionScale', 50, 150, 100, 'motion', 'Скорость анимаций', { unit: ' %' }),
   range('springiness', 0, 100, 50, 'motion', 'Упругость', { unit: ' %', words: 'пружина' }),
-  bool('waterSounds', false, 'motion', 'Звуки воды', { words: 'звук капля' }),
-  range('soundVolume', 0, 100, 45, 'motion', 'Громкость звуков', { unit: ' %' }),
-  bool('haptics', true, 'motion', 'Вибрация', { words: 'отклик' }),
-  // Удобство
-  choice('uiScale', ['auto', '100', '125', '150', '175', '200'], 'auto', 'accessibility', 'Масштаб интерфейса'),
+  bool('hoverLift', true, 'motion', 'Подъём карточек при наведении', { words: 'наведение эффект' }),
+
+  // ——— Специальные возможности ———
   choice('touchMode', ['auto', 'on', 'off'], 'auto', 'accessibility', 'Сенсорный режим'),
-  range('textSize', 100, 130, 100, 'accessibility', 'Размер текста', { unit: ' %' }),
   bool('contrast', false, 'accessibility', 'Повышенный контраст'),
-  // Система
+  choice('focusRing', ['normal', 'glow', 'bold'], 'normal', 'accessibility', 'Рамка фокуса', { words: 'клавиатура tab' }),
+  choice('scrollbars', ['auto', 'wide', 'hidden'], 'auto', 'accessibility', 'Полосы прокрутки'),
+  choice('letterSpacing', ['normal', 'wide'], 'normal', 'accessibility', 'Межбуквенный интервал', { words: 'дислексия читаемость' }),
+  bool('underlineLinks', false, 'accessibility', 'Подчёркивать ссылки'),
+
+  // ——— Время и язык ———
+  choice('clockFormat', ['24', '12'], '24', 'time', 'Формат времени'),
+  choice('clockZone', ['Europe/Minsk', 'local', 'UTC', 'Europe/Moscow', 'Europe/Kyiv', 'Asia/Almaty', 'Europe/London', 'America/New_York', 'Asia/Tokyo'], 'Europe/Minsk', 'time', 'Часовой пояс'),
+  choice('dateStyle', ['long', 'short', 'numeric'], 'long', 'time', 'Формат даты', { words: 'число месяц' }),
+  choice('weekStart', ['mon', 'sun'], 'mon', 'time', 'Первый день недели', { words: 'понедельник воскресенье календарь' }),
+
+  // ——— Конфиденциальность ———
+  bool('trackRecent', true, 'privacy', 'Запоминать недавние файлы', { words: 'история недавние' }),
+  choice('autoLock', ['never', '5', '15', '30', '60'], 'never', 'privacy', 'Блокировать без действий', { words: 'блокировка экран минуты' }),
+  bool('lockOnStart', false, 'privacy', 'Экран блокировки при запуске'),
+  bool('hideNotificationText', false, 'privacy', 'Скрывать текст уведомлений'),
+
+  // ——— Приложения ———
+  { key: 'startupApps', type: 'apps', def: [], section: 'apps', label: 'Автозапуск', agent: true, words: 'запуск старт автоматически' },
+  bool('appsOpenMaximized', false, 'apps', 'Открывать окна развёрнутыми', { words: 'на весь экран' }),
+
+  // ——— Питание ———
+  choice('powerMode', ['balanced', 'saver', 'performance'], 'balanced', 'power', 'Режим питания', { words: 'батарея экономия производительность', hint: 'Экономия выключает живое небо и размытие' }),
+
+  // ——— Для разработчиков ———
+  bool('devOutlines', false, 'developer', 'Контуры элементов', { words: 'отладка разметка' }),
+  bool('devFps', false, 'developer', 'Счётчик кадров', { words: 'fps производительность' }),
+  bool('devBuild', false, 'developer', 'Номер сборки на рабочем столе'),
+
+  // ——— Сеть и устройства ———
   bool('wifi', true, 'system', 'Wi-Fi'),
   bool('bluetooth', false, 'system', 'Bluetooth'),
-  bool('dnd', false, 'system', 'Не беспокоить'),
-  range('brightness', 45, 100, 100, 'system', 'Яркость', { unit: ' %' }),
-  range('volume', 0, 100, 40, 'system', 'Громкость музыки', { unit: ' %' }),
+
+  // ——— Наследие SkeuoMint: хранится для совместимости, в Настройках не показывается ———
+  legacy(choice('waterMode', ['styled', 'living', 'calm'], 'styled', 'legacy', 'Вода')),
+  legacy(range('relief', 0, 100, 60, 'legacy', 'Рельеф поверхностей')),
+  legacy(range('lightAngle', 0, 359, 135, 'legacy', 'Направление света')),
+  legacy(bool('caustics', true, 'legacy', 'Блики воды')),
+  legacy(range('causticSpeed', 0, 100, 40, 'legacy', 'Скорость бликов')),
+  legacy(choice('waterTint', ['mint', 'lagoon', 'sea', 'pearl', 'accent'], 'mint', 'legacy', 'Оттенок воды')),
+  legacy(choice('texture', ['ceramic', 'smooth', 'none'], 'ceramic', 'legacy', 'Фактура')),
+  legacy(range('highlight', 0, 100, 60, 'legacy', 'Сила бликов')),
 ];
 
 export const SETTING = Object.fromEntries(SCHEMA.map(item => [item.key, item]));
 export const DEFAULTS = Object.fromEntries(SCHEMA.map(item => [item.key, Array.isArray(item.def) ? [...item.def] : item.def]));
-export const sectionKeys = section => SCHEMA.filter(item => item.section === section).map(item => item.key);
-export const sectionWords = section => SCHEMA.filter(item => item.section === section).map(item => `${item.label} ${item.words || ''}`).join(' ').toLowerCase();
+const sectionOf = section => SECTION_ALIASES[section] || section;
+export const sectionKeys = section => SCHEMA.filter(item => item.section === sectionOf(section)).map(item => item.key);
+export const sectionWords = section => SCHEMA.filter(item => item.section === sectionOf(section)).map(item => `${item.label} ${item.words || ''} ${item.hint || ''}`).join(' ').toLowerCase();
 
 // Приводит одно значение к допустимому. Возвращает {ok, value} или {ok:false, error} — для агента и импорта.
 export function checkSetting(key, raw, apps = null) {
@@ -137,6 +246,10 @@ export function checkSetting(key, raw, apps = null) {
   if (item.type === 'color') {
     return /^#[\da-f]{6}$/i.test(String(raw)) ? { ok: true, value: String(raw).toLowerCase() } : { ok: false, error: `${item.label}: цвет в формате #rrggbb` };
   }
+  if (item.type === 'text') {
+    if (typeof raw !== 'string') return { ok: false, error: `${item.label}: строка` };
+    return { ok: true, value: raw.replace(/[\x00-\x1f<>]/g, '').slice(0, item.max) };
+  }
   if (item.type === 'apps') {
     if (!Array.isArray(raw)) return { ok: false, error: `${item.label}: список приложений` };
     return { ok: true, value: [...new Set(raw.filter(id => typeof id === 'string' && id !== 'trash' && (!apps || Object.hasOwn(apps, id))))] };
@@ -144,18 +257,30 @@ export function checkSetting(key, raw, apps = null) {
   return { ok: false, error: 'Неизвестный тип' };
 }
 
-// Настройки до 4.0: верхняя панель уехала в трей и каплю, стекло стало водой, старые обои — новыми.
-const OLD_WALLPAPERS = { sage: 'mint', sand: 'sand', dusk: 'deep', lavender: 'pearl' };
+// Настройки до 5.0: верхняя панель уехала в трей (4.0), вода стала небом (5.0), старые обои — новыми.
+const OLD_WALLPAPERS = { sage: 'dawn', dusk: 'dusk', lavender: 'cirrus', deep: 'aurora', pearl: 'cirrus' };
+const OLD_ACCENTS = ['#53724f', '#2fa58a'];
 export function upgradeLegacySettings(settings = {}) {
   const s = { ...settings };
   if (typeof s.dockAutoHide === 'boolean') s.dockAutoHide = s.dockAutoHide ? 'always' : 'never';
-  if (OLD_WALLPAPERS[s.wallpaper]) s.wallpaper = OLD_WALLPAPERS[s.wallpaper];
-  if (s.accent === '#53724f') s.accent = DEFAULTS.accent;
+  if (Object.hasOwn(OLD_WALLPAPERS, s.wallpaper)) s.wallpaper = OLD_WALLPAPERS[s.wallpaper];
+  if (OLD_ACCENTS.includes(s.accent)) s.accent = DEFAULTS.accent;
   if (s.clockStyle === 'sans') s.clockStyle = 'soft';
   if (typeof s.grain === 'boolean' && s.texture === undefined) s.texture = s.grain ? 'ceramic' : 'smooth';
+  // Переход с 4.x: значения SkeuoMint по умолчанию становятся значениями AstraSky, выбор пользователя сохраняется.
+  if (s.schemaVersion !== 5) {
+    if (s.wallpaper === undefined || s.wallpaper === 'mint') s.wallpaper = 'dawn';
+    if (s.windowButtons === 'drops' || s.windowButtons === 'keys') s.windowButtons = 'astra';
+    if (s.dockSize === 50) s.dockSize = 48;
+    if (s.rounding === 18) s.rounding = 14;
+  }
+  if (s.windowButtons === 'drops') s.windowButtons = 'orbs';
+  if (s.windowButtons === 'keys') s.windowButtons = 'astra';
+  if (s.font === undefined || (s.font === 'system' && s.astraFont !== true && s.schemaVersion !== 5)) s.font = 'astra';
   const moved = { barClock: 'trayClock', barSeconds: 'traySeconds', barShowSearch: 'trayShowSearch', barShowControls: 'trayShowStatus', barShowNotifications: 'trayShowNotifications' };
   for (const [from, to] of Object.entries(moved)) if (s[from] !== undefined && s[to] === undefined) s[to] = s[from];
   for (const key of Object.keys(s)) if (/^bar[A-Z]/.test(key) || key === 'panelMaterial' || key === 'grain') delete s[key];
+  s.schemaVersion = 5;
   return s;
 }
 
@@ -171,7 +296,7 @@ export function normalizeSchema(settings = {}, apps = null) {
 
 // Описание настроек для агента: ключ, тип, допустимое и текущее значение.
 export function describeSettings(settings, section = '') {
-  return SCHEMA.filter(item => item.agent && (!section || item.section === section)).map(item => ({
+  return SCHEMA.filter(item => item.agent && (!section || item.section === sectionOf(section))).map(item => ({
     key: item.key, section: item.section, label: item.label, type: item.type,
     ...(item.values ? { values: item.values } : {}), ...(item.type === 'range' ? { min: item.min, max: item.max } : {}),
     value: settings[item.key],

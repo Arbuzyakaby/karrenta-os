@@ -49,7 +49,7 @@ test('customization clamps invalid inputs and imports only appearance, preservin
   assert.equal(normalized.accent,appearanceDefaults.accent);assert.equal(normalized.rounding,28);assert.equal(normalized.textSize,100);assert.equal(normalized.dockSize,36);assert.equal(normalized.clockZone,'Europe/Minsk');assert.deepEqual(normalized.pinnedApps,['notes']);
   const current={name:'Personal',volume:30,brightness:90,accent:'#53724f'};
   const imported=importStyle({kind:'karrenta-style',settings:{name:'Override',volume:0,accent:'#527f88',clockFormat:'12',wallpaper:'invalid'}},current);
-  assert.equal(imported.name,'Personal');assert.equal(imported.volume,30);assert.equal(imported.accent,'#527f88');assert.equal(imported.clockFormat,'12');assert.equal(imported.wallpaper,'mint');
+  assert.equal(imported.name,'Personal');assert.equal(imported.volume,30);assert.equal(imported.accent,'#527f88');assert.equal(imported.clockFormat,'12');assert.equal(imported.wallpaper,'dawn');
   assert.equal(styleSnapshot({...current,customWallpaper:'https://external.example/image.png'}).customWallpaper,undefined);
   assert.throws(()=>importStyle({kind:'other'},current));
   assert.equal(importStyle({kind:'karrenta-style',settings:{wallpaper:'sand'}},{...current,customWallpaper:'data:image/png;base64,old'}).customWallpaper,undefined);

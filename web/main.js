@@ -70,7 +70,7 @@ function askAgent(text=''){
   if(text){openApp('agent',{prompt:text});return;}
   openApp('agent');requestAnimationFrame(()=>document.querySelector('.window-agent .agent-composer textarea')?.focus({preventScroll:true}));
 }
-const HOT={desktop:()=>showDesktop(),overview:()=>showOverview(),launcher:()=>showLauncher(),controls:()=>{setOverlay(null);showControls();},notifications:()=>{setOverlay(null);showNotifications();},agent:()=>askAgent()};
+const HOT={desktop:()=>showDesktop(),overview:()=>showOverview(),launcher:()=>showLauncher(),controls:()=>{setOverlay(null);showControls();},notifications:()=>{setOverlay(null);showNotifications();},agent:()=>askAgent(),lock:()=>lockScreen()};
 // Значок в Dock: открыть или показать окно; у активного приложения — следующее его окно, а после последнего свернуть.
 // Shift+клик и средняя кнопка открывают новое окно Блокнота или Файлов.
 function dockOpen(id, newWindow) {
@@ -131,9 +131,12 @@ renderDock();
 setInterval(updateClock, 1000);
 setWindowNotice(toast);
 // Окна открываются как были: каждое окно Блокнота и Файлов — на своей заметке и в своей папке.
-const previousApps=Array.isArray(state.openApps)?state.openApps.filter(id=>apps[appOf(id)]):['files'];
+// 5.0: «Открывать окна после перезагрузки», автозапуск и экран блокировки при запуске — из Настроек.
+const previousApps=state.settings.restoreWindows===false?[]:Array.isArray(state.openApps)?state.openApps.filter(id=>apps[appOf(id)]):['files'];
 state.windowInstances ||= {};
 for(const id of previousApps){restoreWindowState(id,state.windowInstances[id]);openApp(appOf(id),{winId:id});}
+for(const app of state.settings.startupApps||[])if(apps[app]&&!previousApps.some(id=>appOf(id)===app))openApp(app);
+if(state.settings.lockOnStart)setTimeout(()=>lockScreen(),60);
 const rememberWindows=()=>{state.windowInstances=windowSnapshot();persist();};
 addEventListener('pagehide',()=>{rememberWindows();checkpoint();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberWindows();});

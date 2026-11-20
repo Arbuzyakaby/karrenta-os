@@ -8,9 +8,22 @@ export const tracks = [
 ];
 let audioContext, audioNodes = [], musicInterval;
 export function renderMusic() {
-  const s = local.music, t = tracks[s.track];
-  const eq='<span class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
-  return `<div class="music-layout music-v33 tone-${t.color} ${s.playing ? 'is-playing' : ''}"><div class="music-player"><span class="music-now">${s.playing ? eq + 'Сейчас играет' : 'Пауза'}</span><div class="album-art ${t.color}"><span class="album-orbit"></span><span class="album-caption">Karrenta<br>Soundscapes</span><span class="album-number">0${s.track + 1}</span></div><div class="track-title"><div><h1>${t.title}</h1><p>${t.artist}</p></div><button class="icon-button ${s.liked ? 'favorite-active' : ''}" data-action="music-like" aria-label="Добавить в любимые">${icon('heart')}</button></div><input class="music-progress" type="range" min="0" max="${t.duration}" value="${s.elapsed}" data-field="music-seek" aria-label="Позиция воспроизведения"><div class="track-time"><span data-elapsed>${formatTime(s.elapsed)}</span><span>${formatTime(t.duration)}</span></div><div class="playback-controls"><button class="icon-button" data-action="music-prev" aria-label="Предыдущая композиция">${icon('prev')}</button><button class="play-button" data-action="music-play" aria-label="${s.playing ? 'Пауза' : 'Воспроизвести'}">${icon(s.playing ? 'pause' : 'play')}</button><button class="icon-button" data-action="music-next" aria-label="Следующая композиция">${icon('next')}</button></div></div><aside class="music-playlist"><span class="small-muted">Для вашего пространства</span><h2>Тише, пожалуйста.</h2><p>Три звуковых пейзажа,<br>чтобы услышать свои мысли.</p>${tracks.map((track, i) => `<button class="playlist-track ${i === s.track ? 'selected' : ''}" data-action="music-track" data-id="${i}"><span class="track-index">${i === s.track && s.playing ? eq : '0' + (i + 1)}</span><span><b>${track.title}</b><small>${formatTime(track.duration)}</small></span>${i === s.track ? '<span class="status-dot"></span>' : ''}</button>`).join('')}<div class="music-footnote">${icon('leaf')} Синтезированные эмбиент-композиции</div></aside></div>`;
+  const s = local.music, t = tracks[s.track], pct = (s.elapsed / t.duration * 100).toFixed(2);
+  const bars = '<span class="as-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+  const total = tracks.reduce((n, x) => n + x.duration, 0);
+  return `<div class="as-music tone-${t.color} ${s.playing ? 'is-playing' : ''}">
+    <section class="as-music-stage">
+      <div class="as-music-cover ${t.color}" aria-hidden="true"><span class="as-cover-sky"></span><span class="as-cover-orbit"></span><span class="as-cover-star"></span><b>0${s.track + 1}</b><small>Karrenta<br>Soundscapes</small></div>
+      <div class="as-music-meta"><span class="as-music-state">${s.playing ? bars + 'Сейчас играет' : 'На паузе'}</span><h1>${t.title}</h1><p>${t.artist}</p></div>
+      <div class="as-music-progress"><input class="music-progress" type="range" min="0" max="${t.duration}" value="${s.elapsed}" data-field="music-seek" aria-label="Позиция воспроизведения" style="--fill:${pct}%"><div class="as-music-time"><span data-elapsed>${formatTime(s.elapsed)}</span><span>−${formatTime(Math.max(0, t.duration - s.elapsed))}</span></div></div>
+      <div class="as-music-controls"><button class="icon-button" data-action="music-like" aria-label="Любимое" aria-pressed="${Boolean(s.liked)}">${icon(s.liked ? 'heart' : 'heart')}</button><button class="as-music-skip" data-action="music-prev" aria-label="Предыдущая">${icon('prev')}</button><button class="as-music-play play-button" data-action="music-play" aria-label="${s.playing ? 'Пауза' : 'Воспроизвести'}">${icon(s.playing ? 'pause' : 'play')}</button><button class="as-music-skip" data-action="music-next" aria-label="Следующая">${icon('next')}</button><button class="icon-button" data-open="settings" data-settings-section="sound" aria-label="Звук">${icon('volume')}</button></div>
+    </section>
+    <aside class="as-music-list">
+      <header><span class="as-music-badge">${icon('constellation')}Плейлист</span><h2>Небесный эмбиент</h2><p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p><button class="primary-button" data-action="music-play">${icon(s.playing ? 'pause' : 'play')}${s.playing ? 'Пауза' : 'Слушать'}</button></header>
+      <ol>${tracks.map((track, i) => `<li><button class="as-track ${i === s.track ? 'selected' : ''}" data-action="music-track" data-id="${i}"><span class="as-track-n">${i === s.track && s.playing ? bars : String(i + 1).padStart(2, '0')}</span><span class="as-track-cover ${track.color}"></span><span class="as-track-text"><b>${track.title}</b><small>${track.artist}</small></span><span class="as-track-time">${formatTime(track.duration)}</span></button></li>`).join('')}</ol>
+      <p class="as-music-foot">${icon('sparkles')}Синтезируется прямо в браузере. Громкость — в Настройках → Звук.</p>
+    </aside>
+  </div>`;
 }
 export async function playMusic() {
   if (local.music.playing) { stopMusic(); api.refresh('music'); return; }

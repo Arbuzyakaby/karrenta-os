@@ -1,4 +1,4 @@
-import { SCHEMA } from '../core/settings-schema.js';
+import { SCHEMA, SECTIONS } from '../core/settings-schema.js';
 const str=(description,maxLength=2000)=>({type:'string',description,maxLength});
 const tool=(name,description,properties,required=[])=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}});
 const path=str('Путь KNFS, абсолютный /home/guest/… либо относительно /home/guest');
@@ -43,9 +43,9 @@ export const DESKTOP_TOOLS=[
   tool('dock_pin','Закрепить приложение в Dock или открепить его',{app:str('id приложения',20),pinned:{type:'boolean'}},['app','pinned']),
   tool('desktop_shortcut','Добавить значок приложения на рабочий стол или убрать его',{app:str('id приложения',20),visible:{type:'boolean'}},['app','visible']),
   tool('shell_open','Открыть часть оболочки: лаунчер, Центр управления, уведомления, обзор окон или экран блокировки',{part:{type:'string',enum:['launcher','controls','notifications','overview','lock']}},['part']),
-  tool('settings_get','Настройки KarrentaOS: ключ, раздел, тип, допустимые и текущие значения. Без section — все.',{section:{type:'string',enum:['appearance','material','desktop','shell','dock','windows','motion','accessibility','system']}}),
+  tool('settings_get','Настройки KarrentaOS: ключ, раздел, тип, допустимые и текущие значения. Без section — все.',{section:{type:'string',enum:Object.keys(SECTIONS).filter(key=>key!=='legacy')}}),
   tool('settings_set','Изменить одну или несколько настроек. changes — объект {ключ: значение}; ключи и допустимые значения — из settings_get.',{changes:{type:'object',description:'Например {"theme":"dark","dockPosition":"left","waterMode":"living"}',propertyNames:{enum:SETTING_KEYS},additionalProperties:true}},['changes']),
-  tool('settings_reset','Вернуть настройки раздела к значениям по умолчанию',{section:{type:'string',enum:['appearance','material','desktop','shell','dock','windows','motion','accessibility']}},['section']),
+  tool('settings_reset','Вернуть настройки раздела к значениям по умолчанию',{section:{type:'string',enum:Object.keys(SECTIONS).filter(key=>key!=='legacy')}},['section']),
   tool('style_preset_apply','Применить готовое настроение оформления',{id:{type:'string',enum:['mint','lagoon','pearl','deep']}},['id']),
   tool('schedule_add','Запланировать напоминание или задачу для агента. when — через minutes минут или в момент at (YYYY-MM-DDTHH:MM, часовой пояс пользователя). action notify — показать уведомление с text; agent — в назначенное время запустить агента с text как запросом.',{text:str('Текст напоминания или запрос агенту',600),minutes:{type:'integer',minimum:1,maximum:10080},at:str('YYYY-MM-DDTHH:MM',16),action:{type:'string',enum:['notify','agent']},repeat:{type:'string',enum:['none','daily']}},['text']),
   tool('schedule_list','Список запланированных напоминаний и задач',{}),

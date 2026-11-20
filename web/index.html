@@ -7,12 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#cfeee2">
-  <meta name="description" content="KarrentaOS — ваше тихое цифровое пространство. Интерактивная операционная система в стиле SkeuoMint: мягкая керамика и живая вода.">
+  <meta name="theme-color" content="#dbe7ff">
+  <meta name="description" content="KarrentaOS — ваше тихое цифровое пространство. Интерактивная операционная система в стиле AstraSky: лёгкое небо, звёзды и эфир.">
   <title>KarrentaOS — Ваше пространство</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=Manrope:wght@200;300;400;500;600;700;800&family=Unbounded:wght@300;400;500;600&display=swap">
   <link rel="stylesheet" href="./styles/skeuomint/structure.css">
   <link rel="stylesheet" href="./styles/skeuomint/tokens.css">
   <link rel="stylesheet" href="./styles/skeuomint/wallpapers.css">
@@ -27,14 +27,23 @@
   <link rel="stylesheet" href="./styles/skeuomint/widgets.css">
   <link rel="stylesheet" href="./styles/skeuomint/motion.css">
   <link rel="stylesheet" href="./styles/skeuomint/touch.css">
+  <link rel="stylesheet" href="./styles/astrasky/tokens.css">
+  <link rel="stylesheet" href="./styles/astrasky/sky.css">
+  <link rel="stylesheet" href="./styles/astrasky/materials.css">
+  <link rel="stylesheet" href="./styles/astrasky/shell.css">
+  <link rel="stylesheet" href="./styles/astrasky/settings.css">
+  <link rel="stylesheet" href="./styles/astrasky/explorer.css">
+  <link rel="stylesheet" href="./styles/astrasky/apps.css">
+  <link rel="stylesheet" href="./styles/astrasky/mobile.css">
 </head>
 <body>
-  <div id="desktop" class="desktop" data-wallpaper="mint">
+  <div id="desktop" class="desktop" data-wallpaper="dawn">
+    <div id="as-statusbar" class="as-statusbar"><b data-sb-time></b><span class="as-sb-island" aria-hidden="true"></span><button class="as-sb-status" data-shell="controls" aria-label="Центр управления"><svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a9 9 0 0 1 14 0M8 15.8a4.5 4.5 0 0 1 8 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg><span class="as-sb-battery"><i></i></span></button></div>
     <main id="workspace" aria-label="Рабочий стол KarrentaOS">
-      <div class="desktop-intro"><div class="desktop-date" id="desktop-date"></div><div class="desktop-clock" id="desktop-clock"></div><p>Немного тишины. Больше возможностей.</p></div>
+      <div class="desktop-intro"><div class="desktop-date" id="desktop-date"></div><div class="desktop-clock" id="desktop-clock"></div><p>Ясного неба над вашими делами.</p></div>
       <nav id="desktop-shortcuts" class="desktop-shortcuts" aria-label="Приложения на рабочем столе"></nav>
       <div id="desktop-widgets" class="desktop-widgets" aria-label="Виджеты рабочего стола"></div>
-      <div class="desktop-signature"><span class="signature-mark">k.</span><span>KarrentaOS <span class="signature-version" data-release-version></span><small>SkeuoMint</small></span></div>
+      <div class="desktop-signature"><span class="signature-mark">k.</span><span>KarrentaOS <span class="signature-version" data-release-version></span><small>AstraSky</small></span></div>
       <div id="windows" class="windows"></div>
     </main>
     <nav id="dock" class="kp kd" aria-label="Dock"></nav>

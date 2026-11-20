@@ -1,5 +1,6 @@
 import { state, fs, persist, $, desktop } from './state.js';
-import { icon, esc, apps, appIcon } from '../ui/icons.js';
+import { icon, esc, apps, appIcon, fileArt } from '../ui/icons.js';
+import { syncSky } from './sky.js';
 import { applyAppearance } from '../ui/customization.js';
 import { updateWorkArea, windows, focused } from './window-manager.js';
 import { scheduleWidgets } from './widgets.js';
@@ -10,12 +11,14 @@ import { updateBridgeOrb } from './bridge-orb.js';
 let toastTimer;
 export function toast(message) {
   state.notifications.unshift({message,at:Date.now()});state.notifications=state.notifications.slice(0,30);persist();
-  const el = $('#toast');
-  el.innerHTML = `${icon('check')}<span>${esc(message)}</span>`;
+  const el = $('#toast'), s = state.settings;
+  renderDock();
+  // 5.0: подсказки слушаются раздела «Уведомления»: Не беспокоить и выключенные баннеры только пишут в историю.
+  if (s.dnd || s.notifyBanners === false) return;
+  el.innerHTML = `<span class="as-toast-icon">${icon('spark')}</span><span>${esc(s.hideNotificationText ? 'Новое уведомление' : message)}</span>`;
   el.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('visible'), 3400);
-  renderDock();
+  toastTimer = setTimeout(() => el.classList.remove('visible'), (s.notifyDuration || 4) * 1000);
 }
 export function applySettings() {
   renderDock();
@@ -28,6 +31,7 @@ export function applySettings() {
   desktop.classList.toggle('no-grain', !state.settings.grain);
   desktop.classList.toggle('no-motion', !state.settings.motion);
   desktop.style.setProperty('--screen-brightness', Math.max(45, state.settings.brightness) / 100);
+  syncSky(state.settings);
   renderDesktopWidgets();
   renderDesktopShortcuts();renderDock();updateClock();
 }
@@ -38,7 +42,7 @@ function desktopItems() {
   }));
   for (const f of state.files.filter(f=>!f.deleted && (f.parent===state.desktopFolder || state.settings.desktopFiles?.includes(f.id)))) {
     items.push({key:'file:'+f.id,label:f.name,attr:'data-open-file',id:f.id,
-      glyph:'<span class="app-icon files file-shortcut-icon">'+icon(f.type==='folder'?'folder':['image','art'].includes(f.type)?'photo':'file')+'</span>'});
+      glyph:'<span class="app-icon as-file-icon file-shortcut-icon">'+fileArt(f)+'</span>'});
   }
   const order = new Map((state.settings.shortcutOrder||[]).map((key,i)=>[key,i]));
   return items.sort((a,b)=>(order.get(a.key)??Infinity)-(order.get(b.key)??Infinity));
@@ -109,11 +113,13 @@ export function updateClock() {
   const zone=state.settings.clockZone==='local'?undefined:state.settings.clockZone||'Europe/Minsk';
   const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone:zone,hour12:state.settings.clockFormat==='12' });
   $('#desktop-clock').textContent = time;
-  $('#desktop-date').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone:zone });
+  const dateStyle = { long: { weekday: 'long', day: 'numeric', month: 'long' }, short: { weekday: 'short', day: 'numeric', month: 'short' }, numeric: { day: '2-digit', month: '2-digit', year: 'numeric' } }[state.settings.dateStyle] || { weekday: 'long', day: 'numeric', month: 'long' };
+  $('#desktop-date').textContent = now.toLocaleDateString('ru-RU', { ...dateStyle, timeZone:zone });
   const tray=$('#tray-time');
   if (tray) { const p=clockParts(now,innerWidth<700?{...state.settings,trayClock:'time',traySeconds:false}:state.settings);const html=`<b>${esc(p.time)}</b>${p.date?`<small>${esc(p.date)}</small>`:''}`;if(tray.innerHTML!==html)tray.innerHTML=html; }
   document.querySelectorAll('[data-drop-clock]').forEach(el=>{const text=el.dataset.dropClock==='full'?trayClock(now,{...state.settings,trayClock:'full'}):clockParts(now,{...state.settings,traySeconds:false}).time;if(el.textContent!==text)el.textContent=text;});
   if ($('.lock-clock')) $('.lock-clock').textContent = time;
+  const sb = document.querySelector('[data-sb-time]'); if (sb && sb.textContent !== time) sb.textContent = time;
 }
 // Перетаскивание приложений из Пуска и файлов на рабочий стол.
 const DROP_TYPES = ['application/x-karrenta-app', 'application/x-karrenta-file'];

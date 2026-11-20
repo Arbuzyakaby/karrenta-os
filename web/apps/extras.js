@@ -25,6 +25,7 @@ function tick() {
   if(completed){api.persist();api.toast(completed!=='break'?'Сессия завершена. Время отдохнуть.':'Перерыв завершён. Можно продолжать.');api.refresh('focus');api.widgets?.();}
   document.querySelectorAll('[data-focus-clock]').forEach(el=>el.textContent=clock(remaining()));
   document.querySelectorAll('[data-focus-progress]').forEach(el=>el.style.setProperty('--progress',`${(1-remaining()/Math.max(1,f.duration))*360}deg`));
+  document.querySelectorAll('[data-focus-progress] circle.bar').forEach(el=>el.style.strokeDasharray=`${((1-remaining()/Math.max(1,f.duration))*100).toFixed(2)} 100`);
 }
 export function renderWidgets() {
   if(!api?.state.settings.widgets)return '';
