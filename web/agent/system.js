@@ -20,7 +20,7 @@ export function agentSnapshot(api) {
   const lines = [
     `KarrentaOS ${release.version}, тема ${s.dark ? 'тёмная' : 'светлая'}, акцент ${s.accent || '—'}, обои ${s.customWallpaper ? 'свои' : s.wallpaper}.`,
     `Окна: ${windows.length ? windows.map(w => `${w.window || w.app}${w.focused ? ' (активно)' : ''}${w.minimized ? ' (свёрнуто)' : ''}${w.maximized ? ' (развёрнуто)' : ''}${w.bounds ? ` [${Math.round(w.bounds.left)},${Math.round(w.bounds.top)} ${Math.round(w.bounds.width)}×${Math.round(w.bounds.height)}]` : ''}`).join(', ') : 'нет открытых'}.`,
-    `Рабочая область: ${(() => { const a = api.desk?.area?.(); return a ? `${Math.round(a.left)},${Math.round(a.top)} ${Math.round(a.width)}×${Math.round(a.height)}` : '—'; })()}. Часы и статус: ${s.shellMode === 'corner' ? 'капля в углу' : 'трей Dock'}, Dock ${s.dockPosition}, вода ${s.waterMode}.`,
+    `Рабочая область: ${(() => { const a = api.desk?.area?.(); return a ? `${Math.round(a.left)},${Math.round(a.top)} ${Math.round(a.width)}×${Math.round(a.height)}` : '—'; })()}. Часы и статус: ${s.shellMode === 'corner' ? 'звезда в углу' : 'трей Dock'}, Dock ${s.dockPosition}.`,
     `Запланировано: ${(api.state.agentSchedule || []).slice(0, 5).map(x => `${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} «${text(x.text, 40)}» [${x.id}]`).join('; ') || 'ничего'}.`,
     `Задачи: ${open.length} открыто${overdue.length ? `, ${overdue.length} просрочено` : ''}. ${open.slice(0, 6).map(t => `«${text(t.title, 60)}»${t.due ? ' до ' + t.due : ''} [${t.id}]`).join('; ')}`,
     `События сегодня: ${eventsBetween(api, today, today).slice(0, 6).map(e => `${e.time || 'весь день'} ${text(e.title, 60)}`).join('; ') || 'нет'}.`,

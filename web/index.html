@@ -13,28 +13,24 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=Manrope:wght@200;300;400;500;600;700;800&family=Unbounded:wght@300;400;500;600&display=swap">
-  <link rel="stylesheet" href="./styles/skeuomint/structure.css">
-  <link rel="stylesheet" href="./styles/skeuomint/tokens.css">
-  <link rel="stylesheet" href="./styles/skeuomint/wallpapers.css">
-  <link rel="stylesheet" href="./styles/skeuomint/materials.css">
-  <link rel="stylesheet" href="./styles/skeuomint/controls.css">
-  <link rel="stylesheet" href="./styles/skeuomint/shell.css">
-  <link rel="stylesheet" href="./styles/skeuomint/windows.css">
-  <link rel="stylesheet" href="./styles/skeuomint/apps.css">
-  <link rel="stylesheet" href="./styles/skeuomint/settings.css">
-  <link rel="stylesheet" href="./styles/skeuomint/agent.css">
-  <link rel="stylesheet" href="./styles/skeuomint/bridge.css">
-  <link rel="stylesheet" href="./styles/skeuomint/widgets.css">
-  <link rel="stylesheet" href="./styles/skeuomint/motion.css">
-  <link rel="stylesheet" href="./styles/skeuomint/touch.css">
-  <link rel="stylesheet" href="./styles/astrasky/tokens.css">
-  <link rel="stylesheet" href="./styles/astrasky/sky.css">
-  <link rel="stylesheet" href="./styles/astrasky/materials.css">
-  <link rel="stylesheet" href="./styles/astrasky/shell.css">
-  <link rel="stylesheet" href="./styles/astrasky/settings.css">
-  <link rel="stylesheet" href="./styles/astrasky/explorer.css">
-  <link rel="stylesheet" href="./styles/astrasky/apps.css">
-  <link rel="stylesheet" href="./styles/astrasky/mobile.css">
+  <!-- Основа: раскладка системы. Тема: цвета, материалы, шрифты, движение и обои. -->
+  <link rel="stylesheet" href="./styles/base/structure.css">
+  <link rel="stylesheet" href="./styles/base/components.css">
+  <link rel="stylesheet" href="./styles/base/desktop.css">
+  <link rel="stylesheet" href="./styles/base/settings.css">
+  <link rel="stylesheet" href="./styles/base/explorer.css">
+  <link rel="stylesheet" href="./styles/base/apps.css">
+  <link rel="stylesheet" href="./styles/base/mobile.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/structure.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/components.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/tokens.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/sky.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/materials.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/shell.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/settings.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/explorer.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/apps.css">
+  <link rel="stylesheet" href="./styles/themes/astrasky/mobile.css">
 </head>
 <body>
   <div id="desktop" class="desktop" data-wallpaper="dawn">
@@ -47,8 +43,8 @@
       <div id="windows" class="windows"></div>
     </main>
     <nav id="dock" class="kp kd" aria-label="Dock"></nav>
-    <div id="corner-drop" class="sm-drop" hidden></div>
-    <div id="edge-top" class="sm-edge-top" aria-hidden="true"></div>
+    <div id="corner-drop" class="kos-drop" hidden></div>
+    <div id="edge-top" class="kos-edge-top" aria-hidden="true"></div>
     <div id="overlays"></div>
     <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
     <div class="screen-dimmer" aria-hidden="true"></div>

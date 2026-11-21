@@ -12,7 +12,7 @@ export function mergeBackup(state,data,uuid=()=>crypto.randomUUID()) {
     const f=source.get(id);if(!f)return ['home','docs','pictures','downloads','projects'].includes(id)?id:'downloads';
     const next=new Set(ancestors);next.add(id);
     const parent=source.has(f.parent)?mapFile(f.parent,next):['home','docs','pictures','downloads','projects'].includes(f.parent)?f.parent:'downloads';
-    const item={name:f.name.slice(0,180),parent,type:f.type,content:typeof f.content==='string'?f.content:undefined,src:f.type==='image'&&/^(data:image\/(png|jpeg|webp|gif);base64,|\.\/(assets\/)?wallpaper\.png$)/.test(f.src||'')?assetPath(f.src):undefined,art:['landscape','abstract'].includes(f.art)?f.art:undefined,deleted:!!f.deleted,favorite:!!f.favorite};
+    const item={name:f.name.slice(0,180),parent,type:f.type,content:typeof f.content==='string'?f.content:undefined,src:f.type==='image'&&/^(data:image\/(png|jpeg|webp|gif);base64,|\.\/(assets\/)?wallpaper\.(png|webp)$)/.test(f.src||'')?assetPath(f.src):undefined,art:['landscape','abstract'].includes(f.art)?f.art:undefined,deleted:!!f.deleted,favorite:!!f.favorite};
     const same=[...state.files,...imported].find(x=>x.name===item.name&&x.parent===parent&&x.type===item.type&&x.content===item.content&&x.src===item.src&&x.art===item.art&&!!x.deleted===item.deleted);
     const mapped=same?.id||uuid();ids.set(id,mapped);if(!same)imported.push({id:mapped,...item});return mapped;
   }

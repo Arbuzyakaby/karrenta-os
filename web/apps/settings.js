@@ -96,7 +96,7 @@ export function renderSettings() {
   else if (section === 'agent') { if (!api.agentModels) api.loadAgentConfig?.(); content = renderAgentSettings(api); }
   else content = customizationPage(section, s, api.state.styleProfiles || []) ?? homePage(s);
   const current = ALL.find(([key]) => key === section);
-  const crumbs = query ? 'Поиск' : section === 'home' ? 'Главная' : current?.[2] || '';
+  const title = query ? 'Поиск' : section === 'home' ? '' : current?.[2] || '';
   const nav = NAV.map(([title, items]) => `<div class="as-nav-group"><span class="as-nav-label">${title}</span>${items.map(([key, ico, text, tone]) => `<button class="as-nav-item ${key === section && !query ? 'selected' : ''}" data-action="settings-section" data-id="${key}" ${key === section && !query ? 'aria-current="page"' : ''}>${navIcon(ico, tone)}<span>${text}</span></button>`).join('')}</div>`).join('');
   return `<div class="as-settings ${local.settings.listOpen === false || query ? 'show-page' : 'show-list'}">
     <aside class="as-settings-side">
@@ -105,7 +105,7 @@ export function renderSettings() {
       <nav class="as-nav" aria-label="Разделы настроек"><button class="as-nav-item ${section === 'home' && !query ? 'selected' : ''}" data-action="settings-section" data-id="home">${navIcon('home', 'azure')}<span>Главная</span></button>${nav}</nav>
     </aside>
     <main class="as-settings-main settings-content" data-view="${section}">
-      <div class="as-settings-top"><button class="as-back settings-back" data-action="settings-list" aria-label="Все настройки">${icon('back')}</button><span class="as-crumbs"><span>Настройки</span>${icon('chevron')}<b>${esc(crumbs)}</b></span></div>
+      <header class="as-page-bar"><button class="as-back" data-action="settings-list" aria-label="Все разделы">${icon('back')}</button><nav class="as-trail" aria-label="Расположение">${title ? `<button class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}</nav></header>
       <div class="as-settings-page settings-page">${content}</div>
     </main>
   </div>`;
@@ -113,7 +113,7 @@ export function renderSettings() {
 export async function settingsClick(id, e, root, action, key, file) {
   if (action === 'release-check') { local.update.checking = true; api.refresh('settings'); try { const response = await fetch('./release.json', { cache: 'no-store' }); if (!response.ok) throw new Error(); const latest = await response.json(); if (typeof latest.build !== 'string') throw new Error(); local.update.available = updateAvailable(release, latest); local.update.message = local.update.available ? 'Доступна версия ' + latest.version + '. Ваши данные сохранятся.' : compareVersions(latest.version, release.version) < 0 ? 'Установленная версия новее доступной на сервере.' : 'Установлена актуальная версия ' + release.version + '.'; } catch { local.update.message = 'Не удалось проверить обновления. Попробуйте позже.'; } finally { local.update.checking = false; api.refresh('settings'); } }
   if (action === 'release-reload') { api.persist(); location.reload(); }
-  if (action === 'motion-sample') { const ball = root.querySelector('.sm-motion-ball'); if (ball) { ball.classList.remove('go'); void ball.offsetWidth; ball.classList.add('go'); } }
+  if (action === 'motion-sample') { const ball = root.querySelector('.kos-motion-ball'); if (ball) { ball.classList.remove('go'); void ball.offsetWidth; ball.classList.add('go'); } }
   if (action === 'custom-save') ask('settings', 'Название вашего стиля', 'Мой стиль', name => { api.state.styleProfiles ||= []; api.state.styleProfiles.unshift({ id: crypto.randomUUID(), name: name.slice(0, 50), settings: styleSnapshot(api.state.settings) }); api.persist(); api.refresh('settings'); api.toast('Стиль сохранён'); }, 'Сохранить');
   if (action === 'custom-export') { download('karrenta-style.json', JSON.stringify({ kind: 'karrenta-style', version: 2, settings: styleSnapshot(api.state.settings) }, null, 2), 'application/json'); api.toast('Оформление экспортировано'); }
   if (action === 'custom-import') {
@@ -128,6 +128,11 @@ export async function settingsClick(id, e, root, action, key, file) {
   if (action === 'privacy-clear-recent') { for (const f of api.state.files) delete f.lastOpened; api.persist(); api.refresh('files'); api.toast('Недавние файлы очищены'); }
   if (action === 'privacy-clear-notifications') { api.state.notifications = []; api.persist(); api.toast('История уведомлений очищена'); }
 }
+// Шапка раздела крупная, пока страница вверху, и сжимается в строку, как только её прокрутили.
+document.addEventListener('scroll', e => {
+  const main = e.target;
+  if (main instanceof Element && main.classList.contains('as-settings-main')) main.classList.toggle('is-scrolled', main.scrollTop > 4);
+}, { capture: true, passive: true });
 // Новый раздел открывается сверху и мягко проявляется: блоки поднимаются друг за другом на пружине.
 function enterPage(root) {
   const content = root.querySelector('.as-settings-main'), page = root.querySelector('.as-settings-page');

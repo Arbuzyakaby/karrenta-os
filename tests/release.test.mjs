@@ -37,10 +37,11 @@ test('real release command increments patch/minor/major and generates matching m
     }
   } finally {if(!resolve(folder).startsWith(resolve(tmpdir())+sep+'karrenta-release-test-'))throw new Error('Unsafe cleanup target');await rm(folder,{recursive:true,force:true});}
 });
-test('wallpaper saved before 3.6 points to the new assets folder after migration and backup import',()=>{
-  const state={notes:[],files:[{id:'w',name:'Тихая форма.png',type:'image',parent:'pictures',src:'./wallpaper.png'}],settings:{customWallpaper:'./wallpaper.png'},styleProfiles:[{id:'p',settings:{customWallpaper:'./wallpaper.png'}}]};
+test('wallpaper saved before 3.6 and before 5.1 points to the compressed asset after migration and backup import',()=>{
+  const state={notes:[],files:[{id:'w',name:'Тихая форма.png',type:'image',parent:'pictures',src:'./wallpaper.png'},{id:'v',name:'Тихая форма.png',type:'image',parent:'pictures',src:'./assets/wallpaper.png'}],settings:{customWallpaper:'./wallpaper.png'},styleProfiles:[{id:'p',settings:{customWallpaper:'./assets/wallpaper.png'}}]};
   migrateState(state);
-  assert.equal(state.files.find(f=>f.id==='w').src,'./assets/wallpaper.png');assert.equal(state.settings.customWallpaper,'./assets/wallpaper.png');assert.equal(state.styleProfiles[0].settings.customWallpaper,'./assets/wallpaper.png');
-  const target={notes:[],files:[],tasks:[],settings:{}};mergeBackup(target,{notes:[],files:[{id:'x',name:'Обои.png',type:'image',parent:'pictures',src:'./wallpaper.png'}]});
-  assert.equal(target.files[0].src,'./assets/wallpaper.png');
+  for(const id of ['w','v']){const file=state.files.find(f=>f.id===id);assert.equal(file.src,'./assets/wallpaper.webp');assert.equal(file.name,'Тихая форма.webp');}
+  assert.equal(state.settings.customWallpaper,'./assets/wallpaper.webp');assert.equal(state.styleProfiles[0].settings.customWallpaper,'./assets/wallpaper.webp');
+  const target={notes:[],files:[],tasks:[],settings:{}};mergeBackup(target,{notes:[],files:[{id:'x',name:'Обои.png',type:'image',parent:'pictures',src:'./wallpaper.png'},{id:'y',name:'Обои 2',type:'image',parent:'pictures',src:'./assets/wallpaper.webp'}]});
+  assert.equal(target.files[0].src,'./assets/wallpaper.webp');assert.equal(target.files[1].src,'./assets/wallpaper.webp');
 });

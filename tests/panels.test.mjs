@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dockZone, dockApps, renderDockBar, renderTray, panelMenu, trayClock, clockParts, unreadCount, magnifyScale, systemMenu } from '../web/system/panels.js';
-import { normalizeAppearance, appearanceDefaults, customizationPage, lightVector } from '../web/ui/customization.js';
+import { normalizeAppearance, appearanceDefaults, customizationPage } from '../web/ui/customization.js';
 import { workArea, topInset } from '../web/system/geometry.js';
 import { cornerAt } from '../web/system/corner-drop.js';
 import { detectShake, spanOf, placeWindow } from '../web/system/motion.js';
@@ -24,8 +24,12 @@ test('top bar settings from 3.x move into the tray and old keys disappear', () =
   assert.equal(s.dockAutoHide, 'always');
   assert.equal(s.wallpaper, 'dusk', 'AstraSky keeps the dusk sky');
   assert.equal(normalizeAppearance({ wallpaper: 'deep' }).wallpaper, 'aurora', 'deep water becomes the aurora night sky');
-  assert.equal(normalizeAppearance({ wallpaper: 'mint', windowButtons: 'drops' }).windowButtons, 'astra', 'SkeuoMint defaults move to AstraSky');
-  assert.equal(s.texture, 'smooth');
+  assert.equal(normalizeAppearance({ wallpaper: 'mint', windowButtons: 'drops' }).windowButtons, 'astra', '4.x defaults move to AstraSky');
+  assert.equal(normalizeAppearance({ wallpaper: 'mint' }).wallpaper, 'dawn', 'retired 4.x wallpapers become sky wallpapers');
+  assert.equal(normalizeAppearance({ wallpaper: 'lagoon' }).wallpaper, 'zenith');
+  const retired = normalizeAppearance({ waterMode: 'living', lightAngle: 90, texture: 'ceramic', waterTint: 'sea', waterSounds: true });
+  for (const key of ['waterMode', 'lightAngle', 'texture', 'waterTint', 'relief', 'caustics', 'highlight', 'waterSounds']) assert.ok(!(key in retired), key + ' is gone');
+  assert.equal(retired.uiSounds, true, 'interface sounds keep the old choice');
   assert.equal(s.accent, appearanceDefaults.accent);
   assert.ok(!('barStyle' in s) && !('panelMaterial' in s) && !('grain' in s));
   assert.equal(upgradeLegacySettings({ dockAutoHide: false }).dockAutoHide, 'never');
@@ -105,18 +109,18 @@ test('hot corners, dock lens, shake and window size classes', () => {
   const area = { left: 8, top: 8, right: 1432, bottom: 800, width: 1424, height: 792 };
   const p = placeWindow('browser', area, 1050, 680);
   assert.ok(p.left >= area.left && p.top >= area.top && p.left + p.width <= area.right);
-  assert.deepEqual(lightVector(135), { x: .707, y: .707 }, 'light from the top left casts shadows to the bottom right');
 });
 
 test('settings registry validates every key for the agent and for imports', () => {
   assert.deepEqual(checkSetting('dockPosition', 'left'), { ok: true, value: 'left' });
   assert.equal(checkSetting('dockPosition', 'top').ok, false);
-  assert.deepEqual(checkSetting('relief', 400), { ok: true, value: 100 });
-  assert.deepEqual(checkSetting('waterSounds', 'true'), { ok: true, value: true });
+  assert.deepEqual(checkSetting('glassBlur', 400), { ok: true, value: 40 });
+  assert.deepEqual(checkSetting('uiSounds', 'true'), { ok: true, value: true });
+  assert.equal(checkSetting('waterMode', 'calm').ok, false, 'water settings are gone');
   assert.equal(checkSetting('accent', 'red').ok, false);
   assert.equal(checkSetting('nope', 1).ok, false);
-  const s = normalizeSchema({ waterMode: 'lava', lightAngle: 'x' });
-  assert.equal(s.waterMode, 'styled'); assert.equal(s.lightAngle, 135);
+  const s = normalizeSchema({ dockPosition: 'lava', textSize: 'x' });
+  assert.equal(s.dockPosition, 'bottom'); assert.equal(s.textSize, 100);
   assert.ok(SCHEMA.length >= 70, 'many new settings');
   assert.ok(describeSettings(s, 'windows').some(item => item.key === 'shakeToMinimize'));
 });

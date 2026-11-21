@@ -1,4 +1,4 @@
-// Капля в углу (4.0): вторая жизнь верхней панели. Маленькая водяная капля с часами в выбранном углу
+// Звезда в углу: вторая жизнь верхней панели. Маленькая звезда с часами в выбранном углу
 // раскрывается в капсулу с часами, поиском, статусом, уведомлениями, меню системы и вопросом агенту.
 // Здесь же горячие углы: задержите указатель в углу экрана — сработает выбранное действие.
 import { icon } from '../ui/icons.js';
@@ -8,18 +8,18 @@ let root = null, os = null, open = false, hoverTimer = 0, builtFor = '';
 const structure = (s, windowCount) => [s.shellMode, s.cornerPosition, s.cornerReveal, s.trayShowSearch, s.trayShowStatus, s.trayShowNotifications, s.trayShowAgent, s.trayClock, s.wifi, s.volume, windowCount > 1].join('|');
 
 function markup(s, windowCount) {
-  const status = s.trayShowStatus ? `<button class="sm-drop-tile" data-shell="controls">${icon(s.wifi ? 'wifi' : 'cloud')}<span>Статус</span></button>` : '';
-  return `<button class="sm-drop-bead" data-drop-toggle aria-expanded="false" aria-label="Часы и статус"><span class="sm-drop-time" data-drop-clock="time"></span><i class="sm-drop-dot" aria-hidden="true"></i></button>
-  <div class="sm-drop-capsule" role="dialog" aria-label="Часы и статус">
-    <div class="sm-drop-head">${s.trayClock !== 'hidden' ? `<button class="sm-drop-clock" data-shell="calendar"><b data-drop-clock="time"></b><small data-drop-clock="full"></small></button>` : '<b class="sm-drop-brand">KarrentaOS</b>'}<button class="sm-drop-mark" data-shell="system" aria-label="Меню KarrentaOS">k.</button></div>
-    <div class="sm-drop-tiles">
-      ${s.trayShowSearch ? `<button class="sm-drop-tile" data-shell="search">${icon('search')}<span>Поиск</span></button>` : ''}
+  const status = s.trayShowStatus ? `<button class="kos-drop-tile" data-shell="controls">${icon(s.wifi ? 'wifi' : 'cloud')}<span>Статус</span></button>` : '';
+  return `<button class="kos-drop-bead" data-drop-toggle aria-expanded="false" aria-label="Часы и статус"><span class="kos-drop-time" data-drop-clock="time"></span><i class="kos-drop-dot" aria-hidden="true"></i></button>
+  <div class="kos-drop-capsule" role="dialog" aria-label="Часы и статус">
+    <div class="kos-drop-head">${s.trayClock !== 'hidden' ? `<button class="kos-drop-clock" data-shell="calendar"><b data-drop-clock="time"></b><small data-drop-clock="full"></small></button>` : '<b class="kos-drop-brand">KarrentaOS</b>'}<button class="kos-drop-mark" data-shell="system" aria-label="Меню KarrentaOS">k.</button></div>
+    <div class="kos-drop-tiles">
+      ${s.trayShowSearch ? `<button class="kos-drop-tile" data-shell="search">${icon('search')}<span>Поиск</span></button>` : ''}
       ${status}
-      ${s.trayShowNotifications ? `<button class="sm-drop-tile" data-shell="notifications">${icon('bell')}<span>Уведомления</span><b class="kd-badge" data-drop-badge hidden></b></button>` : ''}
-      <button class="sm-drop-tile" data-shell="overview" ${windowCount > 1 ? '' : 'disabled'}>${icon('layout')}<span>Окна</span></button>
-      <button class="sm-drop-tile" data-shell="launcher">${icon('grid')}<span>Приложения</span></button>
+      ${s.trayShowNotifications ? `<button class="kos-drop-tile" data-shell="notifications">${icon('bell')}<span>Уведомления</span><b class="kd-badge" data-drop-badge hidden></b></button>` : ''}
+      <button class="kos-drop-tile" data-shell="overview" ${windowCount > 1 ? '' : 'disabled'}>${icon('layout')}<span>Окна</span></button>
+      <button class="kos-drop-tile" data-shell="launcher">${icon('grid')}<span>Приложения</span></button>
     </div>
-    ${s.trayShowAgent ? `<form class="sm-drop-ask" data-drop-ask><span class="sm-drop-ask-icon">${icon('spark')}</span><input name="q" maxlength="2000" autocomplete="off" placeholder="Спросить агента…" aria-label="Вопрос агенту"><button type="submit" aria-label="Отправить">${icon('chevron')}</button></form>` : ''}
+    ${s.trayShowAgent ? `<form class="kos-drop-ask" data-drop-ask><span class="kos-drop-ask-icon">${icon('spark')}</span><input name="q" maxlength="2000" autocomplete="off" placeholder="Спросить агента…" aria-label="Вопрос агенту"><button type="submit" aria-label="Отправить">${icon('chevron')}</button></form>` : ''}
   </div>`;
 }
 
@@ -28,7 +28,7 @@ export function setDropOpen(value, focus = true) {
   open = Boolean(value) && root.dataset.active === 'true';
   root.dataset.expanded = String(open); // не data-open: этот атрибут у кнопок значит «открыть приложение»
   root.querySelector('[data-drop-toggle]')?.setAttribute('aria-expanded', String(open));
-  if (open && focus) requestAnimationFrame(() => root.querySelector('.sm-drop-ask input, .sm-drop-tile')?.focus({ preventScroll: true }));
+  if (open && focus) requestAnimationFrame(() => root.querySelector('.kos-drop-ask input, .kos-drop-tile')?.focus({ preventScroll: true }));
 }
 export const dropOpen = () => open;
 

@@ -7,7 +7,7 @@ import { apps, icon, appIcon } from '../ui/icons.js';
 import { launchApp, cleanupApp } from '../apps/index.js';
 import { useWindow, forgetWindow } from '../apps/shared.js';
 import { genieFrames, detectShake, spanOf, placeWindow, openFrames, closeFrames, flipFrames } from './motion.js';
-import { splash, sound } from './water.js';
+import { burst, sound } from './effects.js';
 import { appOf, windowsOf, nextWindowId, windowNumber, MULTI, MAX_WINDOWS } from './instances.js';
 import { viewWidth, viewHeight, point, rect as screenRect } from './scale.js';
 
@@ -16,7 +16,7 @@ export const windows = new Map();
 let z = 10;
 export let focused = null;
 const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
-// Анимации SkeuoMint: длительность умножается на «Скорость анимаций», пружина берётся из «Упругости».
+// Анимации окон: длительность умножается на «Скорость анимаций», пружина берётся из «Упругости».
 export const reducedMotion = () => !state.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const duration = ms => Math.round(ms * 100 / (state.settings.motionScale || 100));
 const spring = () => getComputedStyle(desktop).getPropertyValue('--spring').trim() || EASE_OUT;
@@ -205,7 +205,7 @@ export function openApp(app, params = {}) {
   if (state.settings.windowOpen !== 'none' && !reducedMotion()) {
     win.effect = el.animate(openFrames(state.settings.windowOpen, radius), { duration: duration(state.settings.windowOpen === 'drop' ? 460 : 300), easing: spring() });
     win.effect.finished.then(() => { if (win.effect?.playState === 'finished') win.effect = null; }, () => {});
-    if (state.settings.windowOpen === 'drop') { const r = screenRect(el); splash(r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) * .7, 'soft'); }
+    if (state.settings.windowOpen === 'drop') { const r = screenRect(el); burst(r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) * .7); }
   }
   sound('drop');
   if (state.settings.appsOpenMaximized && innerWidth >= 700 && !state.windowLayout[id]) requestAnimationFrame(() => { if (windows.get(id) && !windows.get(id).maximized) maximizeWindow(id, false); });
@@ -299,9 +299,9 @@ export function closeWindow(id) {
 function topWindow() {
   return [...windows.entries()].filter(([, w]) => !w.minimized).sort((a, b) => Number(a[1].el.style.zIndex) - Number(b[1].el.style.zIndex)).at(-1)?.[0] || null;
 }
-// Эффект «лампы джина»: окно стекает в значок Dock, а там расходится всплеск. При разворачивании — в обратную сторону.
+// Эффект «лампы джина»: окно стекает в значок Dock, а там вспыхивает искра. При разворачивании — в обратную сторону.
 function dockTarget(id) {
-  const target = document.querySelector(`#dock [data-open="${appOf(id)}"] .app-icon`) || document.querySelector('#dock .kd-launcher') || (state.settings.shellMode === 'corner' && document.querySelector('#corner-drop .sm-drop-bead')) || desktop;
+  const target = document.querySelector(`#dock [data-open="${appOf(id)}"] .app-icon`) || document.querySelector('#dock .kd-launcher') || (state.settings.shellMode === 'corner' && document.querySelector('#corner-drop .kos-drop-bead')) || desktop;
   const r = screenRect(target);
   return { x: Math.max(8, Math.min(viewWidth() - 8, r.left + r.width / 2)), y: Math.max(8, Math.min(viewHeight() - 8, r.top + r.height / 2)) };
 }
@@ -311,7 +311,7 @@ function genie(win, id, restoring) {
   const frames = genieFrames(screenRect(win.el), target, side, restoring);
   const effect = win.el.animate(frames, { duration: duration(restoring ? 520 : 480), easing: restoring ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
   if (restoring) effect.finished.then(() => { effect.cancel(); if (win.effect === effect) win.effect = null; }, () => {});
-  else effect.finished.then(() => { if (win.minimized) { splash(target.x, target.y, 46); sound('splash'); } }, () => {});
+  else effect.finished.then(() => { if (win.minimized) { burst(target.x, target.y, 46); sound('whoosh'); } }, () => {});
   return effect;
 }
 // batch: при сворачивании нескольких окон Dock перерисовывается один раз в конце.

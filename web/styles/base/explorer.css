@@ -1,0 +1,266 @@
+/* Основа — раскладка Проводника: вкладки, адресная строка, панель команд, дерево, виды и области. */
+#desktop .window-files .app-content { padding: 0; overflow: hidden; }
+#desktop .ex { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+/* Вкладки */
+#desktop .ex-tabs { display: flex; align-items: flex-end; gap: 2px; padding: 6px 8px 0; min-height: 40px; overflow-x: auto; }
+#desktop .ex-tabs::-webkit-scrollbar { display: none; }
+#desktop .ex-tab { position: relative; display: flex; align-items: center; flex: 0 1 220px; min-width: 110px; height: 34px; }
+#desktop .ex-tab.active::before, #desktop .ex-tab.active::after { content: ''; position: absolute; bottom: 0; width: 10px; height: 10px; }
+#desktop .ex-tab.active::before { left: -10px; transform: scaleX(-1); }
+#desktop .ex-tab.active::after { right: -10px; }
+#desktop .ex-tab-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 6px 0 12px; text-align: left; }
+#desktop .ex-tab-main > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .ex-tab-icon { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+#desktop .ex-tab-icon .icon { width: 16px; height: 16px; }
+#desktop .ex-tab-icon .as-file-art { width: 18px; height: 18px; }
+#desktop .ex-tab-close { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 5px; }
+#desktop .ex-tab-close .icon { width: 12px; height: 12px; }
+#desktop .ex-tab-add { display: grid; place-items: center; width: 32px; height: 32px; margin: 0 0 1px 4px; flex: none; }
+#desktop .ex-tab-add .icon { width: 16px; height: 16px; }
+/* Навигация, адрес, поиск */
+#desktop .ex-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+#desktop .ex-navbtns { display: flex; gap: 2px; }
+#desktop .ex-nb { display: grid; place-items: center; width: 34px; height: 34px; }
+#desktop .ex-nb .icon { width: 17px; height: 17px; }
+#desktop .ex-address { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 1px; height: 34px; padding: 0 4px; overflow: hidden; }
+#desktop .ex-address-root { display: grid; place-items: center; width: 28px; height: 28px; flex: none; }
+#desktop .ex-address-root .icon { width: 16px; height: 16px; }
+#desktop .ex-crumb { flex: none; max-width: 220px; height: 28px; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .ex-crumb-sep { display: grid; place-items: center; flex: none; }
+#desktop .ex-crumb-sep .icon { width: 12px; height: 12px; }
+#desktop .ex-address-fill { flex: 1; align-self: stretch; min-width: 20px; cursor: text; }
+#desktop .ex-address-input { flex: 1; height: 100%; padding: 0 8px; }
+#desktop .ex-search { flex: 0 1 260px; min-width: 140px; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 6px 0 11px; }
+#desktop .ex-search > .icon { width: 15px; height: 15px; flex: none; }
+#desktop .ex-search input { flex: 1; min-width: 0; height: 100%; }
+#desktop .ex-search-clear { display: grid; place-items: center; width: 24px; height: 24px; }
+#desktop .ex-search-clear .icon { width: 12px; height: 12px; }
+/* Панель команд */
+#desktop .ex-cmdbar { display: flex; align-items: center; gap: 2px; padding: 4px 10px 6px; overflow-x: auto; }
+#desktop .ex-cmdbar::-webkit-scrollbar { display: none; }
+#desktop :is(.ex-cmd-btn, .ex-cmd-drop, .ex-cmd-new) { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px; white-space: nowrap; }
+#desktop .ex-cmd-btn { width: 36px; padding: 0; justify-content: center; }
+#desktop :is(.ex-cmd-btn, .ex-cmd-drop, .ex-cmd-new) > .icon { width: 17px; height: 17px; }
+#desktop :is(.ex-cmd-drop, .ex-cmd-new) > .icon:last-child:not(:first-child) { width: 12px; height: 12px; }
+#desktop .ex-cmd-new { padding: 0 10px 0 8px; }
+#desktop .ex-cmd-new > .icon:first-child { width: 20px; height: 20px; padding: 2px; }
+#desktop .ex-cmd-sep { width: 1px; height: 22px; margin: 0 6px; flex: none; }
+#desktop .ex-cmd-grow { flex: 1; min-width: 8px; }
+/* Тело: дерево, содержимое, боковая область */
+#desktop .ex-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 230px) 1fr; }
+#desktop .ex.no-nav .ex-body { grid-template-columns: 1fr; }
+#desktop .ex.with-pane .ex-body { grid-template-columns: minmax(180px, 230px) 1fr minmax(220px, 290px); }
+#desktop .ex.no-nav.with-pane .ex-body { grid-template-columns: 1fr minmax(220px, 290px); }
+#desktop .ex-nav { min-height: 0; overflow: auto; padding: 6px 6px 12px; }
+#desktop .ex-nav hr { height: 1px; margin: 6px 8px; }
+#desktop .ex-node-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--ex-row);
+  padding-left: calc(4px + var(--depth, 0) * 14px);
+  padding-right: 6px;
+  cursor: default;
+  user-select: none;
+}
+#desktop .ex-node-row.current::before { content: ''; position: absolute; left: 0; top: 25%; bottom: 25%; width: 3px; }
+#desktop .ex-twisty, #desktop .ex-twisty-space { flex: none; width: 18px; height: 18px; display: grid; place-items: center; }
+#desktop .ex-twisty .icon { width: 11px; height: 11px; }
+#desktop .ex-twisty.open .icon { transform: rotate(90deg); }
+#desktop .ex-node-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center; }
+#desktop .ex-node-icon :is(.as-file-art, .as-drive-art) { width: 20px; height: 20px; }
+#desktop .ex-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .ex-node-pin { display: grid; }
+#desktop .ex-node-pin .icon { width: 12px; height: 12px; }
+#desktop .ex-place { display: grid; place-items: center; width: 20px; height: 20px; }
+#desktop .ex-place .icon { width: 13px; height: 13px; }
+#desktop .ex-place.big { width: 72px; height: 72px; }
+#desktop .ex-place.big .icon { width: 36px; height: 36px; }
+#desktop .ex-main { position: relative; min-width: 0; min-height: 0; overflow: auto; padding: 10px 14px 18px; user-select: none; }
+#desktop .ex-marquee { position: absolute; z-index: 5; pointer-events: none; }
+#desktop .ex-group-title { display: flex; align-items: center; gap: 8px; margin: 14px 4px 6px; }
+#desktop .ex-group-title::after { content: ''; flex: 1; height: 1px; }
+#desktop .ex-group-title:first-child { margin-top: 2px; }
+/* Элемент: общее */
+#desktop .ex-item { position: relative; cursor: default; }
+#desktop .ex-name { overflow: hidden; text-overflow: ellipsis; }
+#desktop .ex-fav { position: absolute; top: 4px; right: 4px; display: grid; }
+#desktop .ex-fav .icon { width: 12px; height: 12px; }
+#desktop .ex-check { display: none; position: absolute; top: 5px; left: 5px; z-index: 2; width: 17px; height: 17px; place-items: center; }
+#desktop .ex.with-checks .ex-check { display: grid; }
+#desktop .ex-check .icon { width: 12px; height: 12px; }
+#desktop .ex-check-spacer { display: none; }
+#desktop .ex.with-checks .ex-check-spacer { display: block; width: 22px; }
+#desktop .ex-rename { width: 100%; min-width: 60px; height: 24px; padding: 0 6px; text-align: inherit; user-select: text; }
+#desktop .ex-thumb { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; }
+#desktop .ex-thumb :is(img, .artwork) { width: 100%; height: 100%; object-fit: cover; }
+#desktop .ex-ico { display: grid; place-items: center; flex: none; }
+#desktop .ex-ico > :is(.as-file-art, .ex-thumb) { width: 100%; height: 100%; }
+/* Значки разных размеров */
+#desktop .ex-items:is(.v-xl, .v-large, .v-medium) { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); }
+#desktop .ex-items:is(.v-xl, .v-large, .v-medium) .ex-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px 8px; text-align: center; }
+#desktop .ex-items:is(.v-xl, .v-large, .v-medium) .ex-ico { width: var(--ico); height: var(--ico); }
+#desktop .ex-items:is(.v-xl, .v-large, .v-medium) .ex-ico .ex-thumb { width: 92%; height: 80%; }
+#desktop .ex-items:is(.v-xl, .v-large, .v-medium) .ex-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+#desktop .ex-items:is(.v-xl, .v-large, .v-medium) .ex-item.is-selected .ex-name { -webkit-line-clamp: 4; }
+#desktop .ex-items.v-small { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1px 6px; }
+#desktop .ex-items.v-small .ex-item, #desktop .ex-items.v-list .ex-item { display: flex; align-items: center; gap: 8px; height: var(--ex-row); padding: 0 8px; }
+#desktop .ex-items:is(.v-small, .v-list) .ex-ico { width: 20px; height: 20px; }
+#desktop .ex-items:is(.v-small, .v-list) .ex-name { white-space: nowrap; }
+#desktop .ex-items:is(.v-small, .v-list) .ex-check { top: 50%; transform: translateY(-50%); left: 4px; }
+#desktop .ex.with-checks .ex-items:is(.v-small, .v-list) .ex-item { padding-left: 26px; }
+#desktop .ex-items:is(.v-small, .v-list) .ex-fav { position: static; margin-left: auto; }
+#desktop .ex-items.v-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, var(--ex-row));
+  grid-auto-columns: minmax(200px, 260px);
+  height: 100%;
+  min-height: 200px;
+  gap: 1px 8px;
+  overflow-x: auto;
+  align-content: start;
+}
+#desktop .ex[data-view="list"] .ex-main { overflow-y: hidden; display: flex; flex-direction: column; }
+#desktop .ex[data-view="list"] .ex-main > .ex-items { flex: 1; }
+/* Таблица */
+#desktop .ex-head, #desktop .ex-items.v-details .ex-item { display: grid; grid-template-columns: var(--ex-cols-final); align-items: center; }
+#desktop .ex-recent .ex-head, #desktop .ex-recent .ex-item { grid-template-columns: minmax(200px, 2.4fr) minmax(130px, 1fr) minmax(130px, 1.2fr) !important; }
+#desktop .ex.with-checks .ex-recent :is(.ex-head, .ex-item) { grid-template-columns: 22px minmax(200px, 2.4fr) minmax(130px, 1fr) minmax(130px, 1.2fr) !important; }
+#desktop .ex-head { position: sticky; top: -10px; z-index: 3; margin: -10px -14px 4px; padding: 0 14px; height: 32px; }
+#desktop .ex-head .ex-cell { position: relative; display: flex; align-items: center; gap: 4px; height: 100%; padding: 0 8px; text-align: left; }
+#desktop .ex-head .ex-cell .icon { width: 11px; height: 11px; }
+#desktop .ex-col-grip { position: absolute; right: -3px; top: 6px; bottom: 6px; width: 7px; cursor: col-resize; z-index: 2; }
+#desktop .ex-col-grip::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 1px; }
+#desktop .ex-items.v-details { display: flex; flex-direction: column; gap: 1px; }
+#desktop .ex-items.v-details .ex-item { height: var(--ex-row); }
+#desktop .ex-items.v-details .ex-check { position: static; margin-left: 3px; }
+#desktop .ex-items.v-details .ex-cell { min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .ex-items.v-details .ex-c-name { display: flex; align-items: center; gap: 8px; }
+#desktop .ex-items.v-details .ex-c-name .ex-ico { width: 20px; height: 20px; }
+#desktop .ex-items.v-details .ex-c-size { text-align: right; }
+#desktop .ex-head .ex-c-size { justify-content: flex-end; }
+#desktop .ex-items.v-details .ex-fav { position: static; }
+/* Плитка и содержимое */
+#desktop .ex-items.v-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px; }
+#desktop .ex-items.v-tiles .ex-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+#desktop .ex-items.v-tiles .ex-ico { width: 48px; height: 48px; }
+#desktop .ex-tile-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#desktop .ex-tile-text .ex-name { white-space: nowrap; }
+#desktop .ex-tile-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#desktop .ex-items.v-content { display: flex; flex-direction: column; gap: 0; }
+#desktop .ex-items.v-content .ex-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px; }
+#desktop .ex-items.v-content .ex-ico { width: 44px; height: 44px; }
+#desktop .ex-content-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#desktop .ex-content-main .ex-name { white-space: nowrap; }
+#desktop .ex-content-main small, #desktop .ex-content-meta small { white-space: nowrap; }
+#desktop .ex-content-meta { display: grid; grid-template-columns: auto auto; gap: 2px 18px; flex: none; }
+/* Главная, Этот компьютер, Галерея */
+#desktop .ex-section { margin-bottom: 20px; }
+#desktop .ex-section > h2 { display: flex; align-items: center; gap: 8px; margin: 6px 4px 10px; }
+#desktop .ex-section > h2 .icon { width: 16px; height: 16px; }
+#desktop .ex-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+#desktop .ex-quick-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: default; }
+#desktop .ex-quick-item:hover { transform: translateY(-1px); }
+#desktop .ex-quick-item > .as-file-art { width: 44px; height: 44px; flex: none; }
+#desktop .ex-quick-item span { min-width: 0; display: flex; flex-direction: column; }
+#desktop .ex-quick-item b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .ex-pin { position: absolute; right: 10px; top: 10px; display: grid; }
+#desktop .ex-pin .icon { width: 12px; height: 12px; }
+#desktop .ex-recent { padding: 10px 14px 8px; overflow: hidden; }
+#desktop .ex-recent .ex-head { position: static; margin: -10px -14px 4px; }
+#desktop .ex-hint { padding: 4px; }
+#desktop .ex-drives { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+#desktop .ex-drive { display: flex; align-items: center; gap: 12px; padding: 12px; cursor: default; }
+#desktop .ex-drive:hover { transform: translateY(-1px); }
+#desktop .ex-drive-art { width: 52px; height: 52px; flex: none; }
+#desktop .ex-drive-art svg { width: 100%; height: 100%; }
+#desktop .ex-drive-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+#desktop .ex-drive-bar { height: 7px; overflow: hidden; }
+#desktop .ex-drive-bar i { display: block; height: 100%; }
+#desktop .ex-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+#desktop .ex-gallery-grid .ex-item { aspect-ratio: 1; padding: 0; overflow: hidden; }
+#desktop .ex-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 70%; padding: 40px 20px; text-align: center; }
+#desktop .ex-empty > .icon { width: 56px; height: 56px; padding: 12px; }
+#desktop .ex-empty p { max-width: 42ch; }
+#desktop .ex-empty .as-actions { margin-top: 8px; justify-content: center; }
+/* Области сведений и просмотра */
+#desktop .ex-side { min-width: 0; min-height: 0; overflow: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+#desktop .ex-details-art { display: grid; place-items: center; height: 150px; }
+#desktop .ex-details-art .as-file-art.big, #desktop .ex-side-empty .as-file-art { width: 110px; height: 110px; }
+#desktop .ex-details-art .ex-thumb.big { width: 100%; height: 150px; }
+#desktop .ex-stack { position: relative; }
+#desktop .ex-stack .as-file-art { position: absolute; width: 90px; height: 90px; }
+#desktop .ex-stack .as-file-art:nth-child(2) { transform: translate(14px, 10px) rotate(6deg); }
+#desktop .ex-stack .as-file-art:nth-child(3) { transform: translate(-14px, 12px) rotate(-6deg); }
+#desktop .ex-side h3 { word-break: break-word; text-align: center; }
+#desktop .ex-details-actions { display: flex; justify-content: center; gap: 4px; }
+#desktop .ex-side dl { margin: 6px 0 0; display: flex; flex-direction: column; gap: 9px; }
+#desktop .ex-side dl div { display: flex; flex-direction: column; gap: 1px; }
+#desktop .ex-side dd { margin: 0; word-break: break-word; }
+#desktop .ex-side-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+#desktop .ex-side-empty > .icon { width: 44px; height: 44px; }
+#desktop .ex-preview-img { flex: 1; display: grid; place-items: center; overflow: hidden; }
+#desktop .ex-preview-img :is(img, .artwork) { width: 100%; height: auto; max-height: 100%; object-fit: contain; }
+#desktop .ex-preview-text { flex: 1; margin: 0; padding: 14px; white-space: pre-wrap; word-break: break-word; overflow: auto; user-select: text; }
+/* Строка состояния */
+#desktop .ex-status { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 14px; }
+#desktop .ex-status .ex-sep { margin: 0 4px; }
+#desktop .ex-status-grow { flex: 1; }
+#desktop .ex-clip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; }
+#desktop .ex-clip .icon { width: 12px; height: 12px; }
+#desktop .ex-status-view { display: grid; place-items: center; width: 26px; height: 24px; }
+#desktop .ex-status-view .icon { width: 14px; height: 14px; }
+/* Меню Windows 11 */
+#desktop .ex-menu { position: absolute; z-index: 40; min-width: 230px; max-width: 320px; padding: 5px; display: flex; flex-direction: column; gap: 1px; }
+#desktop .ex-menu hr { height: 1px; margin: 4px 6px; }
+#desktop .ex-menu-row { display: flex; justify-content: space-around; gap: 2px; padding: 2px 2px 4px; margin-bottom: 3px; }
+#desktop .ex-menu-row button { display: grid; place-items: center; width: 38px; height: 34px; }
+#desktop .ex-menu-row .icon { width: 17px; height: 17px; }
+#desktop .ex-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 10px 0 8px; text-align: left; }
+#desktop .ex-menu-item > span:nth-child(2) { flex: 1; }
+#desktop .ex-menu-item > .icon:last-child { width: 12px; height: 12px; }
+#desktop .ex-menu-glyph, #desktop .ex-menu-mark { width: 18px; display: grid; place-items: center; }
+#desktop .ex-menu-glyph .icon { width: 16px; height: 16px; }
+#desktop .ex-menu-mark .icon { width: 14px; height: 14px; }
+#desktop .ex-menu-mark .dot { width: 7px; height: 7px; }
+#desktop .ex-menu-label { padding: 6px 10px 2px; }
+#desktop .ex-menu-sub { position: relative; }
+#desktop .ex-submenu { display: none; position: absolute; left: calc(100% - 4px); top: -6px; }
+#desktop .ex-menu.flip .ex-submenu { left: auto; right: calc(100% - 4px); }
+#desktop .ex-menu-sub:hover > .ex-submenu, #desktop .ex-menu-sub:focus-within > .ex-submenu { display: flex; }
+/* Свойства */
+#desktop .ex-dialog-backdrop { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; }
+#desktop .ex-dialog { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: 18px 20px; }
+#desktop .ex-dialog header { display: flex; align-items: center; gap: 12px; }
+#desktop .ex-dialog header > span { width: 48px; height: 48px; flex: none; }
+#desktop .ex-dialog header svg { width: 100%; height: 100%; }
+#desktop .ex-dialog header div { flex: 1; min-width: 0; }
+#desktop .ex-dialog h3 { word-break: break-word; }
+#desktop .ex-dialog-tabs { display: flex; gap: 14px; margin: 14px 0 8px; }
+#desktop .ex-dialog-tabs span { padding: 6px 2px; }
+#desktop .ex-props { display: flex; flex-direction: column; gap: 9px; margin: 10px 0; }
+#desktop .ex-props div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+#desktop .ex-props dd { margin: 0; word-break: break-word; }
+#desktop .ex-props hr { height: 1px; margin: 2px 0; }
+#desktop .ex-attr { display: flex; align-items: center; gap: 6px; }
+#desktop .ex-dialog footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+/* Значки файлов на рабочем столе и в других местах */
+#desktop .app-icon.as-file-icon { display: inline-grid; place-items: center; }
+#desktop .app-icon.as-file-icon .as-file-art { width: 100%; height: 100%; }
+/* Узкое окно и телефон */
+@container app-window (max-width: 760px) {
+  #desktop .ex-body, #desktop .ex.with-pane .ex-body { grid-template-columns: 1fr; }
+  #desktop .ex-nav, #desktop .ex-side { display: none; }
+  #desktop .ex-cmd-drop > span, #desktop .ex-cmd-new > span { display: none; }
+  #desktop .ex-search { flex-basis: 40px; min-width: 40px; }
+  #desktop .ex-navbtns [data-action="file-refresh"] { display: none; }
+  #desktop .ex-items.v-details :is(.ex-c-date, .ex-c-type), #desktop .ex-head :is(.ex-c-date, .ex-c-type) { display: none; }
+  #desktop .ex-content-meta { display: none; }
+}
+@container app-window (max-width: 480px) {
+  #desktop .ex-bar { flex-wrap: wrap; }
+  #desktop .ex-address { order: 3; flex-basis: 100%; }
+  #desktop .ex-search { flex: 1; }
+}

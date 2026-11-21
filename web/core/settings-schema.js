@@ -6,7 +6,7 @@ export const SECTIONS = {
   personalization: 'Персонализация', sky: 'Небо и материал', desktop: 'Рабочий стол', shell: 'Трей и уголок', dock: 'Dock',
   windows: 'Окна и многозадачность', explorer: 'Проводник', notifications: 'Уведомления', display: 'Экран', sound: 'Звук',
   motion: 'Анимации', accessibility: 'Специальные возможности', time: 'Время и язык', privacy: 'Конфиденциальность',
-  apps: 'Приложения', power: 'Питание', developer: 'Для разработчиков', system: 'Сеть и устройства', legacy: 'SkeuoMint',
+  apps: 'Приложения', power: 'Питание', developer: 'Для разработчиков', system: 'Сеть и устройства',
 };
 // Старые имена разделов (4.x) — для агента и сброса.
 export const SECTION_ALIASES = { appearance: 'personalization', material: 'sky' };
@@ -15,12 +15,11 @@ const bool = (key, def, section, label, extra = {}) => ({ key, type: 'bool', def
 const choice = (key, values, def, section, label, extra = {}) => ({ key, type: 'enum', values, def, section, label, agent: true, ...extra });
 const range = (key, min, max, def, section, label, extra = {}) => ({ key, type: 'range', min, max, def, section, label, agent: true, ...extra });
 const text = (key, def, max, section, label, extra = {}) => ({ key, type: 'text', def, max, section, label, agent: true, ...extra });
-const legacy = (item) => ({ ...item, section: 'legacy', agent: false, hidden: true });
 
 export const WALLPAPERS = [
   ['dawn', 'Рассвет', 'light'], ['zenith', 'Зенит', 'light'], ['cirrus', 'Перистые облака', 'light'], ['dusk', 'Сумерки', 'dark'],
   ['aurora', 'Северное сияние', 'dark'], ['nebula', 'Туманность', 'dark'], ['daycycle', 'Небо по времени суток', 'auto'],
-  ['mint', 'Мятная гладь (4.0)', 'light'], ['lagoon', 'Лагуна (4.0)', 'light'], ['sand', 'Тихая форма', 'light'],
+  ['sand', 'Тихая форма', 'light'],
 ];
 export const HOT_ACTIONS = [['none', 'Ничего'], ['desktop', 'Рабочий стол'], ['overview', 'Обзор окон'], ['launcher', 'Все приложения'], ['controls', 'Центр управления'], ['notifications', 'Уведомления'], ['agent', 'Агент'], ['lock', 'Блокировка']];
 export const DEFAULT_PINNED = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];
@@ -162,7 +161,7 @@ export const SCHEMA = [
 
   // ——— Звук ———
   range('volume', 0, 100, 40, 'sound', 'Громкость музыки', { unit: ' %' }),
-  bool('waterSounds', false, 'sound', 'Звуки интерфейса', { words: 'звук нажатие щелчок', hint: 'Тихие звуки нажатий и сворачивания' }),
+  bool('uiSounds', false, 'sound', 'Звуки интерфейса', { words: 'звук нажатие щелчок', hint: 'Тихие звуки нажатий и сворачивания' }),
   range('soundVolume', 0, 100, 45, 'sound', 'Громкость звуков', { unit: ' %' }),
   bool('haptics', true, 'sound', 'Вибрация', { words: 'отклик тактильный' }),
 
@@ -207,16 +206,6 @@ export const SCHEMA = [
   // ——— Сеть и устройства ———
   bool('wifi', true, 'system', 'Wi-Fi'),
   bool('bluetooth', false, 'system', 'Bluetooth'),
-
-  // ——— Наследие SkeuoMint: хранится для совместимости, в Настройках не показывается ———
-  legacy(choice('waterMode', ['styled', 'living', 'calm'], 'styled', 'legacy', 'Вода')),
-  legacy(range('relief', 0, 100, 60, 'legacy', 'Рельеф поверхностей')),
-  legacy(range('lightAngle', 0, 359, 135, 'legacy', 'Направление света')),
-  legacy(bool('caustics', true, 'legacy', 'Блики воды')),
-  legacy(range('causticSpeed', 0, 100, 40, 'legacy', 'Скорость бликов')),
-  legacy(choice('waterTint', ['mint', 'lagoon', 'sea', 'pearl', 'accent'], 'mint', 'legacy', 'Оттенок воды')),
-  legacy(choice('texture', ['ceramic', 'smooth', 'none'], 'ceramic', 'legacy', 'Фактура')),
-  legacy(range('highlight', 0, 100, 60, 'legacy', 'Сила бликов')),
 ];
 
 export const SETTING = Object.fromEntries(SCHEMA.map(item => [item.key, item]));
@@ -257,8 +246,10 @@ export function checkSetting(key, raw, apps = null) {
   return { ok: false, error: 'Неизвестный тип' };
 }
 
-// Настройки до 5.0: верхняя панель уехала в трей (4.0), вода стала небом (5.0), старые обои — новыми.
-const OLD_WALLPAPERS = { sage: 'dawn', dusk: 'dusk', lavender: 'cirrus', deep: 'aurora', pearl: 'cirrus' };
+// Настройки до 5.0: верхняя панель уехала в трей (4.0), старые оформление и обои стали небом (5.0).
+const OLD_WALLPAPERS = { sage: 'dawn', dusk: 'dusk', lavender: 'cirrus', deep: 'aurora', pearl: 'cirrus', mint: 'dawn', lagoon: 'zenith' };
+// Настройки оформления 4.x, которых больше нет: вода, свет, рельеф, фактура.
+export const RETIRED = ['waterMode', 'relief', 'lightAngle', 'caustics', 'causticSpeed', 'waterTint', 'texture', 'highlight', 'grain', 'panelMaterial'];
 const OLD_ACCENTS = ['#53724f', '#2fa58a'];
 export function upgradeLegacySettings(settings = {}) {
   const s = { ...settings };
@@ -266,10 +257,10 @@ export function upgradeLegacySettings(settings = {}) {
   if (Object.hasOwn(OLD_WALLPAPERS, s.wallpaper)) s.wallpaper = OLD_WALLPAPERS[s.wallpaper];
   if (OLD_ACCENTS.includes(s.accent)) s.accent = DEFAULTS.accent;
   if (s.clockStyle === 'sans') s.clockStyle = 'soft';
-  if (typeof s.grain === 'boolean' && s.texture === undefined) s.texture = s.grain ? 'ceramic' : 'smooth';
-  // Переход с 4.x: значения SkeuoMint по умолчанию становятся значениями AstraSky, выбор пользователя сохраняется.
+  if (typeof s.waterSounds === 'boolean' && s.uiSounds === undefined) s.uiSounds = s.waterSounds;
+  // Переход с 4.x: прежние значения по умолчанию становятся значениями AstraSky, выбор пользователя сохраняется.
   if (s.schemaVersion !== 5) {
-    if (s.wallpaper === undefined || s.wallpaper === 'mint') s.wallpaper = 'dawn';
+    if (s.wallpaper === undefined) s.wallpaper = 'dawn';
     if (s.windowButtons === 'drops' || s.windowButtons === 'keys') s.windowButtons = 'astra';
     if (s.dockSize === 50) s.dockSize = 48;
     if (s.rounding === 18) s.rounding = 14;
@@ -279,7 +270,7 @@ export function upgradeLegacySettings(settings = {}) {
   if (s.font === undefined || (s.font === 'system' && s.astraFont !== true && s.schemaVersion !== 5)) s.font = 'astra';
   const moved = { barClock: 'trayClock', barSeconds: 'traySeconds', barShowSearch: 'trayShowSearch', barShowControls: 'trayShowStatus', barShowNotifications: 'trayShowNotifications' };
   for (const [from, to] of Object.entries(moved)) if (s[from] !== undefined && s[to] === undefined) s[to] = s[from];
-  for (const key of Object.keys(s)) if (/^bar[A-Z]/.test(key) || key === 'panelMaterial' || key === 'grain') delete s[key];
+  for (const key of Object.keys(s)) if (/^bar[A-Z]/.test(key) || RETIRED.includes(key) || key === 'waterSounds') delete s[key];
   s.schemaVersion = 5;
   return s;
 }

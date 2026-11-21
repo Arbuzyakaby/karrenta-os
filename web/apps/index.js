@@ -63,7 +63,7 @@ async function handleClick(id, e, root) {
   const customAccent=e.target.closest('[data-custom-accent]');
   if(customAccent){api.state.settings.accent=customAccent.dataset.customAccent;customChanged();return;}
   const customPreset=e.target.closest('[data-custom-preset]');
-  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,waterTint:preset.waterTint,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
+  if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
   const customApp=e.target.closest('[data-custom-app]');
   if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
   const savedStyle=e.target.closest('[data-custom-saved]');

@@ -11,7 +11,7 @@ test('agent tools cover windows, desktop, every AstraSky setting and the schedul
   assert.equal(TOOLS.filter(t => t.function.name === 'settings_set').length, 1, 'one settings_set, from the registry');
   const keys = TOOLS.find(t => t.function.name === 'settings_set').function.parameters.properties.changes.propertyNames.enum;
   for (const key of ['skyMotion', 'explorerView', 'nightLight', 'shellMode', 'shakeToMinimize', 'dockAutoHide', 'theme']) assert.ok(keys.includes(key), key);
-  assert.ok(!keys.includes('waterMode'), 'SkeuoMint water is not offered to the agent');
+  for (const key of ['waterMode', 'lightAngle', 'texture']) assert.ok(!keys.includes(key), key + ' is not offered to the agent');
   assert.ok(!keys.some(key => key.startsWith('bar')), 'no top bar keys');
 });
 

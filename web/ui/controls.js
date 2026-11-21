@@ -9,7 +9,7 @@ function fill(range) {
   const min = Number(range.min || 0), max = Number(range.max || 100), value = Number(range.value);
   const part = max > min ? (value - min) / (max - min) : 0;
   range.style.setProperty('--fill', `${part * 100}%`);
-  // Доля для SkeuoMint: заливка заканчивается ровно под центром бегунка на любом значении.
+  // Доля: заливка заканчивается ровно под центром бегунка на любом значении.
   range.style.setProperty('--fill-n', String(part));
 }
 

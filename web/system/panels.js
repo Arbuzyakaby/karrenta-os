@@ -79,10 +79,10 @@ export function panelMenu(kind, { settings: s, app, running, minimized, windowLi
   if (kind === 'dock') return `<div class="kp-menu"><div class="kp-menu-head"><span class="kp-menu-glyph">${icon('grid')}</span><b>Dock</b></div>
     <span class="kp-menu-label">Край экрана</span>${seg('dockPosition', s.dockPosition, [['left', 'Слева'], ['bottom', 'Снизу'], ['right', 'Справа']])}
     <span class="kp-menu-label">Вид</span>${seg('dockStyle', s.dockStyle, [['floating', 'Парящий'], ['bar', 'Полоса'], ['minimal', 'Без фона']])}
-    <span class="kp-menu-label">Часы и статус</span>${seg('shellMode', s.shellMode, [['tray', 'В трее'], ['corner', 'В капле']])}
+    <span class="kp-menu-label">Часы и статус</span>${seg('shellMode', s.shellMode, [['tray', 'В трее'], ['corner', 'В углу']])}
     <span class="kp-menu-label">Прятать</span>${seg('dockAutoHide', s.dockAutoHide, [['never', 'Нет'], ['smart', 'Умно'], ['always', 'Всегда']])}
     ${check('dockLabels', 'Подписи под значками', s)}${check('dockMagnify', 'Увеличение под курсором', s)}
-    <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button><button class="kp-menu-item" data-panel="settings:shell">${icon('clock')}Трей и капля…</button></div>`;
+    <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button><button class="kp-menu-item" data-panel="settings:shell">${icon('clock')}Трей и уголок…</button></div>`;
   if (kind === 'system') return systemMenu();
   return '';
 }

@@ -19,7 +19,7 @@ import { initDockDrag, initDockMagnify } from './system/panels.js';
 import { resolveScale } from './system/scale.js';
 import { initBridgeOrb, updateBridgeOrb } from './system/bridge-orb.js';
 import { initCornerDrop, initHotCorners } from './system/corner-drop.js';
-import { initWater } from './system/water.js';
+import { initEffects } from './system/effects.js';
 
 document.addEventListener('click', e => {
   const panel=e.target.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
@@ -124,7 +124,7 @@ initBridgeOrb({open:()=>openApp('windows')});
 initCornerDrop({ask:askAgent});
 initDockMagnify({dock:$('#dock'),desktop});
 initHotCorners({settings:()=>state.settings,desktop,run:action=>HOT[action]?.()});
-initWater({desktop,settings:()=>state.settings});
+initEffects({desktop,settings:()=>state.settings});
 initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();

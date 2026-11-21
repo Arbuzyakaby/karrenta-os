@@ -24,7 +24,7 @@ const initial = {
     { id: 'downloads', name: 'Загрузки', type: 'folder', parent: 'home', count: 0 },
     { id: 'readme', name: 'Привет, Karrenta.txt', type: 'text', parent: 'docs', content: 'Добро пожаловать в KarrentaOS.\n\nЭто ваше маленькое цифровое пространство.\n\nОткрывайте приложения из док-панели. Перетаскивайте окна за заголовок. Двойное нажатие на заголовок развернёт окно.\n\nБлокнот сохраняет записи автоматически. В файлах можно создавать папки и документы, загружать и скачивать файлы.\n\nCtrl+Space — поиск приложений\nCtrl+S — сохранить заметку\nEscape — закрыть меню\n\nВсе ваши данные хранятся в этом браузере.', favorite: true },
     { id: 'todo', name: 'Список дел.txt', type: 'text', parent: 'docs', content: 'Планы на сегодня\n\n1. Осмотреться в KarrentaOS\n2. Написать первую заметку\n3. Сделать паузу', favorite: false },
-    { id: 'wallpaper', name: 'Тихая форма.png', type: 'image', parent: 'pictures', src: WALLPAPER, favorite: true },
+    { id: 'wallpaper', name: 'Тихая форма.webp', type: 'image', parent: 'pictures', src: WALLPAPER, favorite: true },
     { id: 'landscape', name: 'Линия горизонта', type: 'art', parent: 'pictures', art: 'landscape', favorite: false },
     { id: 'abstract', name: 'Солнечный день', type: 'art', parent: 'pictures', art: 'abstract', favorite: false },
     { id: 'project-note', name: 'Новый замысел.txt', type: 'text', parent: 'projects', content: 'Каждый большой проект начинается с маленькой идеи.\n\nЧто хочется создать?', favorite: false },

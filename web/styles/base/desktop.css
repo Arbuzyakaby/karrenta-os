@@ -1,0 +1,145 @@
+/* Основа — раскладка рабочего стола, неба, Dock, трея, меню и окон. */
+/* Плотность интерфейса */
+/* Повышенный контраст */
+#desktop[data-scrollbars="hidden"] ::-webkit-scrollbar { width: 0; height: 0; }
+#desktop[data-scrollbars="wide"] ::-webkit-scrollbar { width: 14px; height: 14px; }
+#desktop::before { content: ''; position: absolute; inset: calc(var(--wallpaper-blur, 0px) * -2); z-index: -3; pointer-events: none; }
+#desktop::after { content: none !important; }
+/* «Обои по времени суток»: рассвет, день, сумерки, ночь */
+/* Тёмная тема на светлых обоях: небо темнеет к вечеру, но узнаётся */
+/* Затемнение и тонировка обоев под окнами */
+#desktop .as-wall-tint { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+/* Миниатюры обоев */
+/* ---------- Живое небо ---------- */
+#desktop .as-sky { position: absolute; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; contain: strict; }
+#desktop .as-sky[hidden] { display: none; }
+#desktop .as-stars { position: absolute; inset: 0; }
+#desktop .as-star { position: absolute; width: var(--s, 2px); height: var(--s, 2px); }
+#desktop .as-star.big::before, #desktop .as-star.big::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 7); height: 1px; }
+#desktop .as-star.big::before { transform: translate(-50%, -50%); }
+#desktop .as-star.big::after { transform: translate(-50%, -50%) rotate(90deg); }
+#desktop .as-clouds { position: absolute; inset: 0; }
+#desktop .as-cloud { position: absolute; left: 0; top: var(--y); width: var(--w); height: calc(var(--w) * .32); transform: translate3d(var(--x), 0, 0); }
+#desktop .as-aurora { position: absolute; inset: -20% -10% 30% -10%; }
+#desktop .as-meteor { position: absolute; top: var(--y, 10%); left: var(--x, 60%); width: 160px; height: 1.6px; transform: rotate(-24deg) translate3d(0, 0, 0); }
+/* Ночной свет: тёплый фильтр поверх всего экрана */
+.as-nightlight { position: fixed; inset: 0; z-index: 8999; pointer-events: none; }
+/* Параллакс: небо смещается за указателем */
+#desktop[data-parallax="true"]::before { transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.04); }
+/* Экономия энергии: без движения неба и тяжёлого размытия */
+/* Для разработчиков */
+.as-fps { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 3px 10px; pointer-events: none; }
+#desktop[data-dev-build="true"] .signature-version::after { content: ' · ' attr(data-build); }
+#desktop[data-badges="false"] .kd-badge { display: none !important; }
+#desktop[data-hover-lift="false"] :is(.as-home-card, .as-wall-choice, .as-theme-card, .as-presets > button):hover { transform: none; }
+/* Подсказки: место на экране */
+#desktop[data-toast-pos="top"] .toast { top: 18px; bottom: auto; }
+#desktop[data-toast-pos="top-right"] .toast { top: 18px; bottom: auto; left: auto; right: 18px; transform: none; }
+#desktop[data-toast-pos="bottom-right"] .toast { left: auto; right: 18px; transform: none; }
+#desktop .as-toast-icon { display: grid; place-items: center; width: 24px; height: 24px; }
+#desktop .as-toast-icon .icon { width: 14px; height: 14px; }
+#desktop[data-greeting="false"] .desktop-intro p { display: none; }
+#desktop .toast .as-toast-icon .icon { padding: 0; width: 14px; height: 14px; }
+/* ---------- Эфир: окна, меню, всплывающие панели ---------- */
+/* Облачные карточки внутри окон */
+/* Поля ввода: тонкая линия, подсветка акцентом */
+/* Отклик интерфейса: искра от нажатия и вспышка окна (system/effects.js) */
+#desktop :is(.kd, .kos-drop-capsule)::before { content: none !important; }
+/* ---------- Кнопки ---------- */
+#desktop .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--as-control-h); padding: 0 16px; }
+#desktop :is(.primary-button, .new-button):active:not(:disabled) { transform: scale(.97); }
+#desktop .primary-button .icon { width: 16px; height: 16px; }
+#desktop .soft-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--as-control-h); padding: 0 14px; }
+#desktop .soft-button:active:not(:disabled) { transform: scale(.98); }
+#desktop .soft-button .icon { width: 16px; height: 16px; }
+#desktop .icon-button { display: inline-grid; place-items: center; width: var(--as-control-h); height: var(--as-control-h); }
+#desktop .icon-button:active:not(:disabled), #desktop .icon-button[aria-pressed="true"], #desktop .icon-button.active, #desktop .icon-button.selected, #desktop .icon-button.is-selected {
+  transform: none;
+}
+#desktop .icon-button .icon { width: 18px; height: 18px; }
+#desktop .text-button { padding: 6px 8px; }
+/* Переключатель: капсула с бегунком-звездой */
+#desktop button.toggle { position: relative; flex: none; width: 44px; height: 24px; min-width: 44px; padding: 0; }
+#desktop button.toggle::before { content: none; }
+#desktop button.toggle i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; }
+#desktop button.toggle.on i { transform: translateX(20px); }
+#desktop button.toggle:active i { width: 22px; }
+#desktop button.toggle.on:active i { transform: translateX(16px); }
+/* Ползунок: тонкая дорожка, заполнение акцентом, круглая ручка */
+#desktop input[type="range"] { -webkit-appearance: none; appearance: none; height: 22px; }
+#desktop input[type="range"]::-webkit-slider-runnable-track { height: 5px; }
+#desktop input[type="range"]::-moz-range-track { height: 5px; }
+#desktop input[type="range"]::-moz-range-progress { height: 5px; }
+#desktop input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; }
+#desktop input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; }
+#desktop input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.1); }
+#desktop input[type="range"]:active::-webkit-slider-thumb { transform: scale(.95); }
+#desktop :is(.custom-range, .settings-range) output { padding: 1px 8px; }
+/* Выпадающий список */
+#desktop .k-select { min-height: var(--as-control-h); }
+#desktop .k-select-menu { padding: 5px; }
+#desktop .k-option { min-height: 32px; }
+/* Сегменты */
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort, .as-seg) { display: inline-flex; gap: 2px; padding: 3px; }
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort, .as-seg) > button { min-height: calc(var(--as-control-h) - 6px); padding: 0 12px; }
+/* Флажки задач */
+/* ---------- Значки приложений AstraSky ---------- */
+#desktop .app-icon.as-app { padding: 0; overflow: visible; display: inline-grid; place-items: center; }
+#desktop .app-icon.as-app::after, #desktop .kd-item .app-icon.as-app::after { content: none !important; }
+#desktop .app-icon.as-app > .as-art { width: 100%; height: 100%; display: block; }
+/* ---------- Окна ---------- */
+#desktop .window-titlebar { height: calc(40px * var(--as-density)); min-height: calc(40px * var(--as-density)); padding: 0 6px 0 10px; gap: 10px; }
+#desktop[data-title-align="center"] .window-app-label { margin-inline: auto; }
+#desktop .window-app-label { height: 30px; padding: 0 10px 0 4px; gap: 8px; }
+#desktop .window-app-glyph { width: 22px; height: 22px; }
+#desktop .window-app-glyph .app-icon.as-app { width: 20px; height: 20px; }
+/* Кнопки окна: «Астра» — широкие, как в Windows 11, закрытие розовым закатом */
+#desktop[data-window-buttons="astra"] .window-titlebar { padding-right: 0; }
+#desktop[data-window-buttons="astra"] .window-controls { gap: 0; align-self: stretch; }
+#desktop[data-window-buttons="astra"] .window-controls button { width: 46px; height: 100%; display: grid; place-items: center; }
+#desktop[data-window-buttons="astra"] .window-controls i { display: grid; place-items: center; }
+#desktop[data-window-buttons="astra"] .window-controls .icon { width: 14px; height: 14px; }
+/* «Орбиты»: цветные круги с искрой при наведении */
+#desktop[data-window-buttons="orbs"] .window-controls { gap: 8px; padding: 0 6px; }
+#desktop[data-window-buttons="orbs"] .window-controls button { position: relative; width: 14px; height: 14px; min-width: 14px; }
+#desktop[data-window-buttons="orbs"] .window-controls button::after { content: ''; position: absolute; inset: -6px; }
+#desktop[data-window-buttons="orbs"] .window-controls i { display: grid; place-items: center; }
+#desktop[data-window-buttons="orbs"] .window-controls .icon { width: 9px; height: 9px; }
+#desktop[data-window-buttons="orbs"] .window-controls button:hover { transform: scale(1.15); }
+/* Строгие */
+#desktop[data-window-buttons="minimal"] .window-controls button { width: 32px; height: 30px; }
+#desktop[data-touch="true"] .window-titlebar { height: 48px; min-height: 48px; }
+#desktop[data-touch="true"][data-window-buttons="orbs"] .window-controls { gap: 16px; padding: 0 8px; }
+#desktop[data-touch="true"][data-window-buttons="orbs"] .window-controls button { width: 22px; height: 22px; min-width: 22px; }
+#desktop[data-touch="true"][data-window-buttons="astra"] .window-controls button { width: 52px; }
+/* Общие части приложений: панели инструментов, боковые панели, строки */
+#desktop .sidebar-link { min-height: var(--as-row-h); }
+#desktop .sidebar-link.selected { position: relative; }
+#desktop .sidebar-link.selected::before { content: ''; position: absolute; left: 0; top: 25%; bottom: 25%; width: 3px; }
+/* Диалог приложения (имя файла, переименование) */
+#desktop .app-dialog { padding: 22px; }
+/* Подсказка (toast) */
+#desktop .toast { padding: 12px 18px; }
+/* ---------- Рабочий стол ---------- */
+#desktop .desktop-shortcut .app-icon.as-app { width: calc(52px * var(--desk-icon-k, 1)); height: calc(52px * var(--desk-icon-k, 1)); }
+#desktop[data-signature="false"] .desktop-signature { display: none; }
+/* ---------- Dock: эфирная капсула со светящейся кромкой ---------- */
+#desktop .kd-tip::before { display: none; }
+/* Звезда в углу */
+/* ---------- Всплывающие панели и меню ---------- */
+#desktop .kp-menu, #desktop .context-popup, #desktop .panel-popup { padding: 6px; }
+#desktop :is(.kp-menu-item, .system-menu > button, .context-popup .system-menu button) { min-height: 34px; }
+#desktop .kp-menu-head .app-icon.as-app { width: 34px; height: 34px; }
+/* Пуск: поиск, закреплённые, все приложения */
+#desktop .launcher-search { min-height: 44px; }
+#desktop .launcher-app .app-icon.as-app { width: 46px; height: 46px; }
+/* Центр управления */
+/* Уведомления */
+#desktop .notification-card .app-icon.as-app { width: 30px; height: 30px; }
+/* Обзор окон */
+/* Экран блокировки */
+/* ---------- Виджеты: облачные карточки ---------- */
+/* Светлые обои: подписи значков тёмные с белым ореолом */
+/* Колонка значков прокручивается без видимой полосы */
+#desktop .desktop-shortcuts { overflow-x: hidden; }
+#desktop .desktop-shortcuts::-webkit-scrollbar { display: none; }

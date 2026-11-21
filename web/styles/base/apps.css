@@ -1,0 +1,167 @@
+/* Основа — раскладка приложений: Калькулятор, Музыка, Галерея, Фокус, Корзина, О системе и другие. */
+/* ---------- Калькулятор ---------- */
+#desktop .window-calculator .app-content { padding: 0; }
+#desktop .as-calc { display: grid; grid-template-columns: 1fr minmax(0, 240px); height: 100%; min-height: 0; }
+#desktop .as-calc:not(:has(.as-calc-tape)) { grid-template-columns: 1fr; }
+#desktop .as-calc-main { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px 12px 12px; }
+#desktop .as-calc-head { display: flex; align-items: center; justify-content: space-between; }
+#desktop .as-calc-display { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 10px 8px 4px; }
+#desktop .as-calc-prev { min-height: 18px; }
+#desktop .as-calc-display input { width: 100%; text-align: right; }
+#desktop .as-calc-mem { align-self: flex-end; }
+#desktop .as-calc-memkeys { display: flex; justify-content: space-between; gap: 2px; }
+#desktop .as-calc-memkeys button { flex: 1; height: 28px; }
+#desktop .as-calc-keys { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; min-height: 0; }
+#desktop .as-calc-keys.sci { flex: none; grid-template-columns: repeat(5, 1fr); }
+#desktop .as-calc-keys button { min-height: 40px; }
+#desktop .as-calc-keys button:active { transform: scale(.96); }
+#desktop .as-calc-keys .icon { width: 18px; height: 18px; }
+#desktop .as-calc-tape { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; padding: 12px; }
+#desktop .as-calc-tape header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+#desktop .as-calc-tape-item { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding: 8px 10px; text-align: right; }
+#desktop .as-calc-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 30px; }
+#desktop .as-calc-empty .icon { width: 26px; height: 26px; }
+@container app-window (max-width: 520px) {
+  #desktop .as-calc { grid-template-columns: 1fr; }
+  #desktop .as-calc-tape { display: none; }
+}
+/* ---------- Музыка ---------- */
+#desktop .window-music .app-content { padding: 0; }
+#desktop .as-music { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); height: 100%; min-height: 0; }
+#desktop .as-music-stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 22px; overflow: hidden; }
+#desktop .as-music-cover { position: relative; width: min(240px, 60%); aspect-ratio: 1; overflow: hidden; }
+#desktop .as-music.is-playing .as-music-cover { transform: scale(1.03); }
+#desktop .as-cover-sky { position: absolute; inset: 0; }
+#desktop .as-cover-orbit { position: absolute; left: 50%; top: 50%; width: 120%; height: 40%; transform: translate(-50%, -50%) rotate(-18deg); }
+#desktop .as-cover-star { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+#desktop .as-music-cover b { position: absolute; right: 16px; top: 12px; }
+#desktop .as-music-cover small { position: absolute; left: 16px; bottom: 14px; }
+#desktop .as-music-meta { text-align: center; }
+#desktop .as-music-state { display: inline-flex; align-items: center; gap: 6px; }
+#desktop .as-music-meta h1 { margin-top: 4px; }
+#desktop .as-music-progress { width: min(360px, 100%); }
+#desktop .as-music-progress input { width: 100%; }
+#desktop .as-music-time { display: flex; justify-content: space-between; }
+#desktop .as-music-controls { display: flex; align-items: center; gap: 14px; }
+#desktop .as-music-skip { display: grid; place-items: center; width: 46px; height: 46px; }
+#desktop .as-music-skip .icon { width: 22px; height: 22px; }
+#desktop .as-music-play { display: grid; place-items: center; width: 64px; height: 64px; }
+#desktop .as-music-play:hover { transform: scale(1.06); }
+#desktop .as-music-play:active { transform: scale(.94); }
+#desktop .as-music-play .icon { width: 26px; height: 26px; }
+#desktop .as-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+#desktop .as-eq i { width: 3px; height: 100%; }
+#desktop .as-music-list { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 22px 18px; }
+#desktop .as-music-badge { display: inline-flex; align-items: center; gap: 6px; }
+#desktop .as-music-badge .icon { width: 15px; height: 15px; }
+#desktop .as-music-list h2 { margin: 4px 0 2px; }
+#desktop .as-music-list header p { margin-bottom: 10px; }
+#desktop .as-music-list ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+#desktop .as-track { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; }
+#desktop .as-track-n { width: 22px; display: grid; place-items: center; }
+#desktop .as-track-cover { width: 40px; height: 40px; flex: none; }
+#desktop .as-track-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#desktop .as-music-foot { margin-top: auto; display: flex; align-items: center; gap: 6px; }
+#desktop .as-music-foot .icon { width: 14px; height: 14px; }
+@container app-window (max-width: 640px) {
+  #desktop .as-music { grid-template-columns: 1fr; overflow: auto; }
+  #desktop .as-music-list { overflow: visible; }
+}
+/* ---------- Галерея ---------- */
+#desktop .window-gallery .app-content { padding: 0; }
+#desktop .as-gallery { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+#desktop .as-gallery-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+#desktop .as-gallery-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#desktop .as-gallery-title :is(b, h1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .as-gallery-tools { display: flex; align-items: center; gap: 2px; }
+#desktop .as-zoom { min-width: 50px; text-align: center; }
+#desktop .as-gallery-body { flex: 1; min-height: 0; display: flex; }
+#desktop .as-gallery-stage { position: relative; flex: 1; min-width: 0; display: grid; place-items: center; overflow: hidden; }
+#desktop .as-gallery-photo { max-width: 92%; max-height: 92%; display: grid; place-items: center; transform: scale(var(--zoom, 1)) rotate(var(--rot, 0deg)); }
+#desktop .as-gallery-photo :is(img, .artwork) { max-width: 100%; max-height: calc(100cqh - 200px); min-height: 120px; object-fit: contain; }
+#desktop .as-gallery-photo .artwork { width: min(640px, 80cqw); aspect-ratio: 4 / 3; }
+#desktop .as-gallery-arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 42px; height: 42px; transform: translateY(-50%); }
+#desktop .as-gallery-arrow.left { left: 14px; }
+#desktop .as-gallery-arrow.right { right: 14px; }
+#desktop .as-gallery-info { width: 240px; flex: none; padding: 16px; overflow: auto; }
+#desktop .as-gallery-info h3 { margin-bottom: 10px; }
+#desktop .as-gallery-info dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+#desktop .as-gallery-info dd { margin: 0; word-break: break-word; }
+#desktop .as-gallery-strip { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; }
+#desktop .as-gallery-strip button { flex: none; width: 56px; height: 42px; overflow: hidden; }
+#desktop .as-gallery-strip :is(img, .artwork) { width: 100%; height: 100%; object-fit: cover; }
+#desktop .as-gallery-grid { flex: 1; overflow: auto; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start; }
+#desktop .as-gallery-grid button { position: relative; aspect-ratio: 1; overflow: hidden; }
+#desktop .as-gallery-grid button:hover { transform: scale(1.02); }
+#desktop .as-gallery-grid :is(img, .artwork) { width: 100%; height: 100%; object-fit: cover; }
+#desktop .as-gallery-fav { position: absolute; right: 8px; top: 8px; display: grid; }
+#desktop .as-gallery-fav .icon { width: 16px; height: 16px; }
+/* ---------- Фокус ---------- */
+#desktop .as-focus { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; min-height: 100%; padding: 26px 20px; overflow: hidden; text-align: center; }
+#desktop .as-focus-sky { position: absolute; inset: 0; z-index: -1; }
+#desktop .as-focus-sky i { position: absolute; width: 3px; height: 3px; }
+#desktop .as-focus-sky i:nth-child(1) { left: 15%; top: 20%; }
+#desktop .as-focus-sky i:nth-child(2) { left: 80%; top: 14%; }
+#desktop .as-focus-sky i:nth-child(3) { left: 70%; top: 60%; }
+#desktop .as-focus-sky i:nth-child(4) { left: 25%; top: 70%; }
+#desktop .as-focus-sky i:nth-child(5) { left: 50%; top: 8%; }
+#desktop .as-focus-kicker { display: inline-flex; align-items: center; gap: 6px; }
+#desktop .as-focus-kicker .icon { width: 14px; height: 14px; }
+#desktop .as-focus-head h1 { margin-top: 6px; }
+#desktop .as-focus-presets > button { display: inline-flex; align-items: center; gap: 6px; }
+#desktop .as-focus-presets .icon { width: 15px; height: 15px; }
+#desktop .as-focus-dial { position: relative; width: min(260px, 70vw); aspect-ratio: 1; display: grid; place-items: center; }
+#desktop .as-focus-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#desktop .as-focus-dial > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#desktop .as-focus-actions { display: flex; align-items: center; gap: 14px; }
+#desktop .as-focus-go { min-width: 150px; height: 46px; }
+#desktop .as-focus-stats { display: flex; gap: 10px; }
+#desktop .as-focus-stats div { display: flex; flex-direction: column; min-width: 96px; padding: 10px 14px; }
+/* ---------- Корзина ---------- */
+#desktop .as-trash { display: flex; flex-direction: column; gap: 14px; min-height: 100%; padding: 18px 20px; }
+#desktop .as-trash-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#desktop .as-trash-icon .app-icon { width: 52px; height: 52px; }
+#desktop .as-trash-head > div:nth-child(2) { flex: 1; min-width: 160px; }
+#desktop .as-trash-table { overflow: hidden; }
+#desktop .as-trash-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(110px, 1fr) minmax(100px, 1fr) 80px auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 14px;
+}
+#desktop .as-trash-row.head { min-height: 34px; }
+#desktop .as-trash-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#desktop .as-trash-name svg { width: 26px; height: 26px; flex: none; }
+#desktop .as-trash-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .as-trash-row .soft-button { min-height: 30px; padding: 0 10px; }
+@container app-window (max-width: 600px) {
+  #desktop .as-trash-row { grid-template-columns: 1fr auto; }
+  #desktop .as-trash-row > span:nth-child(2), #desktop .as-trash-row > span:nth-child(3), #desktop .as-trash-row > span:nth-child(4) { display: none; }
+}
+/* ---------- О системе ---------- */
+#desktop .as-aboutapp { position: relative; display: grid; place-items: center; min-height: 100%; padding: 26px; overflow: hidden; }
+#desktop .as-aboutapp-sky i { position: absolute; width: 3px; height: 3px; }
+#desktop .as-aboutapp-sky i:nth-child(1) { left: 12%; top: 18%; }
+#desktop .as-aboutapp-sky i:nth-child(2) { left: 84%; top: 22%; }
+#desktop .as-aboutapp-sky i:nth-child(3) { left: 22%; top: 78%; }
+#desktop .as-aboutapp-sky i:nth-child(4) { left: 74%; top: 82%; }
+#desktop .as-aboutapp-sky i:nth-child(5) { left: 50%; top: 10%; }
+#desktop .as-aboutapp-sky i:nth-child(6) { left: 92%; top: 60%; }
+#desktop .as-aboutapp-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+#desktop .as-aboutapp-icon { width: 96px !important; height: 96px !important; margin-bottom: 6px; }
+#desktop .as-aboutapp-card .as-actions { margin-top: 10px; justify-content: center; }
+#desktop .as-aboutapp-copy { margin-top: 10px; }
+/* ---------- Блокнот ---------- */
+#desktop .window-notes .app-content { padding: 0; }
+#desktop .note-item { margin: 1px 6px; }
+/* ---------- Календарь ---------- */
+#desktop .calendar-grid { gap: 4px; }
+/* ---------- Браузер ---------- */
+#desktop .browser-search { min-height: 48px; }
+#desktop .browser-quick-links > *:hover { transform: translateY(-2px); }
+/* ---------- Терминал ---------- */
+/* ---------- Мои планы ---------- */
+/* ---------- Альбом ---------- */
+#desktop .paint-colors button:hover { transform: scale(1.12); }
