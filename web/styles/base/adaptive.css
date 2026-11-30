@@ -1,0 +1,87 @@
+/* Основа 5.2 — адаптивная раскладка: Dock на любом из четырёх краёв, его новые параметры
+   и перестройка приложений под ширину (контейнер app-window) и высоту окна (data-vspan). Только раскладка. */
+
+/* ---------- Dock: отступ от края, разделители, закрепление ---------- */
+@media (min-width: 700px) {
+  #desktop #dock.kd { --kd-edge: var(--dock-margin, 10px); }
+  #desktop[data-dock-style="bar"] #dock.kd { --kd-edge: 0px; }
+}
+#desktop[data-dock-separators="false"] .kd-sep { display: none; }
+#desktop[data-dock-locked="true"] .kd-handle { display: none; }
+
+/* ---------- Dock сверху ---------- */
+@media (min-width: 700px) {
+  #desktop[data-dock-position="top"] .kd { top: calc(var(--kd-edge) + env(safe-area-inset-top)); bottom: auto; }
+  #desktop[data-dock-style="bar"][data-dock-position="top"] .kd {
+    width: auto;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: auto;
+    margin: 0;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    justify-content: center;
+  }
+  #desktop[data-dock-style="bar"][data-dock-position="top"][data-dock-align="left"] .kd { padding-left: 14px; justify-content: flex-start; }
+  #desktop[data-dock-style="bar"][data-dock-position="top"][data-dock-align="right"] .kd { padding-right: 14px; justify-content: flex-end; }
+  #desktop[data-dock-position="top"] .kd-item :is(.app-icon, .kd-launcher-icon) { transform-origin: 50% 0%; }
+  #desktop[data-dock-position="top"] .kd.kd-magnifying .kd-item { margin-inline: calc(var(--mm) * var(--kd-icon) * .5); }
+  #desktop[data-dock-position="top"] .kd:not(.kd-magnifying) .kd-item:hover :is(.app-icon, .kd-launcher-icon) { transform: translateY(3px); }
+  #desktop[data-dock-position="top"]:not(.dock-no-magnify) .kd-item:hover :is(.app-icon, .kd-launcher-icon) { transform: translateY(6px) scale(1.08); }
+  #desktop[data-dock-position="top"] .kd-dot { top: -7px; bottom: auto; }
+  #desktop[data-dock-position="top"] .kd-sensor { top: 0; bottom: auto; }
+  #desktop:is([data-dock-autohide="always"], [data-dock-autohide="smart"][data-dock-covered="true"])[data-dock-position="top"]:not([data-touch="true"]):not(.dock-peek) .kd:not(:hover):not(:focus-within):not(.kd-dragging):not(.kd-drop) {
+    translate: 0 calc(-100% - var(--kd-edge) - 6px);
+  }
+  /* Рабочий стол отходит от верхнего Dock: значки, виджеты и подсказки начинаются под ним. */
+  #desktop[data-dock-position="top"] .desktop-shortcuts { top: calc(var(--work-top, 8px) + 230px); }
+  #desktop[data-dock-position="top"][data-hide-clock="true"] .desktop-shortcuts { top: calc(var(--work-top, 8px) + 42px); }
+  #desktop[data-dock-position="top"] #desktop-widgets { top: var(--work-top, 8px); }
+  #desktop[data-dock-position="top"]:is([data-toast-pos="top"], [data-toast-pos="top-right"]) .toast { top: calc(var(--work-top, 8px) + 10px); }
+}
+/* Подсказка «Спрятанный Dock выглядывает»: задержка перед скрытием из настроек. */
+@media (min-width: 700px) {
+  #desktop:is([data-dock-autohide="always"], [data-dock-autohide="smart"][data-dock-covered="true"]):not([data-touch="true"]):not(.dock-peek) #dock.kd:not(:hover):not(:focus-within):not(.kd-dragging):not(.kd-drop) {
+    transition-delay: var(--dock-hide-delay, 350ms);
+  }
+}
+#desktop .kd-zones [data-zone="top"] { top: 3px; left: 20%; right: 20%; height: 4px; }
+/* Эскизы в Настройках */
+#desktop .kp-sketch[data-pos="top"] .ks-dock { bottom: auto; top: 2.4cqw; }
+#desktop .kp-sketch[data-pos="top"][data-align="left"] .ks-dock { left: 2.4cqw; translate: none; }
+#desktop .kp-sketch[data-pos="top"][data-align="right"] .ks-dock { left: auto; right: 2.4cqw; translate: none; }
+#desktop .kp-sketch[data-dock="bar"][data-pos="top"] .ks-dock { left: 0; right: 0; top: 0; bottom: auto; }
+#desktop .kp-sketch[data-pos="top"] .ks-win { top: 25%; bottom: 17%; }
+#desktop .kp-sketch[data-shell="corner"][data-pos="top"]:is([data-corner="tr"], [data-corner="tl"]) .ks-drop { top: 12cqw; }
+
+/* ---------- Приложения в невысоком окне (data-vspan: xs < 380 px, s < 520 px) ---------- */
+#desktop .window[data-vspan="s"] .as-music-cover { width: min(150px, 38%); }
+#desktop .window[data-vspan="s"] .as-music-stage { gap: 12px; padding: 16px; }
+#desktop .window[data-vspan="xs"] .as-music-cover { display: none; }
+#desktop .window[data-vspan="xs"] .as-music-stage { gap: 10px; padding: 14px 16px; justify-content: flex-start; }
+#desktop .window[data-vspan="xs"] .as-music-play { width: 52px; height: 52px; }
+#desktop .window[data-vspan="xs"] .as-music-skip { width: 40px; height: 40px; }
+#desktop .window[data-vspan="xs"] .as-music-list { padding: 14px; gap: 8px; }
+#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .tasks-hero { padding: 12px 16px; margin-bottom: 10px; gap: 12px; }
+#desktop .window[data-vspan="xs"] .tasks-hero :is(.tasks-ring, .section-kicker, p) { display: none; }
+#desktop .window[data-vspan="xs"] .tasks-hero h1 { margin: 0; }
+
+/* ---------- Агент и Блокнот в узком окне: список — выдвижная шторка поверх, а не вторая колонка ---------- */
+@container app-window (max-width: 700px) {
+  #desktop .agent-v33.with-chats .agent-sidebar { width: min(280px, 86%); z-index: 30; }
+}
+@container app-window (max-width: 520px) {
+  #desktop .notes-sidebar { width: 132px; padding: 14px 6px; }
+}
+
+/* ---------- Единые заголовки всплывающих окон: название и счётчик слева, одно действие справа ---------- */
+#desktop .popup-title h2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#desktop .popup-title h2 small { font-size: .62em; font-weight: 650; opacity: .55; }
+#desktop .popup-title > button { display: grid; place-items: center; width: 30px; height: 30px; flex: none; }
+#desktop .popup-title > button .icon { width: 16px; height: 16px; }
+
+/* Музыка в одну колонку: плеер занимает свою высоту целиком, плейлист идёт ниже, всё прокручивается. */
+@container app-window (max-width: 640px) {
+  #desktop .as-music { grid-template-rows: auto auto; align-content: start; }
+  #desktop .as-music-stage { overflow: visible; }
+}

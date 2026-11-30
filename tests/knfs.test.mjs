@@ -70,7 +70,7 @@ test('workspace geometry adapts all resize edges to Dock position and hidden str
 });
 test('genie keyframes reverse with monotonic timing for all Dock sides',()=>{
   const rect={left:200,top:100,width:600,height:400},target={x:30,y:450};
-  for(const side of ['left','right','bottom']){const a=genieFrames(rect,target,side),b=genieFrames(rect,target,side,true);assert.equal(a[0].opacity,1);assert.equal(b.at(-1).opacity,1);assert.equal(a.at(-1).transform,b[0].transform);assert.ok(b.every((f,i)=>i===0||f.offset>=b[i-1].offset));}
+  for(const side of ['left','right','bottom','top']){const a=genieFrames(rect,target,side),b=genieFrames(rect,target,side,true);assert.equal(a[0].opacity,1);assert.equal(b.at(-1).opacity,1);assert.equal(a.at(-1).transform,b[0].transform);assert.ok(b.every((f,i)=>i===0||f.offset>=b[i-1].offset));}
 });
 test('calendar uses selected time zone, rejects nonexistent days and navigates weeks across years',()=>{
   const now=new Date('2026-12-31T22:30:00Z');assert.equal(todayIso('Europe/Minsk',now),'2027-01-01');assert.equal(todayIso('UTC',now),'2026-12-31');assert.equal(validDate('2026-02-30'),false);

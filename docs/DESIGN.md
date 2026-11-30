@@ -15,3 +15,11 @@ Explorer follows Windows 11: tabs, back/forward/up/refresh, breadcrumb address b
 Settings are built from the registry (web/core/settings-schema.js): every row has an icon, a label, a hint and a control chosen by type; search finds individual settings. Phones get a status bar, a home screen grid and a four-app Dock.
 
 Styles are split into a base and a theme. web/styles/base/ holds only layout: grids, sizes, spacing, positioning, display and overflow. web/styles/themes/astrasky/ holds everything visual: colour tokens (--kos-* shared tokens and --as-* theme tokens), surfaces, borders, shadows, typography, motion and wallpapers. Base files load first, then the theme, so a new theme is a new folder under styles/themes/ that defines the same tokens and surfaces.
+
+## Version 5.2 — adaptive layout
+
+The Dock can sit on any of the four edges (bottom, top, left, right; phones always bottom). The work area is measured from the Dock's real size through a ResizeObserver, ignoring the magnified or dragged state, and every surface reads it: maximized windows, popups (anchored to the Dock on its edge), the launcher, the widget board, desktop shortcuts and toasts. Layout rules for 5.2 live in web/styles/base/adaptive.css, which loads after the other base files.
+
+Windows carry two size classes: data-span by width and data-vspan by height (xs < 380 px, s < 520 px). Apps hide covers, heroes and secondary chrome in short windows, and turn side lists into solid drawers in narrow ones.
+
+Button placement is shared across apps: the sidebar toggle is the first toolbar button, "create" is a plus, popup titles carry the name and a count on the left and one action on the right, dialogs put Cancel before the primary action, and every Settings section ends with "Сбросить раздел".

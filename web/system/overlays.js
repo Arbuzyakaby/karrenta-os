@@ -26,8 +26,7 @@ export function showWindowMenu(id,from){
   const r=screenRect(el);el.style.left=Math.max(8,Math.min(a.left,viewWidth()-r.width-8))+'px';el.style.top=Math.max(8,Math.min(a.bottom+6,viewHeight()-r.height-8))+'px';
   el.style.setProperty('--origin-x',(a.left+18-Number.parseFloat(el.style.left))+'px');el.style.setProperty('--origin-y','-6px');el.classList.add('anchored');
 }
-const windowsLabel=n=>`${n} ${n%10===1&&n%100!==11?'окно':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'окна':'окон'}`;
-export function showOverview(){showOverlay('overview',`<div class="popup-title"><h2>Открытые окна</h2><span class="small-muted">${windowsLabel(windows.size)}</span></div><div class="overview-grid">${[...windows.entries()].map(([id,w])=>`<button data-restore-window="${id}" class="overview-window"><span class="overview-preview">${appIcon(appOf(id))}<span>${w.minimized?'Свёрнуто':w.el.dataset.size||''}</span></span><b>${esc(windowTitle(id))}</b><small>${w.minimized?'Свёрнуто':'Открыто'}</small></button>`).join('')||'<p class="empty-message">Пока нет открытых окон</p>'}</div>`,'overview-popup');}
+export function showOverview(){showOverlay('overview',`<div class="popup-title"><h2>Открытые окна<small>${windows.size}</small></h2><button data-shell="showdesktop" aria-label="Показать рабочий стол" title="Показать рабочий стол">${icon('desktop')}</button></div><div class="overview-grid">${[...windows.entries()].map(([id,w])=>`<button data-restore-window="${id}" class="overview-window"><span class="overview-preview">${appIcon(appOf(id))}<span>${w.minimized?'Свёрнуто':w.el.dataset.size||''}</span></span><b>${esc(windowTitle(id))}</b><small>${w.minimized?'Свёрнуто':'Открыто'}</small></button>`).join('')||'<p class="empty-message">Пока нет открытых окон</p>'}</div>`,'overview-popup');}
 // Меню панелей по правой кнопке или удержанию: одно и то же для верхней панели и Dock.
 let panelMenuAt=null;
 export function showPanelMenu(kind,app,x,y){
@@ -88,11 +87,33 @@ export function anchorPopup(el, from) {
   if (side === 'left') { left = d.right + gap; top = a.top + a.height / 2 - r.height / 2; }
   else if (side === 'right') { left = d.left - gap - r.width; top = a.top + a.height / 2 - r.height / 2; }
   else if (side === 'bottom') { left = a.left + a.width / 2 - r.width / 2; top = d.top - gap - r.height; }
+  else if (side === 'top') { left = a.left + a.width / 2 - r.width / 2; top = d.bottom + gap; }
   else { left = a.left + a.width / 2 - r.width / 2; top = a.top > vh / 2 ? a.top - gap - r.height : a.bottom + gap; }
   left = Math.max(8, Math.min(vw - r.width - 8, left)); top = Math.max(8, Math.min(vh - r.height - 8, top));
   Object.assign(el.style, { left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto', transform: 'none', margin: '0' });
   el.style.setProperty('--origin-x', (a.left + a.width / 2 - left) + 'px');
   el.style.setProperty('--origin-y', (a.top + a.height / 2 - top) + 'px');
+  el.classList.add('anchored');
+}
+// 5.2: «Все приложения» встаёт у Dock на любом краю: снизу и сверху — по центру рабочей области,
+// слева и справа — сразу за панелью, по центру по высоте. Раньше при Dock сбоку окно уезжало за экран.
+export function placeLauncher(el) {
+  const dock = $('#dock');
+  if (!el || !dock || innerWidth < 700) return;
+  const vw = viewWidth(), vh = viewHeight(), gap = 12, r = { width: el.offsetWidth, height: el.offsetHeight };
+  const side = desktop.dataset.dockPosition || 'bottom', d = screenRect(dock);
+  const css = name => Number.parseFloat(desktop.style.getPropertyValue('--work-' + name)) || 8;
+  const area = { left: css('left'), top: css('top'), width: vw - css('left') - css('right'), height: vh - css('top') - css('bottom') };
+  let left = area.left + area.width / 2 - r.width / 2, top = area.top + area.height - r.height - 4;
+  if (side === 'top') top = d.bottom + gap;
+  if (side === 'left') { left = d.right + gap; top = area.top + area.height / 2 - r.height / 2; }
+  if (side === 'right') { left = d.left - gap - r.width; top = area.top + area.height / 2 - r.height / 2; }
+  if (side === 'bottom') top = d.top - gap - r.height;
+  left = Math.max(8, Math.min(vw - r.width - 8, left)); top = Math.max(8, Math.min(vh - r.height - 8, top));
+  // Снизу окно держится за нижний край: при поиске высота меняется, а Dock не перекрывается.
+  Object.assign(el.style, { left: left + 'px', top: side === 'bottom' ? 'auto' : top + 'px', right: 'auto', bottom: side === 'bottom' ? (vh - top - r.height) + 'px' : 'auto', transform: 'none', margin: '0' });
+  const origin = side === 'left' ? ['0px', '50%'] : side === 'right' ? ['100%', '50%'] : side === 'top' ? ['50%', '0px'] : ['50%', '100%'];
+  el.style.setProperty('--origin-x', origin[0]); el.style.setProperty('--origin-y', origin[1]);
   el.classList.add('anchored');
 }
 function showOverlay(type, html, cls = '') {
@@ -101,6 +122,7 @@ function showOverlay(type, html, cls = '') {
   $('#overlays').innerHTML = `<div class="overlay-dismiss" data-shell="dismiss"></div><section class="popup glass ${cls}" aria-label="${esc(type)}">${html}</section>`;
   overlay = type;
   if (ANCHORED.includes(type)) anchorPopup($('#overlays .popup'), trigger);
+  if (type === 'launcher') placeLauncher($('#overlays .popup'));
   requestAnimationFrame(() => autoFocus($('.popup input, .popup button')));
   return true;
 }
@@ -121,7 +143,7 @@ export function showLauncher(searchMode = false) {
   $('#launcher-search')?.addEventListener('input', e => { $('#launcher-grid').innerHTML = launcher(e.target.value); });
 }
 export function showControls() {
-  showOverlay('controls', `<div class="popup-title"><h2>Центр управления</h2><button data-open="settings" aria-label="Настройки">${icon('settings')}</button></div><div class="control-tiles"><button data-setting-toggle="wifi" class="control-tile ${state.settings.wifi ? 'on' : ''}">${icon('wifi')}<span>Wi-Fi<small>${state.settings.wifi ? 'Karrenta Network' : 'Выключен'}</small></span></button><button data-setting-toggle="bluetooth" class="control-tile ${state.settings.bluetooth ? 'on' : ''}">${icon('bluetooth')}<span>Bluetooth<small>${state.settings.bluetooth ? 'Включён' : 'Выключен'}</small></span></button><button data-setting-toggle="dnd" class="control-tile ${state.settings.dnd ? 'on' : ''}">${icon('moon')}<span>Не беспокоить<small>${state.settings.dnd ? 'Включено' : 'Выключено'}</small></span></button><button data-setting-toggle="dark" class="control-tile ${state.settings.dark ? 'on' : ''}">${icon(state.settings.dark ? 'moon' : 'sun')}<span>Небо<small>${state.settings.dark ? 'Ночное' : 'Дневное'}</small></span></button><button data-setting-toggle="nightLight" class="control-tile ${state.settings.nightLight ? 'on' : ''}">${icon('sunrise')}<span>Ночной свет<small>${state.settings.nightLight ? 'Тёплый экран' : 'Выключен'}</small></span></button><button data-setting-toggle="meteors" class="control-tile ${state.settings.meteors ? 'on' : ''}">${icon('spark')}<span>Звездопад<small>${state.settings.meteors ? 'Включён' : 'Выключен'}</small></span></button></div><label class="slider-label">${icon('sun')}<span>Яркость</span><input data-system-range="brightness" type="range" min="45" max="100" value="${state.settings.brightness}" aria-label="Яркость"></label><label class="slider-label">${icon('volume')}<span>Громкость</span><input data-system-range="volume" type="range" min="0" max="100" value="${state.settings.volume}" aria-label="Громкость"></label><div class="control-footer">${icon('battery')}<span>Питание подключено</span><strong>100%</strong></div><div class="control-power"><button data-shell="lock">${icon('lock')}Блокировка</button><button data-shell="restart">${icon('refresh')}Перезапуск</button><button data-shell="power">${icon('power')}Выключить</button></div>`, 'controls-popup');
+  showOverlay('controls', `<div class="popup-title"><h2>Центр управления</h2><button data-open="settings" aria-label="Настройки" title="Настройки">${icon('settings')}</button></div><div class="control-tiles"><button data-setting-toggle="wifi" class="control-tile ${state.settings.wifi ? 'on' : ''}">${icon('wifi')}<span>Wi-Fi<small>${state.settings.wifi ? 'Karrenta Network' : 'Выключен'}</small></span></button><button data-setting-toggle="bluetooth" class="control-tile ${state.settings.bluetooth ? 'on' : ''}">${icon('bluetooth')}<span>Bluetooth<small>${state.settings.bluetooth ? 'Включён' : 'Выключен'}</small></span></button><button data-setting-toggle="dnd" class="control-tile ${state.settings.dnd ? 'on' : ''}">${icon('moon')}<span>Не беспокоить<small>${state.settings.dnd ? 'Включено' : 'Выключено'}</small></span></button><button data-setting-toggle="dark" class="control-tile ${state.settings.dark ? 'on' : ''}">${icon(state.settings.dark ? 'moon' : 'sun')}<span>Небо<small>${state.settings.dark ? 'Ночное' : 'Дневное'}</small></span></button><button data-setting-toggle="nightLight" class="control-tile ${state.settings.nightLight ? 'on' : ''}">${icon('sunrise')}<span>Ночной свет<small>${state.settings.nightLight ? 'Тёплый экран' : 'Выключен'}</small></span></button><button data-setting-toggle="meteors" class="control-tile ${state.settings.meteors ? 'on' : ''}">${icon('spark')}<span>Звездопад<small>${state.settings.meteors ? 'Включён' : 'Выключен'}</small></span></button></div><label class="slider-label">${icon('sun')}<span>Яркость</span><input data-system-range="brightness" type="range" min="45" max="100" value="${state.settings.brightness}" aria-label="Яркость"></label><label class="slider-label">${icon('volume')}<span>Громкость</span><input data-system-range="volume" type="range" min="0" max="100" value="${state.settings.volume}" aria-label="Громкость"></label><div class="control-footer">${icon('battery')}<span>Питание подключено</span><strong>100%</strong></div><div class="control-power"><button data-shell="lock">${icon('lock')}Блокировка</button><button data-shell="restart">${icon('refresh')}Перезапуск</button><button data-shell="power">${icon('power')}Выключить</button></div>`, 'controls-popup');
 }
 export function showSystem(from) {
   if (from) trigger = from;
@@ -139,11 +161,11 @@ export function lockScreen(power = false) {
   el.querySelector('[data-unlock]').focus({preventScroll:true});
 }
 export function showCalendarPopup() {
-  showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь">${icon('external')}</button></div><div class="today-date">${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Minsk' })}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
+  showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь" title="Открыть календарь">${icon('external')}</button></div><div class="today-date">${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Minsk' })}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
 }
 export function showNotifications() {
   state.notificationsSeen = Date.now(); persist(); renderDockSoon();
-  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления</h2><span class="small-muted">${state.notifications.length}</span></div><div class="notification-history">${state.notifications.length?state.notifications.map(n=>`<article class="notification-card">${icon('check')}<div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></article>`).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
+  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления${state.notifications.length?`<small>${state.notifications.length}</small>`:''}</h2><button data-panel="settings:notifications" aria-label="Настройки уведомлений" title="Настройки уведомлений">${icon('settings')}</button></div><div class="notification-history">${state.notifications.length?state.notifications.map(n=>`<article class="notification-card">${icon('check')}<div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></article>`).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
 }
 export function contextMenu(event) {
   const panel=event.target.closest('#dock, #corner-drop'),dockApp=event.target.closest('[data-dock-app]')?.dataset.dockApp;

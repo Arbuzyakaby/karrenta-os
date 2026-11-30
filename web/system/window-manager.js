@@ -8,6 +8,7 @@ import { launchApp, cleanupApp } from '../apps/index.js';
 import { useWindow, forgetWindow } from '../apps/shared.js';
 import { genieFrames, detectShake, spanOf, placeWindow, openFrames, closeFrames, flipFrames } from './motion.js';
 import { burst, sound } from './effects.js';
+import { bounceDockIcon } from './panels.js';
 import { appOf, windowsOf, nextWindowId, windowNumber, MULTI, MAX_WINDOWS } from './instances.js';
 import { viewWidth, viewHeight, point, rect as screenRect } from './scale.js';
 
@@ -45,14 +46,37 @@ const preferred = {
   tasks: [640, 620], focus: [580, 650], paint: [820, 620], windows: [460, 640],
 };
 function minimumSize(id) { const app = appOf(id); return { width: app === 'calculator' ? 290 : app === 'windows' ? 340 : 320, height: app === 'calculator' ? 380 : app === 'windows' ? 440 : 300 }; }
+// 5.2: рабочая область следует за настоящим размером Dock. Размер меряется в покое: лупа под курсором
+// и перетаскивание раздувают панель, но окна от этого не прыгают.
+let dockRest = null;
+function dockSize() {
+  const dock = $('#dock');
+  if (!dock) return {};
+  if (!dockRest || !dock.matches('.kd-magnifying, .kd-dragging, .kd-lifted')) dockRest = { width: dock.offsetWidth, height: dock.offsetHeight };
+  return dockRest;
+}
+let dockWatch = null;
+function watchDock() {
+  const dock = $('#dock');
+  if (dockWatch || !dock || typeof ResizeObserver !== 'function') return;
+  let frame = 0;
+  dockWatch = new ResizeObserver(() => {
+    if (dock.matches('.kd-magnifying, .kd-dragging, .kd-lifted')) return;
+    const was = dockRest; dockRest = null; const now = dockSize();
+    if (was && Math.abs(was.width - now.width) < 1 && Math.abs(was.height - now.height) < 1) return;
+    cancelAnimationFrame(frame); frame = requestAnimationFrame(() => updateWorkArea());
+  });
+  dockWatch.observe(dock);
+}
 function viewportSize() {
   const viewport = { width: viewWidth(), height: viewHeight(), touch: matchMedia('(hover:none)').matches };
-  viewport.area = workArea(viewport, state.settings, screenRect($('#dock'))); return viewport;
+  viewport.area = workArea(viewport, state.settings, dockSize()); return viewport;
 }
 export const currentArea = () => viewportSize().area;
 export function updateWorkArea() {
+  watchDock();
   const vp = viewportSize(), a = vp.area;
-  const dock = $('#dock'); if (innerWidth >= 700 && state.settings.dockPosition !== 'bottom') dock.scrollLeft = 0; else dock.scrollTop = 0;
+  const dock = $('#dock'); if (innerWidth >= 700 && ['left', 'right'].includes(state.settings.dockPosition)) dock.scrollLeft = 0; else dock.scrollTop = 0;
   for (const [key, value] of Object.entries({ left: a.left, top: a.top, right: vp.width - a.right, bottom: vp.height - a.bottom, width: a.width, height: a.height })) desktop.style.setProperty('--work-' + key, value + 'px');
   windows.forEach((w, id) => { w.effect?.cancel(); w.effect = null; if (w.minimized) { w.el.classList.add('minimized'); w.el.classList.remove('minimizing'); } if (w.snap && !w.maximized) setBounds(w.el, snapBounds(w.snap)); else if (!w.maximized) setBounds(w.el, fitBounds(readBounds(w.el), vp, minimumSize(id))); });
   updateDockCover();
@@ -80,7 +104,7 @@ export function updateDockCover() {
     if (w.minimized) return false;
     if (w.maximized) return true;
     const b = readBounds(w.el);
-    return side === 'bottom' ? b.top + b.height > vh - band : side === 'left' ? b.left < band : b.left + b.width > vw - band;
+    return side === 'bottom' ? b.top + b.height > vh - band : side === 'top' ? b.top < band : side === 'left' ? b.left < band : b.left + b.width > vw - band;
   });
   desktop.dataset.dockCovered = String(covered);
 }
@@ -139,7 +163,9 @@ function targetWindow(app, params) {
   return next || latest;
 }
 // Класс ширины каждого окна — для перестройки приложений под размер (шторка, меню «⋯»).
-const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => { for (const entry of entries) { const span = spanOf(entry.contentRect.width); if (entry.target.dataset.span !== span) entry.target.dataset.span = span; } }) : null;
+// 5.2: и класс высоты (data-vspan) — невысокие окна прячут крупные заголовки и обложки, чтобы главное помещалось.
+const vspanOf = height => height < 380 ? 'xs' : height < 520 ? 's' : 'm';
+const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => { for (const entry of entries) { const span = spanOf(entry.contentRect.width), vspan = vspanOf(entry.contentRect.height); if (entry.target.dataset.span !== span) entry.target.dataset.span = span; if (entry.target.dataset.vspan !== vspan) entry.target.dataset.vspan = vspan; } }) : null;
 
 const controls = () => `<div class="window-controls"><button data-window="minimize" class="wc-min" aria-label="Свернуть"><i>${icon('minus')}</i></button><button data-window="maximize" class="wc-max" aria-label="Развернуть"><i>${icon('maximize')}</i></button><button data-window="close" class="wc-close close-window" aria-label="Закрыть"><i>${icon('close')}</i></button></div>`;
 
@@ -205,9 +231,10 @@ export function openApp(app, params = {}) {
   if (state.settings.windowOpen !== 'none' && !reducedMotion()) {
     win.effect = el.animate(openFrames(state.settings.windowOpen, radius), { duration: duration(state.settings.windowOpen === 'drop' ? 460 : 300), easing: spring() });
     win.effect.finished.then(() => { if (win.effect?.playState === 'finished') win.effect = null; }, () => {});
-    if (state.settings.windowOpen === 'drop') { const r = screenRect(el); burst(r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) * .7); }
+    // 5.2: синий круг-вспышка по центру нового окна убран — окно появляется само, без пятна на экране.
   }
   sound('drop');
+  bounceDockIcon(appOf(id));
   if (state.settings.appsOpenMaximized && innerWidth >= 700 && !state.windowLayout[id]) requestAnimationFrame(() => { if (windows.get(id) && !windows.get(id).maximized) maximizeWindow(id, false); });
   return id;
 }

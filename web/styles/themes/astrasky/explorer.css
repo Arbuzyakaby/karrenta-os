@@ -1,6 +1,6 @@
 /* AstraSky — Проводник в духе Windows 11: вкладки, адресная строка, панель команд, дерево, восемь видов, области, меню. */
-#desktop .ex { font-size: 13px; --ex-row: calc(30px * var(--as-density)); }
-#desktop .ex.compact { --ex-row: calc(24px * var(--as-density)); }
+#desktop .ex { font-size: 13px; --ex-row: calc(34px * var(--as-density)); }
+#desktop .ex.compact { --ex-row: calc(27px * var(--as-density)); }
 /* Вкладки */
 #desktop .ex-tabs { scrollbar-width: none; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 #desktop .ex-tab { border-radius: 10px 10px 0 0; color: var(--muted); transition: background-color var(--t-fast); }
@@ -18,7 +18,9 @@
 #desktop .ex-nb { border-radius: 9px; color: var(--ink); }
 #desktop .ex-nb:hover:not(:disabled) { background: var(--as-hover); }
 #desktop .ex-nb:disabled { opacity: .3; }
-#desktop .ex-address { border-radius: 10px; background: var(--as-well); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .ex-nb.on { color: var(--kos-accent-ink); }
+#desktop .ex-nb-sep { background: var(--as-line-strong); }
+#desktop .ex-address { border-radius: 12px; background: var(--as-well); box-shadow: inset 0 0 0 1px var(--as-line); }
 #desktop .ex-address.editing { box-shadow: inset 0 0 0 1px var(--kos-accent), 0 0 0 3px var(--as-glow); }
 #desktop .ex-address-root { border-radius: 7px; color: var(--kos-accent-ink); }
 #desktop .ex-address-root:hover { background: var(--as-hover); }
@@ -28,13 +30,13 @@
 #desktop .ex-crumb.drop-target { background: var(--as-select); box-shadow: inset 0 0 0 1px var(--kos-accent); }
 #desktop .ex-crumb-sep { color: var(--faint); }
 #desktop .ex-address-input { background: transparent !important; box-shadow: none !important; font-size: 13px; }
-#desktop .ex-search { border-radius: 10px; }
+#desktop .ex-search { border-radius: 12px; }
 #desktop .ex-search > .icon { color: var(--muted); }
 #desktop .ex-search input { font-size: 13px; }
 #desktop .ex-search-clear { border-radius: 6px; color: var(--muted); }
 #desktop .ex-search-clear:hover { background: var(--as-hover); }
 /* Панель команд */
-#desktop .ex-cmdbar { background: var(--as-glass-strong); border-bottom: 1px solid var(--as-line); scrollbar-width: none; }
+#desktop .ex-cmdbar { background: var(--as-glass-strong); border-bottom: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); scrollbar-width: none; }
 #desktop :is(.ex-cmd-btn, .ex-cmd-drop, .ex-cmd-new) { border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 #desktop :is(.ex-cmd-btn, .ex-cmd-drop, .ex-cmd-new):hover:not(:disabled) { background: var(--as-hover); }
 #desktop :is(.ex-cmd-btn, .ex-cmd-drop, .ex-cmd-new):disabled { opacity: .32; }
@@ -51,9 +53,9 @@
 #desktop .ex-cmdbar [data-action="file-delete-selected"]:not(:disabled):hover { color: var(--kos-danger); }
 /* Тело: дерево, содержимое, боковая область */
 #desktop .ex-body { background: var(--as-glass-strong); }
-#desktop .ex-nav { border-right: 1px solid var(--as-line); }
+#desktop .ex-nav { border-right: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); }
 #desktop .ex-nav hr { border: 0; background: var(--as-line); }
-#desktop .ex-node-row { border-radius: 7px; color: var(--ink); }
+#desktop .ex-node-row { border-radius: 9px; color: var(--ink); }
 #desktop .ex-node-row:hover { background: var(--as-hover); }
 #desktop .ex-node-row.current { background: var(--as-select); font-weight: 650; }
 #desktop .ex-node-row.current::before { border-radius: 3px; background: var(--kos-accent); }
@@ -61,7 +63,7 @@
 #desktop .ex-twisty, #desktop .ex-twisty-space { border-radius: 5px; color: var(--muted); }
 #desktop .ex-twisty:hover { background: var(--as-hover); color: var(--ink); }
 #desktop .ex-twisty .icon { transition: transform var(--t-fast) var(--ease); }
-#desktop .ex-node-name { font-size: 12.8px; }
+#desktop .ex-node-name { font-size: 13px; }
 #desktop .ex-node-pin { color: var(--faint); }
 #desktop .ex-place { border-radius: 6px; color: #fff; }
 #desktop .ex-place .icon { color: #fff; stroke-width: 2; }
@@ -80,7 +82,7 @@
 #desktop .ex-group-title::after { background: var(--as-line); }
 #desktop .ex-group-title small { color: var(--faint); font-weight: 600; }
 /* Элемент: общее */
-#desktop .ex-item { border-radius: 8px; color: var(--ink); outline: none; transition: background-color 80ms; }
+#desktop .ex-item { border-radius: 10px; color: var(--ink); outline: none; transition: background-color 80ms; }
 #desktop .ex-item:hover { background: var(--as-hover); }
 #desktop .ex-item.is-selected { background: var(--as-select); box-shadow: inset 0 0 0 1px var(--as-select-line); }
 #desktop .ex-item.is-cut { opacity: .5; }
@@ -93,9 +95,9 @@
 #desktop .ex-thumb { border-radius: 6px; background: var(--as-well); box-shadow: inset 0 0 0 1px var(--as-line); }
 #desktop .ex-thumb :is(img, .artwork) { border-radius: 0; }
 /* Значки разных размеров */
-#desktop .ex-items.v-xl { --cell: 210px; --ico: 176px; }
-#desktop .ex-items.v-large { --cell: 132px; --ico: 96px; }
-#desktop .ex-items.v-medium { --cell: 96px; --ico: 56px; }
+#desktop .ex-items.v-xl { --cell: 220px; --ico: 176px; }
+#desktop .ex-items.v-large { --cell: 144px; --ico: 96px; }
+#desktop .ex-items.v-medium { --cell: 108px; --ico: 58px; }
 #desktop .ex-items:is(.v-xl, .v-large, .v-medium) .ex-name { font-size: 12.5px; line-height: 1.3; }
 #desktop .ex-items:is(.v-small, .v-list) .ex-name { font-size: 12.8px; }
 /* Таблица */
@@ -107,7 +109,7 @@
 #desktop .ex-head .ex-cell.sorted { color: var(--ink); }
 #desktop .ex-head .ex-cell .icon { color: var(--kos-accent-ink); }
 #desktop .ex-col-grip::after { background: var(--as-line-strong); }
-#desktop .ex-items.v-details .ex-item { border-radius: 6px; }
+#desktop .ex-items.v-details .ex-item { border-radius: 9px; }
 #desktop .ex-items.v-details .ex-cell { color: var(--muted); font-size: 12.5px; }
 #desktop .ex-items.v-details .ex-c-name { color: var(--ink); font-size: 13px; }
 #desktop .ex-items.v-details .ex-c-size { font-variant-numeric: tabular-nums; }
@@ -119,10 +121,10 @@
 #desktop .ex-content-main .ex-name { font-weight: 650; font-size: 13.5px; }
 #desktop .ex-content-main small, #desktop .ex-content-meta small { color: var(--muted); font-size: 11.5px; }
 /* Главная, Этот компьютер, Галерея */
-#desktop .ex-section > h2 { font-size: 14px; font-weight: 750; }
+#desktop .ex-section > h2 { font-size: 14.5px; font-weight: 750; letter-spacing: -.005em; }
 #desktop .ex-section > h2 .icon { color: var(--kos-accent-ink); }
 #desktop .ex-quick-item {
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--as-card);
   box-shadow: var(--as-shadow-xs), inset 0 0 0 1px var(--as-line);
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast);
@@ -133,9 +135,9 @@
 #desktop .ex-quick-item b { font-size: 13px; }
 #desktop .ex-quick-item small { color: var(--muted); font-size: 11.5px; }
 #desktop .ex-pin { color: var(--faint); }
-#desktop .ex-recent { border-radius: 14px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .ex-recent { border-radius: 16px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line); }
 #desktop .ex-hint { color: var(--muted); font-size: 12.5px; }
-#desktop .ex-drive { border-radius: 14px; background: var(--as-card); box-shadow: var(--as-shadow-xs), inset 0 0 0 1px var(--as-line); transition: transform var(--t-fast) var(--ease); }
+#desktop .ex-drive { border-radius: 16px; background: var(--as-card); box-shadow: var(--as-shadow-xs), inset 0 0 0 1px var(--as-line); transition: transform var(--t-fast) var(--ease); }
 #desktop .ex-drive:hover { background: color-mix(in srgb, var(--as-card) 70%, var(--as-hover)); }
 #desktop .ex-drive.drop-target { box-shadow: inset 0 0 0 2px var(--kos-accent); }
 #desktop .ex-drive-text b { font-size: 13px; }
@@ -151,7 +153,7 @@
 #desktop .ex-empty h2 { color: var(--ink); font-size: 16px; font-weight: 750; }
 #desktop .ex-empty p { font-size: 12.5px; }
 /* Области сведений и просмотра */
-#desktop .ex-side { border-left: 1px solid var(--as-line); }
+#desktop .ex-side { border-left: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); }
 #desktop .ex-details-art .ex-thumb.big { border-radius: 12px; }
 #desktop .ex-side h3 { font-size: 15px; font-weight: 750; }
 #desktop .ex-side dt { color: var(--muted); font-size: 11.5px; font-weight: 600; }
@@ -162,21 +164,21 @@
 #desktop .ex-preview-text { border-radius: 12px; background: var(--as-card-solid); box-shadow: inset 0 0 0 1px var(--as-line); font: 12.5px/1.6 var(--user-font); }
 #desktop .ex-preview-text.mono { font-family: 'Cascadia Code', Consolas, monospace; font-size: 12px; }
 /* Строка состояния */
-#desktop .ex-status { font-size: 12px; color: var(--muted); background: var(--as-glass-strong); border-top: 1px solid var(--as-line); }
+#desktop .ex-status { font-size: 12px; color: var(--muted); background: var(--as-glass-strong); border-top: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); }
 #desktop .ex-status .ex-sep { color: var(--faint); }
 #desktop .ex-clip { border-radius: 99px; background: var(--as-select); color: var(--kos-accent-ink); font-weight: 600; }
 #desktop .ex-status-view { border-radius: 6px; color: var(--muted); }
 #desktop .ex-status-view:hover { background: var(--as-hover); }
 #desktop .ex-status-view.on { background: var(--as-select); color: var(--kos-accent-ink); }
 /* Меню Windows 11 */
-#desktop .ex-menu { border-radius: 12px; animation: ex-menu-in calc(140ms * var(--motion-scale)) var(--ease); }
+#desktop .ex-menu { border-radius: 14px; animation: ex-menu-in calc(140ms * var(--motion-scale)) var(--ease); }
 @keyframes ex-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 #desktop .ex-menu hr { border: 0; background: var(--as-line); }
 #desktop .ex-menu-row { border-bottom: 1px solid var(--as-line); }
 #desktop .ex-menu-row button { border-radius: 8px; color: var(--ink); }
 #desktop .ex-menu-row button:hover:not(:disabled) { background: var(--as-hover); }
 #desktop .ex-menu-row button:disabled { opacity: .3; }
-#desktop .ex-menu-item { border-radius: 7px; font-size: 12.8px; font-weight: 550; color: var(--ink); }
+#desktop .ex-menu-item { border-radius: 9px; font-size: 12.8px; font-weight: 550; color: var(--ink); }
 #desktop .ex-menu-item:hover:not(:disabled), #desktop .ex-menu-item:focus-visible { background: var(--as-hover); outline: none; }
 #desktop .ex-menu-item:disabled { opacity: .35; }
 #desktop .ex-menu-item kbd { font: 11px var(--user-font); color: var(--faint); }

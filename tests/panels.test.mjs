@@ -13,6 +13,19 @@ test('dock drop zone picks the nearest side edge and the place along it', () => 
   assert.deepEqual(dockZone(1400, 870, 1440, 900), { position: 'bottom', align: 'right' });
   assert.deepEqual(dockZone(30, 450, 1440, 900), { position: 'left', align: 'center' });
   assert.deepEqual(dockZone(1420, 120, 1440, 900), { position: 'right', align: 'left' });
+  assert.deepEqual(dockZone(720, 20, 1440, 900), { position: 'top', align: 'center' }, '5.2: the top edge takes the Dock too');
+  assert.deepEqual(dockZone(1300, 15, 1440, 900), { position: 'top', align: 'right' });
+});
+
+test('5.2: a top Dock pushes windows down and the edge margin is reserved', () => {
+  const vp = { width: 1440, height: 900 };
+  const top = workArea(vp, { dockPosition: 'top', dockStyle: 'floating' }, { width: 900, height: 70 });
+  assert.equal(top.top, 70 + 10 + 10, 'Dock height, its margin and a gap');
+  assert.equal(top.bottom, 900 - 8, 'the bottom edge is free');
+  const far = workArea(vp, { dockPosition: 'bottom', dockStyle: 'floating', dockMargin: 30 }, { height: 70 });
+  assert.equal(far.bottom, 900 - (70 + 30 + 10));
+  const phone = workArea({ width: 390, height: 844 }, { dockPosition: 'top' }, { height: 70 });
+  assert.equal(phone.top, 8, 'phones keep the Dock at the bottom');
 });
 
 test('top bar settings from 3.x move into the tray and old keys disappear', () => {
@@ -75,7 +88,7 @@ test('dock lists pinned apps, then open ones, then the trash, each part optional
 test('panel menus and settings pages expose the same actions', () => {
   const s = normalizeAppearance({ pinnedApps: ['notes'] });
   assert.ok(panelMenu('app', { settings: s, app: 'notes', running: true }).includes('data-panel="unpin:notes"'));
-  for (const action of ['set:dockPosition=left', 'set:shellMode=corner', 'set:dockAutoHide=smart']) assert.ok(panelMenu('dock', { settings: s }).includes(`data-panel="${action}"`), action);
+  for (const action of ['set:dockPosition=left', 'set:dockPosition=top', 'toggle:dockLocked', 'set:shellMode=corner', 'set:dockAutoHide=smart']) assert.ok(panelMenu('dock', { settings: s }).includes(`data-panel="${action}"`), action);
   assert.ok(systemMenu('4.0.0').includes('data-shell="lock"'));
   assert.ok(customizationPage('dock', s).includes('data-panel="set:dockStyle=minimal"'));
   assert.ok(customizationPage('shell', s).includes('data-panel="set:shellMode=corner"'));
@@ -113,7 +126,11 @@ test('hot corners, dock lens, shake and window size classes', () => {
 
 test('settings registry validates every key for the agent and for imports', () => {
   assert.deepEqual(checkSetting('dockPosition', 'left'), { ok: true, value: 'left' });
-  assert.equal(checkSetting('dockPosition', 'top').ok, false);
+  assert.deepEqual(checkSetting('dockPosition', 'top'), { ok: true, value: 'top' });
+  assert.equal(checkSetting('dockPosition', 'middle').ok, false);
+  assert.deepEqual(checkSetting('dockMargin', 99), { ok: true, value: 40 });
+  assert.deepEqual(checkSetting('dockClick', 'focus'), { ok: true, value: 'focus' });
+  for (const key of ['dockMargin', 'dockLocked', 'dockTooltips', 'dockBounce', 'dockSeparators', 'dockBlur', 'dockShadow', 'dockHideDelay', 'dockClick']) assert.ok(SCHEMA.some(item => item.key === key && item.section === 'dock'), key);
   assert.deepEqual(checkSetting('glassBlur', 400), { ok: true, value: 40 });
   assert.deepEqual(checkSetting('uiSounds', 'true'), { ok: true, value: true });
   assert.equal(checkSetting('waterMode', 'calm').ok, false, 'water settings are gone');

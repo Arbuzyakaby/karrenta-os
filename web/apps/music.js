@@ -1,12 +1,97 @@
 import { local, formatTime, api } from './shared.js';
 import { icon } from '../ui/icons.js';
 
+// 5.2: настоящая музыка вместо гула. До 5.2 «трек» был тремя синусоидами одного аккорда, которые звучали
+// непрерывно и слегка расходились по высоте — получался плывущий гул. Теперь каждый трек — генеративный
+// эмбиент: свой темп, тональность и последовательность аккордов, мягкий пэд, бас, перебор с эхом и реверберацией.
+// Случайность засеяна номером такта, поэтому трек звучит одинаково при каждом прослушивании.
 export const tracks = [
-  { title: 'Тихое утро', artist: 'Karrenta Soundscapes', duration: 240, notes: [130.81, 164.81, 196], color: 'sage' },
-  { title: 'Между строк', artist: 'Karrenta Soundscapes', duration: 216, notes: [146.83, 174.61, 220], color: 'sand' },
-  { title: 'После дождя', artist: 'Karrenta Soundscapes', duration: 288, notes: [110, 138.59, 164.81], color: 'dusk' },
+  { title: 'Тихое утро', artist: 'Karrenta Soundscapes', duration: 240, color: 'sage', bpm: 72, root: 48, scale: 'major', chords: [0, 5, 3, 4], density: .55, bright: 1500 },
+  { title: 'Между строк', artist: 'Karrenta Soundscapes', duration: 216, color: 'sand', bpm: 84, root: 50, scale: 'dorian', chords: [0, 3, 6, 4], density: .7, bright: 1900 },
+  { title: 'После дождя', artist: 'Karrenta Soundscapes', duration: 288, color: 'dusk', bpm: 64, root: 45, scale: 'minor', chords: [0, 5, 2, 6], density: .42, bright: 1150 },
 ];
-let audioContext, audioNodes = [], musicInterval;
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10] };
+// Нота ступени лада: ступень может быть больше 6 или отрицательной — тогда меняется октава.
+export function degreeNote(track, step, octave = 0) {
+  const scale = SCALES[track.scale] || SCALES.major, i = ((step % 7) + 7) % 7;
+  return track.root + scale[i] + 12 * (Math.floor(step / 7) + octave);
+}
+export const noteHz = midi => 440 * 2 ** ((midi - 69) / 12);
+// Аккорд такта: трезвучие с септимой на ступени из последовательности трека.
+export function chordAt(track, bar) {
+  const base = track.chords[Math.floor(bar / 2) % track.chords.length];
+  return [0, 2, 4, 6].map(k => degreeNote(track, base + k));
+}
+function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+let audioContext, engine = null, musicInterval;
+const musicLevel = () => Math.max(.0001, (api.state.settings.volume ?? 70) / 100 * .7);
+
+function reverbBuffer(ctx) {
+  const length = Math.round(ctx.sampleRate * 3.4), buffer = ctx.createBuffer(2, length, ctx.sampleRate), random = seeded(7);
+  for (let ch = 0; ch < 2; ch++) { const data = buffer.getChannelData(ch); for (let i = 0; i < length; i++) data[i] = (random() * 2 - 1) * (1 - i / length) ** 2.8; }
+  return buffer;
+}
+function voice(ctx, out, { hz, type = 'sine', at, attack, hold, release, level, detune = 0 }) {
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = type; osc.frequency.value = hz; osc.detune.value = detune;
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + attack);
+  gain.gain.setValueAtTime(level, at + attack + hold);
+  gain.gain.exponentialRampToValueAtTime(.0001, at + attack + hold + release);
+  osc.connect(gain).connect(out); osc.start(at); osc.stop(at + attack + hold + release + .05);
+}
+function startEngine(index, offset) {
+  const ctx = audioContext, track = tracks[index], beat = 60 / track.bpm, eighth = beat / 2;
+  const bus = ctx.createGain(); bus.gain.value = .0001; bus.gain.exponentialRampToValueAtTime(musicLevel(), ctx.currentTime + 1.6);
+  const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -16; limiter.ratio.value = 4;
+  bus.connect(limiter).connect(ctx.destination);
+  const reverb = ctx.createConvolver(); reverb.buffer = reverbBuffer(ctx);
+  const wet = ctx.createGain(); wet.gain.value = .55; reverb.connect(wet).connect(bus);
+  const delay = ctx.createDelay(2); delay.delayTime.value = beat * .75;
+  const feedback = ctx.createGain(); feedback.gain.value = .32;
+  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 2400;
+  delay.connect(tone).connect(feedback).connect(delay); tone.connect(bus); tone.connect(reverb);
+  const pad = ctx.createBiquadFilter(); pad.type = 'lowpass'; pad.frequency.value = track.bright; pad.Q.value = .4;
+  const padBus = ctx.createGain(); padBus.gain.value = .9; pad.connect(padBus); padBus.connect(bus); padBus.connect(reverb);
+  const pluck = ctx.createGain(); pluck.gain.value = 1; pluck.connect(bus); pluck.connect(delay); pluck.connect(reverb);
+  const bass = ctx.createGain(); bass.gain.value = 1; bass.connect(bus);
+  // Шаг — восьмая доля. Позиция в треке переводится в шаг, чтобы после паузы музыка шла дальше, а не с начала.
+  let step = Math.floor(offset / eighth), next = ctx.currentTime + .08, last = -1;
+  const schedule = () => {
+    while (next < ctx.currentTime + .5) {
+      const bar = Math.floor(step / 8), inBar = step % 8, random = seeded(index * 100003 + step * 7919 + 1), chord = chordAt(track, bar);
+      if (inBar === 0 && bar % 2 === 0 && bar !== last) {
+        last = bar;
+        const length = beat * 8;
+        chord.forEach((midi, k) => {
+          for (const [type, detune] of [['triangle', -6], ['sine', 7]]) voice(ctx, pad, { hz: noteHz(midi), type, at: next, attack: 2.2, hold: length - 1.6, release: 3.2, level: .028 / (1 + k * .25), detune });
+        });
+        voice(ctx, bass, { hz: noteHz(chord[0] - 12), type: 'sine', at: next, attack: .08, hold: length * .55, release: 2.4, level: .11 });
+      }
+      if (inBar === 4 && bar % 2 === 1) voice(ctx, bass, { hz: noteHz(chord[0] - 12), type: 'sine', at: next, attack: .06, hold: beat * 1.5, release: 1.6, level: .07 });
+      // Перебор: ноты аккорда и пентатоники во второй-третьей октаве над корнем, чаще на сильных долях.
+      const strong = inBar % 2 === 0, chance = track.density * (strong ? 1 : .45);
+      if (random() < chance) {
+        const pool = random() < .65 ? chord.map(n => n + 12) : (track.scale === 'major' ? [0, 1, 2, 4, 5] : [0, 2, 3, 4, 6]).map(d => degreeNote(track, d, 1));
+        const midi = pool[Math.floor(random() * pool.length)] + (random() < .2 ? 12 : 0);
+        const level = .05 + random() * .035;
+        voice(ctx, pluck, { hz: noteHz(midi), type: 'sine', at: next, attack: .006, hold: .02, release: 1.4 + random(), level });
+        voice(ctx, pluck, { hz: noteHz(midi + 12), type: 'triangle', at: next, attack: .004, hold: .01, release: .45, level: level * .22 });
+      }
+      // Колокольчик раз в четыре такта.
+      if (inBar === 0 && bar % 4 === 3) voice(ctx, pluck, { hz: noteHz(chord[2] + 24), type: 'sine', at: next + beat * .5, attack: .01, hold: .05, release: 3.5, level: .03 });
+      step++; next += eighth;
+    }
+  };
+  schedule();
+  const timer = setInterval(schedule, 120);
+  return {
+    bus, timer,
+    volume() { bus.gain.setTargetAtTime(musicLevel(), ctx.currentTime, .3); },
+    stop() { clearInterval(timer); const t = ctx.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(Math.max(.0001, bus.gain.value), t); bus.gain.exponentialRampToValueAtTime(.0001, t + .45); setTimeout(() => { try { bus.disconnect(); limiter.disconnect(); } catch {} }, 600); },
+  };
+}
 export function renderMusic() {
   const s = local.music, t = tracks[s.track], pct = (s.elapsed / t.duration * 100).toFixed(2);
   const bars = '<span class="as-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
@@ -21,7 +106,7 @@ export function renderMusic() {
     <aside class="as-music-list">
       <header><span class="as-music-badge">${icon('constellation')}Плейлист</span><h2>Небесный эмбиент</h2><p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p><button class="primary-button" data-action="music-play">${icon(s.playing ? 'pause' : 'play')}${s.playing ? 'Пауза' : 'Слушать'}</button></header>
       <ol>${tracks.map((track, i) => `<li><button class="as-track ${i === s.track ? 'selected' : ''}" data-action="music-track" data-id="${i}"><span class="as-track-n">${i === s.track && s.playing ? bars : String(i + 1).padStart(2, '0')}</span><span class="as-track-cover ${track.color}"></span><span class="as-track-text"><b>${track.title}</b><small>${track.artist}</small></span><span class="as-track-time">${formatTime(track.duration)}</span></button></li>`).join('')}</ol>
-      <p class="as-music-foot">${icon('sparkles')}Синтезируется прямо в браузере. Громкость — в Настройках → Звук.</p>
+      <p class="as-music-foot">${icon('sparkles')}Сочиняется прямо в браузере: аккорды, перебор и эхо. Громкость — в Настройках → Звук.</p>
     </aside>
   </div>`;
 }
@@ -30,27 +115,22 @@ export async function playMusic() {
   try {
     audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
     await audioContext.resume();
-    audioNodes.forEach(n => { try { n.stop(); } catch {} }); audioNodes = [];
-    const master = audioContext.createGain(); master.gain.value = .0001; master.gain.exponentialRampToValueAtTime(Math.max(.0001, api.state.settings.volume / 100 * .12), audioContext.currentTime + 1.8); master.connect(audioContext.destination);
-    tracks[local.music.track].notes.forEach((frequency, i) => {
-      const oscillator = audioContext.createOscillator(); oscillator.type = 'sine'; oscillator.frequency.value = frequency; oscillator.detune.value = i * 3 - 3;
-      const gain = audioContext.createGain(); gain.gain.value = 1 / (i + 1);
-      oscillator.connect(gain); gain.connect(master); oscillator.start(); audioNodes.push(oscillator);
-    });
+    engine?.stop();
+    engine = startEngine(local.music.track, local.music.elapsed);
     local.music.playing = true;
     clearInterval(musicInterval);
     musicInterval = setInterval(() => {
       if (!local.music.playing) return;
       local.music.elapsed++;
       if (local.music.elapsed >= tracks[local.music.track].duration) { changeTrack(1); return; }
-      master.gain.setTargetAtTime(Math.max(.0001, api.state.settings.volume / 100 * .12), audioContext.currentTime, .3);
-      const slider = document.querySelector('.music-progress'); if (slider) slider.value = local.music.elapsed;
+      engine?.volume();
+      const slider = document.querySelector('.music-progress'); if (slider) { slider.value = local.music.elapsed; slider.style.setProperty('--fill', (local.music.elapsed / tracks[local.music.track].duration * 100).toFixed(2) + '%'); }
       const elapsed = document.querySelector('[data-elapsed]'); if (elapsed) elapsed.textContent = formatTime(local.music.elapsed);
     }, 1000);
     api.refresh('music');
   } catch { api.toast('Звук недоступен в этом браузере'); }
 }
-export function stopMusic() { audioNodes.forEach(n => { try { n.stop(); } catch {} }); audioNodes = []; local.music.playing = false; clearInterval(musicInterval); }
+export function stopMusic() { engine?.stop(); engine = null; local.music.playing = false; clearInterval(musicInterval); }
 export function changeTrack(direction, absolute = false) { const wasPlaying = local.music.playing; stopMusic(); local.music.track = absolute ? direction : (local.music.track + direction + tracks.length) % tracks.length; local.music.elapsed = 0; if (wasPlaying) playMusic(); else api.refresh('music'); }
 export function musicClick(id, e, root, action, key, file) {
   if (action === 'music-play') playMusic();

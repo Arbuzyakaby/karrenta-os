@@ -77,11 +77,11 @@ export function panelMenu(kind, { settings: s, app, running, minimized, windowLi
       <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button></div>`;
   }
   if (kind === 'dock') return `<div class="kp-menu"><div class="kp-menu-head"><span class="kp-menu-glyph">${icon('grid')}</span><b>Dock</b></div>
-    <span class="kp-menu-label">Край экрана</span>${seg('dockPosition', s.dockPosition, [['left', 'Слева'], ['bottom', 'Снизу'], ['right', 'Справа']])}
+    <span class="kp-menu-label">Край экрана</span>${seg('dockPosition', s.dockPosition, [['left', 'Слева'], ['top', 'Сверху'], ['bottom', 'Снизу'], ['right', 'Справа']])}
     <span class="kp-menu-label">Вид</span>${seg('dockStyle', s.dockStyle, [['floating', 'Парящий'], ['bar', 'Полоса'], ['minimal', 'Без фона']])}
     <span class="kp-menu-label">Часы и статус</span>${seg('shellMode', s.shellMode, [['tray', 'В трее'], ['corner', 'В углу']])}
     <span class="kp-menu-label">Прятать</span>${seg('dockAutoHide', s.dockAutoHide, [['never', 'Нет'], ['smart', 'Умно'], ['always', 'Всегда']])}
-    ${check('dockLabels', 'Подписи под значками', s)}${check('dockMagnify', 'Увеличение под курсором', s)}
+    ${check('dockLabels', 'Подписи под значками', s)}${check('dockMagnify', 'Увеличение под курсором', s)}${check('dockLocked', 'Закрепить на месте', s)}
     <hr><button class="kp-menu-item" data-panel="settings:dock">${icon('settings')}Настроить Dock…</button><button class="kp-menu-item" data-panel="settings:shell">${icon('clock')}Трей и уголок…</button></div>`;
   if (kind === 'system') return systemMenu();
   return '';
@@ -94,11 +94,11 @@ export function systemMenu(version = '') {
     <button class="kp-menu-item" data-shell="guest">${icon('leaf')}Гостевой сеанс</button><button class="kp-menu-item" data-shell="lock">${icon('lock')}Заблокировать</button><button class="kp-menu-item" data-shell="restart">${icon('refresh')}Перезагрузить</button><button class="kp-menu-item" data-shell="power">${icon('power')}Выключить</button></div>`;
 }
 
-// Куда поставить Dock: ближайший к пальцу край (кроме верхнего) и место вдоль него — начало, центр или конец.
+// Куда поставить Dock: ближайший к пальцу край (5.2 — и верхний) и место вдоль него — начало, центр или конец.
 export function dockZone(x, y, width, height) {
-  const toBottom = height - y, toSide = Math.min(x, width - x);
-  const position = toBottom <= toSide ? 'bottom' : x < width / 2 ? 'left' : 'right';
-  const along = position === 'bottom' ? x / width : y / height;
+  const edges = [['bottom', height - y], ['top', y], ['left', x], ['right', width - x]];
+  const position = edges.reduce((best, edge) => edge[1] < best[1] ? edge : best)[0];
+  const along = position === 'bottom' || position === 'top' ? x / width : y / height;
   const align = along < 0.34 ? 'left' : along > 0.66 ? 'right' : 'center';
   return { position, align };
 }
@@ -110,12 +110,12 @@ const reduceMotion = () => document.querySelector('#desktop')?.classList.contain
 export function initDockDrag(os) {
   const { desktop, dock } = os;
   let session = null, suppressClick = false, zones = null, ghost = null, current = null;
-  const canDrag = () => innerWidth >= 700;
+  const canDrag = () => innerWidth >= 700 && !os.locked?.();
 
   const showZones = rect => {
     zones = document.createElement('div');
     zones.className = 'kd-zones';
-    zones.innerHTML = '<i data-zone="left"></i><i data-zone="bottom"></i><i data-zone="right"></i>';
+    zones.innerHTML = '<i data-zone="left"></i><i data-zone="top"></i><i data-zone="bottom"></i><i data-zone="right"></i>';
     ghost = document.createElement('div');
     ghost.className = 'kd-ghost';
     zones.append(ghost);
@@ -125,11 +125,12 @@ export function initDockDrag(os) {
   };
   const placeGhost = ({ position, align }) => {
     const vw = viewWidth(), vh = viewHeight();
-    const len = Math.min(session.length, (position === 'bottom' ? vw : vh) - 40), t = session.thickness, gap = 10;
-    const top = os.topInset() + gap;
+    const horizontal = position === 'bottom' || position === 'top';
+    const len = Math.min(session.length, (horizontal ? vw : vh) - 40), t = session.thickness, gap = 10;
+    const top = gap;
     let left, topPx, w, h;
-    if (position === 'bottom') {
-      w = len; h = t; topPx = vh - h - gap;
+    if (horizontal) {
+      w = len; h = t; topPx = position === 'top' ? gap : vh - h - gap;
       left = align === 'left' ? gap : align === 'right' ? vw - w - gap : (vw - w) / 2;
     } else {
       w = t; h = Math.min(len, vh - top - gap); left = position === 'left' ? gap : vw - w - gap;
@@ -219,11 +220,11 @@ export function initDockDrag(os) {
     const touch = e.pointerType !== 'mouse';
     if (!touch && item) return; // мышь на значке — обычный щелчок
     if (!canDrag() && !touch) return;
-    session = { id: e.pointerId, x: e.clientX, y: e.clientY, item: item?.dataset.dockApp || null, armed: Boolean(handle) || !touch, held: false, dragging: false, timer: 0 };
+    session = { id: e.pointerId, x: e.clientX, y: e.clientY, item: item?.dataset.dockApp || null, armed: (Boolean(handle) || !touch) && canDrag(), held: false, dragging: false, timer: 0 };
     if (handle) e.preventDefault();
     if (touch && !handle) session.timer = setTimeout(() => {
       if (!session) return;
-      session.armed = session.held = true;
+      session.held = true; session.armed = canDrag();
       haptic(10);
       dock.classList.add('kd-lifted');
     }, 320);
@@ -246,13 +247,13 @@ export function initDockDrag(os) {
   desktop.append(tip);
   const hideTip = () => tip.classList.remove('visible');
   const showTip = item => {
-    if (!item || session?.dragging || desktop.dataset.dockLabels === 'true') { hideTip(); return; }
+    if (!item || session?.dragging || desktop.dataset.dockLabels === 'true' || desktop.dataset.dockTooltips === 'false') { hideTip(); return; }
     tip.textContent = item.querySelector('.kd-label')?.textContent || '';
     const side = innerWidth < 700 ? 'bottom' : desktop.dataset.dockPosition || 'bottom';
     tip.dataset.side = side;
     tip.classList.add('visible');
     const r = screenRect(item), t = screenRect(tip);
-    const [x, y] = side === 'left' ? [r.right + 14, r.top + (r.height - t.height) / 2] : side === 'right' ? [r.left - 14 - t.width, r.top + (r.height - t.height) / 2] : [r.left + (r.width - t.width) / 2, r.top - 14 - t.height];
+    const [x, y] = side === 'left' ? [r.right + 14, r.top + (r.height - t.height) / 2] : side === 'right' ? [r.left - 14 - t.width, r.top + (r.height - t.height) / 2] : side === 'top' ? [r.left + (r.width - t.width) / 2, r.bottom + 14] : [r.left + (r.width - t.width) / 2, r.top - 14 - t.height];
     tip.style.left = Math.max(6, Math.min(viewWidth() - t.width - 6, x)) + 'px';
     tip.style.top = Math.max(6, y) + 'px';
   };
@@ -265,8 +266,8 @@ export function initDockDrag(os) {
   // Клавиатура: ручка Dock двигает панель стрелками.
   dock.addEventListener('keydown', e => {
     if (!e.target.closest('[data-dock-drag]')) return;
-    const position = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'bottom' }[e.key];
-    if (!position) return;
+    const position = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'bottom', ArrowUp: 'top' }[e.key];
+    if (!position || os.locked?.()) return;
     e.preventDefault();
     settle(screenRect(dock), () => os.place({ dockPosition: position }));
     dock.querySelector('[data-dock-drag]')?.focus();
@@ -288,7 +289,7 @@ export function initDockMagnify({ dock, desktop }) {
     if (!last) return;
     const amount = Number.parseFloat(getComputedStyle(desktop).getPropertyValue('--dock-magnify')) || 0;
     if (!amount || desktop.classList.contains('dock-no-magnify') || dock.classList.contains('kd-dragging') || innerWidth < 700) { reset(); return; }
-    const vertical = (desktop.dataset.dockPosition || 'bottom') !== 'bottom';
+    const vertical = ['left', 'right'].includes(desktop.dataset.dockPosition);
     const size = Number.parseFloat(getComputedStyle(desktop).getPropertyValue('--dock-icon-size')) || 50;
     dock.classList.add('kd-magnifying');
     for (const item of dock.querySelectorAll('.kd-item')) {
@@ -341,3 +342,15 @@ export function fitDock(dock = document.querySelector('#dock')) {
 let fitQueued = 0;
 export function fitDockSoon() { cancelAnimationFrame(fitQueued); fitQueued = requestAnimationFrame(() => fitDock()); }
 if (typeof window !== 'undefined') addEventListener('resize', fitDockSoon);
+
+// 5.2: значок запускаемого приложения подпрыгивает от края экрана, как в настоящем Dock.
+export function bounceDockIcon(app) {
+  const desktop = document.querySelector('#desktop'), dock = document.querySelector('#dock');
+  const glyph = dock?.querySelector(`[data-dock-app="${CSS.escape(app)}"] .app-icon`);
+  if (!glyph || !desktop || desktop.dataset.dockBounce === 'false' || reduceMotion()) return;
+  const side = innerWidth < 700 ? 'bottom' : desktop.dataset.dockPosition || 'bottom';
+  const lift = Math.round((Number.parseFloat(getComputedStyle(desktop).getPropertyValue('--dock-icon-size')) || 48) * .32);
+  const move = { bottom: [0, -lift], top: [0, lift], left: [lift, 0], right: [-lift, 0] }[side] || [0, -lift];
+  const at = k => ({ translate: `${move[0] * k}px ${move[1] * k}px` });
+  glyph.animate([at(0), at(1), at(0), at(.45), at(0)], { duration: 760, easing: 'cubic-bezier(.3,.7,.4,1)' });
+}

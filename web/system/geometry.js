@@ -4,13 +4,15 @@ export function topInset(viewport) { return 8 + (viewport.safeTop || 0); }
 export const dockHides = (settings, viewport) => !viewport.touch && (settings.dockAutoHide === 'always' || settings.dockAutoHide === 'smart' || settings.dockAutoHide === true);
 export function workArea(viewport, settings = {}, dock = {}) {
   const side=viewport.width<700?'bottom':settings.dockPosition||'bottom';
-  const hidden=dockHides(settings,viewport);
-  // Парящий Dock стоит в 10 px от края, «Полоса» прилегает к нему; ещё 10 px отделяют окна от панели.
-  const offset=settings.dockStyle==='bar'&&viewport.width>=700?0:10;
-  const reserve=hidden?12:(side==='bottom'?(dock.height||Number(settings.dockSize||48)+30):(dock.width||Number(settings.dockSize||48)+24))+offset+10;
+  const hidden=dockHides(settings,viewport),horizontal=side==='bottom'||side==='top';
+  // Парящий Dock стоит в «Отступе от края» (10 px), «Полоса» прилегает к краю; ещё 10 px отделяют окна от панели.
+  const margin=Number.isFinite(Number(settings.dockMargin))?Number(settings.dockMargin):10;
+  const offset=settings.dockStyle==='bar'&&viewport.width>=700?0:viewport.width<700?10:margin;
+  const reserve=hidden?12:(horizontal?(dock.height||Number(settings.dockSize||48)+30):(dock.width||Number(settings.dockSize||48)+24))+offset+10;
   // Капля в углу (40 px + 12 px отступа) лежит поверх окон и закрывала бы их кнопки: освобождаем под неё полосу.
   const cornerBand=settings.shellMode==='corner'&&viewport.width>=700?58:0,corner=settings.cornerPosition||'tr';
-  const left=side==='left'?reserve:8,top=Math.max(topInset(viewport),cornerBand&&corner[0]==='t'?cornerBand+(viewport.safeTop||0):0);
+  const left=side==='left'?reserve:8;
+  const top=Math.max(topInset(viewport),side==='top'?reserve+(viewport.safeTop||0):0,cornerBand&&corner[0]==='t'?cornerBand+(viewport.safeTop||0):0);
   const right=Math.max(left+1,viewport.width-(side==='right'?reserve:8));
   const bottom=Math.max(top+1,viewport.height-Math.max(side==='bottom'?reserve:8,cornerBand&&corner[0]==='b'?cornerBand:0));
   return {left,top,width:right-left,height:bottom-top,right,bottom};

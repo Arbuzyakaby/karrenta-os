@@ -813,7 +813,7 @@ body.app-dragging #overlays { pointer-events: none; }
   position: absolute;
   left: var(--work-left, 8px);
   right: var(--work-right, 8px);
-  top: 8px;
+  top: var(--work-top, 8px);
   bottom: var(--work-bottom, 100px);
   width: auto;
   display: block;

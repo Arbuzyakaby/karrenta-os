@@ -79,7 +79,8 @@ function dockOpen(id, newWindow) {
   if (!own.length || !focused || appOf(focused) !== id || windows.get(focused).minimized) { openApp(id); return; }
   const shown = own.filter(w => !windows.get(w).minimized);
   if (shown.length > 1) focusWindow(shown[0]);
-  else minimizeWindow(focused);
+  // 5.2: «Нажатие на открытое приложение» — свернуть окно (как раньше) или оставить его впереди.
+  else if (state.settings.dockClick !== 'focus') minimizeWindow(focused);
 }
 document.addEventListener('auxclick', e => {
   const open = e.button === 1 && e.target.closest('#dock [data-open]');
@@ -168,4 +169,4 @@ document.addEventListener('drop', e => {
 });
 document.addEventListener('dragend', () => { document.body.classList.remove('app-dragging'); desktop.classList.remove('drop-ready'); $('#dock').classList.remove('kd-drop'); });
 // Dock переезжает к любому краю: мышью за ручку, пальцем после удержания. Сам перенос и анимация — в panels.js.
-initDockDrag({desktop,dock:$('#dock'),closeOverlay,topInset:()=>Number.parseFloat(desktop.style.getPropertyValue('--work-top'))||8,menu:(kind,app,x,y)=>{setOverlay(null);showPanelMenu(kind,app,x,y);},place(patch){Object.assign(state.settings,patch);persist();applySettings();refresh('settings');}});
+initDockDrag({desktop,dock:$('#dock'),closeOverlay,locked:()=>state.settings.dockLocked===true,topInset:()=>Number.parseFloat(desktop.style.getPropertyValue('--work-top'))||8,menu:(kind,app,x,y)=>{setOverlay(null);showPanelMenu(kind,app,x,y);},place(patch){Object.assign(state.settings,patch);persist();applySettings();refresh('settings');}});

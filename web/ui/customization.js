@@ -77,6 +77,7 @@ export function applyAppearance(root, settings) {
   set('--wallpaper-blur', s.wallpaperBlur + 'px'); set('--wallpaper-fit', s.wallpaperFit); set('--wallpaper-position', s.wallpaperPosition);
   set('--dock-icon-size', (touch ? Math.max(s.dockSize, 50) : s.dockSize) + 'px');
   set('--dock-gap', s.dockSpacing + 'px'); set('--dock-radius', s.dockRadius + 'px');
+  set('--dock-margin', s.dockMargin + 'px'); set('--dock-blur', (solid ? 0 : saver ? Math.min(s.dockBlur, 8) : s.dockBlur) + 'px'); set('--dock-hide-delay', s.dockHideDelay + 'ms');
   set('--dock-magnify', s.dockMagnify && !touch ? s.dockMagnifyScale / 100 : 0);
   set('--user-font', FONTS[s.font] || FONTS.astra);
   const data = {
@@ -87,6 +88,7 @@ export function applyAppearance(root, settings) {
     windowButtons: s.windowButtons, buttonsSide: s.windowButtonsSide, windowOpen: s.windowOpen,
     density: s.density, iconShape: s.iconShape, iconStyle: s.iconStyle, iconWeight: s.iconWeight, fontWeight: s.fontWeight, titlebar: s.titlebar,
     windowBorder: s.windowBorder, titleAlign: s.titleAlign, deskIcons: s.desktopIcons, signature: s.showSignature, greeting: s.showGreeting, dockGlow: s.dockGlow,
+    dockSeparators: s.dockSeparators, dockBounce: s.dockBounce, dockShadow: s.dockShadow, dockLocked: s.dockLocked, dockTooltips: s.dockTooltips,
     focusRing: s.focusRing, scrollbars: s.scrollbars, letter: s.letterSpacing, underlineLinks: s.underlineLinks, toastPos: s.notifyPosition,
     badges: s.notifyBadges, devOutlines: s.devOutlines, devBuild: s.devBuild, parallax: s.parallax && !touch && !saver, hoverLift: s.hoverLift,
   };
@@ -124,8 +126,8 @@ const L = {
   desktopLayout: { column: 'Вдоль края', grid: 'Компактная сетка' },
   shellMode: { tray: 'Трей в Dock', corner: 'Звезда в углу' }, cornerPosition: { tl: 'Слева сверху', tr: 'Справа сверху', bl: 'Слева снизу', br: 'Справа снизу' }, cornerReveal: { click: 'По нажатию', hover: 'При наведении' },
   trayClock: { date: 'Дата и время', full: 'День недели, дата и время', time: 'Только время', hidden: 'Не показывать' },
-  dockStyle: { floating: 'Парящий', bar: 'Полоса', minimal: 'Без фона' }, dockPosition: { bottom: 'Снизу', left: 'Слева', right: 'Справа' }, dockAlign: { center: 'По центру', left: 'В начале', right: 'В конце' },
-  dockIndicator: { dot: 'Звёздочка', line: 'Черта', none: 'Без отметки' }, dockAutoHide: { never: 'Никогда', smart: 'Когда мешает окну', always: 'Всегда' },
+  dockStyle: { floating: 'Парящий', bar: 'Полоса', minimal: 'Без фона' }, dockPosition: { bottom: 'Снизу', left: 'Слева', right: 'Справа', top: 'Сверху' }, dockAlign: { center: 'По центру', left: 'В начале', right: 'В конце' },
+  dockIndicator: { dot: 'Звёздочка', line: 'Черта', none: 'Без отметки' }, dockAutoHide: { never: 'Никогда', smart: 'Когда мешает окну', always: 'Всегда' }, dockClick: { minimize: 'Свернуть окно', focus: 'Оставить окно впереди' },
   windowButtons: { astra: 'Астра — как в Windows', orbs: 'Орбиты — цветные круги', minimal: 'Строгие' }, windowButtonsSide: { right: 'Справа', left: 'Слева' }, titleAlign: { left: 'Слева', center: 'По центру' },
   windowBorder: { subtle: 'Тонкая', glow: 'Сияние акцента', accent: 'Цвет акцента', none: 'Без кромки' }, titlebarDoubleClick: { maximize: 'Развернуть', minimize: 'Свернуть', none: 'Ничего' },
   shakeSensitivity: { low: 'Низкая', normal: 'Обычная', high: 'Высокая' }, windowOpen: { drop: 'Из звезды', rise: 'Всплытие', none: 'Сразу' },
@@ -149,6 +151,7 @@ const ICONS = {
   wallpaperBlur: 'wall', wallpaperDim: 'sun', wallpaperSaturation: 'palette', parallax: 'layers', wallpaperFit: 'wall', wallpaperPosition: 'wall', showClock: 'clock', clockStyle: 'clock', showGreeting: 'sparkles', desktopGreeting: 'edit', showSignature: 'spark', widgets: 'grid', showLabels: 'note', desktopIcons: 'apps', desktopLayout: 'grid',
   shellMode: 'tray', cornerPosition: 'spark', cornerReveal: 'spark', trayClock: 'clock', traySeconds: 'timer', trayShowSearch: 'search', trayShowStatus: 'wifi', trayShowNotifications: 'bell', trayShowAgent: 'spark',
   dockStyle: 'dockbar', dockPosition: 'dockbar', dockAlign: 'dockbar', dockSize: 'apps', dockSpacing: 'apps', dockMagnify: 'search', dockMagnifyScale: 'search', dockLabels: 'note', dockIndicator: 'more', dockLauncher: 'grid', dockPinned: 'pin', dockRecent: 'clock', dockTrash: 'trash', dockGlow: 'sparkles', dockOpacity: 'layers', dockRadius: 'maximize', dockAutoHide: 'eye',
+  dockMargin: 'layout', dockLocked: 'lock', dockTooltips: 'info', dockBounce: 'up', dockSeparators: 'more', dockBlur: 'layers', dockShadow: 'moon', dockHideDelay: 'timer', dockClick: 'minus',
   windowButtons: 'close', windowButtonsSide: 'pane', titleAlign: 'pane', windowBorder: 'maximize', titlebarDoubleClick: 'pane', shakeToMinimize: 'waveform', shakeSensitivity: 'waveform', windowOpen: 'sparkles', windowShadow: 'layers', snapQuarters: 'layout', inactiveDim: 'moon', restoreWindows: 'restoreItem',
   explorerStart: 'home', explorerView: 'gridLarge', explorerGroup: 'group', explorerOpenFolders: 'tabs', explorerSingleClick: 'check', explorerExtensions: 'ext', explorerCheckboxes: 'checkbox', explorerFoldersFirst: 'folder', explorerNavPane: 'sidebar', explorerDetailsPane: 'details', explorerPreviewPane: 'preview', explorerStatusBar: 'more', explorerTabs: 'tabs', explorerCompact: 'table', explorerShowRecent: 'clock', explorerShowFavorites: 'star', explorerShowDrives: 'drive', explorerFullPath: 'link', explorerConfirmDelete: 'trash',
   dnd: 'bellOff', notifyBanners: 'bell', notifyPosition: 'pane', notifyDuration: 'timer', notifyBadges: 'info', notifySound: 'volume',
@@ -207,7 +210,7 @@ export function personalizationPage(s, profiles = []) {
   ${looseGroup('Готовые настроения', `<div class="as-presets">${stylePresets.map(p => `<button data-custom-preset="${p.id}"><span class="as-wall as-wall-${p.wallpaper}"><i style="--sample-accent:${p.accent}"></i></span><b>${p.name}</b><small>${p.description}</small></button>`).join('')}</div>`)}
   ${group('Текст и форма', rows(['font', 'fontWeight', 'rounding', 'density'], s))}
   ${group('Значки и заголовки', rows(['iconShape', 'iconStyle', 'iconWeight', 'titlebar'], s))}
-  <section class="as-group loose"><h2>Ваши стили</h2><div class="as-actions"><button class="soft-button" data-action="custom-save">${icon('save')}Сохранить стиль</button><button class="soft-button" data-action="custom-export">${icon('download')}Экспорт</button><button class="soft-button" data-action="custom-import">${icon('upload')}Импорт</button><button class="text-button" data-action="custom-reset">Сбросить оформление</button></div><input type="file" accept=".json,application/json" data-style-input hidden>${profiles.length ? `<div class="as-rows">${profiles.map(p => `<button class="as-row as-saved" data-custom-saved="${esc(p.id)}"><span class="as-row-icon" style="color:${esc(p.settings.accent || DEFAULTS.accent)}">${icon('palette')}</span><span class="as-row-text"><b>${esc(p.name)}</b><small>Применить стиль</small></span>${icon('chevron')}</button>`).join('')}</div>` : ''}</section>`;
+  <section class="as-group loose"><h2>Ваши стили</h2><div class="as-actions"><button class="soft-button" data-action="custom-save">${icon('save')}Сохранить стиль</button><button class="soft-button" data-action="custom-export">${icon('download')}Экспорт</button><button class="soft-button" data-action="custom-import">${icon('upload')}Импорт</button><button class="text-button" data-action="custom-reset">Сбросить оформление</button></div><input type="file" accept=".json,application/json" data-style-input hidden>${profiles.length ? `<div class="as-rows">${profiles.map(p => `<button class="as-row as-saved" data-custom-saved="${esc(p.id)}"><span class="as-row-icon" style="color:${esc(p.settings.accent || DEFAULTS.accent)}">${icon('palette')}</span><span class="as-row-text"><b>${esc(p.name)}</b><small>Применить стиль</small></span>${icon('chevron')}</button>`).join('')}</div>` : ''}</section>${resetButton('personalization')}`;
 }
 export function skyPage(s) {
   return `${intro('Небо и материал', 'Эфир: прозрачное стекло, облака днём, звёзды и сияние ночью.')}
@@ -233,18 +236,20 @@ export function shellPage(s) {
   ${group('Что показывать', rows(['trayShowSearch', 'trayShowStatus', 'trayShowNotifications', 'trayShowAgent'], s))}
   ${group('Часы', rows(['trayClock', 'traySeconds'], s))}
   ${group('Горячие углы', rows(['hotCornerTL', 'hotCornerTR', 'hotCornerBL', 'hotCornerBR'], s), 'Подведите указатель в угол экрана и задержите на мгновение.')}
-  <div class="as-page-foot"><button class="soft-button" data-panel="reset:shell">${icon('restoreItem')}Вернуть как было</button></div>`;
+  ${resetButton('shell')}`;
 }
 export function dockPage(s) {
   const b = sketchOf(s), order = s.pinnedApps.filter(id => apps[id]);
   return `${previewIntro('Dock', 'Ваши приложения на эфирной капсуле. Перетащите Dock к любому краю: мышью — за ручку, пальцем — удерживая панель.', s)}
   ${looseGroup('Вид', choice('dockStyle', 'Вид Dock', s, [['floating', 'Парящий', 'Капсула над краем экрана'], ['bar', 'Полоса', 'Прилегает к краю'], ['minimal', 'Без фона', 'Только значки']], v => panelSketch({ ...b, dock: v })))}
-  ${looseGroup('Край экрана', choice('dockPosition', 'Край экрана', s, [['left', 'Слева'], ['bottom', 'Снизу'], ['right', 'Справа']], v => panelSketch({ ...b, pos: v })), 'На телефоне Dock всегда внизу.')}
-  ${group('Значки', rows(['dockAlign', 'dockSize', 'dockSpacing', 'dockMagnify', 'dockMagnifyScale', 'dockLabels', 'dockIndicator'], s))}
-  ${group('Что показывать', rows(['dockLauncher', 'dockPinned', 'dockRecent', 'dockTrash'], s))}
-  ${group('Форма и поведение', rows(['dockGlow', 'dockOpacity', 'dockRadius', 'dockAutoHide'], s))}
+  ${looseGroup('Край экрана', choice('dockPosition', 'Край экрана', s, [['left', 'Слева'], ['top', 'Сверху'], ['bottom', 'Снизу'], ['right', 'Справа']], v => panelSketch({ ...b, pos: v })), 'Окна, меню и виджеты сами отходят от Dock на любом краю. На телефоне Dock всегда внизу.')}
+  ${group('Расположение', rows(['dockAlign', 'dockMargin', 'dockLocked'], s))}
+  ${group('Значки', rows(['dockSize', 'dockSpacing', 'dockMagnify', 'dockMagnifyScale', 'dockLabels', 'dockTooltips', 'dockIndicator', 'dockBounce'], s))}
+  ${group('Что показывать', rows(['dockLauncher', 'dockPinned', 'dockRecent', 'dockTrash', 'dockSeparators'], s))}
+  ${group('Материал', rows(['dockOpacity', 'dockBlur', 'dockRadius', 'dockShadow', 'dockGlow'], s))}
+  ${group('Поведение', rows(['dockClick', 'dockAutoHide', 'dockHideDelay'], s), 'Shift+щелчок или средняя кнопка по значку открывают новое окно Блокнота и Проводника.')}
   <section class="as-group loose"><h2>Закреплённые приложения</h2><div class="as-rows kp-order">${order.map((id, i) => `<div class="as-row kp-order-row"><span class="as-row-app">${appIcon(id)}</span><span class="as-row-text"><b>${esc(apps[id].title)}</b></span><span class="as-row-control"><button class="icon-button" data-panel="move:${id}=-1" ${i === 0 ? 'disabled' : ''} aria-label="Раньше">${icon('chevronUp')}</button><button class="icon-button" data-panel="move:${id}=1" ${i === order.length - 1 ? 'disabled' : ''} aria-label="Позже">${icon('chevronDown')}</button><button class="icon-button" data-panel="unpin:${id}" aria-label="Убрать ${esc(apps[id].title)} из Dock">${icon('close')}</button></span></div>`).join('') || '<p class="as-help">Нет закреплённых приложений.</p>'}</div>${appChoices('pinnedApps', s)}</section>
-  <div class="as-page-foot"><button class="soft-button" data-panel="reset:dock">${icon('restoreItem')}Вернуть настройки Dock</button></div>`;
+  ${resetButton('dock')}`;
 }
 export function windowsPage(s) {
   const buttons = v => `<span class="as-buttons-sample" data-buttons="${v}"><i></i><i></i><i></i></span>`;
@@ -308,7 +313,7 @@ export function appsPage(s) {
 export function powerPage(s) {
   return `${intro('Питание', 'Баланс между красотой и временем работы.')}
   ${looseGroup('Режим', choice('powerMode', 'Режим питания', s, [['saver', 'Экономия', 'Без живого неба и сильного размытия'], ['balanced', 'Баланс', 'Всё как задумано'], ['performance', 'Плавность', 'Максимум анимаций']], v => `<span class="as-power-glyph p-${v}">${icon(v === 'saver' ? 'battery' : v === 'balanced' ? 'power' : 'sparkles')}</span>`))}
-  <div class="as-row-card">${icon('battery')}<span><b>Питание подключено</b><small>Батарея 100 % · KarrentaOS работает в браузере</small></span></div>`;
+  <div class="as-row-card">${icon('battery')}<span><b>Питание подключено</b><small>Батарея 100 % · KarrentaOS работает в браузере</small></span></div>${resetButton('power')}`;
 }
 export function developerPage(s) {
   return `${intro('Для разработчиков', 'Инструменты отладки интерфейса.')}${group('', rows(['devOutlines', 'devFps', 'devBuild'], s))}${resetButton('developer')}`;
