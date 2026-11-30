@@ -329,7 +329,6 @@ input[type="range"] { cursor: pointer; height: 4px; }
 .window-controls button { height: 29px; width: 29px; }
 .window-controls [data-window="arrange"] { margin-right: 6px; }
 .window.closing, .window.minimizing { pointer-events: none; }
-.window:has(.paint-layout) .app-content { overflow: hidden; }
 .soft-button, .primary-button { min-height: 34px; }
 .section-kicker { display: block; margin-bottom: 8px; }
 .text-button { padding: 8px 0; }
@@ -402,18 +401,6 @@ input[type="range"] { cursor: pointer; height: 4px; }
 .bridge-export { display: flex; align-items: flex-end; gap: 12px; }
 .bridge-export label { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
 .bridge-export select { width: 100%; padding: 8px; min-height: 34px; }
-.paint-layout { height: 100%; display: flex; flex-direction: column; }
-.paint-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 12px 16px; }
-.paint-colors { display: flex; gap: 6px; align-items: center; }
-.paint-colors button { width: 22px; height: 22px; }
-.paint-colors input { width: 25px; height: 25px; padding: 0; cursor: pointer; }
-.brush-size { display: flex; align-items: center; gap: 8px; }
-.brush-size input { width: 85px; }
-.paint-stage { flex: 1; min-height: 0; padding: 20px; display: flex; align-items: center; justify-content: center; }
-.paint-stage canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; aspect-ratio: 1.5; object-fit: contain; touch-action: none; cursor: crosshair; }
-.paint-footer { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px; gap: 6px; }
-.paint-footer small { margin-left: 6px; }
-.paint-footer>div { display: flex; gap: 6px; }
 @media (max-width:999px) {
   .desktop-widgets { top: 76px; right: 18px; width: 215px; }
 }
@@ -426,9 +413,6 @@ input[type="range"] { cursor: pointer; height: 4px; }
   .extra-page { padding: 23px; }
   .focus-dial { width: 235px; }
   .browser-handoff { padding: 24px; }
-  .paint-stage { padding: 12px; }
-  .paint-toolbar { gap: 8px; padding: 9px 12px; }
-  .paint-footer small { display: none; }
 }
 @container app-window (max-width:380px) {
   .extra-page { padding: 20px 16px; }
@@ -439,9 +423,6 @@ input[type="range"] { cursor: pointer; height: 4px; }
   .focus-dial { width: 210px; }
   .bridge-export { flex-wrap: wrap; }
   .bridge-export label { flex-basis: 100%; }
-  .paint-colors { gap: 3px; }
-  .paint-colors button { width: 21px; height: 21px; }
-  .paint-footer { padding: 8px; }
   .browser-handoff { padding: 20px 16px; gap: 13px; }
 }
 @media(max-height:800px) {
@@ -596,7 +577,6 @@ body.app-dragging #overlays { pointer-events: none; }
 #desktop .note-footer { padding: 10px 18px; }
 #desktop .settings-content { padding: 28px 30px; }
 #desktop .task-row { padding: 14px 10px; min-height: 60px; }
-#desktop .paint-toolbar { padding: 10px 18px; min-height: 52px; }
 #desktop .gallery-filmstrip { padding: 14px 18px; }
 #desktop .terminal-output { padding: 20px 24px; }
 #desktop .terminal-line.command { padding-top: 9px; margin-top: 8px; }

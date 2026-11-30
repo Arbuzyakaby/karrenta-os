@@ -1,0 +1,138 @@
+/* Основа — раскладка Альбома 2.0: панель команд, параметры, лента инструментов, холст, панель «Цвет и слои». */
+#desktop .window-paint .app-content { padding: 0; overflow: hidden; }
+#desktop .pa { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; outline: none; }
+#desktop .pa-loading { display: grid; place-items: center; }
+/* Панель команд */
+#desktop .pa-bar { display: flex; align-items: center; gap: 4px; padding: 8px 12px; min-height: 52px; overflow-x: auto; scrollbar-width: none; }
+#desktop .pa-bar::-webkit-scrollbar { display: none; }
+#desktop .pa-sep { flex: none; width: 1px; height: 22px; margin: 0 6px; }
+#desktop .pa-grow { flex: 1; min-width: 6px; }
+#desktop .pa-btn { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; white-space: nowrap; }
+#desktop .pa-btn .icon { width: 17px; height: 17px; }
+#desktop .pa-drop > .icon:last-child { width: 12px; height: 12px; }
+#desktop .pa-ibtn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; }
+#desktop .pa-ibtn .icon { width: 17px; height: 17px; }
+#desktop .pa-zoom-label { flex: none; min-width: 58px; height: 32px; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; }
+/* Параметры инструмента */
+#desktop .pa-options { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; min-height: 46px; padding: 6px 16px; }
+#desktop .pa-tool-name { display: inline-flex; align-items: center; gap: 8px; padding-right: 4px; }
+#desktop .pa-tool-name .icon { width: 18px; height: 18px; }
+#desktop .pa-opt { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+#desktop .pa-range input { width: 96px; }
+#desktop .pa-range output { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+#desktop .pa-seg { display: inline-flex; gap: 2px; padding: 3px; }
+#desktop .pa-seg button { height: 28px; padding: 0 10px; white-space: nowrap; }
+#desktop .pa-hint { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+/* Тело */
+#desktop .pa-body { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+#desktop .pa.with-panel .pa-body { grid-template-columns: auto minmax(0, 1fr) minmax(240px, 272px); }
+#desktop .pa:not(.with-panel) .pa-panel { display: none; }
+/* Невысокое окно: инструменты переходят во второй столбец, а не прячутся за краем. */
+#desktop .pa-tools { display: flex; flex-direction: column; flex-wrap: wrap; align-content: center; align-items: center; gap: 3px; padding: 10px 7px; min-width: 56px; overflow: hidden; }
+#desktop .pa-tools::-webkit-scrollbar { display: none; }
+#desktop .pa-tool { flex: none; display: grid; place-items: center; width: 40px; height: 40px; }
+#desktop .pa-tool .icon { width: 19px; height: 19px; }
+#desktop .pa-rail-sep { flex: none; width: 24px; height: 1px; margin: 5px 0; }
+#desktop .pa-rail-grow { flex: 0 0 10px; }
+#desktop .pa-chips { position: relative; flex: none; width: 44px; height: 50px; }
+#desktop .pa-chip { position: absolute; width: 28px; height: 28px; cursor: pointer; }
+#desktop .pa-chip.primary { left: 2px; top: 2px; z-index: 2; }
+#desktop .pa-chip.secondary { right: 2px; bottom: 2px; }
+#desktop .pa-chip input, #desktop .pa-big-chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#desktop .pa-swap { position: absolute; right: -2px; top: -2px; display: grid; place-items: center; width: 18px; height: 18px; z-index: 3; }
+#desktop .pa-swap .icon { width: 12px; height: 12px; }
+/* Холст */
+#desktop .pa-stage { position: relative; min-width: 0; min-height: 0; display: flex; overflow: auto; padding: 36px; outline: none; touch-action: none; }
+#desktop .pa-sheet { position: relative; flex: none; margin: auto; width: calc(var(--w) * var(--z) * 1px); height: calc(var(--h) * var(--z) * 1px); }
+#desktop .pa-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+#desktop .pa-sheet.pixelated .pa-canvas { image-rendering: pixelated; }
+#desktop .pa-grid-layer { position: absolute; inset: 0; display: none; pointer-events: none; }
+#desktop .pa-sheet.with-grid .pa-grid-layer { display: block; }
+#desktop .pa-cursor { position: absolute; z-index: 4; pointer-events: none; translate: -50% -50%; }
+#desktop .pa-cursor[hidden] { display: none; }
+#desktop .pa-text-input { position: absolute; z-index: 5; min-width: 40px; margin: 0; padding: 0 2px; border: 0; resize: none; overflow: hidden; line-height: 1.22; white-space: pre; }
+/* Панель «Цвет и слои» */
+#desktop .pa-panel { min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+#desktop .pa-section { padding: 14px 16px; }
+#desktop .pa-section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+#desktop .pa-section h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+#desktop .pa-color-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+#desktop .pa-big-chip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 54px; cursor: pointer; }
+#desktop .pa-big-chip::before { content: ''; display: block; width: 46px; height: 46px; }
+#desktop .pa-hex { flex: 1; min-width: 0; height: 34px; padding: 0 10px; }
+#desktop .pa-palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#desktop .pa-palette button, #desktop .pa-recent button { aspect-ratio: 1; width: 100%; padding: 0; }
+#desktop .pa-recent { margin-top: 12px; }
+#desktop .pa-recent > div { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 6px; }
+#desktop .pa-layers { flex: 1; display: flex; flex-direction: column; min-height: 220px; }
+#desktop .pa-layer-list { flex: 1; min-height: 80px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+#desktop .pa-layer { display: flex; align-items: center; gap: 4px; padding: 4px; }
+#desktop .pa-eye { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
+#desktop .pa-eye .icon { width: 16px; height: 16px; }
+#desktop .pa-layer-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px; text-align: left; }
+#desktop .pa-thumb { flex: none; width: 56px; height: 40px; }
+#desktop .pa-layer-main > span { min-width: 0; display: flex; flex-direction: column; }
+#desktop .pa-layer-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .pa-layer-props { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+#desktop .pa-layer-props .pa-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+#desktop .pa-layer-props .pa-range input { width: 100%; }
+#desktop .pa-blend { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+#desktop .pa-layer-actions { display: flex; justify-content: space-between; gap: 2px; margin-top: 10px; }
+#desktop .pa-layer-actions .pa-ibtn { width: 34px; height: 34px; }
+/* Строка состояния */
+#desktop .pa-status { display: flex; align-items: center; gap: 16px; height: 32px; padding: 0 16px; white-space: nowrap; overflow: hidden; }
+#desktop .pa-title { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+#desktop [data-pa-coords] { min-width: 72px; font-variant-numeric: tabular-nums; }
+/* Меню и диалоги */
+#desktop .pa-menu { position: absolute; z-index: 40; min-width: 240px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+#desktop .pa-menu hr { height: 1px; margin: 4px 6px; border: 0; }
+#desktop .pa-menu-item { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 12px 0 10px; text-align: left; }
+#desktop .pa-menu-item .icon { width: 16px; height: 16px; flex: none; }
+#desktop .pa-menu-item span { flex: 1; }
+#desktop .pa-dialog-backdrop { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; }
+#desktop .pa-dialog { width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+#desktop .pa-dialog.wide { width: min(720px, 100%); }
+#desktop .pa-dialog h3 { margin: 0; }
+#desktop .pa-dialog footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#desktop .pa-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+#desktop .pa-preset { position: relative; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 10px 12px; cursor: pointer; }
+#desktop .pa-preset input { position: absolute; opacity: 0; pointer-events: none; }
+#desktop .pa-preset-art { grid-row: span 2; justify-self: center; width: auto; height: 30px; max-width: 34px; aspect-ratio: var(--ar); }
+#desktop .pa-size-row { display: flex; align-items: flex-end; gap: 10px; }
+#desktop .pa-size-row label { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+#desktop .pa-size-row input, #desktop .pa-text { height: 38px; padding: 0 12px; }
+#desktop .pa-size-row > span { padding-bottom: 10px; }
+#desktop .pa-bg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#desktop .pa-bg { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; cursor: pointer; }
+#desktop .pa-bg input { position: absolute; opacity: 0; pointer-events: none; }
+#desktop .pa-bg span { width: 20px; height: 20px; }
+#desktop .pa-note { display: flex; align-items: center; gap: 8px; margin: 0; }
+#desktop .pa-note .icon { width: 16px; height: 16px; flex: none; }
+#desktop .pa-check { display: flex; align-items: center; gap: 8px; }
+#desktop .pa-open-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; max-height: 340px; overflow-y: auto; }
+#desktop .pa-open-item { display: flex; flex-direction: column; gap: 6px; padding: 6px; text-align: left; }
+#desktop .pa-open-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+#desktop .pa-open-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Узкое окно: подписи прячутся, панель «Цвет и слои» выезжает шторкой поверх холста. */
+@container app-window (max-width: 1120px) {
+  #desktop .pa-bar .pa-btn > span { display: none; }
+  #desktop .pa-bar .pa-btn { padding: 0 9px; gap: 3px; }
+  #desktop .pa-hint { display: none; }
+}
+@container app-window (max-width: 760px) {
+  #desktop .pa.with-panel .pa-body { grid-template-columns: auto minmax(0, 1fr); }
+  #desktop .pa .pa-panel { display: none; }
+  #desktop .pa.with-drawer .pa-panel { display: flex; position: absolute; z-index: 30; right: 0; top: 0; bottom: 0; width: min(290px, 88%); }
+  #desktop .pa-body { position: relative; }
+  #desktop .pa-stage { padding: 20px; }
+  #desktop .pa-options { gap: 6px 12px; padding: 6px 12px; }
+  #desktop .pa-range input { width: 84px; }
+  #desktop .pa-tool-name b { display: none; }
+}
+@container app-window (max-width: 520px) {
+  #desktop .pa-bar [data-extra="pa-grid"], #desktop .pa-bar [data-extra="pa-zoom"] { display: none; }
+  #desktop .pa-status span:nth-child(n+4) { display: none; }
+  #desktop .pa-dialog { padding: 18px; }
+}
+#desktop .window[data-vspan="xs"] .pa-status { display: none; }
+#desktop .window[data-vspan="xs"] .pa-options { min-height: 0; padding: 4px 12px; }

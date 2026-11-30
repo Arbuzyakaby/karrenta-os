@@ -334,15 +334,6 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .focus-dial small { color: var(--muted); font-size: 11px; }
 .bridge-export label { font-size: 11px; color: var(--muted); }
 .bridge-export select { border: 1px solid var(--line); border-radius: calc(7px * var(--r-k)); font: inherit; color: var(--ink); }
-.paint-toolbar { border-bottom: 1px solid var(--line); }
-.paint-colors button { border-radius: 50%; border: 3px solid transparent; background-clip: content-box; }
-.paint-colors button.selected { border-color: var(--kos-accent); }
-.paint-colors input { background-color: transparent; }
-.brush-size { color: var(--muted); font-size: 11px; }
-.paint-stage { background-color: var(--kos-hover); }
-.paint-stage canvas { border-radius: calc(2px * var(--r-k)); }
-.paint-footer { border-top: 1px solid var(--line); font-size: 12px; }
-.paint-footer small { font-size: 10px; color: var(--muted); }
 .dark .desktop-widget { background-color: var(--kos-deep); border-color: var(--kos-line); }
 .dark .desktop-widget b { color: var(--ink); }
 .dark .desktop-widget small, .dark .widget-icon, .dark .desktop-widget>.icon { color: var(--ink); }
@@ -495,7 +486,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visibl
 #desktop .settings-content h1 { font-size: 25px; }
 #desktop .settings-content h1 { font-weight: 550; letter-spacing: -.6px; }
 #desktop .task-row b { font-size: 14px; font-weight: 500; }
-#desktop .paint-toolbar { border-bottom: 1px solid var(--line); }
 #desktop .terminal-output { line-height: 1.75; font-size: 12px; }
 #desktop .terminal-line.command { border-top: 1px solid var(--kos-line); }
 #desktop .terminal-prompt { background-color: var(--kos-hover); }
@@ -608,7 +598,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visibl
 #desktop.dark .app-content :is(p, small, time, .small-muted) { color: var(--muted); }
 #desktop.dark .app-content :is(input, textarea, select) { color: var(--ink); border-color: var(--t-card-line); }
 #desktop.dark .app-content ::placeholder { color: var(--muted); }
-#desktop.dark :is(.file-main-pane, .browser-page, .gallery-stage, .terminal-layout, .calendar-layout, .tasks-layout, .focus-layout, .music-layout, .trash-layout, .about-layout, .calculator-layout, .paint-layout) {
+#desktop.dark :is(.file-main-pane, .browser-page, .gallery-stage, .terminal-layout, .calendar-layout, .tasks-layout, .focus-layout, .music-layout, .trash-layout, .about-layout, .calculator-layout) {
   background-color: transparent;
   color: var(--ink);
 }

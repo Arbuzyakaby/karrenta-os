@@ -1,0 +1,109 @@
+/* AstraSky — облик Альбома 2.0: эфирные панели, лист на шахматке, мягкие ячейки цвета и слоёв. */
+#desktop .pa { font-size: 13px; color: var(--ink); background: var(--as-glass-strong); }
+#desktop :is(.pa-bar, .pa-tools) { scrollbar-width: none; }
+#desktop .pa-bar { border-bottom: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); }
+#desktop .pa-sep, #desktop .pa-rail-sep { background: var(--as-line-strong); }
+#desktop :is(.pa-btn, .pa-ibtn, .pa-zoom-label, .pa-tool, .pa-eye, .pa-menu-item) { border-radius: 9px; color: var(--ink); font-weight: 600; font-size: 12.5px; transition: background-color var(--t-fast); }
+#desktop :is(.pa-btn, .pa-ibtn, .pa-zoom-label, .pa-tool, .pa-eye, .pa-menu-item):hover:not(:disabled) { background: var(--as-hover); }
+#desktop :is(.pa-btn, .pa-ibtn):disabled { opacity: .32; }
+#desktop :is(.pa-btn, .pa-ibtn).on, #desktop .pa-tool.on { background: var(--as-select); color: var(--kos-accent-ink); box-shadow: inset 0 0 0 1px var(--as-select-line); }
+#desktop .pa-btn.accent .icon { color: var(--kos-accent-ink); }
+#desktop .pa-btn.accent span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--kos-accent); vertical-align: 2px; }
+#desktop .pa-ibtn.danger:hover:not(:disabled) { color: var(--kos-danger); }
+#desktop .pa-zoom-label { font-weight: 650; }
+#desktop .pa-options { border-bottom: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); background: color-mix(in srgb, var(--as-card) 55%, transparent); color: var(--muted); font-size: 12.5px; }
+#desktop .pa-tool-name { color: var(--ink); font-weight: 700; }
+#desktop .pa-tool-name .icon { color: var(--kos-accent-ink); }
+#desktop .pa-range output { color: var(--ink); font-weight: 600; }
+#desktop .pa-seg { border-radius: 10px; background: var(--as-well); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .pa-seg button { border-radius: 7px; color: var(--muted); font-weight: 600; }
+#desktop .pa-seg button.on { background: var(--as-card-solid); color: var(--ink); box-shadow: var(--as-shadow-xs); }
+#desktop .pa-hint { color: var(--faint); font-size: 12px; }
+#desktop .pa-options select { height: 30px; border-radius: 8px; }
+/* Лента инструментов */
+#desktop .pa-tools { border-right: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); }
+#desktop .pa-tool { border-radius: 11px; }
+#desktop .pa-tool .icon { stroke-width: 1.7; }
+#desktop :is(.pa-chip, .pa-big-chip::before) { border-radius: 9px; }
+#desktop .pa-chip { border-radius: 9px; box-shadow: 0 0 0 2px var(--as-card-solid), 0 2px 6px rgba(10, 20, 60, .25); }
+#desktop .pa-chip.primary { background: var(--pa-primary); }
+#desktop .pa-chip.secondary { background: var(--pa-secondary); }
+#desktop .pa-swap { border-radius: 50%; color: var(--muted); background: var(--as-card-solid); box-shadow: var(--as-shadow-xs); }
+#desktop .pa-swap:hover { color: var(--ink); }
+/* Холст */
+#desktop .pa-stage { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--kos-accent) 6%, transparent), transparent 70%), color-mix(in srgb, var(--ink) 4%, transparent); }
+#desktop .pa-stage.drop { box-shadow: inset 0 0 0 2px var(--kos-accent); }
+#desktop .pa-stage.grabbing, #desktop .pa.space-hand .pa-stage, #desktop .pa[data-tool="hand"] .pa-stage { cursor: grab; }
+#desktop .pa-stage.grabbing { cursor: grabbing; }
+#desktop .pa-sheet { border-radius: 3px; box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, var(--as-shadow-md), 0 0 0 1px var(--as-line);
+  background: repeating-conic-gradient(#e4e8f2 0 25%, #ffffff 0 50%) 0 0 / 16px 16px; }
+#desktop.dark .pa-sheet { background: repeating-conic-gradient(#2a3260 0 25%, #1c2350 0 50%) 0 0 / 16px 16px; }
+#desktop .pa[data-tool] .pa-sheet { cursor: crosshair; }
+#desktop .pa:is([data-tool="brush"], [data-tool="pencil"], [data-tool="marker"], [data-tool="spray"], [data-tool="eraser"]) .pa-sheet { cursor: none; }
+#desktop .pa[data-tool="move"] .pa-sheet { cursor: move; }
+#desktop .pa[data-tool="text"] .pa-sheet { cursor: text; }
+#desktop .pa-grid-layer { background-image: linear-gradient(to right, rgba(76, 111, 255, .22) 1px, transparent 1px), linear-gradient(to bottom, rgba(76, 111, 255, .22) 1px, transparent 1px); background-size: calc(50px * var(--z)) calc(50px * var(--z)); }
+#desktop .pa-cursor { border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(10, 20, 60, .65); }
+#desktop .pa-text-input { background: color-mix(in srgb, var(--as-card-solid) 30%, transparent); outline: 1px dashed var(--kos-accent); border-radius: 2px; font-family: var(--user-font); }
+#desktop .pa-text-input[data-font="display"] { font-family: 'Unbounded', 'Manrope', sans-serif; }
+#desktop .pa-text-input[data-font="serif"] { font-family: Georgia, 'Times New Roman', serif; }
+#desktop .pa-text-input[data-font="mono"] { font-family: 'Cascadia Code', Consolas, monospace; }
+#desktop .pa-text-input[data-font="hand"] { font-family: 'Segoe Print', 'Comic Sans MS', cursive; }
+/* Цвет и слои */
+#desktop .pa-panel { border-left: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); background: color-mix(in srgb, var(--as-card) 40%, transparent); }
+#desktop .pa-section + .pa-section { border-top: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); }
+#desktop .pa-section h3 { font-size: 13.5px; font-weight: 750; }
+#desktop .pa-section h3 small { font-size: 11.5px; font-weight: 650; color: var(--faint); }
+#desktop .pa-big-chip { font-size: 11px; color: var(--muted); font-weight: 600; }
+#desktop .pa-big-chip::before { border-radius: 14px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(10, 20, 60, .14), var(--as-shadow-xs); }
+#desktop .pa-big-chip:not(.second)::before { box-shadow: 0 0 0 2px var(--as-card-solid), 0 0 0 4px var(--kos-accent), var(--as-shadow-xs); }
+#desktop .pa-hex { border-radius: 10px; font-family: 'Cascadia Code', Consolas, monospace; font-size: 12.5px; text-transform: lowercase; }
+#desktop .pa-palette button, #desktop .pa-recent button { border-radius: 8px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(10, 20, 60, .14); transition: transform var(--t-fast); }
+#desktop .pa-palette button:hover, #desktop .pa-recent button:hover { transform: scale(1.1); }
+#desktop .pa-palette button.on { box-shadow: 0 0 0 2px var(--as-card-solid), 0 0 0 4px var(--kos-accent); }
+#desktop .pa-recent small { color: var(--faint); font-weight: 650; font-size: 11px; }
+#desktop .pa-layer { border-radius: 12px; }
+#desktop .pa-layer:hover { background: var(--as-hover); }
+#desktop .pa-layer.on { background: var(--as-select); box-shadow: inset 0 0 0 1px var(--as-select-line); }
+#desktop .pa-layer.hidden-layer .pa-layer-main { opacity: .5; }
+#desktop .pa-eye { color: var(--muted); }
+#desktop .pa-layer-main { border-radius: 9px; color: var(--ink); }
+#desktop .pa-layer-main b { font-weight: 650; font-size: 12.5px; }
+#desktop .pa-layer-main small { color: var(--muted); font-size: 11px; }
+#desktop .pa-thumb { border-radius: 6px; background: repeating-conic-gradient(#e8ecf5 0 25%, #fff 0 50%) 0 0 / 8px 8px; box-shadow: inset 0 0 0 1px var(--as-line), 0 0 0 1px var(--as-line); }
+#desktop .pa-layer-props { color: var(--muted); font-size: 12px; font-weight: 600; }
+#desktop .pa-layer-props select { height: 30px; border-radius: 8px; }
+/* Строка состояния */
+#desktop .pa-status { border-top: 1px solid color-mix(in srgb, var(--as-line) 70%, transparent); color: var(--muted); font-size: 12px; }
+#desktop .pa-title { color: var(--ink); font-weight: 650; }
+/* Меню и диалоги */
+#desktop .pa-menu { border-radius: 14px; background: color-mix(in srgb, var(--as-card-solid) 94%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--as-shadow-lg), inset 0 0 0 1px var(--as-rim-soft); animation: ex-menu-in calc(140ms * var(--motion-scale)) var(--ease); }
+#desktop .pa-menu hr { background: var(--as-line); }
+#desktop .pa-menu-item { font-weight: 550; font-size: 12.8px; }
+#desktop .pa-menu-item .icon { color: var(--kos-accent-ink); }
+#desktop .pa-menu-item kbd { font: 11px var(--user-font); color: var(--faint); }
+#desktop .pa-menu-item:disabled { opacity: 1; color: var(--faint); font-size: 11.5px; }
+#desktop .pa-menu-item:disabled .icon { color: var(--faint); }
+#desktop .pa-dialog-backdrop { background: rgba(10, 18, 50, .24); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#desktop .pa-dialog { border-radius: 20px; background: var(--as-glass-strong); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: var(--as-shadow-lg), inset 0 0 0 1px var(--as-rim-soft); animation: ex-menu-in calc(180ms * var(--motion-scale)) var(--ease); }
+#desktop .pa-dialog h3 { font-size: 16px; font-weight: 750; }
+#desktop .pa-preset { border-radius: 14px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .pa-preset:has(input:checked) { background: var(--as-select); box-shadow: inset 0 0 0 1.5px var(--kos-accent); }
+#desktop .pa-preset:has(input:focus-visible) { outline: 2px solid var(--kos-accent); outline-offset: 2px; }
+#desktop .pa-preset-art { border-radius: 4px; background: linear-gradient(135deg, #ffffff, #e3eaff); box-shadow: inset 0 0 0 1.5px var(--as-line-strong); }
+#desktop .pa-preset b { font-size: 13px; }
+#desktop .pa-preset small { color: var(--muted); font-size: 11.5px; }
+#desktop .pa-size-row label { color: var(--muted); font-size: 12px; font-weight: 600; }
+#desktop .pa-size-row input, #desktop .pa-text, #desktop .pa-hex { border-radius: 10px; }
+#desktop .pa-bg { border-radius: 99px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line); font-weight: 600; font-size: 12.5px; }
+#desktop .pa-bg:has(input:checked) { background: var(--as-select); box-shadow: inset 0 0 0 1.5px var(--kos-accent); }
+#desktop .pa-bg span { border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(10, 20, 60, .2); }
+#desktop .pa-bg span.clear { background: repeating-conic-gradient(#d9deea 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+#desktop .pa-note { color: var(--muted); font-size: 12.5px; }
+#desktop .pa-note .icon { color: var(--kos-accent-ink); }
+#desktop .pa-open-item { border-radius: 12px; color: var(--ink); font-size: 12px; font-weight: 600; }
+#desktop .pa-open-item:hover { background: var(--as-hover); }
+#desktop .pa-open-item img { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--as-line); background: var(--as-well); }
+@container app-window (max-width: 760px) {
+  #desktop .pa.with-drawer .pa-panel { background: var(--as-card-solid); box-shadow: -18px 0 48px -14px rgba(10, 20, 60, .38); border-radius: 16px 0 0 16px; }
+}

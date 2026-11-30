@@ -458,7 +458,7 @@
 #desktop .sidebar-link:hover:not(.selected) { background: var(--kos-hover); }
 #desktop .sidebar-link.selected .icon { color: var(--kos-accent-ink); }
 #desktop :is(.sidebar-group-label, .settings-nav-label, .section-kicker) { color: var(--faint); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; }
-#desktop :is(.app-toolbar, .file-toolbar, .notes-toolbar, .browser-toolbar, .gallery-toolbar, .paint-toolbar) { border: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--kos-line); }
+#desktop :is(.app-toolbar, .file-toolbar, .notes-toolbar, .browser-toolbar, .gallery-toolbar) { border: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--kos-line); }
 #desktop .app-empty { color: var(--muted); }
 #desktop .app-empty .icon { border-radius: 16px; background: var(--kos-surface-2); box-shadow: var(--raise-1), var(--bevel); }
 #desktop .app-empty h2 { color: var(--ink); }

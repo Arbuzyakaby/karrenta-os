@@ -248,10 +248,6 @@
 #desktop .task-create { border-radius: 16px; }
 #desktop .section-kicker { color: var(--kos-accent-ink); font-weight: 750; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
 /* ---------- Альбом ---------- */
-#desktop .paint-stage { background: repeating-conic-gradient(color-mix(in srgb, var(--ink) 4%, transparent) 0 25%, transparent 0 50%) 0 0 / 22px 22px; }
-#desktop .paint-stage canvas { border-radius: 14px; box-shadow: var(--as-shadow-md); background: #fff; }
-#desktop .paint-colors button { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); transition: transform var(--t-fast) var(--spring); }
-#desktop .paint-colors button.selected, #desktop .paint-colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--as-glass-strong), 0 0 0 4px var(--kos-accent); }
 /* ---------- Общие пустые состояния и заголовки 4.x ---------- */
 #desktop .app-empty .icon { color: var(--kos-accent-ink); }
 #desktop :is(.agent-empty, .agent-hero) h1 { font-family: var(--as-display); font-weight: 500; letter-spacing: -.02em; }

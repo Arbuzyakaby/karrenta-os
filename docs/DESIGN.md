@@ -23,3 +23,7 @@ The Dock can sit on any of the four edges (bottom, top, left, right; phones alwa
 Windows carry two size classes: data-span by width and data-vspan by height (xs < 380 px, s < 520 px). Apps hide covers, heroes and secondary chrome in short windows, and turn side lists into solid drawers in narrow ones.
 
 Button placement is shared across apps: the sidebar toggle is the first toolbar button, "create" is a plus, popup titles carry the name and a count on the left and one action on the right, dialogs put Cancel before the primary action, and every Settings section ends with "Сбросить раздел".
+
+## Version 5.3 — Album 2.0
+
+The Album lives in web/apps/paint/: engine.js holds pure logic covered by tests (tools, palette, zoom, scanline flood fill, shape geometry, brush dabs and smoothing, a History with step and memory budgets), document.js holds layers as offscreen canvases with pixel, property and whole-document history entries, compositing, transforms, effects and an IndexedDB draft, tools.js runs pointer gestures, view.js renders markup and index.js wires commands, shortcuts, zoom and files. A stroke is drawn into a buffer and committed to its layer on release, so in-stroke opacity never builds up and one stroke is one undo step. Window refreshes morph the DOM in place, so the Album binds listeners once per element (a WeakSet) and only refreshes canvas references on later renders. Layout is in styles/base/paint.css, the AstraSky look in styles/themes/astrasky/paint.css.

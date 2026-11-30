@@ -5,7 +5,7 @@ import { completeFocus } from './focus/clock.js';
 import { clock, remaining, renderFocus, focusClick } from './focus/index.js';
 import { icon, esc } from '../ui/icons.js';
 import { plansLabel, renderTasks, tasksClick } from './tasks.js';
-import { renderPaint, paintClick, bindPaint } from './paint.js';
+import { renderPaint, paintClick, bindPaint, launchPaint } from './paint/index.js';
 import { renderAgent, agentGrow } from '../agent/chat-view.js';
 import { autoFocus } from '../ui/controls.js';
 
@@ -18,7 +18,7 @@ export function initExtras(value) {
   api.state.settings.widgets ??= true;
   if(!ticker){ticker=setInterval(tick,1000);window.addEventListener('focus',()=>{if(ui.windows.connected&&!ui.windows.reconnecting)loadBridge().then(()=>api.refresh('windows')).catch(()=>{});});setTimeout(autoConnect,600);}
 }
-export function launchExtra(id,params) { if(id==='windows' && params.noteId) ui.windows.noteId=params.noteId; if(id==='agent' && params.prompt) setTimeout(()=>agentSend(String(params.prompt).slice(0,8000)),0); }
+export function launchExtra(id,params) { if(id==='paint') launchPaint(params); if(id==='windows' && params.noteId) ui.windows.noteId=params.noteId; if(id==='agent' && params.prompt) setTimeout(()=>agentSend(String(params.prompt).slice(0,8000)),0); }
 function tick() {
   const f=api.state.focus;
   const completed=completeFocus(f);
@@ -46,7 +46,7 @@ export async function extraSubmit(form,element) {
   if(form==='task'){const title=String(data.get('title')).trim();if(!title)return;api.state.tasks.unshift({id:crypto.randomUUID(),title,due:String(data.get('due')||''),priority:data.has('priority'),done:false});changed();}
   await windowsSubmit(form, data);
 }
-export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='paint-color')ui.paint.color=value;if(field==='paint-size')ui.paint.size=Number(value);if(field==='agent-draft')ui.agent.draft=value;}
+export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='agent-draft')ui.agent.draft=value;}
 export function bindExtra(id,root) {
   if(id==='windows'){bindWindows(root);return;}
   if(id==='agent'){
