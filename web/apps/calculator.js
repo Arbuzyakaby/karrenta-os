@@ -32,23 +32,27 @@ export function calculate(source) {
   return Number(result.toPrecision(12)).toString();
 }
 const pretty = value => String(value).replace(/\*/g, '×').replace(/\//g, '÷').replace(/(?<=\d|\))-(?=\d|\()/g, ' − ').replace(/(?<=\d|\))([+×÷^])/g, ' $1 ');
+// 5.4 «Простор»: круглые клавиши с воздухом между ними, журнал вычислений — лента над результатом.
 export function renderCalculator() {
   const c = local.calculator, science = c.mode === 'science';
-  const basic = ['%', 'CE', 'AC', '⌫', '¹/x', 'x²', '√', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '±', '0', '.', '='];
-  const sci = ['sin', 'cos', 'tan', 'π', 'ln', 'log', '^', 'e', '(', ')'];
-  const kind = k => ['÷', '×', '−', '+', '^'].includes(k) ? 'op' : k === '=' ? 'eq' : /^\d$|^\.$|^±$/.test(k) ? 'num' : 'fn';
-  const tape = (c.tape || []).map((t, i) => `<button class="as-calc-tape-item" data-action="calc-recall" data-id="${i}"><small>${esc(pretty(t.source))} =</small><b>${esc(t.result)}</b></button>`).join('');
+  const basic = ['AC', '±', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '⌫', '0', '.', '='];
+  const sci = ['sin', 'cos', 'tan', 'π', 'e', 'ln', 'log', '^', 'x²', '√', '(', ')', '¹/x', 'CE'];
+  const kind = k => ['÷', '×', '−', '+', '^'].includes(k) ? 'op' : k === '=' ? 'eq' : /^\d$|^\.$/.test(k) ? 'num' : 'fn';
+  const label = k => k === '⌫' ? icon('back') : k;
+  const aria = { '⌫': 'Стереть', '±': 'Сменить знак', AC: 'Очистить всё', CE: 'Очистить ввод' };
+  const key = k => `<button data-action="calc-key" data-id="${k}" class="k-${kind(k)}" ${aria[k] ? `aria-label="${aria[k]}"` : ''}>${label(k)}</button>`;
+  const tape = (c.tape || []).slice(0, 12).reverse();
   const shown = c.expression || c.result;
-  return `<div class="as-calc ${science ? 'science' : ''}">
-    <div class="as-calc-main">
-      <header class="as-calc-head"><div class="as-seg" role="radiogroup" aria-label="Режим"><button role="radio" class="${science ? '' : 'selected'}" aria-checked="${!science}" data-action="calc-mode" data-id="basic">Обычный</button><button role="radio" class="${science ? 'selected' : ''}" aria-checked="${science}" data-action="calc-mode" data-id="science">Инженерный</button></div><button class="icon-button as-calc-tape-toggle" data-action="calc-tape" aria-label="Журнал" aria-pressed="${c.tapeOpen !== false}">${icon('clock')}</button></header>
-      <div class="as-calc-display calc-display"><span class="as-calc-prev">${esc(pretty(c.history || ''))}&nbsp;</span><input aria-label="Выражение калькулятора" data-field="calc-expression" inputmode="decimal" value="${esc(pretty(shown))}" autocomplete="off" spellcheck="false" style="--len:${Math.max(8, String(shown).length)}"></div>
-      ${c.memory !== undefined ? `<div class="as-calc-mem"><span>M = ${esc(c.memory)}</span></div>` : ''}
-      <div class="as-calc-memkeys">${['MC', 'MR', 'M+', 'M−', 'MS'].map(k => `<button data-action="calc-mem" data-id="${k}" ${['MC', 'MR'].includes(k) && c.memory === undefined ? 'disabled' : ''}>${k}</button>`).join('')}</div>
-      ${science ? `<div class="as-calc-keys sci">${sci.map(k => `<button data-action="calc-key" data-id="${k}" class="k-fn">${k}</button>`).join('')}</div>` : ''}
-      <div class="as-calc-keys calc-keys">${basic.map(k => `<button data-action="calc-key" data-id="${k}" class="k-${kind(k)}">${k === '⌫' ? icon('back') : k}</button>`).join('')}</div>
-    </div>
-    ${c.tapeOpen !== false ? `<aside class="as-calc-tape" aria-label="Журнал вычислений"><header><h3>Журнал</h3>${tape ? `<button class="icon-button" data-action="calc-tape-clear" aria-label="Очистить журнал">${icon('trash')}</button>` : ''}</header>${tape || `<p class="as-calc-empty">${icon('sparkles')}Журнала пока нет</p>`}</aside>` : ''}
+  return `<div class="air-calc ${science ? 'science' : ''}">
+    <header class="air-calc-head"><nav class="air-seg" aria-label="Режим"><button class="${science ? '' : 'selected'}" aria-pressed="${!science}" data-action="calc-mode" data-id="basic">Обычный</button><button class="${science ? 'selected' : ''}" aria-pressed="${science}" data-action="calc-mode" data-id="science">Инженерный</button></nav>${tape.length ? `<button class="icon-button" data-action="calc-tape-clear" aria-label="Очистить журнал" title="Очистить журнал">${icon('trash')}</button>` : ''}</header>
+    <section class="air-calc-screen calc-display">
+      <div class="air-calc-tape" aria-label="Журнал вычислений">${tape.length ? tape.map((t, i) => `<button data-action="calc-recall" data-id="${tape.length - 1 - i}" title="Вставить результат"><small>${esc(pretty(t.source))} =</small><b>${esc(t.result)}</b></button>`).join('') : `<p>${icon('sparkles')}Здесь появится журнал</p>`}</div>
+      <span class="as-calc-prev air-calc-prev">${esc(pretty(c.history || ''))}&nbsp;</span>
+      <input aria-label="Выражение калькулятора" data-field="calc-expression" inputmode="decimal" value="${esc(pretty(shown))}" autocomplete="off" spellcheck="false" style="--len:${Math.max(8, String(shown).length)}">
+    </section>
+    <div class="air-calc-mem">${['MC', 'MR', 'M+', 'M−', 'MS'].map(k => `<button data-action="calc-mem" data-id="${k}" ${['MC', 'MR'].includes(k) && c.memory === undefined ? 'disabled' : ''}>${k}</button>`).join('')}<span>${c.memory !== undefined ? `M = ${esc(c.memory)}` : 'Память пуста'}</span></div>
+    ${science ? `<div class="air-calc-keys sci">${sci.map(key).join('')}</div>` : ''}
+    <div class="air-calc-keys calc-keys">${basic.map(key).join('')}</div>
   </div>`;
 }
 export function calcKey(key) {

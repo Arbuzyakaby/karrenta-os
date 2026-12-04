@@ -27,3 +27,15 @@ Button placement is shared across apps: the sidebar toggle is the first toolbar 
 ## Version 5.3 — Album 2.0
 
 The Album lives in web/apps/paint/: engine.js holds pure logic covered by tests (tools, palette, zoom, scanline flood fill, shape geometry, brush dabs and smoothing, a History with step and memory budgets), document.js holds layers as offscreen canvases with pixel, property and whole-document history entries, compositing, transforms, effects and an IndexedDB draft, tools.js runs pointer gestures, view.js renders markup and index.js wires commands, shortcuts, zoom and files. A stroke is drawn into a buffer and committed to its layer on release, so in-stroke opacity never builds up and one stroke is one undo step. Window refreshes morph the DOM in place, so the Album binds listeners once per element (a WeakSet) and only refreshes canvas references on later renders. Layout is in styles/base/paint.css, the AstraSky look in styles/themes/astrasky/paint.css.
+
+## Version 5.4 — Простор (Air)
+
+Spacing comes from one scale in tokens.css: `--kos-space-1…7` are `base + k * var(--air)`, and `--air` is 1 by default, 0 in compact density (the 5.3 spacing) and 1.5 in spacious. Island height is `--kos-island-h`. Nothing in the redrawn apps uses a hard-coded gap.
+
+Toolbars are islands: `.air-island` groups related buttons into a floating glass pill instead of a full-width bar with dividers; `.air-seg` is a segmented switch, `.air-pill` a text button, `.air-round` a round icon button. Display headings use Unbounded at weight 300, `clamp(26px, 4.4cqw, 40px)`.
+
+Redrawn apps keep their state and actions but have new markup with the `air-` prefix: Notes (sheet in the middle of the window, «Чистый лист» zen mode, Esc exits), Calendar (event chips toned by a title hash, side column with the day, a form and the upcoming list), Music (aura from the cover tone, playlist that hides itself below 640 px), Calculator (tape of the last 12 results, memory row), Plans (progress ring, today / later / someday, a folded «Готово»), Focus, Gallery (floating dock and strip), Trash (cards) and About. Explorer, Settings, Terminal and Browser only get the spacing and islands; the Album is untouched.
+
+Empty states share `ui/empty.js` (`skyEmpty`): a small sky with a halo, orbit, clouds and stars around the app glyph. Window content fades in with `.air-rise`, scaled by `--motion-scale`, so reduced motion turns it off. New wallpaper «Высота» (altitude.svg) is a single cumulus cloud in a high sky.
+
+Layout lives in styles/base/air.css, the look in styles/themes/astrasky/air.css; both load last in their layer.

@@ -19,7 +19,7 @@ const text = (key, def, max, section, label, extra = {}) => ({ key, type: 'text'
 export const WALLPAPERS = [
   ['dawn', 'Рассвет', 'light'], ['zenith', 'Зенит', 'light'], ['cirrus', 'Перистые облака', 'light'], ['dusk', 'Сумерки', 'dark'],
   ['aurora', 'Северное сияние', 'dark'], ['nebula', 'Туманность', 'dark'], ['daycycle', 'Небо по времени суток', 'auto'],
-  ['sand', 'Тихая форма', 'light'],
+  ['sand', 'Тихая форма', 'light'], ['altitude', 'Высота', 'light'],
 ];
 export const HOT_ACTIONS = [['none', 'Ничего'], ['desktop', 'Рабочий стол'], ['overview', 'Обзор окон'], ['launcher', 'Все приложения'], ['controls', 'Центр управления'], ['notifications', 'Уведомления'], ['agent', 'Агент'], ['lock', 'Блокировка']];
 export const DEFAULT_PINNED = ['files', 'browser', 'notes', 'gallery', 'music', 'calendar', 'calculator', 'terminal', 'settings'];

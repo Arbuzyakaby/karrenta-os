@@ -92,22 +92,26 @@ function startEngine(index, offset) {
     stop() { clearInterval(timer); const t = ctx.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(Math.max(.0001, bus.gain.value), t); bus.gain.exponentialRampToValueAtTime(.0001, t + .45); setTimeout(() => { try { bus.disconnect(); limiter.disconnect(); } catch {} }, 600); },
   };
 }
+// 5.4 «Простор»: плеер во всё окно — огромная обложка на размытом фоне её цвета, плейлист выезжает панелью справа.
 export function renderMusic() {
-  const s = local.music, t = tracks[s.track], pct = (s.elapsed / t.duration * 100).toFixed(2);
+  // Плейлист: true — показан, false — скрыт, undefined — сам: виден в широком окне и прячется в узком.
+  const s = local.music, t = tracks[s.track], pct = (s.elapsed / t.duration * 100).toFixed(2), listOpen = s.list !== false;
   const bars = '<span class="as-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
   const total = tracks.reduce((n, x) => n + x.duration, 0);
-  return `<div class="as-music tone-${t.color} ${s.playing ? 'is-playing' : ''}">
-    <section class="as-music-stage">
-      <div class="as-music-cover ${t.color}" aria-hidden="true"><span class="as-cover-sky"></span><span class="as-cover-orbit"></span><span class="as-cover-star"></span><b>0${s.track + 1}</b><small>Karrenta<br>Soundscapes</small></div>
-      <div class="as-music-meta"><span class="as-music-state">${s.playing ? bars + 'Сейчас играет' : 'На паузе'}</span><h1>${t.title}</h1><p>${t.artist}</p></div>
-      <div class="as-music-progress"><input class="music-progress" type="range" min="0" max="${t.duration}" value="${s.elapsed}" data-field="music-seek" aria-label="Позиция воспроизведения" style="--fill:${pct}%"><div class="as-music-time"><span data-elapsed>${formatTime(s.elapsed)}</span><span>−${formatTime(Math.max(0, t.duration - s.elapsed))}</span></div></div>
-      <div class="as-music-controls"><button class="icon-button" data-action="music-like" aria-label="Любимое" aria-pressed="${Boolean(s.liked)}">${icon(s.liked ? 'heart' : 'heart')}</button><button class="as-music-skip" data-action="music-prev" aria-label="Предыдущая">${icon('prev')}</button><button class="as-music-play play-button" data-action="music-play" aria-label="${s.playing ? 'Пауза' : 'Воспроизвести'}">${icon(s.playing ? 'pause' : 'play')}</button><button class="as-music-skip" data-action="music-next" aria-label="Следующая">${icon('next')}</button><button class="icon-button" data-open="settings" data-settings-section="sound" aria-label="Звук">${icon('volume')}</button></div>
+  return `<div class="air-music tone-${t.color} ${s.playing ? 'is-playing' : ''} ${listOpen ? 'with-list' : ''} ${s.list === undefined ? 'auto-list' : ''}">
+    <div class="air-music-aura" aria-hidden="true"><i></i><i></i><i></i></div>
+    <section class="air-music-stage">
+      <header class="air-music-top"><span class="air-music-state">${s.playing ? bars + 'Сейчас играет' : 'На паузе'}</span><button class="air-pill" data-action="music-list" aria-pressed="${listOpen}" aria-label="${listOpen ? 'Скрыть' : 'Показать'} плейлист">${icon('list')}<span>Плейлист</span></button></header>
+      <div class="air-music-cover as-music-cover ${t.color}" aria-hidden="true"><span class="as-cover-sky"></span><span class="as-cover-orbit"></span><span class="as-cover-star"></span><b>0${s.track + 1}</b><small>Karrenta<br>Soundscapes</small></div>
+      <div class="air-music-meta"><h1>${t.title}</h1><p>${t.artist}</p></div>
+      <div class="air-music-progress"><input class="music-progress" type="range" min="0" max="${t.duration}" value="${s.elapsed}" data-field="music-seek" aria-label="Позиция воспроизведения" style="--fill:${pct}%"><div class="air-music-time"><span data-elapsed>${formatTime(s.elapsed)}</span><span>−${formatTime(Math.max(0, t.duration - s.elapsed))}</span></div></div>
+      <div class="air-music-controls"><button class="icon-button" data-action="music-like" aria-label="Любимое" aria-pressed="${Boolean(s.liked)}">${icon('heart')}</button><button class="air-music-skip" data-action="music-prev" aria-label="Предыдущая">${icon('prev')}</button><button class="air-music-play play-button" data-action="music-play" aria-label="${s.playing ? 'Пауза' : 'Воспроизвести'}">${icon(s.playing ? 'pause' : 'play')}</button><button class="air-music-skip" data-action="music-next" aria-label="Следующая">${icon('next')}</button><button class="icon-button" data-open="settings" data-settings-section="sound" aria-label="Звук">${icon('volume')}</button></div>
     </section>
-    <aside class="as-music-list">
-      <header><span class="as-music-badge">${icon('constellation')}Плейлист</span><h2>Небесный эмбиент</h2><p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p><button class="primary-button" data-action="music-play">${icon(s.playing ? 'pause' : 'play')}${s.playing ? 'Пауза' : 'Слушать'}</button></header>
-      <ol>${tracks.map((track, i) => `<li><button class="as-track ${i === s.track ? 'selected' : ''}" data-action="music-track" data-id="${i}"><span class="as-track-n">${i === s.track && s.playing ? bars : String(i + 1).padStart(2, '0')}</span><span class="as-track-cover ${track.color}"></span><span class="as-track-text"><b>${track.title}</b><small>${track.artist}</small></span><span class="as-track-time">${formatTime(track.duration)}</span></button></li>`).join('')}</ol>
-      <p class="as-music-foot">${icon('sparkles')}Сочиняется прямо в браузере: аккорды, перебор и эхо. Громкость — в Настройках → Звук.</p>
-    </aside>
+    ${listOpen ? `<aside class="air-music-list" aria-label="Плейлист">
+      <header><span class="air-kicker">${icon('constellation')}Плейлист</span><h2>Небесный эмбиент</h2><p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p></header>
+      <ol>${tracks.map((track, i) => `<li><button class="air-track ${i === s.track ? 'selected' : ''}" data-action="music-track" data-id="${i}" aria-current="${i === s.track}"><span class="air-track-cover ${track.color}">${i === s.track && s.playing ? bars : ''}</span><span class="air-track-text"><b>${track.title}</b><small>${track.artist}</small></span><span class="air-track-time">${formatTime(track.duration)}</span></button></li>`).join('')}</ol>
+      <p class="air-music-foot">${icon('sparkles')}<span>Сочиняется прямо в браузере: аккорды, перебор и эхо.</span></p>
+    </aside>` : ''}
   </div>`;
 }
 export async function playMusic() {
@@ -137,5 +141,6 @@ export function musicClick(id, e, root, action, key, file) {
   if (action === 'music-next') changeTrack(1);
   if (action === 'music-prev') changeTrack(-1);
   if (action === 'music-track') changeTrack(Number(key), true);
+  if (action === 'music-list') { const shown = local.music.list ?? (root.querySelector('.air-music')?.offsetWidth >= 640); local.music.list = !shown; api.refresh('music'); }
   if (action === 'music-like') { local.music.liked = !local.music.liked; api.refresh('music'); }
 }

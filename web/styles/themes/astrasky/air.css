@@ -1,0 +1,356 @@
+/* AstraSky 5.4 «Простор» — облик перерисованных приложений. Меньше линий: части окна отделяет воздух,
+   а не рамки. Панели инструментов — «эфирные» островки и пилюли, заголовки — светлый Unbounded,
+   пустые состояния — небольшая небесная сцена. Раскладка — в styles/base/air.css. */
+
+/* ---------- Оттенки ---------- */
+#desktop :is(.air-empty, .air-cal, .air-dot) { --tone: var(--as-azure); }
+#desktop .tone-azure { --tone: var(--as-azure); }
+#desktop .tone-violet { --tone: var(--as-violet); }
+#desktop .tone-rose { --tone: var(--as-rose); }
+#desktop .tone-mint { --tone: var(--as-mint); }
+#desktop .tone-sun { --tone: #f2a33a; }
+
+/* ---------- Островки, пилюли, сегменты ---------- */
+#desktop :is(.air-island, .air-seg),
+#desktop :not(.air-island) > .air-pill {
+  border-radius: 999px;
+  background: var(--as-glass-strong);
+  box-shadow: var(--as-shadow-sm), inset 0 0 0 1px var(--as-line), inset 0 1px 0 var(--as-rim);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+#desktop .air-island .icon-button { border-radius: 999px; color: var(--muted); background: transparent; box-shadow: none; }
+#desktop .air-island .icon-button:hover { color: var(--ink); background: var(--as-hover); }
+#desktop .air-island .icon-button[aria-pressed="true"] { color: var(--kos-accent-ink); background: var(--kos-accent-soft); }
+#desktop .air-seg button { border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 650; transition: background-color var(--t-fast), color var(--t-fast); }
+#desktop .air-seg button:hover { color: var(--ink); }
+#desktop .air-seg button.selected { color: var(--ink); background: var(--as-card-solid); box-shadow: var(--as-shadow-xs), inset 0 0 0 1px var(--as-line); }
+#desktop.dark .air-seg button.selected { background: color-mix(in srgb, var(--kos-accent) 28%, var(--as-card-solid)); }
+#desktop .air-pill { border: 0; border-radius: 999px; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 650; transition: background-color var(--t-fast), color var(--t-fast); }
+#desktop .air-island .air-pill { background: transparent; }
+#desktop .air-pill:hover { background: var(--as-hover); }
+#desktop .air-pill[aria-pressed="true"] { color: var(--kos-accent-ink); background: var(--kos-accent-soft); }
+#desktop .air-round { border-radius: 50%; }
+#desktop .air-accent { color: #fff !important; background: linear-gradient(135deg, color-mix(in srgb, var(--kos-accent) 78%, white), var(--kos-accent)) !important; box-shadow: 0 10px 22px -10px var(--as-glow), inset 0 1px 0 rgba(255, 255, 255, .35) !important; }
+#desktop .air-accent:hover { filter: brightness(1.06); }
+#desktop .air-kicker { color: var(--kos-accent-ink); font-size: 11px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+#desktop .air-hint { color: var(--muted); font-size: 12px; }
+#desktop .air-warn { color: var(--kos-danger); font-weight: 700; }
+#desktop .air-card { border-radius: 18px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line), var(--as-shadow-xs); }
+#desktop .air-dot { border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent); }
+
+/* Крупные светлые заголовки */
+#desktop :is(.air-cal-title, .air-tasks-hero, .air-gallery-head, .air-trash-head, .air-focus-head, .air-about-hero) h1 {
+  font-family: var(--as-display);
+  font-weight: 300;
+  font-size: clamp(26px, 4.4cqw, 40px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  color: var(--ink);
+}
+#desktop :is(.air-tasks-hero, .air-gallery-head, .air-trash-head) p { color: var(--muted); font-size: 13.5px; }
+
+/* Мягкое появление содержимого: только прозрачность и сдвиг. Выключается вместе с остальным движением. */
+#desktop .air-rise { animation: air-rise calc(560ms * var(--motion-scale, 1)) var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms * var(--motion-scale, 1)); }
+@keyframes air-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { #desktop .air-rise { animation: none; } }
+
+/* ---------- Пустые состояния ---------- */
+#desktop .air-empty h2 { font-family: var(--as-display); font-weight: 400; font-size: 20px; letter-spacing: -.02em; color: var(--ink); }
+#desktop .air-empty p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+#desktop .ae-halo { fill: color-mix(in srgb, var(--tone) 12%, transparent); }
+#desktop .ae-orbit { fill: none; stroke: color-mix(in srgb, var(--tone) 38%, transparent); stroke-width: 1.2; stroke-dasharray: 2 6; stroke-linecap: round; }
+#desktop .ae-cloud { fill: #fff; filter: drop-shadow(0 8px 12px rgba(30, 50, 140, .12)); }
+#desktop.dark .ae-cloud { fill: rgba(200, 212, 255, .14); filter: none; }
+#desktop .ae-cloud-far { opacity: .85; animation: ae-drift 9s ease-in-out infinite alternate; }
+#desktop .ae-cloud-near { animation: ae-drift 7s ease-in-out -3s infinite alternate-reverse; }
+#desktop .ae-star { fill: color-mix(in srgb, var(--tone) 70%, #fff); transform-box: fill-box; transform-origin: center; animation: ae-twinkle 2.6s ease-in-out infinite alternate; }
+#desktop .ae-star:nth-of-type(2) { animation-delay: -1s; }
+#desktop .ae-star:nth-of-type(3) { animation-delay: -1.7s; }
+#desktop .ae-star:nth-of-type(4) { animation-delay: -.6s; }
+@keyframes ae-drift { to { transform: translateX(7px); } }
+@keyframes ae-twinkle { from { opacity: .35; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+#desktop .air-empty-badge {
+  border-radius: 18px;
+  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  background: var(--as-glass-strong);
+  box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* ---------- Блокнот ---------- */
+#desktop .air-notes-list { background: color-mix(in srgb, var(--as-card) 38%, transparent); }
+#desktop.dark .air-notes-list { background: rgba(6, 10, 30, .22); }
+#desktop .air-notes-head h2 { font-family: var(--as-display); font-weight: 400; font-size: 20px; letter-spacing: -.02em; color: var(--ink); }
+#desktop .air-notes-head small { font-family: inherit; font-size: 12px; font-weight: 650; color: var(--faint); }
+#desktop .air-notes-head .air-round { color: var(--kos-accent-ink); background: var(--kos-accent-soft); }
+#desktop .air-notes-search { border-radius: 999px; color: var(--faint); background: var(--as-well); box-shadow: inset 0 0 0 1px var(--as-line); transition: box-shadow var(--t-fast); }
+#desktop .air-notes-search:focus-within { box-shadow: inset 0 0 0 1px var(--as-select-line), 0 0 0 3px var(--as-glow); }
+#desktop .app-content .air-notes-search input { border: 0 !important; outline: 0; color: var(--ink); background: transparent !important; box-shadow: none !important; font: inherit; font-size: 13px; }
+#desktop .air-note-item { border: 0; border-radius: 16px; color: var(--ink); background: transparent; font: inherit; transition: background-color var(--t-fast), box-shadow var(--t-fast); }
+#desktop .air-note-item:hover { background: var(--as-hover); }
+#desktop .air-note-item.selected { background: var(--as-card-solid); box-shadow: var(--as-shadow-sm), inset 0 0 0 1px var(--as-line); }
+#desktop.dark .air-note-item.selected { background: var(--as-card); }
+#desktop .air-note-item b { font-size: 13.5px; font-weight: 700; }
+#desktop .air-note-item span { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+#desktop .air-note-item time { color: var(--faint); font-size: 11.5px; font-weight: 600; }
+#desktop .air-notes .notes-none { color: var(--muted); font-size: 12.5px; }
+#desktop .air-sheet .note-date { color: var(--faint); font-size: 12px; font-weight: 650; letter-spacing: .02em; text-transform: capitalize; }
+#desktop .air-notes .note-title { border: 0; color: var(--ink); background: transparent; box-shadow: none; font-family: var(--as-display); font-weight: 400; font-size: clamp(24px, 3.6cqw, 34px); line-height: 1.15; letter-spacing: -.03em; }
+#desktop .air-notes .note-body { border: 0; color: var(--ink); background: transparent; box-shadow: none; font-family: var(--user-font, 'Manrope', 'Segoe UI Variable', 'Segoe UI', sans-serif); font-size: 15.5px; line-height: 1.8; }
+#desktop .air-notes :is(.note-title, .note-body)::placeholder { color: var(--faint); }
+#desktop .air-note .note-footer { border: 0; color: var(--faint); font-size: 11.5px; }
+#desktop .air-note .note-autosave { color: var(--kos-ok); font-weight: 650; }
+#desktop .air-notes.is-zen .air-note-bar { opacity: 0; transition: opacity var(--t-mid); }
+#desktop .air-notes.is-zen .air-note-bar:is(:hover, :focus-within) { opacity: 1; }
+#desktop[data-touch="true"] .air-notes.is-zen .air-note-bar { opacity: 1; }
+@container app-window (max-width: 600px) {
+  #desktop .air-notes.with-list .air-notes-list { background: var(--as-card-solid); box-shadow: 0 18px 48px -14px rgba(10, 20, 60, .38); border-radius: 0 22px 22px 0; }
+}
+
+/* ---------- Календарь ---------- */
+#desktop .air-cal-title h1 { text-transform: capitalize; }
+#desktop .air-cal-title h1 span { color: var(--faint); }
+#desktop .air-cal-weekday { color: var(--faint); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+#desktop .air-cal-cell { border: 0; border-radius: 16px; color: var(--ink); background: color-mix(in srgb, var(--as-card) 55%, transparent); box-shadow: inset 0 0 0 1px var(--as-line); font: inherit; transition: background-color var(--t-fast), box-shadow var(--t-fast); }
+#desktop .air-cal-cell:hover { background: var(--as-card-solid); }
+#desktop.dark .air-cal-cell:hover { background: var(--as-card); }
+#desktop .air-cal-cell.outside { background: transparent; box-shadow: none; opacity: .45; }
+#desktop .air-cal-cell.picked { background: var(--as-card-solid); box-shadow: inset 0 0 0 2px var(--kos-accent), var(--as-shadow-sm); }
+#desktop.dark .air-cal-cell.picked { background: var(--as-card); }
+#desktop .air-cal-num { border-radius: 50%; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+#desktop .air-cal-cell.today .air-cal-num { color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--kos-accent) 78%, white), var(--kos-accent)); box-shadow: 0 6px 14px -6px var(--as-glow); }
+#desktop .air-cal-chips small { border-radius: 7px; color: color-mix(in srgb, var(--tone) 70%, var(--ink)); background: color-mix(in srgb, var(--tone) 15%, transparent); font-size: 11px; font-weight: 600; }
+#desktop.dark .air-cal-chips small { color: color-mix(in srgb, var(--tone) 55%, #fff); background: color-mix(in srgb, var(--tone) 24%, transparent); }
+#desktop .air-cal-chips small.more { color: var(--muted); background: transparent; }
+#desktop .air-cal-chips b { font-weight: 750; opacity: .8; }
+#desktop .air-cal .calendar-dot { border-radius: 50%; background: var(--kos-accent); }
+#desktop .air-cal-big { font-family: var(--as-display); font-weight: 300; font-size: 50px; line-height: 1; letter-spacing: -.05em; color: var(--ink); }
+#desktop .air-cal-today b { color: var(--ink); font-size: 15px; font-weight: 700; text-transform: capitalize; }
+#desktop .air-cal-today small { color: var(--muted); font-size: 12.5px; }
+#desktop .air-cal-free { color: var(--muted); font-size: 13px; line-height: 1.55; }
+#desktop .air-cal-event { border-radius: 14px; background: var(--as-card); box-shadow: inset 3px 0 0 var(--tone), inset 0 0 0 1px var(--as-line); }
+#desktop .air-cal-event time { color: color-mix(in srgb, var(--tone) 75%, var(--ink)); font-size: 12px; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#desktop .air-cal-event-title { border: 0; color: var(--ink); background: none; font: inherit; font-size: 13.5px; font-weight: 600; }
+#desktop .air-cal-event-title:hover { color: var(--kos-accent-ink); }
+#desktop .air-cal-add { border: 1.5px dashed color-mix(in srgb, var(--kos-accent) 35%, transparent); border-radius: 16px; color: var(--kos-accent-ink); background: transparent; font: inherit; font-weight: 700; transition: background-color var(--t-fast); }
+#desktop .air-cal-add:hover { background: var(--kos-accent-soft); }
+#desktop .air-cal-add small { color: var(--muted); font-size: 12px; font-weight: 500; }
+#desktop .air-cal-form { animation: air-rise calc(360ms * var(--motion-scale, 1)) var(--ease) both; }
+#desktop .air-cal-form h3 { color: var(--ink); font-size: 14px; font-weight: 750; }
+#desktop .air-cal-form label { color: var(--muted); font-size: 12px; font-weight: 650; }
+#desktop .air-cal-upcoming h3 { color: var(--faint); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+#desktop .air-cal-upcoming button { border: 0; border-radius: 12px; color: var(--ink); background: transparent; font: inherit; transition: background-color var(--t-fast); }
+#desktop .air-cal-upcoming button:hover { background: var(--as-hover); }
+#desktop .air-cal-upcoming button > span:nth-child(2) { font-size: 13px; font-weight: 600; }
+#desktop .air-cal-upcoming time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+/* ---------- Музыка ---------- */
+#desktop .air-music.tone-sage { --tone-a: #9fd2ff; --tone-b: #b8f0dc; }
+#desktop .air-music.tone-sand { --tone-a: #ffd59e; --tone-b: #ff9ab8; }
+#desktop .air-music.tone-dusk { --tone-a: #a99bff; --tone-b: #ff8fb3; }
+#desktop .air-music-aura i { border-radius: 50%; filter: blur(60px); opacity: .6; transition: background-color 1.2s; }
+#desktop .air-music-aura i:nth-child(1) { background: var(--tone-a, #8fb0ff); }
+#desktop .air-music-aura i:nth-child(2) { background: var(--tone-b, #ff9ab8); }
+#desktop .air-music-aura i:nth-child(3) { background: color-mix(in srgb, var(--kos-accent) 60%, transparent); opacity: .3; }
+#desktop.dark .air-music-aura i { opacity: .3; }
+#desktop .air-music.is-playing .air-music-aura i:nth-child(1) { animation: air-aura 14s ease-in-out infinite alternate; }
+#desktop .air-music.is-playing .air-music-aura i:nth-child(2) { animation: air-aura 17s ease-in-out -5s infinite alternate-reverse; }
+@keyframes air-aura { to { transform: translate(12%, 8%) scale(1.12); } }
+#desktop .air-music-state { color: var(--kos-accent-ink); font-size: 11px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+#desktop .air-music .air-music-cover { border-radius: 34px; box-shadow: 0 40px 80px -30px rgba(40, 30, 120, .6), inset 0 0 0 1px rgba(255, 255, 255, .25); }
+#desktop .air-music.is-playing .air-music-cover { transform: scale(1.025); }
+#desktop .air-music-meta h1 { font-family: var(--as-display); font-weight: 400; font-size: clamp(22px, 3.6cqw, 32px); letter-spacing: -.03em; color: var(--ink); }
+#desktop .air-music-meta p { color: var(--muted); font-size: 13.5px; }
+#desktop .air-music-time { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+#desktop .air-music-skip { border: 0; border-radius: 50%; color: var(--ink); background: transparent; transition: background-color var(--t-fast); }
+#desktop .air-music-skip:hover { background: var(--as-hover); }
+#desktop .air-music-play { border: 0; border-radius: 50%; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--kos-accent) 75%, white), var(--kos-accent)); box-shadow: 0 16px 32px -12px var(--as-glow), inset 0 1px 0 rgba(255, 255, 255, .4); transition: transform var(--t-fast) var(--spring, var(--ease)); }
+#desktop .air-music-play:hover { transform: scale(1.06); }
+#desktop .air-music-play:active { transform: scale(.94); }
+#desktop .air-music-play .icon { color: #fff; }
+#desktop .air-music-controls [aria-pressed="true"] { color: #ff5f86; }
+#desktop .air-music-controls [aria-pressed="true"] .icon { fill: currentColor; }
+#desktop .air-music-list { border-radius: 26px; background: var(--as-glass-strong); box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim); -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
+#desktop .air-music-list h2 { font-family: var(--as-display); font-weight: 400; font-size: 21px; letter-spacing: -.02em; color: var(--ink); }
+#desktop .air-music-list p { color: var(--muted); font-size: 12.5px; }
+#desktop .air-track { border: 0; border-radius: 16px; color: var(--ink); background: transparent; font: inherit; transition: background-color var(--t-fast); }
+#desktop .air-track:hover { background: var(--as-hover); }
+#desktop .air-track.selected { background: var(--as-select); }
+#desktop .air-track-cover { border-radius: 12px; color: #fff; background: linear-gradient(160deg, #3fb6ff, #5d7bff 55%, #2fcf9f); box-shadow: var(--as-shadow-xs); }
+#desktop .air-track-cover.sand { background: linear-gradient(160deg, #ffb35c, #ff6f91 60%, #8b6bff); }
+#desktop .air-track-cover.dusk { background: linear-gradient(160deg, #1c1d5c, #6a3c9e 55%, #e7769a); }
+#desktop .air-track-text b { font-size: 13.5px; font-weight: 650; }
+#desktop .air-track-text small { color: var(--muted); font-size: 12px; }
+#desktop .air-track-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#desktop .air-music-foot { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+#desktop .air-music-foot .icon { color: var(--kos-accent-ink); }
+@container app-window (max-width: 640px) {
+  #desktop .air-music-list { border-radius: 24px 0 0 24px; background: var(--as-card-solid); box-shadow: -18px 0 48px -18px rgba(10, 20, 60, .38); }
+  #desktop .air-music.auto-list .air-music-top .air-pill { color: var(--ink); background: var(--as-glass-strong); }
+}
+
+/* ---------- Калькулятор ---------- */
+#desktop .air-calc-screen { background: none !important; box-shadow: none !important; }
+#desktop .app-content .air-calc-screen input { border: 0; color: var(--ink); background: transparent !important; box-shadow: none !important; font-family: var(--as-display); font-weight: 300; font-size: clamp(30px, calc(600px / var(--len, 8)), 58px); letter-spacing: -.035em; font-variant-numeric: tabular-nums; outline: none; }
+#desktop .air-calc-prev { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+#desktop .air-calc-tape { -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%); mask-image: linear-gradient(180deg, transparent, #000 40%); }
+#desktop .air-calc-tape button { border: 0; border-radius: 10px; color: var(--muted); background: none; font: inherit; transition: background-color var(--t-fast); }
+#desktop .air-calc-tape button:hover { background: var(--as-hover); }
+#desktop .air-calc-tape small { font-size: 12px; font-variant-numeric: tabular-nums; }
+#desktop .air-calc-tape b { color: var(--ink-2, var(--ink)); font-family: var(--as-display); font-weight: 400; font-size: 14px; }
+#desktop .air-calc-tape p { color: var(--faint); font-size: 12px; }
+#desktop .air-calc-mem button { border: 0; border-radius: 999px; color: var(--muted); background: none; font: inherit; font-size: 11.5px; font-weight: 750; }
+#desktop .air-calc-mem button:hover:not(:disabled) { color: var(--ink); background: var(--as-hover); }
+#desktop .air-calc-mem button:disabled { opacity: .4; }
+#desktop .air-calc-mem span { color: var(--faint); font-size: 11.5px; font-weight: 600; }
+#desktop .air-calc-keys button { border: 0; border-radius: 999px; color: var(--ink); background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line), var(--as-shadow-xs); font: inherit; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; transition: background-color var(--t-fast), transform 70ms; }
+#desktop .air-calc-keys button:hover { background: color-mix(in srgb, var(--as-card-solid) 70%, var(--as-hover)); }
+#desktop .air-calc-keys button:active { transform: scale(.94); }
+#desktop .air-calc-keys .k-num { background: var(--as-card-solid); font-weight: 600; }
+#desktop.dark .air-calc-keys .k-num { background: color-mix(in srgb, var(--as-card-solid) 80%, #fff 4%); }
+#desktop .air-calc-keys .k-fn { color: var(--ink-2, var(--ink)); background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; font-size: 16px; font-weight: 650; }
+#desktop .air-calc-keys .k-op { color: var(--kos-accent-ink); background: var(--kos-accent-soft); box-shadow: none; font-size: 24px; }
+#desktop .air-calc-keys .k-eq { color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--kos-accent) 78%, white), var(--kos-accent)); box-shadow: 0 10px 22px -10px var(--as-glow), inset 0 1px 0 rgba(255, 255, 255, .35); font-size: 26px; }
+#desktop .air-calc-keys.sci button { font-size: 13.5px; font-weight: 650; background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: none; }
+#desktop .air-calc-keys.sci .k-op { background: var(--kos-accent-soft); font-size: 16px; }
+
+/* ---------- Мои планы ---------- */
+#desktop .air-ring circle { fill: none; stroke-width: 6; }
+#desktop .air-ring .track { stroke: color-mix(in srgb, var(--ink) 8%, transparent); }
+#desktop .air-ring .bar { stroke: var(--as-mint); stroke-linecap: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--as-mint) 50%, transparent)); transition: stroke-dasharray .6s var(--ease); }
+#desktop .air-ring text { fill: var(--ink); font-family: var(--as-display); font-weight: 400; font-size: 16px; }
+#desktop .air-task-new { border-radius: 999px; background: var(--as-card-solid); box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-line); transition: box-shadow var(--t-fast); }
+#desktop.dark .air-task-new { background: var(--as-card); }
+#desktop .air-task-new:focus-within { box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-select-line), 0 0 0 4px var(--as-glow); }
+#desktop .app-content .air-task-new input:not([type="checkbox"]) { border: 0 !important; color: var(--ink); background: transparent !important; box-shadow: none !important; font: inherit; font-size: 14px; outline: none; }
+#desktop .app-content .air-task-new input[type="date"] { color: var(--muted); font-size: 12.5px; }
+#desktop .air-task-new .primary-button { border-radius: 999px; }
+#desktop .air-check { border: 0; border-radius: 50%; color: transparent; background: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 22%, transparent); transition: background-color var(--t-fast), box-shadow var(--t-fast), color var(--t-fast); }
+#desktop .air-check:hover { color: color-mix(in srgb, var(--as-mint) 70%, transparent); box-shadow: inset 0 0 0 2px var(--as-mint); }
+#desktop .air-task.done .air-check { color: #fff; background: var(--as-mint); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--as-mint) 70%, transparent); }
+#desktop .air-check.ghost { color: var(--kos-accent-ink); background: var(--kos-accent-soft); box-shadow: none; }
+#desktop .air-task { border-radius: 18px; transition: background-color var(--t-fast), box-shadow var(--t-fast); }
+#desktop .air-task:hover { background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .air-task-text b { color: var(--ink); font-size: 14px; font-weight: 600; }
+#desktop .air-task.done .air-task-text b { color: var(--faint); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 25%, transparent); }
+#desktop .air-task-text small { color: var(--muted); font-size: 12px; }
+#desktop .air-task.overdue .air-task-due { color: var(--kos-danger); font-weight: 650; }
+#desktop .air-task-flag { color: #e8962c; font-weight: 650; }
+#desktop .air-task-flag .icon { fill: currentColor; }
+#desktop .air-task-actions { opacity: 0; transition: opacity var(--t-fast); }
+#desktop .air-task:is(:hover, :focus-within) .air-task-actions, #desktop[data-touch="true"] .air-task-actions { opacity: 1; }
+#desktop .air-task-actions .icon-button { border-radius: 50%; color: var(--muted); }
+#desktop .air-task-actions .starred { color: #f2a33a; }
+#desktop .air-task-group h3 { color: var(--muted); font-size: 11.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+#desktop .air-task-group h3 span { color: var(--faint); font-weight: 650; }
+#desktop .air-task-group h3 .icon { color: var(--kos-accent-ink); }
+#desktop .air-task-group[data-group="today"] h3 .icon { color: #f2a33a; }
+#desktop .air-task-done h3 .icon:first-child { color: var(--as-mint); }
+#desktop .air-task-fold { border: 0; color: inherit; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+#desktop .air-task-fold > .icon:last-child { color: var(--faint) !important; transition: transform var(--t-mid) var(--ease); }
+#desktop .air-task-done.open .air-task-fold > .icon:last-child { transform: rotate(180deg); }
+#desktop .air-star-toggle { border-radius: 50%; color: var(--faint); transition: color var(--t-fast), background-color var(--t-fast); }
+#desktop .air-star-toggle:hover { color: var(--ink); background: var(--as-hover); }
+#desktop .air-star-toggle:has(input:checked) { color: #f2a33a; background: rgba(242, 163, 58, .14); }
+#desktop .air-star-toggle:has(input:checked) .icon { fill: currentColor; }
+
+/* ---------- Фокус ---------- */
+#desktop .air-focus-sky { background: radial-gradient(80% 55% at 50% 32%, color-mix(in srgb, var(--kos-accent) 16%, transparent), transparent 70%); }
+#desktop .air-focus.mode-break .air-focus-sky { background: radial-gradient(80% 55% at 50% 32%, rgba(255, 181, 71, .22), transparent 70%); }
+#desktop .air-focus-sky i { border-radius: 50%; background: var(--kos-accent); opacity: .5; animation: as-twinkle 3s ease-in-out infinite alternate; }
+#desktop.dark .air-focus-sky i { background: #fff; box-shadow: 0 0 6px #fff; }
+#desktop .air-focus-sky i:nth-child(2n) { animation-delay: -1.2s; }
+#desktop .air-focus-sky i:nth-child(3n) { animation-delay: -2s; }
+#desktop .air-focus-modes button { border: 0; border-radius: 999px; color: var(--muted); background: var(--as-glass-strong); box-shadow: inset 0 0 0 1px var(--as-line); font: inherit; font-size: 13px; font-weight: 650; transition: background-color var(--t-fast), box-shadow var(--t-fast), color var(--t-fast); }
+#desktop .air-focus-modes button:hover { color: var(--ink); }
+#desktop .air-focus-modes button.selected { color: var(--ink); background: var(--as-card-solid); box-shadow: var(--as-shadow-sm), inset 0 0 0 1.5px var(--kos-accent); }
+#desktop.dark .air-focus-modes button.selected { background: var(--as-card); }
+#desktop .air-focus-modes .icon { color: var(--kos-accent-ink); }
+#desktop .air-focus-modes small { color: var(--faint); font-size: 11px; font-weight: 600; }
+#desktop .air-focus-dial circle { fill: none; stroke-width: 3.5; }
+#desktop .air-focus-dial .track { stroke: color-mix(in srgb, var(--ink) 8%, transparent); }
+#desktop .air-focus-dial .bar { stroke: var(--kos-accent); stroke-linecap: round; filter: drop-shadow(0 0 6px var(--as-glow)); transition: stroke-dasharray .9s linear; }
+#desktop .air-focus.mode-break .air-focus-dial .bar { stroke: #f2a33a; }
+#desktop .air-focus-dial [data-focus-clock] { color: var(--ink); font-family: var(--as-display); font-weight: 200; font-size: clamp(50px, 12cqw, 78px); line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+#desktop .air-focus-dial small { color: var(--muted); font-size: 12.5px; }
+#desktop .air-focus-go { border-radius: 999px; font-size: 15px; }
+#desktop .air-focus-actions .air-round { color: var(--muted); background: var(--as-glass-strong); box-shadow: inset 0 0 0 1px var(--as-line); }
+#desktop .air-focus-actions .air-round:hover { color: var(--ink); }
+#desktop .air-focus-stats b { color: var(--ink); font-family: var(--as-display); font-weight: 400; font-size: 22px; }
+#desktop .air-focus-stats small { color: var(--muted); font-size: 11.5px; }
+
+/* ---------- Галерея ---------- */
+#desktop .air-gallery-grid button { border: 0; border-radius: 0; color: var(--muted); background: none; font: inherit; }
+#desktop .air-gallery-grid :is(img, .artwork) { border-radius: 18px; box-shadow: var(--as-shadow-sm); transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid); }
+#desktop .air-gallery-grid button:hover :is(img, .artwork) { transform: translateY(-3px); box-shadow: var(--as-shadow-md); }
+#desktop .air-gallery-grid button.selected :is(img, .artwork) { box-shadow: 0 0 0 3px var(--kos-accent), var(--as-shadow-md); }
+#desktop .air-gallery-name { font-size: 12.5px; font-weight: 600; }
+#desktop .air-gallery-grid button.selected .air-gallery-name { color: var(--ink); }
+#desktop .air-gallery-fav { border-radius: 50%; color: #ff5f86; background: var(--as-glass-strong); box-shadow: var(--as-shadow-sm); }
+#desktop .air-gallery-fav .icon { fill: currentColor; }
+#desktop :is(.air-gallery-dock, .air-gallery-strip) {
+  background: var(--as-glass-strong);
+  box-shadow: var(--as-shadow-lg), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+#desktop .air-gallery-dock { border-radius: 999px; animation: air-dock calc(380ms * var(--motion-scale, 1)) var(--ease) both; }
+@keyframes air-dock { from { opacity: 0; transform: translate(-50%, 12px); } }
+#desktop .air-gallery-dock b { color: var(--ink); font-size: 13px; font-weight: 700; }
+#desktop .air-gallery-dock .icon-button { border-radius: 50%; color: var(--muted); }
+#desktop .air-gallery-dock .icon-button:hover { color: var(--ink); background: var(--as-hover); }
+#desktop .air-gallery-dock .air-pill { color: var(--kos-accent-ink); background: var(--kos-accent-soft); box-shadow: none; height: 36px; }
+#desktop :is(.air-gallery-dock, .air-gallery-bar) .is-selected { color: #ff5f86 !important; }
+#desktop :is(.air-gallery-dock, .air-gallery-bar) .is-selected .icon { fill: currentColor; }
+#desktop .air-gallery-stage { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+#desktop.dark .air-gallery-stage { background: rgba(0, 0, 0, .22); }
+#desktop .air-gallery-photo { transition: transform var(--t-mid) var(--ease); }
+#desktop .air-gallery-photo :is(img, .artwork) { border-radius: 16px; box-shadow: var(--as-shadow-lg); }
+#desktop .air-gallery-arrow { border: 0; border-radius: 50%; color: var(--ink); background: var(--as-glass-strong); box-shadow: var(--as-shadow-sm), inset 0 0 0 1px var(--as-rim-soft); opacity: 0; transition: opacity var(--t-fast); }
+#desktop .air-gallery-stage:hover .air-gallery-arrow, #desktop .air-gallery-arrow:focus-visible, #desktop[data-touch="true"] .air-gallery-arrow { opacity: 1; }
+#desktop .air-gallery-info { background: color-mix(in srgb, var(--as-card) 50%, transparent); box-shadow: inset 1px 0 0 var(--as-line); }
+#desktop .air-gallery-info h3 { color: var(--ink); font-size: 14px; font-weight: 750; }
+#desktop .air-gallery-info dt { color: var(--muted); font-size: 11.5px; }
+#desktop .air-gallery-info dd { color: var(--ink); font-size: 12.5px; }
+#desktop .air-gallery-title b { color: var(--ink); font-size: 13px; font-weight: 700; }
+#desktop .air-gallery-title small { color: var(--muted); font-size: 11.5px; }
+#desktop .air-zoom { color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+#desktop .air-gallery-strip { border-radius: 18px; }
+#desktop .air-gallery-strip button { border: 0; border-radius: 10px; background: none; opacity: .6; transition: opacity var(--t-fast), box-shadow var(--t-fast); }
+#desktop .air-gallery-strip button:hover { opacity: .9; }
+#desktop .air-gallery-strip button.selected { opacity: 1; box-shadow: 0 0 0 2px var(--kos-accent); }
+#desktop .air-gallery-strip :is(img, .artwork) { border-radius: 0; box-shadow: none; }
+
+/* ---------- Корзина ---------- */
+#desktop .air-trash-card { transition: box-shadow var(--t-fast), transform var(--t-fast) var(--ease); }
+#desktop .air-trash-card:hover { box-shadow: inset 0 0 0 1px var(--as-line), var(--as-shadow-md); }
+#desktop .air-trash-text b { color: var(--ink); font-size: 13.5px; font-weight: 650; }
+#desktop .air-trash-text small { color: var(--muted); font-size: 12px; }
+#desktop .air-trash-card .soft-button { border-radius: 999px; font-size: 12.5px; }
+
+/* ---------- О системе ---------- */
+#desktop .air-about { background: radial-gradient(110% 70% at 50% 0%, color-mix(in srgb, var(--as-violet) 22%, transparent), transparent 70%), radial-gradient(70% 50% at 100% 100%, color-mix(in srgb, var(--as-rose) 12%, transparent), transparent 70%); }
+#desktop .air-about-sky i { border-radius: 50%; background: var(--as-violet); opacity: .5; animation: as-twinkle 2.8s ease-in-out infinite alternate; }
+#desktop.dark .air-about-sky i { background: #fff; box-shadow: 0 0 8px #fff; opacity: 1; }
+#desktop .air-about-sky i:nth-child(2n) { animation-delay: -1s; }
+#desktop .air-about-sky i:nth-child(3n) { animation-delay: -1.8s; }
+#desktop .air-about-hero h1 span { color: var(--kos-accent-ink); }
+#desktop .air-about-hero p { color: var(--muted); font-size: 14px; font-weight: 600; }
+#desktop .air-about-glyph { border-radius: 12px; color: var(--kos-accent-ink); background: var(--kos-accent-soft); }
+#desktop .air-about-grid b { color: var(--ink); font-size: 14px; font-weight: 700; }
+#desktop .air-about-grid small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+#desktop .air-about-foot dt { color: var(--faint); font-size: 10.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+#desktop .air-about-foot dd { color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#desktop .air-about-foot > small { color: var(--faint); font-size: 11.5px; }
+
+/* ---------- Новая основа для Проводника и Браузера ---------- */
+#desktop .window-files .ex-cmdbar,
+#desktop .window-browser .browser-toolbar {
+  border: 0 !important;
+  border-radius: 999px;
+  background: var(--as-glass-strong);
+  box-shadow: var(--as-shadow-sm), inset 0 0 0 1px var(--as-line), inset 0 1px 0 var(--as-rim) !important;
+}
+#desktop .window-files .ex-bar { box-shadow: none; border-bottom: 0; }

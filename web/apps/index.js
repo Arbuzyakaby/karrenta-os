@@ -106,7 +106,6 @@ export function bindApp(id, root, winId = id) {
   // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
   const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
   if(id==='settings') root.querySelectorAll(':is(.settings-page, .settings-page .custom-section) > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
-  if(id==='notes' && currentNote())root.querySelector('.notes-toolbar > div').insertAdjacentHTML('afterbegin',`<button class="icon-button" data-open="windows" data-note-windows="${esc(currentNote().id)}" aria-label="Отправить заметку в Windows">${icon('windows')}</button>`);
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
   });
@@ -122,7 +121,7 @@ export function bindApp(id, root, winId = id) {
     const field = e.target.dataset.field;
     if(field==='search-engine'){api.state.browser.engine=e.target.value;saveBrowser();}
     if (field === 'settings-search') { local.settings.query = e.target.value; api.refresh('settings'); return; }
-    if (field === 'note-search') { local.notes.query = e.target.value; const q = e.target.value.trim().toLowerCase(); let shown = 0; root.querySelectorAll('.note-item').forEach(el => { const hit = !q || el.dataset.search.includes(q); el.hidden = !hit; if (hit) shown++; }); const none = root.querySelector('.notes-none'); if (none) none.hidden = shown > 0; }
+    if (field === 'note-search') { local.notes.query = e.target.value; const q = e.target.value.trim().toLowerCase(); let shown = 0; root.querySelectorAll('[data-action="note-select"]').forEach(el => { const hit = !q || el.dataset.search.includes(q); el.hidden = !hit; if (hit) shown++; }); const none = root.querySelector('.notes-none'); if (none) none.hidden = shown > 0; }
     if (field === 'note-title') updateNote('title', e.target.value, root);
     if (field === 'note-body') updateNote('body', e.target.value, root);
     if (field === 'file-search') {

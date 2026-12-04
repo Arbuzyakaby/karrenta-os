@@ -10,6 +10,7 @@ export const appearanceDefaults = DEFAULTS;
 export const stylePresets = [
   { id: 'dawn', name: 'Рассвет', description: 'Утреннее небо и персиковый горизонт', wallpaper: 'dawn', accent: '#4c6fff', dark: false },
   { id: 'zenith', name: 'Зенит', description: 'Чистая лазурь и белые облака', wallpaper: 'zenith', accent: '#2f7cff', dark: false },
+  { id: 'altitude', name: 'Высота', description: 'Бескрайнее небо и одно облако', wallpaper: 'altitude', accent: '#2f6bff', dark: false },
   { id: 'cirrus', name: 'Перистые', description: 'Лавандовые облака и сирень', wallpaper: 'cirrus', accent: '#8b6bff', dark: false },
   { id: 'dusk', name: 'Сумерки', description: 'Розовый закат и первые звёзды', wallpaper: 'dusk', accent: '#ff6fa3', dark: true },
   { id: 'aurora', name: 'Сияние', description: 'Ночь, звёзды и зелёное сияние', wallpaper: 'aurora', accent: '#2fcf9f', dark: true },

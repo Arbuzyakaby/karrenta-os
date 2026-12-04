@@ -45,7 +45,17 @@
   --as-r-md: 14px;
   --as-r-lg: 20px;
   --as-r-xl: 28px;
-  --as-density: 1;
+  --as-density: 1.06;
+  /* 5.4 «Простор»: шкала отступов. --air — сколько воздуха добавляет плотность: компактно 0 (поля как до 5.4), обычно 1, просторно 1.5 */
+  --air: 1;
+  --kos-space-1: calc(4px + 2px * var(--air));
+  --kos-space-2: calc(8px + 2px * var(--air));
+  --kos-space-3: calc(12px + 4px * var(--air));
+  --kos-space-4: calc(16px + 6px * var(--air));
+  --kos-space-5: calc(20px + 8px * var(--air));
+  --kos-space-6: calc(24px + 12px * var(--air));
+  --kos-space-7: calc(32px + 16px * var(--air));
+  --kos-island-h: calc(36px + 4px * var(--air));
   --as-control-h: calc(34px * var(--as-density));
   --as-row-h: calc(32px * var(--as-density));
   /* Общие токены системы: их читают основа и облик компонентов */
@@ -157,8 +167,8 @@
   --float-low: var(--as-shadow-md);
 }
 /* Плотность интерфейса */
-#desktop[data-density="compact"] { --as-density: .86; }
-#desktop[data-density="spacious"] { --as-density: 1.14; }
+#desktop[data-density="compact"] { --as-density: 1; --air: 0; }
+#desktop[data-density="spacious"] { --as-density: 1.16; --air: 1.5; }
 /* Повышенный контраст */
 #desktop.high-contrast {
   --as-ink: #050a24;

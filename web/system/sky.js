@@ -90,7 +90,7 @@ function fpsMeter(on) {
   fpsFrame = requestAnimationFrame(loop);
 }
 
-const WALL_TONE = { dawn: 'light', zenith: 'dark', cirrus: 'light', dusk: 'dark', aurora: 'dark', nebula: 'dark', mint: 'light', lagoon: 'light', sand: 'light' };
+const WALL_TONE = { dawn: 'light', zenith: 'dark', cirrus: 'light', dusk: 'dark', aurora: 'dark', nebula: 'dark', mint: 'light', lagoon: 'light', sand: 'light', altitude: 'dark' };
 const FILTERS = { none: '', grayscale: 'grayscale(1)', invert: 'invert(.92) hue-rotate(180deg)', sepia: 'sepia(.7)', protanopia: 'url(#as-protanopia)', deuteranopia: 'url(#as-deuteranopia)', tritanopia: 'url(#as-tritanopia)' };
 
 export function syncSky(settings = {}) {

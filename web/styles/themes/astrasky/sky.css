@@ -11,6 +11,7 @@
 #desktop[data-wallpaper="dusk"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/dusk.svg')); }
 #desktop[data-wallpaper="aurora"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/aurora.svg')); }
 #desktop[data-wallpaper="nebula"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/nebula.svg')); }
+#desktop[data-wallpaper="altitude"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/altitude.svg')); }
 #desktop[data-wallpaper="sand"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpaper.webp')); }
 /* «Обои по времени суток»: рассвет, день, сумерки, ночь */
 #desktop[data-wallpaper="daycycle"][data-daypart="morning"]::before { background-image: url('../../../assets/wallpapers/astrasky/dawn.svg'); }
@@ -18,7 +19,7 @@
 #desktop[data-wallpaper="daycycle"][data-daypart="evening"]::before { background-image: url('../../../assets/wallpapers/astrasky/dusk.svg'); }
 #desktop[data-wallpaper="daycycle"][data-daypart="night"]::before { background-image: url('../../../assets/wallpapers/astrasky/aurora.svg'); }
 /* Тёмная тема на светлых обоях: небо темнеет к вечеру, но узнаётся */
-#desktop.dark:is([data-wallpaper="dawn"], [data-wallpaper="zenith"], [data-wallpaper="cirrus"], [data-wallpaper="sand"])::before {
+#desktop.dark:is([data-wallpaper="dawn"], [data-wallpaper="zenith"], [data-wallpaper="cirrus"], [data-wallpaper="sand"], [data-wallpaper="altitude"])::before {
   filter: blur(var(--wallpaper-blur, 0px)) brightness(calc(var(--wall-bright, 1) * .38)) saturate(1.3) hue-rotate(8deg);
 }
 /* Затемнение и тонировка обоев под окнами */
@@ -37,6 +38,7 @@
   background-position: center, right, left;
   background-repeat: no-repeat;
 }
+#desktop .as-wall-altitude { background-image: url('../../../assets/wallpapers/astrasky/altitude.svg'); }
 #desktop .as-wall-sand { background-image: url('../../../assets/wallpaper.webp'); }
 /* ---------- Живое небо ---------- */
 #desktop .as-stars { opacity: var(--sky-stars, 0); transition: opacity 1.2s; }
