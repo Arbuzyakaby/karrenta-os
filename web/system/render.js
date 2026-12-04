@@ -1,4 +1,5 @@
-import { windows, animate } from './window-manager.js';
+import { windows, animate, reducedMotion, duration } from './window-manager.js';
+import { snapshot, settle } from './list-motion.js';
 import { state } from './state.js';
 import { agentSettings } from '../agent/settings.js';
 import { morph as patchContent } from './morph.js';
@@ -51,6 +52,9 @@ function refreshWindow(id) {
   const view=captureView(el),log=el.querySelector('.agent-log');
   const logState=log?{top:log.scrollTop,follow:agentSettings(state).autoScroll&&log.scrollHeight-log.clientHeight-log.scrollTop<80}:null;
   const viewName=el.querySelector('[data-view]')?.dataset.view;
+  // Окно перетаскивают, тянут или оно перелетает — строки внутри не анимируем.
+  const still=reducedMotion()||win.el.matches('.dragging,.resizing,.morphing,.minimizing,.closing');
+  const before=still?null:snapshot(el);
   // Обновление на месте: поле в фокусе остаётся тем же элементом, и экранная клавиатура не закрывается.
   withWindow(id,()=>{
     const app=appOf(id),html=renderApp(app);
@@ -63,5 +67,6 @@ function refreshWindow(id) {
   // Смена раздела внутри приложения получает короткий мягкий переход.
   const pane=el.querySelector('[data-view]');
   if(viewName&&pane&&viewName!==pane.dataset.view){pane.scrollTop=0;animate(pane,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],220);}
+  else settle(el,before,duration);
 }
 export function flushDirty(){windows.forEach((w,id)=>{if(w.dirty&&!w.minimized)refresh(id);});}
