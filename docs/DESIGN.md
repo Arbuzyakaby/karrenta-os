@@ -39,3 +39,11 @@ Redrawn apps keep their state and actions but have new markup with the `air-` pr
 Empty states share `ui/empty.js` (`skyEmpty`): a small sky with a halo, orbit, clouds and stars around the app glyph. Window content fades in with `.air-rise`, scaled by `--motion-scale`, so reduced motion turns it off. New wallpaper «Высота» (altitude.svg) is a single cumulus cloud in a high sky.
 
 Layout lives in styles/base/air.css, the look in styles/themes/astrasky/air.css; both load last in their layer.
+
+## Version 5.4.1 — Впору (Fit) and Calculator 2.0
+
+- Every app must work from 320 × 300 to full screen. Width rules use the `app-window` container; height rules use the window's `data-vspan` (`xs` < 380 px, `s` < 520 px). App fixes live in `styles/base/fit.css`, loaded last.
+- When a window becomes narrower than 600 px (`data-narrow`), `narrowApp()` in `apps/index.js` closes side drawers once (notes list, agent chats, browser sidebar); the user can reopen them.
+- Content never scrolls sideways: `.app-content` hides horizontal overflow, toolbars shrink or scroll inside themselves.
+- Interface scale supports 50–90 % in addition to 100–200 %; only scales above 100 % are limited by screen size.
+- Calculator keys are a grid with `--rows`/`--cols`; rows stretch between 24 and 66 px, so the keypad fills any window height. The history becomes a side column from 700 px wide.

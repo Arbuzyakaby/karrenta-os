@@ -39,5 +39,6 @@ test('manual scale is limited to what fits on the screen', () => {
   assert.equal(resolveScale('125', { width: 3840, height: 2160 }), 125);
   assert.equal(resolveScale('auto', { width: 3840, height: 2160 }), 150);
   assert.equal(resolveScale('333', { width: 3840, height: 2160 }), 100, 'unknown values fall back to 100 %');
-  assert.deepEqual(SCALES, [100, 125, 150, 175, 200]);
+  assert.deepEqual(SCALES, [50, 67, 75, 80, 90, 100, 125, 150, 175, 200]);
+  assert.equal(resolveScale('75', { width: 1366, height: 768 }), 75, 'scales below 100 % always fit');
 });

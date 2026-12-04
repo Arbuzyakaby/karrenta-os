@@ -165,7 +165,7 @@ export const SCHEMA = [
   range('nightLightStrength', 5, 60, 22, 'display', 'Сила ночного света', { unit: ' %' }),
   choice('nightLightSchedule', ['manual', 'evening'], 'manual', 'display', 'Расписание ночного света', { hint: '«Вечером» — с 20:00 до 7:00' }),
   choice('colorFilter', ['none', 'grayscale', 'invert', 'protanopia', 'deuteranopia', 'tritanopia', 'sepia'], 'none', 'display', 'Цветовой фильтр', { words: 'дальтонизм оттенки серого инверсия' }),
-  choice('uiScale', ['auto', '100', '125', '150', '175', '200'], 'auto', 'display', 'Масштаб интерфейса'),
+  choice('uiScale', ['auto', '50', '67', '75', '80', '90', '100', '125', '150', '175', '200'], 'auto', 'display', 'Масштаб интерфейса'),
   range('textSize', 100, 130, 100, 'display', 'Размер текста', { unit: ' %' }),
 
   // ——— Звук ———

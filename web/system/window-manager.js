@@ -4,7 +4,7 @@ import { renderDock, toast } from './desktop.js';
 import { closeOverlay, shuttingDown, showWindowMenu } from './overlays.js';
 import { workArea, fitBounds, elementBounds, resizeBounds } from './geometry.js';
 import { apps, icon, appIcon } from '../ui/icons.js';
-import { launchApp, cleanupApp } from '../apps/index.js';
+import { launchApp, cleanupApp, narrowApp } from '../apps/index.js';
 import { useWindow, forgetWindow } from '../apps/shared.js';
 import { genieFrames, detectShake, spanOf, placeWindow, openFrames, closeFrames, flipFrames } from './motion.js';
 import { burst, sound } from './effects.js';
@@ -41,7 +41,7 @@ export function focusWindow(id) {
 }
 const preferred = {
   files: [900, 620], notes: [860, 600], browser: [1050, 680], gallery: [880, 600],
-  settings: [820, 580], music: [880, 580], calendar: [1060, 680], calculator: [360, 600], agent: [900, 680],
+  settings: [820, 580], music: [880, 580], calendar: [1060, 680], calculator: [380, 640], agent: [900, 680],
   terminal: [720, 460], trash: [720, 520], about: [640, 700],
   tasks: [680, 680], focus: [600, 700], paint: [1080, 720], windows: [460, 640],
 };
@@ -165,7 +165,9 @@ function targetWindow(app, params) {
 // Класс ширины каждого окна — для перестройки приложений под размер (шторка, меню «⋯»).
 // 5.2: и класс высоты (data-vspan) — невысокие окна прячут крупные заголовки и обложки, чтобы главное помещалось.
 const vspanOf = height => height < 380 ? 'xs' : height < 520 ? 's' : 'm';
-const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => { for (const entry of entries) { const span = spanOf(entry.contentRect.width), vspan = vspanOf(entry.contentRect.height); if (entry.target.dataset.span !== span) entry.target.dataset.span = span; if (entry.target.dataset.vspan !== vspan) entry.target.dataset.vspan = vspan; } }) : null;
+const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => { for (const entry of entries) { const span = spanOf(entry.contentRect.width), vspan = vspanOf(entry.contentRect.height); if (entry.target.dataset.span !== span) entry.target.dataset.span = span; if (entry.target.dataset.vspan !== vspan) entry.target.dataset.vspan = vspan;
+  // 5.4.1: окно стало узким — боковые шторки (список заметок, чатов, панель Браузера) закрываются сами, чтобы не закрывать главное.
+  const narrow = String(entry.target.offsetWidth < 600); if (entry.target.dataset.narrow !== narrow) { entry.target.dataset.narrow = narrow; if (narrow === 'true' && narrowApp(entry.target.dataset.app)) refresh(entry.target.dataset.win); } } }) : null;
 
 const controls = () => `<div class="window-controls"><button data-window="minimize" class="wc-min" aria-label="Свернуть"><i>${icon('minus')}</i></button><button data-window="maximize" class="wc-max" aria-label="Развернуть"><i>${icon('maximize')}</i></button><button data-window="close" class="wc-close close-window" aria-label="Закрыть"><i>${icon('close')}</i></button></div>`;
 

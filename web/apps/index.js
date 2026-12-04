@@ -2,7 +2,7 @@ import { setApi, api, local, customChanged, formatTime, useWindow } from './shar
 import { openFile, renderFiles, filesClick, bindFiles, filesKey } from './files/index.js';
 import { terminalRun, renderTerminal } from './terminal/index.js';
 import { playMusic, stopMusic, changeTrack, tracks, renderMusic, musicClick } from './music.js';
-import { calculate, renderCalculator, calculatorClick, calcKey } from './calculator.js';
+import { calculate, renderCalculator, calculatorClick, calcKey, calculatorInput, calculatorKeydown } from './calculator.js';
 import { initExtras, launchExtra, renderExtra, extraClick, bindExtra, extraInput, extraSubmit } from './extras.js';
 import { navigateBrowser, renderBrowser, browserClick, saveBrowser } from './browser/index.js';
 import { renderCalendarView, calendarAction, calendarFormSubmit } from './calendar.js';
@@ -15,6 +15,8 @@ import { stylePresets, normalizeAppearance } from '../ui/customization.js';
 import { siteLabel } from './browser/routing.js';
 import { esc, icon } from '../ui/icons.js';
 import { agentSettings } from '../agent/settings.js';
+import { ui as extrasUi } from './extras-shared.js';
+const agentUi = extrasUi.agent;
 
 export function initApps(value) {
   setApi(value);
@@ -34,7 +36,7 @@ export function initApps(value) {
   };
   api.calculator = {
     type(expression) { local.calculator.expression = String(expression).replace(/[^0-9.()+\-*/%×÷]/g, ''); },
-    evaluate() { const c = local.calculator; const source = c.expression || c.result; c.history = source + ' ='; c.result = calculate(source); c.expression = ''; },
+    evaluate() { const c = local.calculator; const source = c.expression || c.result; c.history = source + ' ='; c.result = calculate(source, { angle: c.angle || 'deg', ans: c.result }); c.expression = ''; },
     state() { const c = local.calculator; return { expression: c.expression, result: c.result }; },
   };
   initExtras(api);
@@ -48,6 +50,13 @@ export function launchApp(id, params) {
   if (id === 'settings' && params.section) { local.settings.section = params.section; local.settings.listOpen = false; }
   if (id === 'gallery' && params.index !== undefined) local.gallery.index = params.index;
   if (id === 'browser' && params.url) navigateBrowser(params.url);
+}
+// 5.4.1: окно стало уже 600 px — шторки прячутся; true, если что-то изменилось и окно надо перерисовать.
+export function narrowApp(app) {
+  if (app === 'notes' && local.notes.sidebar) { local.notes.sidebar = false; return true; }
+  if (app === 'browser' && local.browser.sidebar !== false) { local.browser.sidebar = false; return true; }
+  if (app === 'agent' && agentUi.showChats) { agentUi.showChats = false; return true; }
+  return false;
 }
 function renderCalendar() {
   return renderCalendarView(local.calendar, api);
@@ -130,7 +139,7 @@ export function bindApp(id, root, winId = id) {
     }
     if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); applyCustomSoon(); }
     if (field === 'profile-name') { api.state.settings.name = e.target.value || 'Гость'; api.persist(); }
-    if (field === 'calc-expression') local.calculator.expression = e.target.value.replace(/−/g, '-').replace(/[^0-9.()+\-*/%×÷^²πe√a-z]/gi, '');
+    if (field?.startsWith('calc-')) calculatorInput(field, e.target, root);
     if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }
   };
   root.onsubmit = e => {
@@ -144,7 +153,7 @@ export function bindApp(id, root, winId = id) {
   root.onkeydown = e => {
     here();
     if (id === 'files') filesKey(e);
-    if (id === 'calculator' && e.key === 'Enter') { e.preventDefault(); calcKey('='); }
+    if (id === 'calculator') calculatorKeydown(e);
     if (id === 'terminal' && e.target.name === 'command' && ['ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const s = local.terminal; s.cursor = Math.max(0, Math.min(s.history.length, s.cursor + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = s.history[s.cursor] || ''; }
   };
   if (id === 'terminal') { const out = root.querySelector('.terminal-output'); out.scrollTop = out.scrollHeight; }
