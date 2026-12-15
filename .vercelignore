@@ -6,3 +6,4 @@ Karrenta Shared
 .openai
 docs
 *.tar.gz
+rust/target

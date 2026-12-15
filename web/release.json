@@ -1,11 +1,18 @@
 {
-  "version": "5.4.1",
+  "version": "5.4.2",
   "channel": "stable",
   "codename": "AstraSky",
-  "releasedAt": "2026-12-04",
+  "releasedAt": "2026-12-15",
   "dataSchema": 6,
-  "build": "20261204.592581a710",
+  "build": "20261215.d94cf2d099",
   "history": [
+    {
+      "version": "5.4.2",
+      "date": "2026-12-15",
+      "changes": [
+        "Сервер на Rust: локальный HTTP-сервер, Мост Windows и бэкенд ИИ-агента переписаны на Rust (rust/ -> karrenta-server.exe). Опрос дисков и буфер обмена работают через нативный Win32 API без запуска powershell.exe (ускорение в сотни раз), холодный старт быстрее в 5 раз, потребление ОЗУ снизилось с ~55 МБ до ~10 МБ. Start-Karrenta.cmd приоритетно запускает нативный бинарник с откатом на Node.js."
+      ]
+    },
     {
       "version": "5.4.1",
       "date": "2026-12-04",

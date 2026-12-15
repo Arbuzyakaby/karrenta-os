@@ -7,3 +7,4 @@ Karrenta Shared/
 .env
 .env.*
 !.env.example
+rust/target/
