@@ -5,7 +5,7 @@ import { windowSnapshot, restoreWindowState } from './apps/shared.js';
 import { state, persist, desktop, fs, checkpoint, exportBackup, flushWrites, installBackup, storageWarning, setPersistedAgent, $ } from './system/state.js';
 import { openFile } from './apps/files/index.js';
 import { initApps } from './apps/index.js';
-import { renderDesktopShortcuts, toast, applySettings, renderDesktopWidgets, renderDock, updateClock, dragKind, desktopDropZone, shortcutMenu, pinDesktopApp, addToDesktop } from './system/desktop.js';
+import { renderDesktopShortcuts, toast, applySettings, applySliderFast, renderDesktopWidgets, renderDock, updateClock, dragKind, desktopDropZone, shortcutMenu, pinDesktopApp, addToDesktop } from './system/desktop.js';
 import { refresh } from './system/render.js';
 import { isTextField, initTouch } from './system/touch.js';
 import { apps, icon, appIcon } from './ui/icons.js';
@@ -91,7 +91,7 @@ let rangeFrame = 0, rangeSave = 0;
 document.addEventListener('input', e => {
   const key = e.target.dataset.systemRange;
   // Яркость и громкость в Центре управления: применяем раз за кадр, сохраняем после паузы — ползунок не отстаёт.
-  if (key) { state.settings[key] = Number(e.target.value); if (!rangeFrame) rangeFrame = requestAnimationFrame(() => { rangeFrame = 0; applySettings(); }); clearTimeout(rangeSave); rangeSave = setTimeout(persist, 450); }
+  if (key) { const val = Number(e.target.value); state.settings[key] = val; if (!rangeFrame) rangeFrame = requestAnimationFrame(() => { rangeFrame = 0; if (!applySliderFast(key, state.settings[key])) applySettings(); }); clearTimeout(rangeSave); rangeSave = setTimeout(persist, 450); }
 });
 document.addEventListener('keydown', async e => {
   if (e.key === 'Escape') closeOverlay();
@@ -112,7 +112,7 @@ window.addEventListener('resize',()=>{if(desktop.classList.contains('keyboard-op
 const desk={focus:focusWindow,minimize:minimizeWindow,snap:snapWindow,bounds:windowBounds,setBounds:setWindowBounds,arrange:arrangeWindows,minimizeOthers,showDesktop,close:closeWindow,area:currentArea,
   shell:part=>{setOverlay(null);({launcher:()=>showLauncher(),controls:showControls,notifications:showNotifications,overview:showOverview,lock:()=>lockScreen()})[part]?.();},
   screen:id=>document.querySelector(`.window[data-win="${CSS.escape(id)}"] .app-content`)?.innerText||''};
-const osApi={ state, fs, exportBackup, flushWrites, installBackup, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, close: id=>{(windows.has(id)?[id]:windowsOf(id,windows.keys())).forEach(closeWindow);}, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:appOf(id),window:id,title:windowTitle(id),minimized:w.minimized,maximized:w.maximized,focused:id===focused,bounds:windowBounds(id)})), desk, widgetApi, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts, orb:()=>updateBridgeOrb() };
+const osApi={ state, fs, exportBackup, flushWrites, installBackup, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, applySliderFast, close: id=>{(windows.has(id)?[id]:windowsOf(id,windows.keys())).forEach(closeWindow);}, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:appOf(id),window:id,title:windowTitle(id),minimized:w.minimized,maximized:w.maximized,focused:id===focused,bounds:windowBounds(id)})), desk, widgetApi, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts, orb:()=>updateBridgeOrb() };
 initApps(osApi);
 // Расписание агента: напоминание — уведомлением, задача — запуском агента с её текстом.
 const runScheduled=item=>{if(item.action==='agent'){toast('Агент берётся за запланированное: '+item.text.slice(0,60));openApp('agent',{prompt:'Запланированная задача: '+item.text});}else toast('Напоминание: '+item.text);};

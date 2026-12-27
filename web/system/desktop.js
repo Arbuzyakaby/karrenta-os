@@ -23,11 +23,91 @@ export function toast(message) {
   toastTimer = setTimeout(() => el.classList.remove('visible'), (s.notifyDuration || 4) * 1000);
 }
 let explorerConfig, lastDesign, lastLang;
+// KOS 6.1.1: мгновенное обновление CSS-переменных при перетаскивании ползунков без перестройки Dock/DOM/reflow.
+export function applySliderFast(key, rawValue) {
+  if (!desktop) return false;
+  const v = Number(rawValue);
+  if (!Number.isFinite(v)) return false;
+  const s = state.settings;
+  const set = (prop, val) => desktop.style.setProperty(prop, String(val));
+  const solid = Boolean(s.reduceTransparency);
+  const saver = s.powerMode === 'saver';
+  switch (key) {
+    case 'rounding': set('--custom-radius', v + 'px'); break;
+    case 'glassOpacity': set('--glass-opacity', solid ? 1 : v / 100); break;
+    case 'glassBlur': set('--glass-blur', (solid || s.ecoBlur ? 0 : saver ? Math.min(v, 8) : v) + 'px'); break;
+    case 'widgetOpacity': set('--widget-alpha', solid ? 1 : v / 100); break;
+    case 'menuOpacity': set('--menu-alpha', solid ? 1 : v / 100); break;
+    case 'dockOpacity': set('--dock-alpha', solid ? 1 : v / 100); break;
+    case 'dockSize': set('--dock-icon-size', v + 'px'); break;
+    case 'dockSpacing': set('--dock-gap', v + 'px'); break;
+    case 'dockRadius': set('--dock-radius', v + 'px'); break;
+    case 'dockMargin': set('--dock-margin', v + 'px'); break;
+    case 'dockBlur': set('--dock-blur', (solid || s.ecoBlur ? 0 : saver ? Math.min(v, 8) : v) + 'px'); break;
+    case 'dockHideDelay': set('--dock-hide-delay', v + 'ms'); break;
+    case 'dockMagnifyScale': set('--dock-magnify', s.dockMagnify ? v / 100 : 0); break;
+    case 'mosaicTileRadius': set('--mos-radius', v + 'px'); break;
+    case 'wallpaperBlur': set('--wallpaper-blur', v + 'px'); break;
+    case 'wallpaperDim': set('--wall-bright', (v / 100).toFixed(2)); break;
+    case 'wallpaperSaturation': set('--wall-sat', (v / 100).toFixed(2)); break;
+    case 'wallpaperVignette': set('--wall-vignette', (v / 100).toFixed(2)); break;
+    case 'skyStars': set('--sky-star-level', (v / 100).toFixed(2)); break;
+    case 'skyClouds': set('--sky-cloud-level', (v / 100).toFixed(2)); break;
+    case 'aurora': set('--sky-aurora', (v / 100).toFixed(2)); break;
+    case 'windowShadow': set('--window-shadow', v / 100); break;
+    case 'motionScale': set('--motion-scale', s.motion ? 100 / Math.max(10, v) : 0); break;
+    case 'textSize': set('--text-size', v / 100); break;
+    case 'textScale': set('--kos-text-scale', (v / 100).toFixed(3)); break;
+    case 'inactiveDimLevel': set('--inactive-dim-level', (v / 100).toFixed(2)); break;
+    case 'desktopIconGap': set('--desk-icon-gap', v + 'px'); break;
+    case 'snapThreshold': set('--snap-threshold', v + 'px'); break;
+    case 'windowGap': set('--window-snap-gap', v + 'px'); break;
+    case 'brightness': set('--screen-brightness', Math.max(45, v) / 100); break;
+    case 'nightLightStrength':
+    case 'warmthLevel': {
+      const warmth = Math.max(0, Math.min(100, Number(key === 'warmthLevel' ? v : (s.warmthLevel ?? 0)))) / 100;
+      const baseNight = Number(key === 'nightLightStrength' ? v : (s.nightLightStrength ?? 22)) / 100;
+      const strength = Math.min(0.65, baseNight + warmth * 0.25).toFixed(2);
+      set('--night-strength', strength);
+      set('--display-warmth', warmth.toFixed(2));
+      if (typeof document !== 'undefined') {
+        document.documentElement.style.setProperty('--night-strength', strength);
+        const nightEl = document.querySelector('.as-nightlight');
+        if (nightEl) nightEl.classList.toggle('on', Boolean(s.nightLight || warmth > 0));
+      }
+      break;
+    }
+    case 'volume':
+    case 'soundVolume':
+    case 'notifyDuration':
+    case 'springiness':
+      break;
+    default:
+      return false;
+  }
+  // Живое превью в Настройках обновляется точечно без перерисовки DOM.
+  if (typeof document !== 'undefined') {
+    const prev = document.querySelector('[data-live-preview]');
+    if (prev) {
+      const win = prev.querySelector('.alp-win');
+      if (win) {
+        if (key === 'rounding') win.style.setProperty('--alp-r', v + 'px');
+        else if (key === 'glassOpacity') win.style.setProperty('--alp-op', (solid ? 1 : v / 100).toFixed(2));
+        else if (key === 'glassBlur') win.style.setProperty('--alp-blur', Math.round((solid || s.ecoBlur ? 0 : v) * 0.5) + 'px');
+        else if (key === 'textScale') win.style.setProperty('--alp-scale', (v / 100).toFixed(2));
+      }
+      if (key === 'wallpaperVignette') {
+        const vig = prev.querySelector('.alp-vignette');
+        if (vig) vig.style.opacity = (v / 100).toFixed(2);
+      }
+    }
+  }
+  return true;
+}
 export function applySettings() {
   const lang = state.settings.language || 'ru';
   setLang(lang);
   if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = getLang();
-  renderDock();
   applyAppearance(desktop,state.settings);
   updateWorkArea();
   const { wallpaper, design } = state.settings;

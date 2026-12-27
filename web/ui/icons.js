@@ -65,6 +65,10 @@ const paths = {
   filter: '<path d="M4 5.5h16l-6.2 7.2v5.8l-3.6 1.5v-7.3Z"/>',
   group: '<rect x="3.5" y="4" width="17" height="5" rx="1.6"/><path d="M6.5 13h11M6.5 17h8"/>',
   sliders: '<path d="M4.5 7h5m4 0h6M4.5 17h9m4 0h2"/><circle cx="11.5" cy="7" r="2.2"/><circle cx="15.5" cy="17" r="2.2"/>',
+  data: '<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11"/><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+  contrast: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/>',
+  zap: '<path d="M13 3.5 5.5 13h6l-1 7.5L18.5 11h-6Z"/>',
+  feather: '<path d="M19.5 4.5c-4.5.3-9 2.8-12 6.8L5 19l7.7-2.5c4-3 6.5-7.5 6.8-12Z"/><path d="M5 19 14.5 9.5"/>',
   // ——— Буфер обмена и правка ———
   cut: '<circle cx="6.5" cy="17" r="2.6"/><circle cx="17.5" cy="17" r="2.6"/><path d="M8.6 15.4 17 4.5M15.4 15.4 7 4.5"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 5.5v-.2a1.8 1.8 0 0 0-1.8-1.8H6.3a1.8 1.8 0 0 0-1.8 1.8v7.4a1.8 1.8 0 0 0 1.8 1.8h.2"/>',

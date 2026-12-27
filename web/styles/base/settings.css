@@ -1,16 +1,18 @@
 /* Основа — раскладка Настроек: две колонки, разделы, строки параметров. */
-#desktop .as-settings { display: grid; grid-template-columns: minmax(230px, 280px) 1fr; height: 100%; min-height: 0; }
-#desktop .as-settings-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 10px 10px 12px; }
-#desktop .as-profile { display: flex; align-items: center; gap: 12px; padding: 10px; text-align: left; }
-#desktop .as-profile .avatar { width: 46px; height: 46px; display: grid; place-items: center; }
-#desktop .as-profile b { display: block; }
-#desktop .as-settings-search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; }
-#desktop .as-settings-search .icon { width: 16px; height: 16px; }
+#desktop .as-settings { display: grid; grid-template-columns: minmax(220px, 272px) minmax(0, 1fr); height: 100%; min-height: 0; }
+#desktop .as-settings-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 10px 10px 12px; overflow: hidden; }
+#desktop .as-profile { display: flex; align-items: center; gap: 12px; padding: 10px; text-align: left; min-width: 0; }
+#desktop .as-profile > span:last-child { flex: 1; min-width: 0; }
+#desktop .as-profile .avatar { flex: none; width: 46px; height: 46px; display: grid; place-items: center; }
+#desktop .as-profile b, #desktop .as-profile small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .as-settings-search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; min-width: 0; }
+#desktop .as-settings-search .icon { flex: none; width: 16px; height: 16px; }
 #desktop .as-settings-search input { flex: 1; min-width: 0; height: 100%; }
-#desktop .as-nav { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; padding-right: 2px; margin-right: -4px; }
-#desktop .as-nav-group { display: flex; flex-direction: column; gap: 1px; margin-top: 10px; }
-#desktop .as-nav-label { padding: 4px 10px 4px; }
-#desktop .as-nav-item { position: relative; display: flex; align-items: center; gap: 11px; min-height: calc(36px * var(--as-density)); padding: 0 10px 0 7px; text-align: left; }
+#desktop .as-nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 1px; padding-right: 2px; }
+#desktop .as-nav-group { display: flex; flex-direction: column; gap: 1px; margin-top: 10px; min-width: 0; }
+#desktop .as-nav-label { padding: 4px 10px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .as-nav-item { position: relative; display: flex; align-items: center; gap: 10px; min-height: calc(36px * var(--as-density)); padding: 0 10px 0 7px; text-align: left; width: 100%; min-width: 0; }
+#desktop .as-nav-item > span:not(.as-nav-tile):not(.as-nav-badge) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #desktop .as-nav-item.selected::before { content: ''; position: absolute; left: 0; top: 30%; bottom: 30%; width: 3px; }
 #desktop .as-nav-tile { flex: none; width: 26px; height: 26px; display: grid; place-items: center; }
 #desktop .as-nav-tile .icon { width: 15px; height: 15px; }
@@ -18,58 +20,59 @@
 /* Шапка раздела: «Настройки › Раздел» во всю ширину. Вверху страницы — крупный заголовок,
    при прокрутке (.is-scrolled, ставит apps/settings.js) — компактная строка поверх содержимого. */
 #desktop .as-page-bar {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; min-height: 78px;
-  padding: 20px max(28px, calc((100% - 880px) / 2 + 28px)) 8px;
+  position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 10px; min-height: 62px;
+  padding: 14px max(24px, calc((100% - 880px) / 2 + 24px)) 10px;
 }
-#desktop .as-settings-main.is-scrolled .as-page-bar { min-height: 50px; padding-top: 7px; padding-bottom: 7px; }
+#desktop .as-settings-main.is-scrolled .as-page-bar { min-height: 50px; padding-top: 8px; padding-bottom: 8px; }
 #desktop .as-back { display: none; flex: none; width: 34px; height: 34px; place-items: center; padding: 0; }
-#desktop .as-trail { display: flex; align-items: center; gap: 2px; min-width: 0; }
-#desktop .as-trail h1 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#desktop .as-trail-root { flex: none; margin-left: -8px; padding: 2px 8px; white-space: nowrap; cursor: pointer; }
-#desktop .as-trail > .icon { flex: none; width: 20px; height: 20px; }
+#desktop .as-trail { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+#desktop .as-trail h1 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+#desktop .as-trail-root { flex: none; display: inline-flex; align-items: center; min-height: 0; margin: 0 0 0 -8px; padding: 4px 8px; white-space: nowrap; cursor: pointer; line-height: 1.2; }
+#desktop .as-trail > .icon { flex: none; width: 18px; height: 18px; }
 #desktop .as-settings-main.is-scrolled .as-trail > .icon { width: 14px; height: 14px; }
-#desktop .as-settings-page { max-width: 880px; margin: 0 auto; padding: 4px 28px 40px; display: flex; flex-direction: column; gap: 22px; }
-#desktop .as-page-head p { margin-top: 6px; max-width: 60ch; }
+#desktop .as-settings-page { max-width: 880px; margin: 0 auto; padding: 8px 24px 40px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+#desktop .as-page-head p { margin: 0; max-width: 60ch; }
 #desktop .as-group { display: flex; flex-direction: column; gap: 8px; }
 #desktop .as-group > h2 { padding-left: 4px; }
 #desktop .as-rows { display: flex; flex-direction: column; overflow: hidden; }
-#desktop .as-row { position: relative; display: flex; align-items: center; gap: 14px; min-height: calc(58px * var(--as-density)); padding: 9px 16px; width: 100%; text-align: left; }
+#desktop .as-row { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: calc(56px * var(--as-density)); padding: 10px 16px; width: 100%; min-width: 0; text-align: left; }
 #desktop .as-rows > .as-row + .as-row::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; height: 1px; }
-#desktop .as-row.as-link { cursor: pointer; }
+#desktop .as-row.as-link { cursor: pointer; flex-wrap: nowrap; }
 #desktop .as-row-icon { flex: none; width: 28px; height: 28px; display: grid; place-items: center; }
 #desktop .as-row-icon .icon { width: 20px; height: 20px; }
 #desktop .as-row-app .app-icon { width: 30px; height: 30px; }
-#desktop .as-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#desktop .as-row-control { flex: none; display: flex; align-items: center; gap: 8px; max-width: 55%; }
-#desktop .as-row > .icon:last-child { width: 16px; height: 16px; }
-#desktop .as-row.wide .as-row-control { flex: 1 1 260px; max-width: 340px; }
-#desktop .as-range { display: flex; align-items: center; gap: 10px; width: 100%; }
-#desktop .as-range input { flex: 1; min-width: 80px; }
-#desktop .as-range output { min-width: 50px; text-align: center; padding: 2px 8px; }
-#desktop .as-row-control select, #desktop .as-row-control .k-select { min-width: 190px; max-width: 280px; }
-#desktop .as-text { width: 100%; height: 34px; padding: 0 12px; }
-#desktop .as-row-control input[type="color"] { width: 44px; height: 30px; padding: 2px; }
-#desktop .as-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; }
+#desktop .as-row-text { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#desktop .as-row-control { flex: 0 1 auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; max-width: 100%; min-width: 0; }
+#desktop .as-row > .icon:last-child { flex: none; width: 16px; height: 16px; }
+#desktop .as-row.wide .as-row-control { flex: 1 1 220px; max-width: min(340px, 100%); flex-wrap: nowrap; }
+#desktop .as-range { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+#desktop .as-range input { flex: 1 1 90px; min-width: 72px; }
+#desktop .as-range output { flex: none; min-width: 52px; text-align: center; padding: 2px 8px; white-space: nowrap; }
+#desktop .as-row-control select, #desktop .as-row-control .k-select { min-width: 130px; max-width: min(240px, 100%); flex: 0 1 auto; }
+#desktop .as-text { width: 100%; min-width: 0; height: 34px; padding: 0 12px; }
+#desktop .as-row-control input[type="color"] { width: 44px; height: 30px; padding: 2px; flex: none; }
+#desktop .as-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; white-space: nowrap; }
 #desktop .as-help { padding: 0 6px; }
-#desktop .as-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#desktop .as-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+#desktop .as-actions > button { max-width: 100%; }
 #desktop .as-page-foot { display: flex; justify-content: flex-end; }
 #desktop .as-empty { display: grid; place-items: center; gap: 10px; padding: 50px 20px; text-align: center; }
 #desktop .as-empty .icon { width: 40px; height: 40px; }
 /* Главная */
-#desktop .as-home-hero { display: flex; align-items: center; gap: 18px; padding: 22px; position: relative; overflow: hidden; }
+#desktop .as-home-hero { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 18px; padding: 20px 22px; position: relative; overflow: hidden; }
 #desktop .as-home-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
-#desktop .as-home-hero > div { flex: 1; min-width: 0; }
+#desktop .as-home-hero > div { flex: 1 1 200px; min-width: 0; }
 #desktop .as-home-hero p { margin-top: 4px; }
-#desktop .as-home-avatar { width: 64px; height: 64px; display: grid; place-items: center; }
-#desktop .as-home-hero .soft-button { position: relative; z-index: 1; }
+#desktop .as-home-avatar { flex: none; width: 64px; height: 64px; display: grid; place-items: center; }
+#desktop .as-home-hero .soft-button { position: relative; z-index: 1; flex: none; max-width: 100%; }
 #desktop .as-home-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 #desktop .as-home-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 106px; padding: 14px; text-align: left; }
 #desktop .as-home-card:hover { transform: translateY(-2px); }
 #desktop .as-home-card .icon { width: 22px; height: 22px; margin-bottom: auto; }
 #desktop .as-home-card .as-wall { width: 100%; height: 44px; margin-bottom: 6px; }
-#desktop .as-theme-seg { display: flex; width: 100%; }
-#desktop .as-theme-seg > button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; }
-#desktop .as-theme-seg .icon { width: 15px; height: 15px; }
+#desktop .as-theme-seg { display: flex; flex-wrap: wrap; width: 100%; }
+#desktop .as-theme-seg > button { flex: 1 1 110px; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#desktop .as-theme-seg .icon { flex: none; width: 15px; height: 15px; }
 /* Темы и обои */
 #desktop .as-theme-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 #desktop .as-theme-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 12px; text-align: left; }

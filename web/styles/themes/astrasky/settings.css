@@ -286,11 +286,12 @@
 }
 #desktop .as-filter-pill {
   flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 10px;
   border: 1px solid var(--as-line);
   border-radius: 99px;
@@ -298,7 +299,14 @@
   color: var(--ink);
   font: 600 12px/1 var(--user-font);
   cursor: pointer;
-  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
+  overflow: hidden;
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+#desktop .as-filter-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 #desktop .as-filter-pill:hover { background: var(--as-hover); }
 #desktop .as-filter-pill.is-active {
@@ -306,8 +314,9 @@
   border-color: transparent;
   color: var(--on-accent, #fff);
 }
-#desktop .as-filter-pill .icon { width: 13px; height: 13px; }
+#desktop .as-filter-pill .icon { flex: none; width: 14px; height: 14px; color: currentColor; }
 #desktop .as-filter-pill b {
+  flex: none;
   font-size: 11px;
   padding: 2px 6px;
   border-radius: 99px;
@@ -316,7 +325,7 @@
 }
 #desktop .as-filter-pill.is-reset {
   flex: none;
-  width: 30px;
+  width: 32px;
   padding: 0;
 }
 
@@ -336,39 +345,45 @@
   color: var(--kos-accent-ink);
 }
 #desktop .as-bar-mod-btn {
+  flex: none;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 11px;
   border-radius: 99px;
   border: 1px solid var(--as-line);
   background: var(--as-card);
   color: var(--kos-accent-ink);
   font: 700 12px/1 var(--user-font);
+  white-space: nowrap;
   cursor: pointer;
 }
-#desktop .as-bar-mod-btn .icon { width: 13px; height: 13px; }
+#desktop .as-bar-mod-btn .icon { flex: none; width: 14px; height: 14px; color: currentColor; }
 #desktop .as-bar-mod-btn:hover { background: var(--as-select); }
 
 /* Шапка раздела с кнопкой быстрого сброса */
 #desktop .as-page-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 14px;
   flex-wrap: wrap;
 }
-#desktop .as-page-head p { margin: 0; flex: 1 1 260px; }
+#desktop .as-page-head p { margin: 0; flex: 1 1 240px; min-width: 0; }
 #desktop .as-head-reset {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   font-size: 12px;
-  min-height: 30px;
-  padding: 0 10px;
-  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  white-space: nowrap;
+  max-width: 100%;
 }
-#desktop .as-head-reset .icon { width: 13px; height: 13px; }
+#desktop .as-head-reset .icon { flex: none; width: 14px; height: 14px; color: currentColor; }
 
 /* Точка и кнопка сброса изменённой настройки в строке */
 #desktop .as-row.is-modified {
@@ -548,6 +563,8 @@
   color: var(--ink);
   text-align: left;
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
   transition: transform var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), background-color var(--t-fast);
 }
 #desktop .as-qp-card:hover {
@@ -564,9 +581,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
 }
-#desktop .as-qp-swatches { display: inline-flex; gap: 3px; }
+#desktop .as-qp-swatches { display: inline-flex; gap: 3px; flex: none; }
 #desktop .as-qp-swatches i {
   width: 12px;
   height: 12px;
@@ -582,19 +601,23 @@
   font: 700 10px/1.2 var(--user-font);
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--muted);
+  white-space: nowrap;
+  max-width: 100%;
 }
 #desktop .as-qp-card.is-active .as-qp-badge {
   background: var(--kos-accent);
   color: var(--on-accent, #fff);
 }
-#desktop .as-qp-badge .icon { width: 10px; height: 10px; }
+#desktop .as-qp-badge .icon { flex: none; width: 11px; height: 11px; color: currentColor; }
 #desktop .as-qp-title {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font: 700 13.5px/1.2 var(--user-font);
 }
-#desktop .as-qp-title .icon { width: 15px; height: 15px; color: var(--kos-accent-ink); }
+#desktop .as-qp-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop .as-qp-title .icon { flex: none; width: 16px; height: 16px; color: var(--kos-accent-ink); }
 #desktop .as-qp-card small {
   font: 400 11.5px/1.35 var(--user-font);
   color: var(--muted);

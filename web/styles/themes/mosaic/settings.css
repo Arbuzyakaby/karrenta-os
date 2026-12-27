@@ -692,7 +692,30 @@
 #desktop .knt-settings .as-nav-tile {
   background: none;
   box-shadow: none;
-  color: inherit;
+  color: var(--md-sys-color-on-surface-variant);
+}
+#desktop .knt-settings .as-nav-tile .icon {
+  color: currentColor;
+  width: 19px;
+  height: 19px;
+}
+#desktop .knt-settings .as-nav-item.selected .as-nav-tile {
+  color: var(--md-sys-color-on-secondary-container);
+}
+#desktop .knt-settings .as-page-bar :is(.as-trail h1, .as-trail-root) {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--user-font);
+}
+#desktop .knt-settings .as-trail-root {
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: 100px;
+}
+#desktop .knt-settings .as-trail-root:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+#desktop .knt-settings .as-trail > .icon {
+  color: var(--md-sys-color-on-surface-variant);
 }
 #desktop .knt-settings .as-settings-main {
   background: var(--md-sys-color-surface);
@@ -1085,6 +1108,27 @@
   color: var(--tile-on-action);
   border-color: transparent;
 }
+#desktop .mos-settings .as-filter-pill .icon,
+#desktop .mos-settings .as-bar-mod-btn .icon,
+#desktop .mos-settings .as-head-reset .icon,
+#desktop .mos-settings .as-row-reset .icon {
+  color: currentColor;
+}
+#desktop .mos-settings .as-bar-mod-btn,
+#desktop .mos-settings .as-row-reset {
+  color: var(--tile-action);
+}
+#desktop .mos-settings .as-qp-title .icon {
+  color: var(--tile-action);
+}
+#desktop .mos-settings .as-qp-badge {
+  background: var(--tile-field);
+  color: var(--tile-ink);
+}
+#desktop .mos-settings .as-qp-card.is-active .as-qp-badge {
+  background: var(--tile-action);
+  color: var(--tile-on-action);
+}
 #desktop .mos-settings .as-qp-card.is-active {
   background: var(--tile-select);
   border-color: var(--tile-action);
@@ -1107,6 +1151,27 @@
   background: var(--md-sys-color-surface-container-high);
   border-color: var(--md-sys-color-outline-variant);
   color: var(--md-sys-color-on-surface);
+}
+#desktop .knt-settings .as-filter-pill .icon,
+#desktop .knt-settings .as-bar-mod-btn .icon,
+#desktop .knt-settings .as-head-reset .icon,
+#desktop .knt-settings .as-row-reset .icon {
+  color: currentColor;
+}
+#desktop .knt-settings .as-row-reset {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+#desktop .knt-settings .as-qp-title .icon {
+  color: var(--md-sys-color-primary);
+}
+#desktop .knt-settings .as-qp-badge {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+#desktop .knt-settings .as-qp-card.is-active .as-qp-badge {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
 }
 #desktop .knt-settings .as-filter-pill.is-active {
   background: var(--md-sys-color-primary);

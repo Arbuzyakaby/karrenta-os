@@ -120,13 +120,36 @@ async function handleClick(id, e, root) {
   gamesClick(id, e, root, action, key);
   ideClick(id, e, root, action, key);
 }
-// Ползунки двигаются без задержки: оформление применяется не чаще раза за кадр, а сохраняется после паузы.
-let applyFrame = 0, persistTimer = 0;
+// Ползунки двигаются без задержки: при перетаскивании обновляются только CSS-переменные (без reflow/Dock),
+// а полное применение и сохранение выполняются при отпускании (change).
+let applyFrame = 0, persistTimer = 0, pendingSlider = null;
+function applySliderSoon(key, value) {
+  pendingSlider = [key, value];
+  if (!applyFrame) applyFrame = requestAnimationFrame(() => {
+    applyFrame = 0;
+    const item = pendingSlider; pendingSlider = null;
+    if (!item) return;
+    if (!api.applySliderFast?.(item[0], item[1])) {
+      api.state.settings = normalizeAppearance(api.state.settings);
+      api.applySettings();
+    }
+  });
+  clearTimeout(persistTimer); persistTimer = setTimeout(() => api.persist(), 450);
+}
 function applyCustomSoon() {
   if (!applyFrame) applyFrame = requestAnimationFrame(() => { applyFrame = 0; api.state.settings = normalizeAppearance(api.state.settings); api.applySettings(); });
   clearTimeout(persistTimer); persistTimer = setTimeout(() => api.persist(), 450);
 }
-addEventListener('change', e => { if (e.target?.dataset?.custom) { clearTimeout(persistTimer); api?.persist(); } }, true);
+addEventListener('change', e => {
+  if (e.target?.dataset?.custom) {
+    clearTimeout(persistTimer);
+    if (e.target.type === 'range') {
+      api.state.settings = normalizeAppearance(api.state.settings);
+      api.applySettings();
+    }
+    api?.persist();
+  }
+}, true);
 export function bindApp(id, root, winId = id) {
   // Все обработчики сначала делают своё окно текущим: у Блокнота и Файлов состояние у каждого окна своё.
   const here = () => useWindow(winId);
@@ -155,7 +178,7 @@ export function bindApp(id, root, winId = id) {
     if(e.target.hasAttribute('data-agent-access')) { sessionStorage.setItem('karrenta-agent-access',e.target.value.trim()); return; }
     if(e.target.dataset.agentSetting){const key=e.target.dataset.agentSetting;api.state.agentSettings={...agentSettings(api.state),[key]:e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value};api.state.agentSettings=agentSettings(api.state);api.persist();const output=root.querySelector('[data-agent-output="'+key+'"]');if(output)output.textContent=api.state.agentSettings[key];if(key==='access')api.refresh('settings');api.refresh('agent');return;}
     if(e.target.hasAttribute('data-preview-slider')){const out=e.target.parentElement?.querySelector('output');if(out)out.textContent=e.target.value+(e.target.dataset.unit||'');return;}
-    if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=e.target.value+(e.target.dataset.unit||'');applyCustomSoon();return;}
+    if(e.target.dataset.custom){const key=e.target.dataset.custom;const isRange=e.target.type==='range';const val=isRange?Number(e.target.value):e.target.value;api.state.settings[key]=val;const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=e.target.value+(e.target.dataset.unit||'');if(isRange)applySliderSoon(key,val);else applyCustomSoon();return;}
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
     const field = e.target.dataset.field;
     if(field==='search-engine'){api.state.browser.engine=e.target.value;saveBrowser();}
