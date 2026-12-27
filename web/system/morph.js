@@ -55,9 +55,10 @@ function morphNode(from, to) {
     return;
   }
   syncAttributes(from, to);
-  syncFormState(from, to);
   // Содержимое textarea задаётся через value, а дочерний текст только мешает.
-  if (from.tagName === 'TEXTAREA') return;
+  if (from.tagName === 'TEXTAREA') { syncFormState(from, to); return; }
+  if (from.tagName === 'SELECT') { morphChildren(from, to); syncFormState(from, to); return; }
+  syncFormState(from, to);
   morphChildren(from, to);
 }
 

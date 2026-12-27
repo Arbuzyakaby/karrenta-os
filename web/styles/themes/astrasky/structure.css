@@ -28,11 +28,11 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .desktop-shortcut { border-radius: calc(10px * var(--r-k)); color: var(--kos-white); }
 .desktop-shortcut:hover { background-color: var(--kos-hover); }
 .desktop-shortcut .app-icon { border-radius: calc(13px * var(--r-k)); }
-.desktop-signature { color: var(--kos-white); }
-.signature-mark { font-family: 'Manrope', sans-serif; font-size: 48px; font-weight: 800; letter-spacing: -7px; line-height: .9; }
-.desktop-signature > span:last-child { font-size: 15px; font-weight: 500; letter-spacing: -.2px; }
-.signature-version { opacity: .6; font-size: 11px; }
-.desktop-signature small { font-size: 9px; font-weight: 400; letter-spacing: 1px; }
+.desktop-signature { color: var(--as-ink); }
+.signature-mark { font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0; line-height: 1; }
+.desktop-signature > span:last-child { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; }
+.signature-version { opacity: 1; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.desktop-signature small { font-size: 9.5px; font-weight: 600; letter-spacing: .11em; }
 .app-icon { border-radius: calc(13px * var(--r-k)); color: var(--kos-white); border: 1px solid var(--kos-line); }
 .app-icon::after { border: 1px solid var(--kos-line); border-radius: calc(10px * var(--r-k)); }
 .app-icon .icon { stroke-width: 1.35; }

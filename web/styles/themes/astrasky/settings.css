@@ -267,3 +267,531 @@
   #desktop .as-trail h1 { font-size: 22px; }
   #desktop .as-settings-main.is-scrolled .as-trail h1 { font-size: 15px; }
 }
+
+/* ==================== KOS 6.1: Расширенные настройки и современный дизайн ==================== */
+
+/* Липкий поиск + фильтр «Изменённые» */
+#desktop .as-side-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#desktop .as-side-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#desktop .as-filter-pill {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--as-line);
+  border-radius: 99px;
+  background: var(--as-card);
+  color: var(--ink);
+  font: 600 12px/1 var(--user-font);
+  cursor: pointer;
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
+}
+#desktop .as-filter-pill:hover { background: var(--as-hover); }
+#desktop .as-filter-pill.is-active {
+  background: var(--kos-accent);
+  border-color: transparent;
+  color: var(--on-accent, #fff);
+}
+#desktop .as-filter-pill .icon { width: 13px; height: 13px; }
+#desktop .as-filter-pill b {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+#desktop .as-filter-pill.is-reset {
+  flex: none;
+  width: 30px;
+  padding: 0;
+}
+
+/* Счётчик изменённых параметров в сайдбаре и шапке */
+#desktop .as-nav-badge {
+  margin-left: auto;
+  flex: none;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  display: inline-grid;
+  place-items: center;
+  font: 700 10.5px/1 var(--user-font);
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--kos-accent) 18%, transparent);
+  color: var(--kos-accent-ink);
+}
+#desktop .as-bar-mod-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+  color: var(--kos-accent-ink);
+  font: 700 12px/1 var(--user-font);
+  cursor: pointer;
+}
+#desktop .as-bar-mod-btn .icon { width: 13px; height: 13px; }
+#desktop .as-bar-mod-btn:hover { background: var(--as-select); }
+
+/* Шапка раздела с кнопкой быстрого сброса */
+#desktop .as-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#desktop .as-page-head p { margin: 0; flex: 1 1 260px; }
+#desktop .as-head-reset {
+  flex: none;
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 10px;
+  gap: 5px;
+}
+#desktop .as-head-reset .icon { width: 13px; height: 13px; }
+
+/* Точка и кнопка сброса изменённой настройки в строке */
+#desktop .as-row.is-modified {
+  background: color-mix(in srgb, var(--kos-accent) 4%, transparent);
+}
+#desktop .as-mod-badge {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--kos-accent);
+  vertical-align: middle;
+}
+#desktop .as-row-reset {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--kos-accent) 12%, transparent);
+  color: var(--kos-accent-ink);
+  cursor: pointer;
+  transition: background-color var(--t-fast), transform var(--t-fast);
+}
+#desktop .as-row-reset:hover {
+  background: color-mix(in srgb, var(--kos-accent) 24%, transparent);
+  transform: rotate(-35deg);
+}
+#desktop .as-row-reset .icon { width: 13px; height: 13px; }
+#desktop .as-row-reset .as-mod-dot { display: none; }
+
+/* Живое интерактивное превью */
+#desktop .as-live-preview {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+  box-shadow: var(--as-shadow-sm);
+}
+#desktop .alp-stage {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 18px 18px 48px;
+}
+#desktop .alp-stage > .as-wall {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+#desktop .alp-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(5, 8, 22, .78) 100%);
+}
+#desktop .alp-win {
+  position: relative;
+  width: min(340px, 92%);
+  border-radius: var(--alp-r, 14px);
+  background: color-mix(in srgb, var(--as-card-solid, #fff) calc(var(--alp-op, .9) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--alp-blur, 10px)) saturate(1.3);
+  backdrop-filter: blur(var(--alp-blur, 10px)) saturate(1.3);
+  border: var(--alp-border, 1px solid rgba(15, 23, 42, .12));
+  box-shadow: var(--alp-shadow, 0 16px 36px -14px rgba(10, 18, 45, .4));
+  overflow: hidden;
+  transition: border-radius .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+#desktop .as-live-preview.has-glow .alp-win {
+  box-shadow: var(--alp-shadow, 0 16px 36px -14px rgba(10, 18, 45, .4)), 0 0 28px -8px color-mix(in srgb, var(--alp-accent, #4c6fff) 45%, transparent);
+}
+#desktop .alp-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 11px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font: 600 11px/1 var(--user-font);
+  color: var(--ink);
+}
+#desktop .as-live-preview.is-compact .alp-titlebar { height: 22px; font-size: 10px; }
+#desktop .alp-dots { display: inline-flex; gap: 4px; }
+#desktop .alp-dots i { width: 7px; height: 7px; border-radius: 50%; background: #ff5f57; }
+#desktop .alp-dots i:nth-child(2) { background: #febc2e; }
+#desktop .alp-dots i:nth-child(3) { background: #28c840; }
+#desktop .alp-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .88; }
+#desktop .alp-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--alp-accent, #4c6fff) 18%, transparent);
+  color: var(--alp-accent, #4c6fff);
+}
+#desktop .alp-body {
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--user-font);
+  transform-origin: left center;
+}
+#desktop .alp-sample-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#desktop .alp-sample-copy b {
+  font-size: calc(13px * var(--alp-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+#desktop .alp-sample-copy small {
+  font-size: calc(10.5px * var(--alp-scale, 1));
+  color: var(--muted);
+}
+#desktop .alp-sample-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+#desktop .alp-btn-primary,
+#desktop .alp-btn-soft {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font: 600 10.5px/1 var(--user-font);
+}
+#desktop .alp-btn-primary { background: var(--alp-accent, #4c6fff); color: #fff; }
+#desktop .alp-btn-soft { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+#desktop .alp-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--as-card-solid, #fff) 72%, transparent);
+  -webkit-backdrop-filter: blur(var(--alp-blur, 8px));
+  backdrop-filter: blur(var(--alp-blur, 8px));
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .35);
+}
+#desktop .alp-dock .app-icon { width: 24px; height: 24px; }
+#desktop .alp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--as-line);
+  font: 600 11.5px/1.2 var(--user-font);
+  color: var(--muted);
+}
+#desktop .alp-meta span { display: inline-flex; align-items: center; gap: 5px; }
+#desktop .alp-meta i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+/* Быстрые профили настроек */
+#desktop .as-quick-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr));
+  gap: 10px;
+}
+#desktop .as-qp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px;
+  border-radius: 16px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), background-color var(--t-fast);
+}
+#desktop .as-qp-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--as-line-strong);
+  box-shadow: var(--as-shadow-sm);
+}
+#desktop .as-qp-card.is-active {
+  border-color: var(--kos-accent);
+  background: color-mix(in srgb, var(--kos-accent) 9%, var(--as-card));
+  box-shadow: 0 0 0 1px var(--kos-accent), 0 10px 24px -14px var(--as-glow);
+}
+#desktop .as-qp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#desktop .as-qp-swatches { display: inline-flex; gap: 3px; }
+#desktop .as-qp-swatches i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, .14);
+}
+#desktop .as-qp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font: 700 10px/1.2 var(--user-font);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--muted);
+}
+#desktop .as-qp-card.is-active .as-qp-badge {
+  background: var(--kos-accent);
+  color: var(--on-accent, #fff);
+}
+#desktop .as-qp-badge .icon { width: 10px; height: 10px; }
+#desktop .as-qp-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 13.5px/1.2 var(--user-font);
+}
+#desktop .as-qp-title .icon { width: 15px; height: 15px; color: var(--kos-accent-ink); }
+#desktop .as-qp-card small {
+  font: 400 11.5px/1.35 var(--user-font);
+  color: var(--muted);
+}
+
+/* Акцент: палитра + ручной ввод HEX */
+#desktop .as-accent-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--as-card);
+  border: 1px solid var(--as-line);
+}
+#desktop .as-hex-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--as-line);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+#desktop .as-hex-input span {
+  font: 700 10.5px/1 var(--mono-font, monospace);
+  color: var(--muted);
+}
+#desktop .as-hex-input input {
+  width: 78px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 12.5px/1.2 var(--mono-font, monospace);
+  outline: none;
+  text-transform: uppercase;
+}
+#desktop .as-hex-input i {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, .14);
+}
+
+/* Изменённые настройки (diff view) */
+#desktop .as-changed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+}
+#desktop .as-changed-stat { display: flex; align-items: baseline; gap: 8px; }
+#desktop .as-changed-stat b { font: 700 22px/1 var(--user-font); color: var(--kos-accent-ink); font-variant-numeric: tabular-nums; }
+#desktop .as-changed-stat span { font: 500 13px/1.2 var(--user-font); color: var(--muted); }
+#desktop .as-diff-vals {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+#desktop .as-diff-old {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  text-decoration: line-through;
+  opacity: .75;
+}
+#desktop .as-diff-new {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--kos-accent) 16%, transparent);
+  color: var(--kos-accent-ink);
+  font-weight: 700;
+}
+#desktop .as-danger-btn { background: #dc2626 !important; color: #fff !important; }
+#desktop .as-danger-soft { color: #dc2626; }
+#desktop .as-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 36px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+}
+#desktop .as-empty-card .icon { width: 32px; height: 32px; color: var(--kos-accent-ink); }
+#desktop .as-empty-card h3 { margin: 0; font: 700 17px/1.2 var(--user-font); }
+#desktop .as-empty-card p { margin: 0; max-width: 44ch; font-size: 13px; color: var(--muted); }
+
+/* Диагностика и JSON экспорт/импорт */
+#desktop .as-diag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+#desktop .as-diag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+}
+#desktop .as-diag-card.is-accent {
+  border-color: color-mix(in srgb, var(--kos-accent) 45%, var(--as-line));
+  background: color-mix(in srgb, var(--kos-accent) 8%, var(--as-card));
+}
+#desktop .as-diag-card span { font: 600 11.5px/1.2 var(--user-font); color: var(--muted); }
+#desktop .as-diag-card b { font: 700 22px/1.15 var(--user-font); color: var(--ink); font-variant-numeric: tabular-nums; }
+#desktop .as-diag-card small { font: 400 11px/1.2 var(--user-font); color: var(--muted); }
+#desktop .as-json-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+}
+#desktop .as-json-area {
+  width: 100%;
+  min-height: 170px;
+  resize: vertical;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--as-line);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+  font: 500 12px/1.45 var(--mono-font, monospace);
+}
+
+/* Баннер горячих клавиш */
+#desktop .as-kbd-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--as-line);
+  background: var(--as-card);
+}
+#desktop .as-kbd-banner > .icon { width: 24px; height: 24px; color: var(--kos-accent-ink); flex: none; }
+#desktop .as-kbd-banner > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#desktop .as-kbd-banner small { color: var(--muted); font-size: 12px; }
+
+/* ==================== KOS 6.1: Живое применение новых настроек на рабочем столе ==================== */
+#desktop .as-wall-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(4, 7, 20, .82) 100%);
+  opacity: var(--wall-vignette, 0);
+  transition: opacity .35s ease;
+}
+#desktop[data-clock-size="compact"] .desktop-clock { font-size: clamp(34px, 5vw, 54px); }
+#desktop[data-clock-size="large"] .desktop-clock { font-size: clamp(64px, 11vw, 120px); }
+#desktop .desktop-shortcuts { gap: var(--desk-icon-gap, 10px); }
+#desktop[data-signature-style="subtle"] .desktop-signature { opacity: .42; }
+#desktop[data-signature-style="minimal"] .desktop-signature .signature-mark { opacity: .72; }
+#desktop[data-active-accent-border="true"] .window.active { outline: 2px solid var(--kos-accent); outline-offset: -1px; }
+#desktop[data-shadow-depth="none"] .window { box-shadow: none !important; }
+#desktop[data-shadow-depth="soft"] .window.active { box-shadow: 0 10px 26px -12px rgba(10, 18, 45, .28) !important; }
+#desktop[data-shadow-depth="deep"] .window.active { box-shadow: 0 32px 72px -18px rgba(4, 8, 28, .66) !important; }
+#desktop[data-compact-titlebars="true"] .window-header { min-height: 30px !important; height: 30px !important; padding-block: 2px !important; }
+#desktop[data-inactive-dim="true"] .window:not(.active) { filter: brightness(calc(1 - var(--inactive-dim-level, .12))); }
+#desktop[data-scrollbar-style="thin"] ::-webkit-scrollbar { width: 5px; height: 5px; }
+#desktop[data-scrollbar-style="hidden"] ::-webkit-scrollbar { width: 0; height: 0; }
+#desktop[data-focus-ring-style="high"] :focus-visible { outline: 3px solid var(--kos-accent) !important; outline-offset: 2px !important; }
+#desktop[data-focus-ring-style="subtle"] :focus-visible { outline: 1px solid color-mix(in srgb, var(--kos-accent) 65%, transparent) !important; outline-offset: 1px !important; }
+#desktop[data-selection-contrast="strong"] ::selection { background: var(--kos-accent); color: var(--on-accent, #fff); }
+#desktop[data-line-height="compact"] .window-body { line-height: 1.25; }
+#desktop[data-line-height="relaxed"] .window-body { line-height: 1.68; }
+#desktop[data-eco-blur="true"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#desktop[data-hover-transitions="false"] :is(button, a, .as-row, .as-qp-card, .as-home-card) { transition-duration: 0ms !important; }
+#desktop[data-ambient-glow="false"] .window.active { box-shadow: 0 10px 26px -12px rgba(10, 18, 45, .32); }
+#desktop[data-gpu-layers="true"] .window { will-change: transform; }
+#desktop[data-reduce-flicker="true"] * { animation-duration: .01ms !important; }
+#desktop[data-window-badges="false"] .window-header .badge { display: none; }
+#desktop[data-blur-on-lock="true"] .lock-screen { -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2); }
+#desktop[data-blur-on-lock="false"] .lock-screen { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#desktop .as-settings-page { line-height: var(--kos-line-height, 1.45); }
+#desktop .settings-content { font-size: calc(14px * var(--kos-text-scale, 1)); }
+@container app-window (max-width: 560px) {
+  #desktop .alp-body { flex-direction: column; align-items: flex-start; }
+  #desktop .as-changed-bar { flex-direction: column; align-items: stretch; }
+  #desktop .as-accent-bar { flex-direction: column; align-items: flex-start; }
+  #desktop .as-diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -33,20 +33,21 @@ export function renderGallery() {
 }
 export function galleryDownload() {
   const file = imageFiles()[local.gallery.index];
+  if (!file) return;
   if (file.type === 'image') { const a = document.createElement('a'); a.href = file.src; a.download = file.name.endsWith('.png') ? file.name : file.name + '.png'; a.click(); }
   else api.toast('Это встроенная иллюстрация. Скачайте обои «Тихая форма».');
 }
 export function galleryClick(id, e, root, action, key, file) {
-  if (action === 'gallery-next' || action === 'gallery-prev') { local.gallery.zoom = 1; local.gallery.rotate = 0; const count = imageFiles().length; local.gallery.index = (local.gallery.index + (action.endsWith('next') ? 1 : -1) + count) % count; api.refresh('gallery'); }
-  if (action === 'gallery-select') { local.gallery.index = Number(key); local.gallery.zoom = 1; local.gallery.rotate = 0; api.refresh('gallery'); }
-  if (action === 'gallery-pick') { local.gallery.index = Number(key); if (e.detail >= 2) { local.gallery.grid = false; local.gallery.zoom = 1; local.gallery.rotate = 0; } api.refresh('gallery'); }
-  if (action === 'gallery-open') { local.gallery.index = Number(key); local.gallery.grid = false; api.refresh('gallery'); }
+  if (action === 'gallery-next' || action === 'gallery-prev') { const count = imageFiles().length; if (!count) return; local.gallery.zoom = 1; local.gallery.rotate = 0; local.gallery.index = (local.gallery.index + (action.endsWith('next') ? 1 : -1) + count) % count; api.refresh('gallery'); }
+  if (action === 'gallery-select') { const idx = Number(key); if (!Number.isFinite(idx)) return; local.gallery.index = idx; local.gallery.zoom = 1; local.gallery.rotate = 0; api.refresh('gallery'); }
+  if (action === 'gallery-pick') { const idx = Number(key); if (!Number.isFinite(idx)) return; local.gallery.index = idx; if (e.detail >= 2) { local.gallery.grid = false; local.gallery.zoom = 1; local.gallery.rotate = 0; } api.refresh('gallery'); }
+  if (action === 'gallery-open') { const idx = Number(key); if (!Number.isFinite(idx)) return; local.gallery.index = idx; local.gallery.grid = false; api.refresh('gallery'); }
   if (action === 'gallery-grid') { local.gallery.grid = !local.gallery.grid; api.refresh('gallery'); }
   if (action === 'gallery-info') { local.gallery.info = !local.gallery.info; api.refresh('gallery'); }
   if (action === 'gallery-zoom') { local.gallery.zoom = Math.max(.25, Math.min(4, (local.gallery.zoom || 1) * (Number(key) > 0 ? 1.25 : .8))); api.refresh('gallery'); }
   if (action === 'gallery-rotate') { local.gallery.rotate = ((local.gallery.rotate || 0) + 90) % 360; api.refresh('gallery'); }
-  if (action === 'gallery-favorite') { const f = imageFiles()[local.gallery.index]; f.favorite = !f.favorite; api.persist(); api.refresh('gallery'); api.refresh('files'); }
+  if (action === 'gallery-favorite') { const f = imageFiles()[local.gallery.index]; if (!f) return; f.favorite = !f.favorite; api.persist(); api.refresh('gallery'); api.refresh('files'); }
   if (action === 'gallery-download') galleryDownload();
   if (action === 'gallery-edit') { const f = imageFiles()[local.gallery.index]; if (f?.type === 'image') api.open('paint', { fileId: f.id }); }
-  if (action === 'gallery-wallpaper') { const f = imageFiles()[local.gallery.index]; if (f.type === 'image') { api.state.settings.customWallpaper = f.src; document.querySelector('#desktop').style.setProperty('--wallpaper-image', `url("${f.src.replace(/["\n\r\\]/g, '')}")`); api.persist(); api.toast('Обои изменены'); } else api.toast('Выберите изображение, чтобы установить обои'); }
+  if (action === 'gallery-wallpaper') { const f = imageFiles()[local.gallery.index]; if (!f) return; if (f.type === 'image') { api.state.settings.customWallpaper = f.src; document.querySelector('#desktop')?.style.setProperty('--wallpaper-image', `url("${f.src.replace(/["\n\r\\]/g, '')}")`); api.persist(); api.toast('Обои изменены'); } else api.toast('Выберите изображение, чтобы установить обои'); }
 }

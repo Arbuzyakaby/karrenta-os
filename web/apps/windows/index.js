@@ -10,7 +10,7 @@ export function renderWindows() {
   if (!listening) { listening = true; bridgeEvents.addEventListener('change', () => api.refresh('windows')); }
   return renderWindowsView(api, ui.windows, { local: isLocal() });
 }
-const dragLabel = dt => { const n = dt.files?.length; if (n) return n === 1 ? dt.files[0].name : `${n} файлов`; if (dt.getData('application/x-karrenta-file')) { const ids = JSON.parse(dt.getData('application/x-karrenta-file') || '[]'); return ids.length === 1 ? api.state.files.find(f => f.id === ids[0])?.name || 'Файл' : `${ids.length} файлов`; } const text = dt.getData('text/plain'); return text ? text.slice(0, 40) + (text.length > 40 ? '…' : '') : 'Файл'; };
+const dragLabel = dt => { const n = dt.files?.length; if (n) return n === 1 ? dt.files[0].name : `${n} файлов`; const raw = dt.getData('application/x-karrenta-file'); if (raw) { try { const ids = JSON.parse(raw); if (Array.isArray(ids)) return ids.length === 1 ? api.state.files.find(f => f.id === ids[0])?.name || 'Файл' : `${ids.length} файлов`; } catch {} } const text = dt.getData('text/plain'); return text ? text.slice(0, 40) + (text.length > 40 ? '…' : '') : 'Файл'; };
 // Сцена с шаром принимает перетаскивание: шар подрастает, флешка рядом с ним подсвечивается.
 export function bindWindows(root) {
   const canvas = root.querySelector('[data-bh-canvas]');

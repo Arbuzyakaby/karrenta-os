@@ -17,7 +17,7 @@ export function migrateKNFS(state, uuid = () => crypto.randomUUID()) {
     }
     if (!file) {
       const parent = state.files.some(f => f.id === 'docs' && !f.deleted) ? 'docs' : 'home';
-      let name = String(note.title || 'Заметка').replace(/[\/\\\x00-\x1f]/g, '_').slice(0,150) + '.txt';
+      let name = (String(note.title || 'Заметка').replace(/[\/\\\x00-\x1f]/g, '_').trim().slice(0,150) || 'Заметка') + '.txt';
       const base = name; let n = 1;
       while (state.files.some(f => f.parent === parent && !f.deleted && f.name.toLocaleLowerCase() === name.toLocaleLowerCase())) name = base.replace(/\.txt$/, ` (${n++}).txt`);
       file = { id: uuid(), name, parent, type: 'text', content: String(note.body || ''), updated: note.updated || Date.now() };
@@ -42,7 +42,7 @@ export function createKNFS(state, { persist = () => true, changed = () => {}, uu
     }
     for (const part of input.split('/').filter(Boolean)) {
       if (part === '.') continue;
-      if (part === '..') { current = current === 'home' ? 'home' : get(current, 'home', deleted).parent; continue; }
+      if (part === '..') { current = current === 'home' ? 'home' : (get(current, 'home', deleted).parent || 'home'); continue; }
       const parent = get(current, 'home', deleted);
       if (parent.type !== 'folder') fail('ENOTDIR','Это не папка');
       const found = all().find(f => f.parent === current && (deleted || !f.deleted) && f.name.toLocaleLowerCase() === part.toLocaleLowerCase());
@@ -75,7 +75,7 @@ export function createKNFS(state, { persist = () => true, changed = () => {}, uu
       if (!all().some(f => f.id === n.fileId)) continue;
       Object.defineProperties(n, {
         body:{ enumerable:true, configurable:true, get:() => all().find(f=>f.id===n.fileId)?.content || '', set:value=>{const f=get(n.fileId,'home',true);f.content=String(value);f.updated=Date.now();} },
-        title:{ enumerable:true, configurable:true, get:() => titleOf(all().find(f=>f.id===n.fileId)?.name || ''), set:value=>{ const f=get(n.fileId,'home',true); const ext=f.name.match(/\.[^.]+$/)?.[0] || '.txt'; const raw=String(value||'Без названия').replace(/[\/\\\x00-\x1f]/g,'_').slice(0,150),name=raw.toLocaleLowerCase().endsWith(ext.toLocaleLowerCase())?raw:raw+ext;available(f.parent,name,f.id);f.name=name;} },
+        title:{ enumerable:true, configurable:true, get:() => titleOf(all().find(f=>f.id===n.fileId)?.name || ''), set:value=>{ const f=get(n.fileId,'home',true); const ext=f.name.match(/\.[^.]+$/)?.[0] || '.txt'; const raw=String(value||'Без названия').replace(/[\/\\\x00-\x1f]/g,'_').trim().slice(0,150) || 'Без названия',name=raw.toLocaleLowerCase().endsWith(ext.toLocaleLowerCase())?raw:raw+ext;available(f.parent,name,f.id);f.name=name;} },
         deleted:{ enumerable:false, configurable:true, get:()=>Boolean(all().find(f=>f.id===n.fileId)?.deleted) },
       });
     }
@@ -102,7 +102,7 @@ export function createKNFS(state, { persist = () => true, changed = () => {}, uu
   function trash(ref,cwd='home') { return commit(()=>{const f=get(ref,cwd);if(f.id===state.desktopFolder)fail('EACCES','Это папка рабочего стола');if(f.id==='home')fail('EACCES','Корень нельзя удалить');const group=uuid();for(const item of subtree(f.id))if(!item.deleted){item.deleted=true;item.trashGroup=group;item.deletedAt=Date.now();}return f;}); }
   function restore(ref) { return commit(()=>{const f=get(ref,'home',true);if(!f.deleted)return f;const group=f.trashGroup;if(!all().some(x=>x.id===f.parent&&!x.deleted&&x.type==='folder'))f.parent='home';f.name=uniqueName(f.parent,f.name);for(const x of subtree(f.id))if(x===f||!group||x.trashGroup===group){x.deleted=false;delete x.trashGroup;delete x.deletedAt;}return f;}); }
   function uniqueName(parent,name) { let out=name,n=1;const at=name.lastIndexOf('.'),base=at>0?name.slice(0,at):name,ext=at>0?name.slice(at):'';while(all().some(f=>!f.deleted&&f.parent===parent&&f.name.toLocaleLowerCase()===out.toLocaleLowerCase()))out=`${base} (${n++})${ext}`;return out; }
-  function copy(ref,destination,cwd='home') {return commit(()=>{const f=get(ref,cwd);let target;try{target=get(destination,cwd);}catch(e){if(e.code!=='ENOENT')throw e;}const dest=target?.type==='folder'?{parent:target.id,name:f.name}:parentFor(destination,cwd);available(dest.parent,dest.name);if(inside(f.id,dest.parent))fail('EINVAL','Нельзя скопировать папку в себя');const mapping=new Map();let first;for(const item of subtree(f.id).filter(x=>!x.deleted)){const id=uuid();mapping.set(item.id,id);const clone={...item,id,parent:item.id===f.id?dest.parent:mapping.get(item.parent),name:item.id===f.id?dest.name:item.name,created:Date.now(),updated:Date.now()};all().push(clone);first ||= clone;}return first;});}
+  function copy(ref,destination,cwd='home') {return commit(()=>{const f=get(ref,cwd);let target;try{target=get(destination,cwd);}catch(e){if(e.code!=='ENOENT')throw e;}const dest=target?.type==='folder'?{parent:target.id,name:f.name}:parentFor(destination,cwd);available(dest.parent,dest.name);if(inside(f.id,dest.parent))fail('EINVAL','Нельзя скопировать папку в себя');const mapping=new Map();let first;const live=[];const queue=[f.id],seen=new Set();while(queue.length){const next=queue.shift();if(seen.has(next))continue;seen.add(next);const item=get(next,'home',true);if(item.deleted)continue;live.push(item);queue.push(...all().filter(x=>x.parent===next&&!x.deleted).map(x=>x.id));}for(const item of live){const id=uuid();mapping.set(item.id,id);const clone={...item,id,parent:item.id===f.id?dest.parent:mapping.get(item.parent),name:item.id===f.id?dest.name:item.name,created:Date.now(),updated:Date.now()};all().push(clone);first ||= clone;}return first;});}
   function ensureNote(ref) { const f=get(ref);if(f.type!=='text')fail('EINVAL','Выберите текстовый файл');let n=state.notes.find(x=>x.fileId===f.id);if(!n){n={id:uuid(),fileId:f.id,updated:Date.now()};state.notes.push(n);bindNotes();}return n; }
   bindNotes();
   return {
@@ -120,7 +120,7 @@ export function createKNFS(state, { persist = () => true, changed = () => {}, uu
     search(query){const q=String(query).toLocaleLowerCase();return all().filter(f=>!f.deleted&&`${f.name}\n${f.content||''}`.toLocaleLowerCase().includes(q));},
     read(ref,cwd='home'){const f=get(ref,cwd);if(f.type!=='text')fail('EISDIR','Выберите текстовый файл');return f.content||'';},
     write(ref,content,{cwd='home',append=false}={}){let f;try{f=get(ref,cwd);}catch(e){if(e.code!=='ENOENT')throw e;}if(!f)return create(ref,{content:String(content)},cwd);return commit(()=>{if(f.type!=='text')fail('EINVAL','Это не текстовый файл');f.content=(append?f.content||'':'')+String(content);f.updated=Date.now();for(const n of state.notes)if(n.fileId===f.id)n.updated=f.updated;return f;});},
-    createNote(title='Новая заметка',body=''){const parent=all().some(f=>f.id==='docs'&&!f.deleted)?'docs':'home';const name=uniqueName(parent,String(title).replace(/[\/\\\x00-\x1f]/g,'_').slice(0,150)+'.txt');return commit(()=>{const f={id:uuid(),parent,name,type:'text',content:body,updated:Date.now()};all().push(f);return ensureNote(f.id);});},
+    createNote(title='Новая заметка',body=''){const parent=all().some(f=>f.id==='docs'&&!f.deleted)?'docs':'home';const raw=String(title||'Новая заметка').replace(/[\/\\\x00-\x1f]/g,'_').trim().slice(0,150)||'Новая заметка';const name=uniqueName(parent,raw+'.txt');return commit(()=>{const f={id:uuid(),parent,name,type:'text',content:String(body??''),updated:Date.now()};all().push(f);return ensureNote(f.id);});},
     emptyTrash(){return commit(()=>{state.files=all().filter(f=>!f.deleted);state.notes=state.notes.filter(n=>state.files.some(f=>f.id===n.fileId));});},
     importFile(data,parent='downloads'){return create(uniqueName(parent,data.name),data,parent);},
   };

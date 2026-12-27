@@ -61,7 +61,7 @@ export function initCornerDrop(options) {
     const form = e.target.closest('[data-drop-ask]');
     if (!form) return;
     e.preventDefault();
-    const text = form.q.value.trim();
+    const text = form.q?.value?.trim();
     if (!text) return;
     form.reset();
     setDropOpen(false, false);

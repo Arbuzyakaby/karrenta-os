@@ -17,9 +17,12 @@ button .icon { pointer-events: none; flex-shrink: 0; }
 .desktop-shortcut { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 6px; min-width: 79px; }
 .desktop-shortcut .app-icon { width: 49px; height: 49px; }
 .desktop-shortcut .app-icon .icon { width: 30px; height: 30px; }
-.desktop-signature { display: flex; gap: 15px; align-items: center; position: absolute; right: 37px; bottom: 107px; user-select: none; }
-.signature-version { margin-left: 5px; }
-.desktop-signature small { display: block; margin-top: 4px; }
+.desktop-signature { display: inline-flex; gap: 10px; align-items: center; position: absolute; left: calc(var(--work-left, 8px) + 22px); right: auto; bottom: calc(var(--work-bottom, 100px) + 12px); width: fit-content; max-width: calc(var(--work-width, calc(100vw / var(--ui-scale, 1))) - 44px); padding: 7px 14px 7px 8px; user-select: none; pointer-events: none; z-index: 2; }
+.signature-mark { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 2px; line-height: 1; }
+.signature-mark svg { display: block; width: 100%; height: 100%; }
+.desktop-signature > span:last-child { display: block; min-width: 0; line-height: 1.15; }
+.signature-version { display: inline; margin-left: 5px; white-space: nowrap; }
+.desktop-signature small { display: block; margin-top: 2px; line-height: 1.15; }
 .app-icon { display: inline-flex; width: 48px; height: 48px; position: relative; align-items: center; justify-content: center; }
 .app-icon::after { content: ''; position: absolute; inset: 3px; pointer-events: none; }
 .app-icon .icon { width: 28px; height: 28px; }
@@ -231,7 +234,6 @@ input[type="range"] { cursor: pointer; height: 4px; }
 @media (max-height: 760px) and (min-width: 700px) {
   .desktop-shortcuts { top: 210px; gap: 10px; }
   .desktop-intro { top: 25px; }
-  .desktop-signature { bottom: 100px; }
 }
 @media (max-width: 699px) {
   .tray-time { display: none !important; }
@@ -517,7 +519,7 @@ body.app-dragging #overlays { pointer-events: none; }
 .file-sort { flex-shrink: 0; }
 .desktop-shortcuts { flex-flow: column wrap; align-content: flex-start; column-gap: 14px; }
 #desktop[data-dock-position="left"] .desktop-shortcuts { left: 96px; }
-#desktop[data-dock-position="left"] .desktop-intro, #desktop[data-dock-position="left"] .desktop-signature { margin-left: 70px; }
+#desktop[data-dock-position="left"] .desktop-intro { margin-left: 70px; }
 .desktop[data-hide-clock="true"] .desktop-intro { display: none; }
 .desktop[data-hide-clock="true"] .desktop-shortcuts { top: 50px; }
 .desktop[data-hide-labels="true"] .desktop-shortcut>span:last-child { display: none; }
@@ -563,7 +565,8 @@ body.app-dragging #overlays { pointer-events: none; }
 #desktop .desktop-shortcuts { left: calc(var(--work-left,8px) + 18px); max-height: calc(var(--work-height,calc(80vh / var(--ui-scale, 1))) - 230px); }
 #desktop .desktop-intro { margin-left: 0; }
 #desktop .desktop-widgets { right: calc(var(--work-right,8px) + 20px); bottom: calc(var(--work-bottom,100px) + 6px); }
-#desktop .desktop-signature { margin-left: 0; left: calc(var(--work-left,8px) + 22px); bottom: calc(var(--work-bottom,100px) + 6px); }
+#desktop .desktop-signature { margin: 0; left: calc(var(--work-left, 8px) + 22px); right: auto; bottom: calc(var(--work-bottom, 100px) + 12px); }
+#desktop[data-shell-mode="corner"][data-corner-position="bl"] .desktop-signature { bottom: calc(max(var(--work-bottom, 0px), 56px) + 16px); }
 #desktop .toast { max-width: min(440px,calc(var(--work-width,calc(100vw / var(--ui-scale, 1))) - 24px)); bottom: calc(var(--work-bottom,100px) + 12px); }
 #desktop .popup { max-width: calc(var(--work-width,calc(100vw / var(--ui-scale, 1))) - 16px); max-height: calc(var(--work-height,calc(80vh / var(--ui-scale, 1))) - 16px); }
 #desktop .launcher-popup { left: calc(var(--work-left,8px) + var(--work-width,calc(100vw / var(--ui-scale, 1)))/2); }
@@ -1466,7 +1469,6 @@ body { touch-action: manipulation; }
 #desktop[data-touch="true"] .kp-order-row .icon-button { width: 40px; height: 40px; }
 @media (min-width: 700px) {
   #desktop[data-dock-position="left"] .desktop-shortcuts { left: calc(var(--work-left, 8px) + 30px); }
-  #desktop[data-dock-position="right"] .desktop-signature { right: calc(var(--work-right, 8px) + 29px); }
 }
 #desktop .window-number { display: inline-grid; place-items: center; margin-left: 2px; }
 #desktop .kd-dot i { position: absolute; top: 0; width: 4px; height: 4px; }

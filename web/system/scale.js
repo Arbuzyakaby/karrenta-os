@@ -26,7 +26,10 @@ export function resolveScale(setting, screen) {
 let scale = 1, rectScale = 1;
 export const uiScale = () => scale;
 // rectScale отличается от scale только в старой семантике zoom (WebKit), где прямоугольники не масштабируются.
-export function setScale(value, measuredRect = value) { scale = value || 1; rectScale = measuredRect || 1; }
+export function setScale(value, measuredRect = value) {
+  scale = Number.isFinite(value) && value > 0 ? value : 1;
+  rectScale = Number.isFinite(measuredRect) && measuredRect > 0 ? measuredRect : scale;
+}
 export const px = value => value / scale;
 export const viewWidth = () => innerWidth / scale;
 export const viewHeight = () => innerHeight / scale;

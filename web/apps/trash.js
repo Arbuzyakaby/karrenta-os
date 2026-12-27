@@ -16,7 +16,7 @@ export function renderTrash() {
   ${deleted.length ? `<div class="air-trash-grid">${deleted.map(f => `<article class="air-trash-card air-card"><span class="air-trash-art">${fileArt(f)}</span><div class="air-trash-text"><b title="${esc(f.name)}">${esc(f.name)}</b><small>${icon('folder')}${esc(where(f))}</small><small>${esc([when(f), size(f)].filter(Boolean).join(' · '))}</small></div><button class="soft-button" data-action="trash-restore" data-id="${esc(f.id)}" aria-label="Вернуть ${esc(f.name)}">${icon('restoreItem')}Вернуть</button></article>`).join('')}</div>` : skyEmpty({ glyph: 'trash', title: 'Корзина пуста', text: 'Удалённые файлы появятся здесь. Их можно будет вернуть на место.', tone: 'mint' })}</div>`;
 }
 export function trashClick(id, e, root, action, key, file) {
-  if (action === 'trash-restore') { markDeleted(key, false); api.persist(); api.refresh('trash'); api.refresh('files'); api.refresh('gallery'); api.toast('Файл восстановлен'); }
+  if (action === 'trash-restore' && key) { markDeleted(key, false); api.persist(); api.refresh('trash'); api.refresh('files'); api.refresh('gallery'); api.toast('Файл восстановлен'); }
   if (action === 'trash-empty') { if(confirm('Удалить всё из корзины навсегда?')) { api.fs.emptyTrash(); api.persist(); api.refresh('trash'); } }
   if (action === 'trash-restore-all') { for (const f of api.state.files.filter(f => f.deleted && !api.state.files.find(p => p.id === f.parent)?.deleted)) { try { api.fs.restore(f.id); } catch {} } api.persist(); api.refresh('trash'); api.refresh('files'); api.refresh('gallery'); api.toast('Всё восстановлено'); }
 }

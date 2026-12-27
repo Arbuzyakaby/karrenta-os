@@ -52,7 +52,7 @@ async function openBlob(blob, name, asLayer) {
   const url = URL.createObjectURL(blob);
   try {
     const img = await D.loadImage(url);
-    if (asLayer) D.addLayer(doc, img, name || 'Вставка'); else { doc = D.docFromImage(img, name || ''); P.zoom = null; P.scroll = null; }
+    if (asLayer && doc) D.addLayer(doc, img, name || 'Вставка'); else { doc = D.docFromImage(img, name || ''); P.zoom = null; P.scroll = null; }
     P.dialog = null; scheduleDraft(); refresh();
   } catch (error) { api.toast(error.message); } finally { URL.revokeObjectURL(url); }
 }
@@ -72,6 +72,7 @@ function save(copy = false) {
   } catch (error) { api.toast(error.message || 'Не удалось сохранить: мало места'); }
 }
 function download(type) {
+  if (!doc) return;
   const a = document.createElement('a'); a.href = D.toDataURL(doc, type === 'jpeg' ? 'image/jpeg' : 'image/png'); a.download = `${doc.name || 'Рисунок'}.${type === 'jpeg' ? 'jpg' : 'png'}`; a.click();
 }
 // Шаг завершён: обновить миниатюры, кнопки отмены и заголовок без полной перерисовки окна.
@@ -126,7 +127,7 @@ const studioResize = typeof ResizeObserver !== "undefined" && new ResizeObserver
       P.studioDrawer = false;
       studio.classList.remove('art-drawer');
     }
-    if (P.autoFit) fit(studio.parentElement);
+    if (P.autoFit && studio.parentElement) fit(studio.parentElement);
   }
 });
 
@@ -166,6 +167,7 @@ export function paintClick(action, key, root) {
     case 'pa-menu': {
       if (P.menu?.id === key) { P.menu = null; refresh(); return; }
       const pa = root.querySelector('.pa'), button = root.querySelector(`[data-extra="pa-menu"][data-id="${key}"]`);
+      if (!pa || !button) return;
       const pr = pa.getBoundingClientRect(), br = button.getBoundingClientRect(), u = pr.width / pa.offsetWidth || 1;
       P.menu = { id: key, x: Math.max(6, Math.min((br.left - pr.left) / u, pa.offsetWidth - 260)), y: (br.bottom - pr.top) / u + 6 }; refresh(); return;
     }
@@ -180,7 +182,7 @@ export function paintClick(action, key, root) {
     case 'pa-save': save(false); return;
     case 'pa-save-copy': save(true); return;
     case 'pa-download': download(key); refresh(); return;
-    case 'pa-wallpaper': { const src = D.toDataURL(doc, 'image/jpeg'); api.state.settings.customWallpaper = src; api.persist(); api.applySettings(); api.toast('Рисунок теперь на обоях'); refresh(); return; }
+    case 'pa-wallpaper': { try { const src = D.toDataURL(doc, 'image/jpeg'); api.state.settings.customWallpaper = src; api.persist(); api.applySettings(); api.toast('Рисунок теперь на обоях'); } catch (error) { api.toast(error.message || 'Не удалось установить обои'); } refresh(); return; }
     case 'pa-undo': { const label = D.undo(doc); if (label) api.toast(`Отменено: ${label.toLowerCase()}`); scheduleDraft(); refresh(); return; }
     case 'pa-redo': { D.redo(doc); scheduleDraft(); refresh(); return; }
     case 'pa-zoom': applyZoom(root, nextZoom(P.zoom || 1, Number(key))); return;
@@ -211,7 +213,7 @@ function submit(form, el, root) {
     doc = D.createDoc(w, h, P.background); P.zoom = null; P.scroll = null; P.dialog = null; P.lastPoint = null; scheduleDraft(); refresh(); return;
   }
   if (form === 'resize') { const w = clampSide(data.get('w')), h = clampSide(data.get('h')); P.dialog = null; if (w !== doc.w || h !== doc.h) { D.resizeCanvas(doc, w, h); P.zoom = null; } scheduleDraft(); refresh(); return; }
-  if (form === 'rename') { const name = String(data.get('name') || '').trim().slice(0, 60); const layer = doc.layers[doc.active]; if (name && name !== layer.name) { D.recordProps(doc, layer, 'Имя слоя'); layer.name = name; D.touch(doc); scheduleDraft(); } P.dialog = null; refresh(); }
+  if (form === 'rename') { const name = String(data.get('name') || '').trim().slice(0, 60); const layer = doc.layers[doc.active]; if (layer && name && name !== layer.name) { D.recordProps(doc, layer, 'Имя слоя'); layer.name = name; D.touch(doc); scheduleDraft(); } P.dialog = null; refresh(); }
 }
 
 function onKey(e, root) {

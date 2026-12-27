@@ -24,21 +24,27 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
     }
     return catalog;
   }
-  const json = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); };
+  const json = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...(status === 413 ? { Connection: 'close' } : {}) }); res.end(JSON.stringify(data)); };
   const localOnly = req => origins.has(`http://${req.headers.host}`) && (!req.headers.origin || origins.has(req.headers.origin)) && req.headers['sec-fetch-site'] !== 'cross-site';
   // На Vercel адрес заранее неизвестен: пускаем только запросы со своего же сайта.
   const sameSite = req => { try { return (!req.headers.origin || new URL(req.headers.origin).host === req.headers.host) && req.headers['sec-fetch-site'] !== 'cross-site'; } catch { return false; } };
   async function body(req) {
-    if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new Error('Нужен JSON');
+    if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw new Error('Нужен JSON');
     // Hosted Node adapters may have already consumed and parsed the request stream.
     if (req.body !== undefined) {
       const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-      if (Buffer.byteLength(raw) > MAX_BODY) throw new Error('Запрос слишком большой');
-      return JSON.parse(raw);
+      if (Buffer.byteLength(raw) > MAX_BODY) throw Object.assign(new Error('Запрос слишком большой'), { status: 413 });
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch { throw new Error('Некорректный JSON'); }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Нужен JSON-объект');
+      return parsed;
     }
     const chunks = []; let length = 0;
-    for await (const chunk of req) { length += chunk.length; if (length > MAX_BODY) throw new Error('Запрос слишком большой'); chunks.push(chunk); }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    for await (const chunk of req) { length += chunk.length; if (length > MAX_BODY) throw Object.assign(new Error('Запрос слишком большой'), { status: 413 }); chunks.push(chunk); }
+    let parsed;
+    try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new Error('Некорректный JSON'); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Нужен JSON-объект');
+    return parsed;
   }
   return async (req, res, url) => {
     if (url.pathname !== '/agent/config' && url.pathname !== '/agent/chat') return false;
@@ -81,14 +87,14 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
       };
       if (!stream || !upstream.body || !String(upstream.headers.get('content-type') || '').includes('event-stream')) {
         const result = await upstream.json();
-        await settle?.(result.usage?.cost);
+        await settle?.(result.usage?.cost)?.catch?.(() => {});
         const message = result.choices?.[0]?.message ?? {};
         json(res, 200, finish(message.content, message.tool_calls ?? []));
         return true;
       }
       // Потоковый ответ: текст уходит клиенту по мере генерации строками NDJSON, вызовы инструментов собираются по кусочкам.
       res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no' });
-      const send = event => res.write(JSON.stringify(event) + '\n');
+      const send = event => { if (!res.destroyed && !res.writableEnded) try { res.write(JSON.stringify(event) + '\n'); } catch {} };
       try {
         let cost;
         const { content, calls } = await readStream(upstream.body, {
@@ -97,7 +103,7 @@ export function createAgent({ port, key = process.env.OPENROUTER_API_KEY, fetchI
           thinking: () => send({ type: 'thinking' }),
           tool: name => send({ type: 'tool', name }),
         });
-        await settle?.(cost);
+        await settle?.(cost)?.catch?.(() => {});
         send({ type: 'done', ...finish(content, calls) });
       } catch (error) {
         send({ type: 'error', error: error.name === 'TimeoutError' ? 'Модель отвечает слишком долго' : String(error.message).slice(0, 180) });

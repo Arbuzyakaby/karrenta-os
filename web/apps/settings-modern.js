@@ -1,19 +1,20 @@
-// KarrentaOS 6.0 — Настройки для «Мозаики» (mos-settings) и «Контура» (knt-settings).
+// KarrentaOS 6.1 — Настройки для «Мозаики» (mos-settings) и «Контура» (knt-settings).
 // Сохраняет все хуки и обработчики: .as-settings, .show-page/.show-list, .as-settings-main,
 // .settings-page, data-view, [data-field="settings-search"], [data-field="profile-name"],
 // [data-backup-input], [data-design-choice], [data-custom*], settings-*, custom-*, release-*,
 // storage-*, privacy-*, agent-settings-*.
 import { icon, esc } from '../ui/icons.js';
-import { designPicker, designs, valueLabel, themeChoices, group, looseGroup } from '../ui/customization.js';
+import { designPicker, designs, valueLabel, themeChoices, group, looseGroup, quickPresetsGrid } from '../ui/customization.js';
+import { getModifiedCountBySection } from '../core/settings-schema.js';
 import { release } from '../core/release.js';
 import { fileBytes, formatBytes } from './files/view.js';
 import { ensureSystemInfo, getSystemInfo, formatSystemTelemetry } from './about-modern.js';
 
 const RECOMMENDED = [
-  ['shellTheme', 'Мозаика и Контур'],
-  ['telemetry', 'Телеметрия системы'],
-  ['personalization', 'Обои и тема'],
-  ['explorer', 'Вид Проводника'],
+  ['personalization', 'Обои, тема и шрифты'],
+  ['changed', 'Изменённые параметры'],
+  ['keyboard', 'Горячие клавиши'],
+  ['diagnostics', 'Экспорт JSON и диагностика'],
 ];
 
 const QUICK_TOGGLES = [
@@ -55,6 +56,8 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
   const quota = 5 * 1024 * 1024;
   const pct = Math.min(100, Math.max(used ? 1.5 : 0, (used / quota) * 100));
   const initial = esc(s.name?.[0] || 'Г');
+  const modCounts = getModifiedCountBySection(s);
+  const totalMod = Object.values(modCounts).reduce((a, b) => a + b, 0);
 
   if (design === 'material') {
     const quick = QUICK_TOGGLES.map(t => `<button class="knt-quick-card ${s[t.id] ? 'is-on' : ''}" data-action="settings-toggle" data-id="${t.id}" aria-pressed="${Boolean(s[t.id])}">
@@ -64,17 +67,20 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
     </button>`).join('');
     const recs = RECOMMENDED.map(([key, text]) => {
       const nav = all.find(([k]) => k === key);
-      return `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(nav[1], nav[3])}<span class="as-row-text"><b>${esc(text)}</b><small>${esc(nav[4])}</small></span>${icon('chevron')}</button>`;
+      if (!nav) return '';
+      const badge = key === 'changed' && totalMod ? `<span class="as-nav-badge">${totalMod}</span>` : '';
+      return `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(nav[1], nav[3])}<span class="as-row-text"><b>${esc(text)}</b><small>${esc(nav[4])}</small></span>${badge}${icon('chevron')}</button>`;
     }).join('');
     return `<div class="knt-home">
       <section class="knt-home-hero as-home-hero">
         <span class="avatar as-home-avatar knt-home-avatar">${initial}</span>
         <div class="knt-home-hero-copy">
           <h1>Здравствуйте, ${esc(s.name)}</h1>
-          <p>KarrentaOS ${esc(release.label)} · ${esc(designs[s.design] || s.design)} · ${s.dark ? 'тёмная тема' : 'светлая тема'}</p>
+          <p>KarrentaOS ${esc(release.label)} · ${esc(designs[s.design] || s.design)} · ${s.dark ? 'тёмная тема' : 'светлая тема'}${totalMod ? ` · изменено: ${totalMod}` : ''}</p>
         </div>
         <button class="soft-button knt-home-profile-btn" data-action="settings-section" data-id="personal">${icon('profile')}<span>Профиль</span></button>
       </section>
+      ${looseGroup('Быстрые профили', quickPresetsGrid(s))}
       ${designPicker(s)}
       <section class="knt-quick-grid" aria-label="Быстрые переключатели">
         <button class="knt-quick-card is-wall" data-action="settings-section" data-id="personalization">
@@ -86,7 +92,7 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
       </section>
       ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg knt-theme-seg" role="radiogroup" aria-label="Тема">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}<span>${esc(name)}</span></button>`).join('')}</div>`)}
       ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg knt-theme-seg" role="radiogroup" aria-label="Язык системы"><button role="radio" aria-checked="${(s.language || 'ru') === 'ru'}" class="${(s.language || 'ru') === 'ru' ? 'selected' : ''}" data-action="settings-lang" data-id="ru"><span>Русский</span></button><button role="radio" aria-checked="${s.language === 'en'}" class="${s.language === 'en' ? 'selected' : ''}" data-action="settings-lang" data-id="en"><span>English</span></button></div>`)}
-      ${group('Рекомендуемые настройки', recs)}
+      ${group('Рекомендуемые разделы', recs)}
       <button class="knt-storage-card" data-action="settings-section" data-id="storage">
         <div class="knt-storage-head">
           <span class="knt-storage-ico" aria-hidden="true">${icon('storage')}</span>
@@ -106,6 +112,7 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
   </button>`).join('');
   const recTiles = RECOMMENDED.map(([key, text], idx) => {
     const nav = all.find(([k]) => k === key);
+    if (!nav) return '';
     return `<button class="mos-rec-tile tone-${idx}" data-action="settings-section" data-id="${key}">${icon(nav[1])}<span><b>${esc(text)}</b><small>${esc(nav[4])}</small></span>${icon('chevron')}</button>`;
   }).join('');
 
@@ -115,10 +122,11 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
       <div class="mos-home-hero-copy">
         <span class="mos-home-kicker">Панель управления · KarrentaOS ${esc(release.label)}</span>
         <h1>${esc(s.name)}</h1>
-        <p>${esc(designs[s.design] || s.design)} · ${s.dark ? 'тёмная тема' : 'светлая тема'}</p>
+        <p>${esc(designs[s.design] || s.design)} · ${s.dark ? 'тёмная тема' : 'светлая тема'}${totalMod ? ` · изменено: ${totalMod}` : ''}</p>
       </div>
       <button class="soft-button mos-home-profile-btn" data-action="settings-section" data-id="personal">${icon('profile')}<span>Профиль</span></button>
     </section>
+    ${looseGroup('Быстрые профили', quickPresetsGrid(s))}
     ${designPicker(s)}
     <section class="mos-quick-grid" aria-label="Живые плитки">
       <button class="mos-quick-tile is-wall tone-blue is-on" data-action="settings-section" data-id="personalization">
@@ -129,8 +137,8 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
     </section>
     ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg mos-theme-seg" role="radiogroup" aria-label="Тема">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}<span>${esc(name)}</span></button>`).join('')}</div>`)}
     ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg mos-theme-seg" role="radiogroup" aria-label="Язык системы"><button role="radio" aria-checked="${(s.language || 'ru') === 'ru'}" class="${(s.language || 'ru') === 'ru' ? 'selected' : ''}" data-action="settings-lang" data-id="ru"><span>Русский</span></button><button role="radio" aria-checked="${s.language === 'en'}" class="${s.language === 'en' ? 'selected' : ''}" data-action="settings-lang" data-id="en"><span>English</span></button></div>`)}
-    <section class="mos-rec-section" aria-label="Рекомендуемые настройки">
-      <h2>Рекомендуемые настройки</h2>
+    <section class="mos-rec-section" aria-label="Рекомендуемые разделы">
+      <h2>Рекомендуемые разделы</h2>
       <div class="mos-rec-grid">${recTiles}</div>
     </section>
     <button class="mos-storage-tile" data-action="settings-section" data-id="storage">
@@ -149,12 +157,16 @@ export function renderSettingsModern(design, { api, s, section, query, rawQuery,
   const isKontur = design === 'material';
   const rootCls = isKontur ? 'knt-settings' : 'mos-settings';
   const showCls = listOpen === false || query ? 'show-page' : 'show-list';
+  const modCounts = getModifiedCountBySection(s);
+  const totalMod = Object.values(modCounts).reduce((a, b) => a + b, 0);
   const nav = navGroups.map(([groupTitle, items]) => `
     <div class="as-nav-group">
       <span class="as-nav-label">${esc(groupTitle)}</span>
       ${items.map(([key, ico, text, tone]) => {
         const active = key === section && !query;
-        return `<button class="as-nav-item ${active ? 'selected' : ''}" data-action="settings-section" data-id="${key}" ${active ? 'aria-current="page"' : ''}>${navIcon(ico, tone)}<span>${esc(text)}</span></button>`;
+        const count = key === 'changed' ? totalMod : (modCounts[key] || 0);
+        const badge = count > 0 ? `<span class="as-nav-badge" title="Изменено параметров: ${count}">${count}</span>` : '';
+        return `<button class="as-nav-item ${active ? 'selected' : ''}" data-action="settings-section" data-id="${key}" ${active ? 'aria-current="page"' : ''}>${navIcon(ico, tone)}<span>${esc(text)}</span>${badge}</button>`;
       }).join('')}
     </div>`).join('');
 
@@ -164,7 +176,13 @@ export function renderSettingsModern(design, { api, s, section, query, rawQuery,
         <span class="avatar">${esc(s.name?.[0] || 'Г')}</span>
         <span><b>${esc(s.name)}</b><small>Личная учётная запись</small></span>
       </button>
-      <label class="as-settings-search settings-search">${icon('search')}<input type="search" data-field="settings-search" placeholder="Найти параметр" aria-label="Поиск настроек" value="${esc(rawQuery ?? query ?? '')}" autocomplete="off"></label>
+      <div class="as-side-sticky">
+        <label class="as-settings-search settings-search">${icon('search')}<input type="search" data-field="settings-search" placeholder="Найти параметр" aria-label="Поиск настроек" value="${esc(rawQuery ?? query ?? '')}" autocomplete="off"></label>
+        <div class="as-side-filters">
+          <button type="button" class="as-filter-pill ${section === 'changed' && !query ? 'is-active' : ''}" data-action="settings-section" data-id="changed">${icon('sliders')}<span>Изменённые</span><b>${totalMod}</b></button>
+          ${totalMod > 0 ? `<button type="button" class="as-filter-pill is-reset" data-action="settings-reset-all" title="Сбросить все настройки">${icon('restoreItem')}</button>` : ''}
+        </div>
+      </div>
       <nav class="as-nav" aria-label="Разделы настроек">
         <button class="as-nav-item ${section === 'home' && !query ? 'selected' : ''}" data-action="settings-section" data-id="home" ${section === 'home' && !query ? 'aria-current="page"' : ''}>${navIcon('home', 'azure')}<span>Главная</span></button>
         ${nav}
@@ -176,6 +194,7 @@ export function renderSettingsModern(design, { api, s, section, query, rawQuery,
         <nav class="as-trail" aria-label="Расположение">
           ${title ? `<button class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}
         </nav>
+        ${totalMod > 0 && section !== 'changed' && !query ? `<button type="button" class="as-bar-mod-btn" data-action="settings-section" data-id="changed" title="Показать изменённые настройки">${icon('sliders')}<span>${totalMod}</span></button>` : ''}
       </header>
       <div class="as-settings-page settings-page">${content}</div>
     </main>

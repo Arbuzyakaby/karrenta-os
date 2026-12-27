@@ -39,6 +39,7 @@ function watchKeyboard(desktop) {
 
 // Отслеживание пальца: короткий жест без долгих удержаний. onEnd получает смещение и скорость.
 function swipe(element, { start, move, end }) {
+  if (!element) return;
   element.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'touch' || (start && start(event) === false)) return;
     const x0 = event.clientX, y0 = event.clientY, t0 = performance.now();

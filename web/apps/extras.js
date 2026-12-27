@@ -47,7 +47,7 @@ export async function extraClick(action,key,root) {
 export async function extraSubmit(form,element) {
   const data=new FormData(element);
   if(form==='agent'){agentSend(String(data.get('message')||'').trim());return;}
-  if(form==='task'){const title=String(data.get('title')).trim();if(!title)return;api.state.tasks.unshift({id:crypto.randomUUID(),title,due:String(data.get('due')||''),priority:data.has('priority'),done:false});changed();}
+  if(form==='task'){const title=String(data.get('title')||'').trim();if(!title)return;(api.state.tasks||=[]).unshift({id:crypto.randomUUID(),title,due:String(data.get('due')||''),priority:data.has('priority'),done:false});changed();}
   await windowsSubmit(form, data);
 }
 export function extraInput(field,value) {if(field==='clipboard')ui.windows.clipboard=value;if(field==='agent-draft')ui.agent.draft=value;}

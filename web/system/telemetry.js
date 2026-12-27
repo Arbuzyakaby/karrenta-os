@@ -354,7 +354,7 @@ function connectSse() {
         store.sseRetryDelay = Math.min(30000, store.sseRetryDelay * 2);
         store.sseRetryTimer = setTimeout(() => {
           store.sseRetryTimer = null;
-          if (!store.serverUnavailable && isEnabled(store.api)) connectSse();
+          if (!store.serverUnavailable && !store.paused && isEnabled(store.api)) connectSse();
         }, delay);
       } else {
         store.serverUnavailable = true;

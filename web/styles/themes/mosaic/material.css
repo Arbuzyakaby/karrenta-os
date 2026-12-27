@@ -129,13 +129,52 @@
   & .air-about-hero { background:var(--kos-accent); border-radius:24px }
   & .air-about-hero :is(h1,h1 span,p) { color:var(--on-accent); -webkit-text-fill-color:currentColor }
 
+  & .desktop-signature {
+    border-radius:999px;
+    background-color:color-mix(in srgb,var(--md-sys-color-surface-container-low) 90%,transparent);
+    -webkit-backdrop-filter:blur(16px) saturate(1.4);
+    backdrop-filter:blur(16px) saturate(1.4);
+    box-shadow:var(--md-elevation),inset 0 0 0 1px color-mix(in srgb,var(--md-sys-color-on-surface) 16%,transparent);
+    color:var(--md-sys-color-on-surface);
+  }
+  & .desktop-signature :is(.signature-version,small) {
+    color:color-mix(in srgb,var(--md-sys-color-on-surface) 80%,var(--md-sys-color-surface-container-low));
+    opacity:1;
+  }
+  & .signature-mark {
+    border-radius:9px;
+    background:var(--md-sys-color-surface-container-lowest);
+    box-shadow:0 0 0 1px var(--md-sys-color-outline-variant);
+  }
+  &:is(.dark,[data-theme=dark]) .signature-mark {
+    background:rgba(255,255,255,.12);
+    box-shadow:0 0 0 1px rgba(255,255,255,.26);
+  }
+  &[data-solid=true] .desktop-signature {
+    background-color:var(--md-sys-color-surface-container-low);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  &:is(.high-contrast,[data-kontur-contrast=high]) .desktop-signature {
+    background-color:var(--md-sys-color-surface-container-lowest);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    box-shadow:var(--md-elevation),inset 0 0 0 2px var(--md-sys-color-on-surface);
+  }
+  &:is(.high-contrast,[data-kontur-contrast=high]) .desktop-signature :is(.signature-version,small) {
+    color:var(--md-sys-color-on-surface);
+  }
   /* Shape variants */
   &[data-kontur-shape=rounded] {
+    & .desktop-signature { border-radius:16px }
+    & .signature-mark { border-radius:10px }
     & :is(.primary-button,.soft-button,.air-pill,.text-button,.as-seg,.air-seg,.as-nav-item,.ex-node-row) { border-radius:14px }
     & :is(.as-home-hero,.as-rows,.as-home-card,.air-card,.air-trash-card,.as-hero-preview,.kw,.launcher-popup,.theme-playground) { border-radius:18px }
     & :is(.as-settings-search,.air-notes-search,.launcher-search,.ex-search,.browser-search) { border-radius:16px }
   }
   &[data-kontur-shape=compact] {
+    & .desktop-signature { border-radius:10px }
+    & .signature-mark { border-radius:6px }
     & :is(.primary-button,.soft-button,.air-pill,.text-button,.as-seg,.air-seg,.as-nav-item,.ex-node-row) { border-radius:8px }
     & :is(.as-home-hero,.as-rows,.as-home-card,.air-card,.air-trash-card,.as-hero-preview,.kw,.launcher-popup,.theme-playground) { border-radius:12px }
     & :is(.as-settings-search,.air-notes-search,.launcher-search,.ex-search,.browser-search) { border-radius:8px }

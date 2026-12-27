@@ -13,7 +13,7 @@ export function dayProgress(tasks,today=localDay(0)){
   return {doneToday,left,percent:doneToday+left?Math.round(doneToday/(doneToday+left)*100):0};
 }
 export function renderTasks() {
-  const all=api.state.tasks,today=localDay(0),tomorrow=localDay(1);
+  const all=api.state.tasks||[],today=localDay(0),tomorrow=localDay(1);
   const order=(a,b)=>Number(b.priority)-Number(a.priority)||(a.due||'9').localeCompare(b.due||'9');
   const open=all.filter(t=>!t.done).sort(order),done=all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const groups=[['today','Сегодня','sun',open.filter(t=>t.due&&t.due<=today)],['later','Позже','calendar',open.filter(t=>t.due&&t.due>today)],['someday','Когда-нибудь','cloud',open.filter(t=>!t.due)]].filter(g=>g[3].length);
@@ -41,7 +41,7 @@ export function tasksClick(action, key) {
     const t=api.state.tasks.find(t=>t.id===key);if(!t)return;
     if(action==='task-toggle'){t.done=!t.done;t.doneAt=t.done?Date.now():undefined;}
     if(action==='task-priority')t.priority=!t.priority;
-    if(action==='task-remove') {api.state.tasks=api.state.tasks.filter(t=>t.id!==key);const f=api.fs.importFile({name:t.title.replace(/[\/\\]/g,'_').slice(0,80)+'.txt',content:t.title+'\n'+(t.due||''),type:'text'},'docs');api.fs.trash(f.id);api.refresh('trash');}
+    if(action==='task-remove') {api.state.tasks=(api.state.tasks||[]).filter(t=>t.id!==key);const safe=(String(t.title||'Задача').replace(/[\/\\\x00-\x1f]/g,'_').trim().slice(0,80)||'Задача')+'.txt';const f=api.fs.importFile({name:safe,content:t.title+'\n'+(t.due||''),type:'text'},'docs');api.fs.trash(f.id);api.refresh('trash');}
     changed();
   }
 }

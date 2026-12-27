@@ -521,7 +521,9 @@ export function bindFiles(root, here = () => {}) {
     here(); e.preventDefault(); document.body.classList.remove('app-dragging');
     const folder = target.dataset.dropFolder;
     if (e.dataTransfer.files?.length && !e.dataTransfer.types.includes('application/x-karrenta-file')) { uploadFiles(e.dataTransfer.files, folder); return; }
-    const ids = JSON.parse(e.dataTransfer.getData('application/x-karrenta-file') || '[]');
+    let ids;
+    try { ids = JSON.parse(e.dataTransfer.getData('application/x-karrenta-file') || '[]'); } catch { return; }
+    if (!Array.isArray(ids) || !ids.length) return;
     const n = transfer(ids, folder, e.ctrlKey ? 'copy' : 'move');
     local.files.selected = []; api.persist(); refreshAll();
     if (n) api.toast(`${e.ctrlKey ? 'Скопировано' : 'Перемещено'}: ${itemsLabel(n)} → ${locationName(api, folder)}`);

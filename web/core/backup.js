@@ -19,6 +19,7 @@ export function mergeBackup(state,data,uuid=()=>crypto.randomUUID()) {
   for(const id of source.keys())mapFile(id);
   state.files.push(...imported);
   for(const n of data.notes){if(typeof n?.title!=='string'||typeof n.body!=='string'||state.notes.some(x=>x.title===n.title&&x.body===n.body))continue;state.notes.push({id:uuid(),title:n.title,body:n.body,updated:Date.now(),fileId:ids.get(n.fileId)});}
+  state.tasks ||= [];
   for(const t of Array.isArray(data.tasks)?data.tasks:[]){if(typeof t?.title==='string'&&!state.tasks.some(x=>x.title===t.title))state.tasks.push({id:uuid(),title:t.title.slice(0,180),done:!!t.done,priority:!!t.priority,due:/^\d{4}-\d{2}-\d{2}$/.test(t.due)?t.due:''});}
   state.events ||= [];
   for(const event of Array.isArray(data.events)?data.events:[])if(typeof event?.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(event.date)&&!state.events.some(x=>x.title===event.title&&x.date===event.date&&x.time===(event.time||'')))state.events.push({...event,id:uuid(),title:event.title.slice(0,200),date:event.date,time:event.time||''});
@@ -64,7 +65,7 @@ export function prepareRestore(data) {
   for (const file of next.files) {
     requireBackup(validName(file.name) && ['folder','text','image','art'].includes(file.type) && file.id !== 'home','файл');
     if (file.type === 'text') requireBackup(typeof (file.content ?? '') === 'string','содержимое');
-    if (file.type === 'image') requireBackup(typeof file.src === 'string' && /^(data:image\/[a-z0-9.+-]+;base64,|\.\/(?:assets\/)?wallpaper\.png$)/i.test(file.src),'изображение');
+    if (file.type === 'image') requireBackup(typeof file.src === 'string' && /^(data:image\/[a-z0-9.+-]+;base64,|\.\/(?:assets\/)?wallpaper\.(?:png|webp)$)/i.test(file.src),'изображение');
     const seen = new Set([file.id]);
     let parent = file.parent;
     while (parent !== 'home') {

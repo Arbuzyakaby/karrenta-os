@@ -63,7 +63,42 @@
   & :is(.air-island,.control-tile,.notification-card) { border-radius:12px; box-shadow:none; background-image:none }
   & :is(.desktop-shortcut,.search-result,.kp-tray,.kd-launcher-icon) { border-radius:8px }
   & .avatar { background:var(--kos-accent); color:var(--on-accent); box-shadow:none }
-  & .signature-mark { color:inherit; background:none }
+  & .desktop-signature {
+    border-radius:max(6px,var(--mos-radius,5px));
+    background-color:color-mix(in srgb,var(--kos-surface-2) 90%,transparent);
+    background-image:none;
+    -webkit-backdrop-filter:blur(14px) saturate(1.3);
+    backdrop-filter:blur(14px) saturate(1.3);
+    box-shadow:var(--as-shadow-md),inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent);
+    color:var(--ink);
+    text-shadow:none;
+  }
+  & .desktop-signature :is(.signature-version,small) {
+    color:color-mix(in srgb,var(--ink) 80%,var(--kos-surface-2));
+    opacity:1;
+  }
+  & .signature-mark {
+    border-radius:max(4px,calc(var(--mos-radius,5px) - 1px));
+    color:inherit;
+    background:var(--kos-surface-2);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent);
+  }
+  &:is(.dark,[data-theme=dark]) .signature-mark {
+    background:rgba(255,255,255,.12);
+    box-shadow:0 0 0 1px rgba(255,255,255,.26);
+  }
+  &[data-solid=true] .desktop-signature {
+    background-color:var(--kos-surface-2);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  &.high-contrast .desktop-signature {
+    background-color:var(--kos-surface-2);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    box-shadow:var(--as-shadow-md),inset 0 0 0 2px var(--ink);
+  }
+  &.high-contrast .desktop-signature :is(.signature-version,small) { color:var(--ink) }
   & .desktop-date { font-size:18px; letter-spacing:0 }
   & .desktop-clock { font-weight:300; letter-spacing:-.05em }
   & :is(.kw,.kw-card) { border-radius:9px; background-image:none; box-shadow:var(--as-shadow-md) }

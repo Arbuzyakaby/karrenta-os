@@ -43,7 +43,9 @@ const db = guestSession ? null : await new Promise((resolve, reject) => {
 });
 function transact(transform, key = STORAGE) {
   if (guestSession) return Promise.resolve().then(() => {
-    const next = transform(JSON.parse(storage.getItem(key)));
+    let current = null;
+    try { current = JSON.parse(storage.getItem(key)); } catch { current = null; }
+    const next = transform(current);
     if (next) storage.setItem(key, JSON.stringify(next));
     return next;
   });
@@ -235,16 +237,20 @@ export function checkpoint() {
 }
 const interrupted = sessionStorage.getItem(pendingKey);
 if (interrupted) {
-  const last = JSON.parse(interrupted);
-  baseline = last.baseline;
-  aligned = false;
-  await commit(last.pending);
-  Object.assign(state, await transact(initialize));
-  baseline = clone(state);
-  aligned = true;
-  conflicted = storageWarning = false;
-  persistedAgent = state.agent && clone(state.agent);
-  sessionStorage.removeItem(pendingKey);
+  try {
+    const last = JSON.parse(interrupted);
+    if (last?.baseline && last?.pending) {
+      baseline = last.baseline;
+      aligned = false;
+      await commit(last.pending);
+      Object.assign(state, await transact(initialize));
+      baseline = clone(state);
+      aligned = true;
+      conflicted = storageWarning = false;
+      persistedAgent = state.agent && clone(state.agent);
+    }
+  } catch { /* Повреждённый снимок не должен мешать запуску. */ }
+  try { sessionStorage.removeItem(pendingKey); } catch {}
 }
 const keys = guestSession ? Object.keys(storage) : await new Promise((resolve,reject) => {
   const request = db.transaction('state').objectStore('state').getAllKeys();

@@ -22,6 +22,7 @@ function buildLayer(desktop) {
   layer.innerHTML = `<div class="as-aurora"></div><div class="as-stars">${stars}</div><div class="as-clouds">${clouds}</div><i class="as-meteor"></i>`;
   desktop.prepend(layer);
   const tint = doc.createElement('div'); tint.className = 'as-wall-tint'; tint.setAttribute('aria-hidden', 'true'); desktop.prepend(tint);
+  const vignette = doc.createElement('div'); vignette.className = 'as-wall-vignette'; vignette.setAttribute('aria-hidden', 'true'); desktop.prepend(vignette);
   // Цветовые фильтры для дальтонизма: матрицы Machado et al. 2009 (сила 1.0).
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.style.position = 'absolute';
@@ -67,7 +68,8 @@ function scheduleMeteor() {
 
 function armIdle() {
   clearTimeout(idleTimer);
-  const minutes = Number(current.autoLock);
+  const alt = current.autoLockTimeout && current.autoLockTimeout !== 'off' ? Number(current.autoLockTimeout) : 0;
+  const minutes = alt || Number(current.autoLock);
   if (!minutes) return;
   idleTimer = setTimeout(() => { if (!doc.querySelector('.lock-screen')) import('./overlays.js').then(m => m.lockScreen?.()).catch(() => {}); }, minutes * 60000);
 }
@@ -91,6 +93,14 @@ function fpsMeter(on) {
 
 const WALL_TONE = { petals: 'light', dawn: 'light', zenith: 'dark', cirrus: 'light', dusk: 'dark', aurora: 'dark', nebula: 'dark', mint: 'light', lagoon: 'light', sand: 'light', altitude: 'dark' };
 const FILTERS = { none: '', grayscale: 'grayscale(1)', invert: 'invert(.92) hue-rotate(180deg)', sepia: 'sepia(.7)', protanopia: 'url(#as-protanopia)', deuteranopia: 'url(#as-deuteranopia)', tritanopia: 'url(#as-tritanopia)' };
+const MONO_FONTS = {
+  cascadia: "'Cascadia Code','Cascadia Mono','Consolas',monospace",
+  jetbrains: "'JetBrains Mono','Cascadia Code','Consolas',monospace",
+  consolas: "'Consolas','Courier New',monospace",
+  system: "ui-monospace,SFMono-Regular,'Menlo',monospace",
+};
+const LINE_HEIGHTS = { compact: '1.25', normal: '1.45', relaxed: '1.68' };
+const ANIM_SPEEDS = { fast: '0.6', normal: '1', slow: '1.45' };
 
 export function syncSky(settings = {}) {
   if (!doc) return;
@@ -111,14 +121,59 @@ export function syncSky(settings = {}) {
   set('--sky-aurora', ((s.aurora ?? 45) / 100).toFixed(2));
   set('--wall-bright', ((s.wallpaperDim ?? 100) / 100).toFixed(2));
   set('--wall-sat', ((s.wallpaperSaturation ?? 100) / 100).toFixed(2));
-  set('--night-strength', ((s.nightLightStrength ?? 22) / 100).toFixed(2));
+  const warmth = Math.max(0, Math.min(100, Number(s.warmthLevel ?? 0))) / 100;
+  const baseNight = (s.nightLightStrength ?? 22) / 100;
+  set('--night-strength', Math.min(0.65, baseNight + warmth * 0.25).toFixed(2));
+  set('--display-warmth', warmth.toFixed(2));
+  // KOS 6.1: переменные и data-атрибуты новых настроек
+  set('--kos-text-scale', ((s.textScale ?? 100) / 100).toFixed(3));
+  set('--kos-line-height', LINE_HEIGHTS[s.lineHeight] || LINE_HEIGHTS.normal);
+  set('--mono-font', MONO_FONTS[s.monoFont] || MONO_FONTS.cascadia);
+  set('--inactive-dim-level', ((s.inactiveDimLevel ?? 12) / 100).toFixed(2));
+  set('--wall-vignette', ((s.wallpaperVignette ?? 0) / 100).toFixed(2));
+  set('--desk-icon-gap', (s.desktopIconGap ?? 10) + 'px');
+  set('--snap-threshold', (s.snapThreshold ?? 24) + 'px');
+  set('--anim-speed-mult', ANIM_SPEEDS[s.animSpeed] || '1');
+  set('--window-snap-gap', (s.windowGap ?? 8) + 'px');
+  if (s.ecoBlur) { set('--glass-blur', '0px'); set('--dock-blur', '0px'); }
+  const data61 = {
+    lineHeight: s.lineHeight || 'normal',
+    shadowDepth: s.showWindowShadows === false ? 'none' : (s.windowShadowDepth || 'medium'),
+    activeAccentBorder: Boolean(s.activeAccentBorder),
+    scrollbarStyle: s.scrollbarStyle || 'auto',
+    focusRingStyle: s.focusRingStyle || 'accent',
+    clockSize: s.clockSize || 'normal',
+    clock24h: s.clock24h !== false,
+    signatureStyle: s.signatureStyle || 'pill',
+    titlebarDbl: s.titlebarDblClickAction || 'maximize',
+    centerNewWindows: s.centerNewWindows !== false,
+    rememberBounds: s.rememberWindowBounds !== false,
+    showShadows: s.showWindowShadows !== false,
+    compactTitlebars: Boolean(s.compactTitlebars),
+    animSpeed: s.animSpeed || 'normal',
+    ecoBlur: Boolean(s.ecoBlur),
+    hoverTransitions: s.hoverTransitions !== false,
+    ambientGlow: s.ambientGlow !== false,
+    gpuLayers: s.gpuLayers !== false,
+    blurOnLock: s.blurOnLock !== false,
+    confirmClose: Boolean(s.confirmCloseApps),
+    startupBehavior: s.startupBehavior || 'restore',
+    clipboardLimit: s.clipboardHistoryLimit || '25',
+    selectionContrast: s.selectionContrast || 'normal',
+    windowBadges: s.showWindowBadges !== false,
+    reduceFlicker: Boolean(s.reduceFlicker),
+  };
+  for (const [k, v] of Object.entries(data61)) desktop.dataset[k] = String(v);
   if (!s.parallax) { desktop.style.removeProperty('--px'); desktop.style.removeProperty('--py'); }
   desktop.style.filter = FILTERS[s.colorFilter] || '';
-  doc.documentElement.style.setProperty('--night-strength', ((s.nightLightStrength ?? 22) / 100).toFixed(2));
+  doc.documentElement.style.setProperty('--night-strength', Math.min(0.65, baseNight + warmth * 0.25).toFixed(2));
+  const nightEl = doc.querySelector('.as-nightlight');
+  if (nightEl && !s.nightLight && warmth > 0) nightEl.classList.add('on');
   tickDay(desktop);
+  if (nightEl && warmth > 0) nightEl.classList.add('on');
   clearInterval(dayTimer); dayTimer = setInterval(() => tickDay(desktop), 60000);
   if (previous.meteors !== s.meteors || previous.meteorRate !== s.meteorRate || previous.skyMotion !== s.skyMotion || previous.powerMode !== s.powerMode || previous.motion !== s.motion || !meteorTimer) scheduleMeteor();
-  if (previous.autoLock !== s.autoLock) armIdle();
+  if (previous.autoLock !== s.autoLock || previous.autoLockTimeout !== s.autoLockTimeout) armIdle();
   fpsMeter(Boolean(s.devFps));
   if (s.devBuild) import('../core/release.js').then(m => { const el = doc.querySelector('.signature-version'); if (el) el.dataset.build = m.release.build; }).catch(() => {});
 }

@@ -48,7 +48,7 @@ export function restoreWindowState(id, saved) {
   if (!windowDefaults[app] || !saved) return;
   const base = windowDefaults[app]();
   instances[id] = { ...base, ...saved, history: app === 'files' ? [saved.folder || 'home'] : undefined, position: 0, restored: true };
-  if (app === 'files' && Array.isArray(saved.tabFolders) && saved.tabFolders.length > 1) { instances[id].tabs = saved.tabFolders.map(folder => ({ folder, history: [folder], position: 0, query: '' })); instances[id].tab = Math.min(saved.tab || 0, saved.tabFolders.length - 1); }
+  if (app === 'files' && Array.isArray(saved.tabFolders) && saved.tabFolders.length > 1) { instances[id].tabs = saved.tabFolders.map(folder => ({ folder, history: [folder], position: 0, query: '' })); instances[id].tab = Math.max(0, Math.min(saved.tab || 0, saved.tabFolders.length - 1)); }
   if (app === 'notes') delete instances[id].history;
 }
 export const local = {
@@ -74,6 +74,7 @@ export function download(name, content, type = 'text/plain;charset=utf-8') {
 }
 export function ask(id, title, value, submit, label = 'Создать') {
   const root = document.querySelector(`.window[data-win="${currentWindow(id)}"] .app-content`) || document.querySelector(`.window-${id} .app-content`);
+  if (!root) return;
   root.querySelector('.app-dialog-backdrop')?.remove();
   const div = document.createElement('div');
   div.className = 'app-dialog-backdrop';

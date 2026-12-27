@@ -6,7 +6,7 @@ import { applyMaterial } from './material.js';
 import { release } from '../core/release.js';
 import { localeTag } from '../core/i18n.js';
 import { assetPath } from '../core/assets.js';
-import { SCHEMA, DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALLPAPERS, HOT_ACTIONS, RETIRED } from '../core/settings-schema.js';
+import { SCHEMA, DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALLPAPERS, HOT_ACTIONS, RETIRED, QUICK_PRESETS, isSettingModified, detectActivePreset, getModifiedCountBySection } from '../core/settings-schema.js';
 import { SCALES, resolveScale, autoScale, maxScale, setScale } from '../system/scale.js';
 
 export const appearanceDefaults = DEFAULTS;
@@ -96,6 +96,21 @@ export function applyAppearance(root, settings) {
   set('--dock-magnify', s.dockMagnify && !touch ? s.dockMagnifyScale / 100 : 0);
   set('--mos-radius', s.mosaicTileRadius + 'px');
   set('--mos-gap', ({ tight: '6px', normal: '10px', airy: '14px' })[s.mosaicGridGap] || '10px');
+  // KOS 6.1: переменные и data-атрибуты новых настроек
+  const monoMap = { cascadia: "'Cascadia Code','Cascadia Mono','Consolas',monospace", jetbrains: "'JetBrains Mono','Cascadia Code','Consolas',monospace", consolas: "'Consolas','Courier New',monospace", system: "ui-monospace,SFMono-Regular,'Menlo',monospace" };
+  const lhMap = { compact: '1.25', normal: '1.45', relaxed: '1.68' };
+  const animMultMap = { fast: '0.6', normal: '1', slow: '1.45' };
+  set('--kos-text-scale', ((s.textScale ?? 100) / 100).toFixed(3));
+  set('--kos-line-height', lhMap[s.lineHeight] || '1.45');
+  set('--mono-font', monoMap[s.monoFont] || monoMap.cascadia);
+  set('--inactive-dim-level', ((s.inactiveDimLevel ?? 12) / 100).toFixed(2));
+  set('--wall-vignette', ((s.wallpaperVignette ?? 0) / 100).toFixed(2));
+  set('--desk-icon-gap', (s.desktopIconGap ?? 10) + 'px');
+  set('--snap-threshold', (s.snapThreshold ?? 24) + 'px');
+  set('--anim-speed-mult', animMultMap[s.animSpeed] || '1');
+  set('--window-snap-gap', (s.windowGap ?? 8) + 'px');
+  set('--display-warmth', ((s.warmthLevel ?? 0) / 100).toFixed(2));
+  if (s.ecoBlur) { set('--glass-blur', '0px'); set('--dock-blur', '0px'); }
   set('--user-font', FONTS[s.font] || (palette ? FONTS.roboto : FONTS.astra));
   const data = {
     design: s.design, dockStyle: s.dockStyle, dockLabels: s.dockLabels, dockPosition: s.dockPosition, dockIndicator: s.dockIndicator, dockPinnedApps: s.dockPinned,
@@ -111,6 +126,32 @@ export function applyAppearance(root, settings) {
     dockSeparators: s.dockSeparators, dockBounce: s.dockBounce, dockShadow: s.dockShadow, dockLocked: s.dockLocked, dockTooltips: s.dockTooltips,
     focusRing: s.focusRing, scrollbars: s.scrollbars, letter: s.letterSpacing, underlineLinks: s.underlineLinks, toastPos: s.notifyPosition,
     badges: s.notifyBadges, devOutlines: s.devOutlines, devBuild: s.devBuild, parallax: s.parallax && !touch && !saver, hoverLift: s.hoverLift,
+    // KOS 6.1 data attributes
+    lineHeight: s.lineHeight || 'normal',
+    shadowDepth: s.showWindowShadows === false ? 'none' : (s.windowShadowDepth || 'medium'),
+    activeAccentBorder: Boolean(s.activeAccentBorder),
+    scrollbarStyle: s.scrollbarStyle || 'auto',
+    focusRingStyle: s.focusRingStyle || 'accent',
+    clockSize: s.clockSize || 'normal',
+    clock24h: s.clock24h !== false,
+    signatureStyle: s.signatureStyle || 'pill',
+    titlebarDbl: s.titlebarDblClickAction || 'maximize',
+    centerNewWindows: s.centerNewWindows !== false,
+    rememberBounds: s.rememberWindowBounds !== false,
+    showShadows: s.showWindowShadows !== false,
+    compactTitlebars: Boolean(s.compactTitlebars),
+    animSpeed: s.animSpeed || 'normal',
+    ecoBlur: Boolean(s.ecoBlur),
+    hoverTransitions: s.hoverTransitions !== false,
+    ambientGlow: s.ambientGlow !== false,
+    gpuLayers: s.gpuLayers !== false,
+    blurOnLock: s.blurOnLock !== false,
+    confirmClose: Boolean(s.confirmCloseApps),
+    startupBehavior: s.startupBehavior || 'restore',
+    clipboardLimit: s.clipboardHistoryLimit || '25',
+    selectionContrast: s.selectionContrast || 'normal',
+    windowBadges: s.showWindowBadges !== false,
+    reduceFlicker: Boolean(s.reduceFlicker),
   };
   for (const [key, value] of Object.entries(data)) root.dataset[key] = String(value);
   root.dataset.theme = s.dark ? 'dark' : 'light'; root.style.colorScheme = s.dark ? 'dark' : 'light';
@@ -175,6 +216,20 @@ const L = {
   autoLock: { never: 'Никогда', 5: 'Через 5 минут', 15: 'Через 15 минут', 30: 'Через 30 минут', 60: 'Через час' },
   powerMode: { balanced: 'Сбалансированный', saver: 'Экономия энергии', performance: 'Максимальная плавность' },
   hotCornerTL: Object.fromEntries(HOT_ACTIONS), hotCornerTR: Object.fromEntries(HOT_ACTIONS), hotCornerBL: Object.fromEntries(HOT_ACTIONS), hotCornerBR: Object.fromEntries(HOT_ACTIONS),
+  // KOS 6.1
+  lineHeight: { compact: 'Плотный (1.25)', normal: 'Обычный (1.45)', relaxed: 'Свободный (1.68)' },
+  monoFont: { cascadia: 'Cascadia Code', jetbrains: 'JetBrains Mono', consolas: 'Consolas', system: 'Системный моноширинный' },
+  windowShadowDepth: { none: 'Нет (плоский)', soft: 'Мягкие', medium: 'Средние', deep: 'Глубокие' },
+  scrollbarStyle: { auto: 'Обычные', thin: 'Тонкие', hidden: 'Скрытые' },
+  focusRingStyle: { accent: 'Акцентная', high: 'Высококонтрастная', subtle: 'Деликатная' },
+  clockSize: { compact: 'Компактные', normal: 'Обычные', large: 'Крупные' },
+  signatureStyle: { pill: 'Капсула', minimal: 'Минимал', subtle: 'Приглушённая' },
+  titlebarDblClickAction: { maximize: 'Развернуть окно', shade: 'Свернуть в полосу', center: 'Центрировать' },
+  animSpeed: { fast: 'Быстрый (0.6×)', normal: 'Обычный (1×)', slow: 'Плавный (1.45×)' },
+  selectionContrast: { normal: 'Обычный', strong: 'Усиленный' },
+  autoLockTimeout: { off: 'Выключено', 5: '5 минут', 15: '15 минут', 30: '30 минут' },
+  startupBehavior: { restore: 'Восстанавливать окна', clean: 'Чистый рабочий стол', launcher: 'Открывать лаунчер' },
+  clipboardHistoryLimit: { 10: '10 записей', 25: '25 записей', 50: '50 записей', off: 'Не хранить' },
 };
 export const valueLabel = (key, value) => L[key]?.[value] ?? String(value);
 const ICONS = {
@@ -196,6 +251,15 @@ const ICONS = {
   clockFormat: 'clock', clockZone: 'globe', dateStyle: 'calendar', weekStart: 'calendar', trackRecent: 'clock', autoLock: 'lock', lockOnStart: 'lock', hideNotificationText: 'eye',
   appsOpenMaximized: 'maximize', powerMode: 'power', devOutlines: 'code', devFps: 'waveform', devBuild: 'info', wifi: 'wifi', bluetooth: 'bluetooth',
   hotCornerTL: 'layout', hotCornerTR: 'layout', hotCornerBL: 'layout', hotCornerBR: 'layout',
+  // KOS 6.1
+  textScale: 'type', lineHeight: 'list', monoFont: 'code', windowShadowDepth: 'layers', activeAccentBorder: 'maximize',
+  inactiveDimLevel: 'moon', scrollbarStyle: 'sliders', focusRingStyle: 'checkbox',
+  clockSize: 'clock', clock24h: 'clock', wallpaperVignette: 'wall', signatureStyle: 'spark', desktopIconGap: 'grid',
+  titlebarDblClickAction: 'pane', snapThreshold: 'layout', centerNewWindows: 'layout', rememberWindowBounds: 'save',
+  showWindowShadows: 'layers', compactTitlebars: 'minus', windowGap: 'grid', showWindowBadges: 'info',
+  animSpeed: 'timer', ecoBlur: 'battery', hoverTransitions: 'sparkles', ambientGlow: 'spark', gpuLayers: 'waveform', reduceFlicker: 'eye',
+  warmthLevel: 'sun', selectionContrast: 'check',
+  autoLockTimeout: 'lock', blurOnLock: 'eyeOff', confirmCloseApps: 'shield', startupBehavior: 'power', clipboardHistoryLimit: 'clipboard',
 };
 
 // ---------- Строительные блоки страниц ----------
@@ -212,13 +276,92 @@ export function row(key, s, extra = {}) {
   const item = SETTING[key]; if (!item) return '';
   const hint = extra.hint ?? item.hint ?? '';
   const wide = item.type === 'range' || item.type === 'text';
-  return `<div class="as-row ${wide ? 'wide' : ''} ${extra.cls || ''}" data-setting="${key}"><span class="as-row-icon">${icon(extra.icon || ICONS[key] || 'settings')}</span><span class="as-row-text"><b>${esc(extra.label || item.label)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</span><span class="as-row-control">${controlFor(key, s)}</span></div>`;
+  const modified = isSettingModified(key, s[key]);
+  const resetDot = modified && extra.hideReset !== true
+    ? `<button type="button" class="as-row-reset" data-action="settings-reset-key" data-id="${esc(key)}" title="Сбросить к значению по умолчанию" aria-label="Сбросить ${esc(extra.label || item.label)}"><span class="as-mod-dot"></span>${icon('restoreItem')}</button>`
+    : '';
+  return `<div class="as-row ${wide ? 'wide' : ''} ${modified ? 'is-modified' : ''} ${extra.cls || ''}" data-setting="${key}"><span class="as-row-icon">${icon(extra.icon || ICONS[key] || 'settings')}</span><span class="as-row-text"><b>${esc(extra.label || item.label)}${modified ? '<i class="as-mod-badge" title="Изменено"></i>' : ''}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</span><span class="as-row-control">${resetDot}${controlFor(key, s)}</span></div>`;
 }
 export const rows = (keys, s) => keys.map(k => typeof k === 'string' ? row(k, s) : row(k[0], s, k[1])).join('');
 export const group = (title, body, help = '') => `<section class="as-group">${title ? `<h2>${title}</h2>` : ''}<div class="as-rows">${body}</div>${help ? `<p class="as-help">${help}</p>` : ''}</section>`;
 export const looseGroup = (title, body, help = '') => `<section class="as-group loose">${title ? `<h2>${title}</h2>` : ''}${body}${help ? `<p class="as-help">${help}</p>` : ''}</section>`;
 // Заголовок раздела показывает шапка Настроек («Настройки › Раздел»), здесь — только пояснение.
-export const intro = (title, text) => `<header class="as-page-head"><p>${text}</p></header>`;
+export const intro = (title, text, sectionKey = '') => {
+  return `<header class="as-page-head"><p>${text}</p>${sectionKey ? `<button type="button" class="soft-button as-head-reset" data-panel="reset:${esc(sectionKey)}">${icon('restoreItem')}Сбросить раздел</button>` : ''}</header>`;
+};
+
+// ——— KOS 6.1: Живое интерактивное превью ———
+export function livePreviewCard(s) {
+  const glassOp = s.reduceTransparency ? 1 : (s.glassOpacity ?? 90) / 100;
+  const blurPx = s.reduceTransparency || s.ecoBlur ? 0 : (s.glassBlur ?? 26);
+  const rad = s.rounding ?? 14;
+  const textScale = (s.textScale ?? 100) / 100;
+  const vig = (s.wallpaperVignette ?? 0) / 100;
+  const shadowMap = {
+    none: 'none',
+    soft: '0 8px 20px -10px rgba(10,18,45,.28)',
+    medium: '0 16px 36px -14px rgba(10,18,45,.40)',
+    deep: '0 24px 56px -14px rgba(6,10,30,.62)',
+  };
+  const effectiveShadow = s.showWindowShadows === false ? 'none' : (shadowMap[s.windowShadowDepth] || shadowMap.medium);
+  const borderCss = s.activeAccentBorder ? `1.5px solid ${esc(s.accent)}` : `1px solid ${s.dark ? 'rgba(255,255,255,.16)' : 'rgba(15,23,42,.12)'}`;
+  const wallBg = s.customWallpaper
+    ? `background-image:url('${esc(s.customWallpaper).slice(0, 2900000)}')`
+    : '';
+  const densityLabel = valueLabel('density', s.density);
+  const fontLabel = valueLabel('font', s.font);
+  return `<div class="as-live-preview ${s.dark ? 'is-dark' : ''} ${s.compactTitlebars ? 'is-compact' : ''} ${s.ambientGlow ? 'has-glow' : ''}" data-live-preview aria-label="Живое превью оформления">
+    <div class="alp-stage">
+      <span class="as-wall as-wall-${esc(s.customWallpaper ? 'custom' : s.wallpaper)}" style="${wallBg}"></span>
+      <span class="alp-vignette" style="opacity:${vig.toFixed(2)}"></span>
+      <div class="alp-win" style="--alp-r:${rad}px;--alp-op:${glassOp.toFixed(2)};--alp-blur:${Math.round(blurPx * 0.5)}px;--alp-shadow:${effectiveShadow};--alp-border:${borderCss};--alp-scale:${textScale.toFixed(2)};--alp-accent:${esc(s.accent)}">
+        <div class="alp-titlebar">
+          <span class="alp-dots"><i></i><i></i><i></i></span>
+          <span class="alp-title">KarrentaOS · ${esc(designs[s.design] || s.design)}</span>
+          <span class="alp-badge">6.1</span>
+        </div>
+        <div class="alp-body">
+          <div class="alp-sample-copy">
+            <b>Заголовок интерфейса</b>
+            <small>Плотность: ${esc(densityLabel)} · ${esc(s.accent.toUpperCase())}</small>
+          </div>
+          <div class="alp-sample-actions">
+            <span class="alp-btn-primary">Готово</span>
+            <span class="alp-btn-soft">Отмена</span>
+          </div>
+        </div>
+      </div>
+      <div class="alp-dock" style="--alp-blur:${Math.round(blurPx * 0.4)}px">
+        ${['files', 'browser', 'notes', 'music', 'settings'].map(id => appIcon(id)).join('')}
+      </div>
+    </div>
+    <div class="alp-meta">
+      <span><i style="background:${esc(s.accent)}"></i>${esc(valueLabel('theme', s.theme))}</span>
+      <span>${esc(fontLabel)}</span>
+      <span>Скругление ${s.rounding} px</span>
+      <span>Стекло ${Math.round(glassOp * 100)} %</span>
+      <span>Текст ${s.textScale ?? 100} %</span>
+    </div>
+  </div>`;
+}
+
+// ——— KOS 6.1: Быстрые профили настроек ———
+export function quickPresetsGrid(s) {
+  const activeId = detectActivePreset(s);
+  return `<div class="as-quick-presets" role="group" aria-label="Быстрые профили настроек">
+    ${QUICK_PRESETS.map(p => {
+      const isActive = activeId === p.id;
+      return `<button type="button" class="as-qp-card ${isActive ? 'is-active' : ''}" data-action="settings-preset" data-id="${esc(p.id)}" aria-pressed="${isActive}">
+        <div class="as-qp-top">
+          <span class="as-qp-swatches" aria-hidden="true">${p.swatch.map(c => `<i style="background:${c}"></i>`).join('')}</span>
+          <span class="as-qp-badge">${isActive ? `${icon('check')}Активен` : esc(p.badge)}</span>
+        </div>
+        <div class="as-qp-title">${icon(p.icon)}<b>${esc(p.name)}</b></div>
+        <small>${esc(p.description)}</small>
+      </button>`;
+    }).join('')}
+  </div>`;
+}
 const resetButton = section => `<div class="as-page-foot"><button class="soft-button" data-panel="reset:${section}">${icon('restoreItem')}Сбросить раздел</button></div>`;
 const choice = (key, label, s, options, sketch) => `<div class="kp-choices as-choices ${sketch ? '' : 'compact'}" role="radiogroup" aria-label="${label}">${options.map(([value, name, hint]) => `<button role="radio" aria-checked="${s[key] === value}" class="kp-choice ${s[key] === value ? 'selected' : ''}" data-panel="set:${key}=${value}">${sketch ? sketch(value) : ''}<b>${name}</b>${hint ? `<small>${hint}</small>` : ''}</button>`).join('')}</div>`;
 const appChoices = (key, s) => `<div class="app-choices as-app-choices">${Object.entries(apps).filter(([id]) => !['trash', 'about'].includes(id)).map(([id, a]) => `<button class="${s[key].includes(id) ? 'selected' : ''}" data-custom-app="${id}" data-custom-list="${key}" aria-pressed="${s[key].includes(id)}">${appIcon(id)}<span>${a.title}</span><i>${s[key].includes(id) ? icon('check') : icon('plus')}</i></button>`).join('')}</div>`;
@@ -237,14 +380,17 @@ function scaleRow(s) {
 // ---------- Страницы ----------
 export function personalizationPage(s, profiles = []) {
   const wallpapers = WALLPAPERS.map(([key, name]) => `<button data-action="settings-wallpaper" data-id="${key}" class="as-wall-choice ${s.wallpaper === key && !s.customWallpaper ? 'chosen' : ''}" aria-pressed="${s.wallpaper === key && !s.customWallpaper}"><span class="as-wall as-wall-${key}"></span><span class="as-wall-name">${name}${s.wallpaper === key && !s.customWallpaper ? icon('check') : ''}</span></button>`).join('');
-  return `${intro('Персонализация', 'Оформление, светлый и тёмный режимы, обои и цвет акцента.')}
+  const modCounts = getModifiedCountBySection(s);
+  return `${intro('Персонализация', `Оформление, светлый и тёмный режимы, обои, шрифты и акценты.${modCounts.personalization ? ` Изменено: ${modCounts.personalization}.` : ''}`, 'personalization')}
+  ${livePreviewCard(s)}
+  ${looseGroup('Быстрые профили', quickPresetsGrid(s), 'Один клик применяет согласованный набор темы, обоев, плотности, теней и эффектов.')}
   ${designPicker(s)}
-  <div class="as-hero-preview ${s.dark ? 'dark' : ''}" aria-hidden="true"><span class="as-wall as-wall-${s.customWallpaper ? 'custom' : s.wallpaper}" ${s.customWallpaper ? `style="background-image:url('${esc(s.customWallpaper).slice(0, 2900000)}')"` : ''}></span><span class="ahp-win"><i></i><i></i><i></i><b></b></span><span class="ahp-dock">${['files', 'browser', 'notes', 'music', 'settings'].map(id => appIcon(id)).join('')}</span></div>
   ${looseGroup('Тема', themePicker(s))}
   ${looseGroup('Обои', `<div class="as-wall-grid">${wallpapers}<button data-action="custom-wallpaper" class="as-wall-choice ${s.customWallpaper ? 'chosen' : ''}"><span class="as-wall as-wall-upload">${icon('upload')}</span><span class="as-wall-name">Своё изображение${s.customWallpaper ? icon('check') : ''}</span></button></div><input type="file" accept="image/png,image/jpeg,image/webp" data-wallpaper-input hidden>`, 'Свои обои — PNG, JPEG или WebP до 2 МБ. «Небо по времени суток» само меняет рассвет, день, сумерки и ночь.')}
-  ${looseGroup('Цвет акцента', `<div class="as-accents">${ACCENTS.map(c => `<button style="--swatch:${c}" data-custom-accent="${c}" class="${s.accent === c ? 'selected' : ''}" aria-label="Акцент ${c}" aria-pressed="${s.accent === c}">${s.accent === c ? icon('check') : ''}</button>`).join('')}<label class="as-accent-custom" title="Свой цвет"><input type="color" value="${s.accent}" data-custom="accent" aria-label="Свой цвет акцента">${icon('plus')}</label></div>`)}
+  ${looseGroup('Цвет акцента', `<div class="as-accent-bar"><div class="as-accents">${ACCENTS.map(c => `<button style="--swatch:${c}" data-custom-accent="${c}" class="${s.accent === c ? 'selected' : ''}" aria-label="Акцент ${c}" aria-pressed="${s.accent === c}">${s.accent === c ? icon('check') : ''}</button>`).join('')}<label class="as-accent-custom" title="Свой цвет"><input type="color" value="${esc(s.accent)}" data-custom="accent" aria-label="Свой цвет акцента">${icon('plus')}</label></div><label class="as-hex-input"><span>HEX</span><input type="text" data-field="accent-hex" value="${esc(s.accent.toUpperCase())}" maxlength="7" placeholder="#4C6FFF" aria-label="HEX-код цвета акцента" spellcheck="false" autocomplete="off"><i style="background:${esc(s.accent)}"></i></label></div>`)}
   ${looseGroup('Готовые настроения', `<div class="as-presets">${stylePresets.map(p => `<button data-custom-preset="${p.id}"><span class="as-wall as-wall-${p.wallpaper}"><i style="--sample-accent:${p.accent}"></i></span><b>${p.name}</b><small>${p.description}</small></button>`).join('')}</div>`)}
-  ${group('Текст и форма', rows(['font', 'fontWeight', 'rounding', 'density'], s))}
+  ${group('Типографика и комфорт чтения', rows(['font', 'fontWeight', 'textScale', 'lineHeight', 'monoFont'], s))}
+  ${group('Геометрия, тени и фокус', rows(['rounding', 'density', 'windowShadowDepth', 'activeAccentBorder', 'inactiveDimLevel', 'scrollbarStyle', 'focusRingStyle'], s))}
   ${group('Значки и заголовки', rows(['iconShape', 'iconStyle', 'iconWeight', 'titlebar'], s))}
   <section class="as-group loose"><h2>Ваши стили</h2><div class="as-actions"><button class="soft-button" data-action="custom-save">${icon('save')}Сохранить стиль</button><button class="soft-button" data-action="custom-export">${icon('download')}Экспорт</button><button class="soft-button" data-action="custom-import">${icon('upload')}Импорт</button><button class="text-button" data-action="custom-reset">Сбросить оформление</button></div><input type="file" accept=".json,application/json" data-style-input hidden>${profiles.length ? `<div class="as-rows">${profiles.map(p => `<button class="as-row as-saved" data-custom-saved="${esc(p.id)}"><span class="as-row-icon" style="color:${esc(p.settings.accent || DEFAULTS.accent)}">${icon('palette')}</span><span class="as-row-text"><b>${esc(p.name)}</b><small>Применить стиль</small></span>${icon('chevron')}</button>`).join('')}</div>` : ''}</section>${resetButton('personalization')}`;
 }
@@ -279,7 +425,8 @@ export function shellThemePage(s) {
       <div class="theme-pg-tile mos-ag-tile t3">${icon('waveform')}<span>Пульс</span></div>
     </div>
   </div>`;
-  return `${intro('Мозаика и Контур', 'Тонкая настройка плиток Мозаики и живых поверхностей Material 3 Expressive в Контуре.')}
+  return `${intro('Мозаика и Контур', 'Тонкая настройка плиток Мозаики и живых поверхностей Material 3 Expressive в Контуре.', 'shellTheme')}
+  ${livePreviewCard(s)}
   ${designPicker(s)}
   ${looseGroup('Предпросмотр', playground)}
   ${group('Мозаика — плитки и сетка', rows(['mosaicPalette', 'mosaicTileRadius', 'mosaicGridGap', 'mosaicMotifs', 'mosaicLiveTiles', 'mosaicHeaderStyle'], s))}
@@ -287,7 +434,8 @@ export function shellThemePage(s) {
   ${resetButton('shellTheme')}`;
 }
 export function skyPage(s) {
-  return `${intro('Небо и материал', 'Эффекты неба видны на небесных обоях. Прозрачность стекла настраивается для AstraSky.')}
+  return `${intro('Небо и материал', 'Эффекты неба видны на небесных обоях. Прозрачность стекла настраивается для AstraSky.', 'sky')}
+  ${livePreviewCard(s)}
   <div class="as-sky-preview ${s.dark ? 'dark' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b><span>Эфир</span></div>
   ${group('Живое небо', rows(['skyMotion', 'skyClouds', 'skyStars', 'skyDayStars', 'aurora'], s), 'Небо останавливается, когда включены «Экономия энергии» или выключены анимации.')}
   ${group('Падающие звёзды', rows(['meteors', 'meteorRate'], s))}
@@ -295,11 +443,11 @@ export function skyPage(s) {
   ${group('Отклик', rows(['rippleOnPress'], s))}${resetButton('sky')}`;
 }
 export function desktopPage(s) {
-  return `${intro('Рабочий стол', 'Часы, приветствие, значки и виджеты — оставьте на виду то, что нужно вам.')}
-  ${group('Обои', rows(['wallpaperDim', 'wallpaperSaturation', 'wallpaperBlur', 'parallax', 'wallpaperFit', 'wallpaperPosition'], s) + `<div class="as-row"><span class="as-row-icon">${icon('wall')}</span><span class="as-row-text"><b>Свои обои</b><small>${s.customWallpaper ? 'Установлено ваше изображение' : valueLabel('wallpaper', s.wallpaper)}</small></span><span class="as-row-control as-actions"><button class="soft-button" data-action="custom-wallpaper">${icon('upload')}Выбрать</button>${s.customWallpaper ? `<button class="soft-button" data-action="custom-wallpaper-reset">${icon('restoreItem')}Вернуть</button>` : ''}</span></div><input type="file" accept="image/png,image/jpeg,image/webp" data-wallpaper-input hidden>`)}
-  ${group('Часы и приветствие', rows(['showClock', 'clockStyle', 'showGreeting', 'desktopGreeting', 'showSignature'], s))}
+  return `${intro('Рабочий стол', 'Часы, приветствие, значки и виджеты — оставьте на виду то, что нужно вам.', 'desktop')}
+  ${group('Обои', rows(['wallpaperDim', 'wallpaperSaturation', 'wallpaperBlur', 'wallpaperVignette', 'parallax', 'wallpaperFit', 'wallpaperPosition'], s) + `<div class="as-row"><span class="as-row-icon">${icon('wall')}</span><span class="as-row-text"><b>Свои обои</b><small>${s.customWallpaper ? 'Установлено ваше изображение' : valueLabel('wallpaper', s.wallpaper)}</small></span><span class="as-row-control as-actions"><button class="soft-button" data-action="custom-wallpaper">${icon('upload')}Выбрать</button>${s.customWallpaper ? `<button class="soft-button" data-action="custom-wallpaper-reset">${icon('restoreItem')}Вернуть</button>` : ''}</span></div><input type="file" accept="image/png,image/jpeg,image/webp" data-wallpaper-input hidden>`)}
+  ${group('Часы, приветствие и подпись', rows(['showClock', 'clockStyle', 'clockSize', 'clock24h', 'showGreeting', 'desktopGreeting', 'showSignature', 'signatureStyle'], s))}
   ${group('Виджеты', row('widgets', s) + `<div class="as-row"><span class="as-row-icon">${icon('grid')}</span><span class="as-row-text"><b>Расположение виджетов</b><small>Удерживайте виджет, чтобы изменить размер и место</small></span><span class="as-row-control as-actions"><button class="soft-button" data-w-action="gallery">${icon('plus')}Добавить</button><button class="soft-button" data-w-action="edit">${icon('edit')}Изменить</button><button class="icon-button" data-w-action="reset" aria-label="Сбросить виджеты">${icon('refresh')}</button></span></div>`)}
-  ${group('Значки', rows(['showLabels', 'desktopIcons', 'desktopLayout'], s))}
+  ${group('Значки', rows(['showLabels', 'desktopIcons', 'desktopIconGap', 'desktopLayout'], s))}
   ${looseGroup('Значки на рабочем столе', appChoices('desktopApps', s))}${resetButton('desktop')}`;
 }
 export function shellPage(s) {
@@ -327,11 +475,11 @@ export function dockPage(s) {
 }
 export function windowsPage(s) {
   const buttons = v => `<span class="as-buttons-sample" data-buttons="${v}"><i></i><i></i><i></i></span>`;
-  return `${intro('Окна и многозадачность', 'Как окна выглядят, появляются, привязываются и слушаются жестов.')}
+  return `${intro('Окна и многозадачность', 'Как окна выглядят, появляются, привязываются и слушаются жестов.', 'windows')}
   ${looseGroup('Кнопки окна', choice('windowButtons', 'Кнопки окна', s, [['astra', 'Астра', 'Широкие, как в Windows 11'], ['orbs', 'Орбиты', 'Цветные круги'], ['minimal', 'Строгие', 'Тонкие значки']], buttons))}
-  ${group('Заголовок', rows(['windowButtonsSide', 'titleAlign', 'titlebarDoubleClick', 'windowBorder'], s))}
-  ${group('Многозадачность', rows(['snapQuarters', 'shakeToMinimize', 'shakeSensitivity', 'restoreWindows'], s), 'Перетащите окно в угол экрана — оно займёт четверть, к краю — половину, к верху — весь экран.')}
-  ${group('Появление и тень', rows(['windowOpen', 'windowShadow', 'inactiveDim'], s))}${resetButton('windows')}`;
+  ${group('Заголовок и шапка', rows(['windowButtonsSide', 'titleAlign', 'compactTitlebars', 'showWindowBadges', 'titlebarDoubleClick', 'titlebarDblClickAction', 'windowBorder'], s))}
+  ${group('Многозадачность и привязка', rows(['snapQuarters', 'snapThreshold', 'windowGap', 'centerNewWindows', 'rememberWindowBounds', 'shakeToMinimize', 'shakeSensitivity', 'restoreWindows'], s), 'Перетащите окно в угол экрана — оно займёт четверть, к краю — половину, к верху — весь экран.')}
+  ${group('Появление и тени', rows(['windowOpen', 'showWindowShadows', 'windowShadow', 'inactiveDim'], s))}${resetButton('windows')}`;
 }
 export function explorerPage(s) {
   return `${intro('Проводник', 'Всё как на настоящем ПК: вкладки, области навигации, сведений и просмотра, восемь видов и группировка.')}
@@ -347,23 +495,24 @@ export function notificationsPage(s) {
   ${group('Конфиденциальность', rows(['hideNotificationText'], s))}${resetButton('notifications')}`;
 }
 export function displayPage(s) {
-  return `${intro('Экран', 'Яркость, ночной свет, масштаб и цветовые фильтры.')}
-  ${group('Яркость и цвет', rows(['brightness', 'nightLight', 'nightLightStrength', 'nightLightSchedule', 'colorFilter'], s), 'Ночной свет убирает часть синего и делает экран теплее вечером.')}
+  return `${intro('Экран', 'Яркость, ночной свет, масштаб и цветовые фильтры.', 'display')}
+  ${group('Яркость и цветовая температура', rows(['brightness', 'warmthLevel', 'nightLight', 'nightLightStrength', 'nightLightSchedule', 'colorFilter'], s), 'Ночной свет и тёплый оттенок убирают часть синего и снижают нагрузку на глаза вечером.')}
   ${group('Масштаб и макет', scaleRow(s) + rows(['textSize'], s), 'Как «Масштаб» в параметрах экрана Windows: окна, текст, Dock и меню становятся крупнее вместе.')}
   <div class="type-sample as-type-sample"><h2>Ясно видно. Легко читать.</h2><p>Текст сохраняет чёткость при любом выбранном размере.</p></div>${resetButton('display')}`;
 }
 export function soundPage(s) {
-  return `${intro('Звук', 'Музыка, звуки интерфейса и вибрация.')}${group('', rows(['volume', 'uiSounds', 'soundVolume', 'haptics'], s))}${resetButton('sound')}`;
+  return `${intro('Звук', 'Музыка, звуки интерфейса и вибрация.', 'sound')}${group('', rows(['volume', 'uiSounds', 'soundVolume', 'haptics'], s))}${resetButton('sound')}`;
 }
 export function motionPage(s) {
-  return `${intro('Анимации', 'Пружины, вспышки и переходы — мягко и под вашим контролем.')}
-  ${group('', rows(['motion', 'motionScale', 'springiness', 'hoverLift'], s) + `<div class="as-row"><span class="as-row-icon">${icon('sparkles')}</span><span class="as-row-text"><b>Проверить</b><small>Звезда пролетит с выбранной пружиной</small></span><span class="as-row-control kos-motion-sample"><button class="soft-button" type="button" data-action="motion-sample">${icon('spark')}Попробовать</button><span class="kos-motion-ball as-motion-star" aria-hidden="true"></span></span></div>`, 'Системная настройка уменьшения движения важнее анимаций KarrentaOS.')}${resetButton('motion')}`;
+  return `${intro('Анимации и производительность', 'Пружины, эффекты, эко-режим размытия и плавность переходов.', 'motion')}
+  ${group('Скорость и пружины', rows(['motion', 'animSpeed', 'motionScale', 'springiness', 'hoverLift', 'hoverTransitions', 'reduceFlicker'], s) + `<div class="as-row"><span class="as-row-icon">${icon('sparkles')}</span><span class="as-row-text"><b>Проверить</b><small>Звезда пролетит с выбранной пружиной</small></span><span class="as-row-control kos-motion-sample"><button class="soft-button" type="button" data-action="motion-sample">${icon('spark')}Попробовать</button><span class="kos-motion-ball as-motion-star" aria-hidden="true"></span></span></div>`, 'Системная настройка уменьшения движения важнее анимаций KarrentaOS.')}
+  ${group('Производительность и графика', rows(['ecoBlur', 'ambientGlow', 'gpuLayers'], s), 'Эко-режим отключает тяжёлое размытие под окнами — отлично помогает на слабых устройствах.')}${resetButton('motion')}`;
 }
 export function accessibilityPage(s) {
-  return `${intro('Специальные возможности', 'Читаемость, контраст и управление.')}
-  ${group('Зрение', rows(['contrast', 'focusRing', 'letterSpacing', 'underlineLinks', 'scrollbars'], s))}
+  return `${intro('Специальные возможности', 'Читаемость, контраст и управление.', 'accessibility')}
+  ${group('Зрение', rows(['contrast', 'selectionContrast', 'focusRing', 'letterSpacing', 'underlineLinks', 'scrollbars'], s))}
   ${group('Ввод', rows(['touchMode'], s), 'Сенсорный режим: крупные элементы, увеличенные зоны нажатия и удержание вместо правой кнопки мыши.')}
-  ${group('См. также', `<button class="as-row as-link" data-action="settings-section" data-id="display"><span class="as-row-icon">${icon('display')}</span><span class="as-row-text"><b>Экран</b><small>Масштаб, размер текста, цветовые фильтры</small></span>${icon('chevron')}</button><button class="as-row as-link" data-action="settings-section" data-id="motion"><span class="as-row-icon">${icon('sparkles')}</span><span class="as-row-text"><b>Анимации</b><small>Выключить движение</small></span>${icon('chevron')}</button>`)}${resetButton('accessibility')}`;
+  ${group('См. также', `<button class="as-row as-link" data-action="settings-section" data-id="display"><span class="as-row-icon">${icon('display')}</span><span class="as-row-text"><b>Экран</b><small>Масштаб, размер текста, цветовые фильтры</small></span>${icon('chevron')}</button><button class="as-row as-link" data-action="settings-section" data-id="motion"><span class="as-row-icon">${icon('sparkles')}</span><span class="as-row-text"><b>Анимации</b><small>Выключить движение и эко-режим</small></span>${icon('chevron')}</button>`)}${resetButton('accessibility')}`;
 }
 export function timePage(s) {
   const now = new Date();
@@ -373,14 +522,14 @@ export function timePage(s) {
   ${resetButton('time')}`;
 }
 export function privacyPage(s) {
-  return `${intro('Конфиденциальность', 'Блокировка, история и то, что видно на экране.')}
-  ${group('Блокировка', rows(['autoLock', 'lockOnStart'], s))}
-  ${group('История', rows(['trackRecent', 'hideNotificationText'], s) + `<div class="as-row"><span class="as-row-icon">${icon('clock')}</span><span class="as-row-text"><b>Очистить недавние файлы</b><small>Список «Недавние» в Проводнике станет пустым</small></span><span class="as-row-control"><button class="soft-button" data-action="privacy-clear-recent">Очистить</button></span></div><div class="as-row"><span class="as-row-icon">${icon('bell')}</span><span class="as-row-text"><b>Очистить историю уведомлений</b></span><span class="as-row-control"><button class="soft-button" data-action="privacy-clear-notifications">Очистить</button></span></div>`)}
+  return `${intro('Конфиденциальность и безопасность', 'Блокировка, история, защита закрытия окон и то, что видно на экране.', 'privacy')}
+  ${group('Блокировка и защита', rows(['autoLockTimeout', 'autoLock', 'lockOnStart', 'blurOnLock', 'confirmCloseApps'], s))}
+  ${group('История и буфер', rows(['trackRecent', 'clipboardHistoryLimit', 'hideNotificationText'], s) + `<div class="as-row"><span class="as-row-icon">${icon('clock')}</span><span class="as-row-text"><b>Очистить недавние файлы</b><small>Список «Недавние» в Проводнике станет пустым</small></span><span class="as-row-control"><button class="soft-button" data-action="privacy-clear-recent">Очистить</button></span></div><div class="as-row"><span class="as-row-icon">${icon('bell')}</span><span class="as-row-text"><b>Очистить историю уведомлений</b></span><span class="as-row-control"><button class="soft-button" data-action="privacy-clear-notifications">Очистить</button></span></div>`)}
   ${group('Агент', `<button class="as-row as-link" data-action="settings-section" data-id="agent"><span class="as-row-icon">${icon('spark')}</span><span class="as-row-text"><b>Доступ агента</b><small>Что агент может делать без вашего подтверждения</small></span>${icon('chevron')}</button>`)}${resetButton('privacy')}`;
 }
 export function appsPage(s) {
-  return `${intro('Приложения', 'Автозапуск и поведение окон приложений.')}
-  ${group('Окна', rows(['appsOpenMaximized'], s))}
+  return `${intro('Приложения', 'Поведение при запуске, автозапуск и окна приложений.', 'apps')}
+  ${group('Запуск и окна', rows(['startupBehavior', 'appsOpenMaximized'], s))}
   ${looseGroup('Автозапуск', appChoices('startupApps', s), 'Отмеченные приложения откроются сами при запуске KarrentaOS.')}
   ${looseGroup('Установленные', `<div class="as-app-list">${Object.entries(apps).map(([id, a]) => `<button class="as-app-item" data-open="${id}">${appIcon(id)}<span><b>${esc(a.title)}</b><small>Встроенное · KarrentaOS</small></span>${icon('external')}</button>`).join('')}</div>`)}${resetButton('apps')}`;
 }
@@ -395,15 +544,26 @@ export function developerPage(s) {
 export const SHORTCUTS = [
   ['Ctrl + Space', 'Поиск и все приложения'], ['Ctrl + Alt + O', 'Обзор окон'], ['Ctrl + Alt + D', 'Показать рабочий стол'], ['Ctrl + Alt + A', 'Спросить агента'],
   ['Alt + Shift + ← / →', 'Привязать окно к половине экрана'], ['Alt + Shift + ↑', 'Развернуть окно'], ['Alt + Shift + ↓', 'Вернуть обычный размер'],
-  ['Ctrl + Alt + M', 'Свернуть остальные окна'], ['Ctrl + S', 'Сохранить заметку'], ['Esc', 'Закрыть меню и звезду'], ['Встряска окна', 'Свернуть или вернуть остальные окна'],
+  ['Ctrl + Alt + M', 'Свернуть остальные окна'], ['Ctrl + Alt + L', 'Заблокировать экран'], ['Ctrl + S', 'Сохранить заметку'],
+  ['Esc', 'Закрыть меню и звезду'], ['Встряска окна', 'Свернуть или вернуть остальные окна'],
 ];
 export const EXPLORER_SHORTCUTS = [
   ['Ctrl + C / X / V', 'Копировать, вырезать, вставить'], ['F2', 'Переименовать'], ['Delete', 'В корзину'], ['Ctrl + Shift + N', 'Новая папка'], ['Ctrl + T / W', 'Новая вкладка, закрыть вкладку'],
   ['Alt + ← / →', 'Назад, вперёд'], ['Alt + ↑', 'Вверх на уровень'], ['Ctrl + L', 'Адресная строка'], ['Ctrl + F', 'Поиск'], ['Ctrl + колесо', 'Размер значков'], ['Alt + Enter', 'Свойства'], ['F5', 'Обновить'],
 ];
-const shortcutList = list => `<div class="kos-shortcuts as-shortcuts">${list.map(([keys, text]) => `<div class="kos-shortcut"><span>${text}</span><kbd>${keys.split(' + ').map(k => `<b>${esc(k)}</b>`).join('<i>+</i>')}</kbd></div>`).join('')}</div>`;
+export const SETTINGS_SHORTCUTS = [
+  ['Двойной клик по ползунку', 'Сбросить параметр к значению по умолчанию'],
+  ['Точка сброса в строке', 'Вернуть одну настройку к исходному значению'],
+  ['Кнопка «Изменённые»', 'Показать только отличающиеся от стандарта настройки'],
+  ['Ctrl + F', 'Фокус в поле поиска по настройкам'],
+];
+const shortcutList = list => `<div class="kos-shortcuts as-shortcuts">${list.map(([keys, text]) => `<div class="kos-shortcut"><span>${esc(text)}</span><kbd>${keys.split(' + ').map(k => `<b>${esc(k)}</b>`).join('<i>+</i>')}</kbd></div>`).join('')}</div>`;
 export function keyboardPage() {
-  return `${intro('Клавиатура', 'Сочетания клавиш и жесты KarrentaOS.')}${looseGroup('Система', shortcutList(SHORTCUTS))}${looseGroup('Проводник', shortcutList(EXPLORER_SHORTCUTS))}`;
+  return `${intro('Горячие клавиши', 'Полный справочник сочетаний клавиш, жестов и быстрых действий KarrentaOS.')}
+  <div class="as-kbd-banner">${icon('keys')}<div><b>Быстрая навигация</b><small>Сочетания работают во всех оформлениях: Мозаика, Контур и AstraSky.</small></div><span class="as-pill">${SHORTCUTS.length + EXPLORER_SHORTCUTS.length + SETTINGS_SHORTCUTS.length} команд</span></div>
+  ${looseGroup('Система и окна', shortcutList(SHORTCUTS))}
+  ${looseGroup('Проводник', shortcutList(EXPLORER_SHORTCUTS))}
+  ${looseGroup('Настройки и ползунки', shortcutList(SETTINGS_SHORTCUTS))}`;
 }
 export function customizationPage(name, settings, profiles = []) {
   const s = normalizeAppearance(settings);

@@ -21,9 +21,13 @@ const server = http.createServer(async (req, res) => {
     const path = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     if (!path.startsWith(root + sep)) { res.writeHead(403); return res.end('Forbidden'); }
     const data = await readFile(path);
-    res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { 'Content-Type': types[extname(path).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(data);
-  } catch { res.writeHead(404); res.end('Not found'); }
+  } catch (error) {
+    const status = error instanceof URIError ? 400 : 404;
+    res.writeHead(status);
+    res.end(status === 400 ? 'Bad request' : 'Not found');
+  }
 });
 const openBrowser = url => {
   if (process.env.KARRENTA_OPEN !== '1') return;

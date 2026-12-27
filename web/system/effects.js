@@ -67,7 +67,7 @@ export function sound(kind = 'drop') {
   if (!s?.uiSounds || !s.soundVolume) return;
   try {
     audio ||= new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
     const t = audio.currentTime, gain = audio.createGain(), volume = s.soundVolume / 100 * .22;
     gain.connect(audio.destination);
     if (kind === 'whoosh') {

@@ -78,9 +78,9 @@ export const currentArea = () => viewportSize().area;
 export function updateWorkArea() {
   watchDock();
   const vp = viewportSize(), a = vp.area;
-  const dock = $('#dock'); if (innerWidth >= 700 && ['left', 'right'].includes(state.settings.dockPosition)) dock.scrollLeft = 0; else dock.scrollTop = 0;
+  const dock = $('#dock'); if (dock) { if (innerWidth >= 700 && ['left', 'right'].includes(state.settings.dockPosition)) dock.scrollLeft = 0; else dock.scrollTop = 0; }
   for (const [key, value] of Object.entries({ left: a.left, top: a.top, right: vp.width - a.right, bottom: vp.height - a.bottom, width: a.width, height: a.height })) desktop.style.setProperty('--work-' + key, value + 'px');
-  windows.forEach((w, id) => { w.effect?.cancel(); w.effect = null; if (w.minimized) { w.el.classList.add('minimized'); w.el.classList.remove('minimizing'); } if (w.snap && !w.maximized) setBounds(w.el, snapBounds(w.snap)); else if (!w.maximized) setBounds(w.el, fitBounds(readBounds(w.el), vp, minimumSize(id))); });
+  windows.forEach((w, id) => { w.effect?.cancel(); w.effect = null; if (w.minimized) { w.el.classList.add('minimized'); w.el.classList.remove('minimizing'); } if (w.snap && !w.maximized) setBounds(w.el, fitBounds(snapBounds(w.snap), vp, minimumSize(id))); else if (!w.maximized) setBounds(w.el, fitBounds(readBounds(w.el), vp, minimumSize(id))); });
   updateDockCover();
 }
 function readBounds(el) { return elementBounds(el); }
@@ -121,7 +121,7 @@ function bindResize(id, win) {
       const { x, y } = point(event);
       const controller = new AbortController();
       const signal = controller.signal;
-      handle.setPointerCapture(event.pointerId);
+      try { handle.setPointerCapture(event.pointerId); } catch { /* синтетический указатель */ }
       win.el.classList.add('resizing'); desktop.classList.add('is-resizing');
       desktop.style.setProperty('--resize-cursor', getComputedStyle(handle).cursor);
       let frame = 0, last = null; const vp = viewportSize(), min = minimumSize(id);
@@ -181,7 +181,7 @@ export function openApp(app, params = {}) {
   launchApp(app, params);
   if (!fresh) { if (Object.keys(params).length) refresh(id); focusWindow(id); return id; }
   const el = document.createElement('section');
-  const [width, height] = preferred[app];
+  const [width, height] = preferred[app] || [760, 540];
   const n = windowNumber(id);
   el.className = `window glass window-${app}`;
   el.dataset.app = app;
@@ -289,7 +289,7 @@ function dragWindow(id, win, titlebar, event) {
   const stop = () => {
     cancelAnimationFrame(frame); frame = 0;
     el.classList.remove('dragging'); desktop.classList.remove('is-dragging');
-    titlebar.removeEventListener('pointermove', move); titlebar.removeEventListener('pointerup', finish); titlebar.removeEventListener('pointercancel', cancel);
+    titlebar.removeEventListener('pointermove', move); titlebar.removeEventListener('pointerup', finish); titlebar.removeEventListener('pointercancel', cancel); titlebar.removeEventListener('lostpointercapture', cancel);
     $('#snap-preview')?.remove();
   };
   const finish = e => {
@@ -301,7 +301,7 @@ function dragWindow(id, win, titlebar, event) {
   };
   const cancel = () => stop();
   titlebar.addEventListener('pointermove', move);
-  titlebar.addEventListener('pointerup', finish); titlebar.addEventListener('pointercancel', cancel);
+  titlebar.addEventListener('pointerup', finish); titlebar.addEventListener('pointercancel', cancel); titlebar.addEventListener('lostpointercapture', cancel);
 }
 // Встряска: остальные окна сворачиваются; повторная встряска того же окна возвращает их.
 export function shakeWindow(id) {
@@ -447,11 +447,21 @@ export function snapWindow(id, side) {
   rememberWindow(id); closeOverlay();
 }
 // Точные границы окна (для агента): прямоугольник зажимается в рабочую область.
+function clearMaximized(win) {
+  if (!win.maximized) return;
+  win.maximized = false;
+  win.el.classList.remove('maximized');
+  const button = win.el.querySelector('[data-window="maximize"]');
+  if (button) {
+    button.innerHTML = `<i>${icon('maximize')}</i>`;
+    button.setAttribute('aria-label', 'Развернуть');
+  }
+}
 export function setWindowBounds(id, bounds) {
   const win = windows.get(id); if (!win) return null;
   if (win.minimized) focusWindow(id);
   const current = readBounds(win.el);
-  flip(win, () => { if (win.maximized) { win.maximized = false; win.el.classList.remove('maximized'); } win.snap = null; setBounds(win.el, fitBounds({ ...current, ...bounds }, viewportSize(), minimumSize(id))); });
+  flip(win, () => { clearMaximized(win); win.snap = null; setBounds(win.el, fitBounds({ ...current, ...bounds }, viewportSize(), minimumSize(id))); });
   rememberWindow(id);
   return readBounds(win.el);
 }
@@ -470,7 +480,7 @@ export function arrangeWindows(mode = 'tile') {
       const w = (a.width - gap * (inRow - 1)) / inRow, h = (a.height - gap * (rows - 1)) / rows;
       b = { left: a.left + col * (w + gap), top: a.top + row * (h + gap), width: w, height: h };
     }
-    flip(win, () => { if (win.maximized) { win.maximized = false; win.el.classList.remove('maximized'); } win.snap = null; setBounds(win.el, fitBounds(b, viewportSize(), minimumSize(id))); });
+    flip(win, () => { clearMaximized(win); win.snap = null; setBounds(win.el, fitBounds(b, viewportSize(), minimumSize(id))); });
     rememberWindow(id);
   });
   if (mode === 'cascade') ids.forEach(id => focusWindow(id));

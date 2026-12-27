@@ -16,7 +16,7 @@ export function toast(message) {
   const el = $('#toast'), s = state.settings;
   renderDock();
   // 5.0: подсказки слушаются раздела «Уведомления»: Не беспокоить и выключенные баннеры только пишут в историю.
-  if (s.dnd || s.notifyBanners === false) return;
+  if (!el || s.dnd || s.notifyBanners === false) return;
   el.innerHTML = `<span class="as-toast-icon">${icon('spark')}</span><span>${esc(s.hideNotificationText ? 'Новое уведомление' : message)}</span>`;
   el.classList.add('visible');
   clearTimeout(toastTimer);
@@ -31,13 +31,14 @@ export function applySettings() {
   applyAppearance(desktop,state.settings);
   updateWorkArea();
   const { wallpaper, design } = state.settings;
-  desktop.dataset.wallpaper = wallpaper === 'native' ? ({ mosaic: 'mosaic', material: 'petals', astrasky: 'dawn' })[design] : wallpaper;
+  desktop.dataset.wallpaper = wallpaper === 'native' ? (({ mosaic: 'mosaic', material: 'petals', astrasky: 'dawn' })[design] || 'mosaic') : wallpaper;
   if (state.settings.customWallpaper) desktop.style.setProperty('--wallpaper-image', `url("${state.settings.customWallpaper.replace(/["\n\r\\]/g, '')}")`);
   else desktop.style.removeProperty('--wallpaper-image');
   desktop.classList.toggle('dark', state.settings.dark);
   desktop.classList.toggle('no-grain', !state.settings.grain);
   desktop.classList.toggle('no-motion', !state.settings.motion);
-  desktop.style.setProperty('--screen-brightness', Math.max(45, state.settings.brightness) / 100);
+  const bright = Number(state.settings.brightness);
+  desktop.style.setProperty('--screen-brightness', Math.max(45, Number.isFinite(bright) ? bright : 100) / 100);
   syncSky({ ...state.settings, wallpaper: desktop.dataset.wallpaper });
   renderDesktopWidgets();
   renderDesktopShortcuts();renderDock();updateClock();
@@ -71,7 +72,9 @@ export function renderDesktopShortcuts() {
 export function shortcutMenu(key) {
   const items = desktopItems(), index = items.findIndex(it=>it.key===key), item=items[index];
   if (!item) return;
-  const app = item.attr==='data-open', file = !app && fs.get(item.id);
+  const app = item.attr==='data-open';
+  let file = false;
+  if (!app) { try { file = fs.get(item.id); } catch { return; } }
   const dialog = document.createElement('dialog');
   dialog.className = 'shortcut-dialog';
   dialog.innerHTML = '<form><label>Название<input name="label" maxlength="180" required></label><button class="primary-button">Сохранить</button></form>'+
@@ -129,9 +132,9 @@ export function updateClock() {
   const zone=state.settings.clockZone==='local'?undefined:state.settings.clockZone||'Europe/Minsk';
   const loc = localeTag(state.settings.language);
   const time = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone:zone,hour12:state.settings.clockFormat==='12' });
-  $('#desktop-clock').textContent = time;
+  const clockEl = $('#desktop-clock'); if (clockEl) clockEl.textContent = time;
   const dateStyle = { long: { weekday: 'long', day: 'numeric', month: 'long' }, short: { weekday: 'short', day: 'numeric', month: 'short' }, numeric: { day: '2-digit', month: '2-digit', year: 'numeric' } }[state.settings.dateStyle] || { weekday: 'long', day: 'numeric', month: 'long' };
-  $('#desktop-date').textContent = now.toLocaleDateString(loc, { ...dateStyle, timeZone:zone });
+  const dateEl = $('#desktop-date'); if (dateEl) dateEl.textContent = now.toLocaleDateString(loc, { ...dateStyle, timeZone:zone });
   const tray=$('#tray-time');
   if (tray) { const p=clockParts(now,innerWidth<700?{...state.settings,trayClock:'time',traySeconds:false}:state.settings);const html=`<b>${esc(p.time)}</b>${p.date?`<small>${esc(p.date)}</small>`:''}`;if(tray.innerHTML!==html)tray.innerHTML=html; }
   document.querySelectorAll('[data-drop-clock]').forEach(el=>{const text=el.dataset.dropClock==='full'?trayClock(now,{...state.settings,trayClock:'full'}):clockParts(now,{...state.settings,traySeconds:false}).time;if(el.textContent!==text)el.textContent=text;});

@@ -58,8 +58,8 @@ function bindMove() {
   let start = null, moved = false;
   core.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    const p = point(e); start = { x: p.x, y: p.y, left: parseFloat(orb.style.left), top: parseFloat(orb.style.top) }; moved = false;
-    core.setPointerCapture(e.pointerId);
+    const p = point(e); start = { x: p.x, y: p.y, left: parseFloat(orb.style.left) || 0, top: parseFloat(orb.style.top) || 0 }; moved = false;
+    try { core.setPointerCapture(e.pointerId); } catch {}
   });
   core.addEventListener('pointermove', e => {
     if (!start) return;
@@ -80,6 +80,7 @@ function bindMove() {
   };
   core.addEventListener('pointerup', end);
   core.addEventListener('pointercancel', end);
+  core.addEventListener('lostpointercapture', end);
   core.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; return; } openBridge(); });
   // Правая кнопка (или удержание пальцем) прячет орб; вернуть его можно в меню окна моста.
   core.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); prefs().enabled = false; persist(); updateBridgeOrb(); toast('Мини-шар скрыт. Вернуть: меню окна моста'); });

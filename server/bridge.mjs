@@ -42,13 +42,16 @@ export function createBridge({ folder, port, platform = process.platform, native
   const token = randomBytes(32).toString('hex');
   const shared = resolve(folder);
   const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
-  const json = (res, status, data) => { res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' }); res.end(JSON.stringify(data)); };
+  const json = (res, status, data) => { res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...(status === 413 ? { Connection: 'close' } : {}) }); res.end(JSON.stringify(data)); };
   const validToken = value => { const supplied = Buffer.from(String(value || '')); return supplied.length === token.length && timingSafeEqual(supplied, Buffer.from(token)); };
   async function body(req) {
-    if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new Error('Нужен JSON');
+    if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw new Error('Нужен JSON');
     const chunks = []; let length = 0;
-    for await (const chunk of req) { length += chunk.length; if (length > MAX * 1.4 + 4096) throw new Error('Файл больше 2 МБ'); chunks.push(chunk); }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    for await (const chunk of req) { length += chunk.length; if (length > MAX * 1.4 + 4096) throw Object.assign(new Error('Файл больше 2 МБ'), { status: 413 }); chunks.push(chunk); }
+    let parsed;
+    try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new Error('Некорректный JSON'); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Нужен JSON-объект');
+    return parsed;
   }
   function parts(name,folder=false) {
     if(typeof name!=='string'||name.length>1200||(!name&&!folder)||name.startsWith('/')||name.includes('\\'))throw new Error('Недопустимый путь');
@@ -60,8 +63,8 @@ export function createBridge({ folder, port, platform = process.platform, native
     const pieces=parts(name,true);let path=base;
     if((await lstat(path)).isSymbolicLink())throw new Error('Общая папка не должна быть ссылкой');
     for(const piece of pieces){path=join(path,piece);const stat=await lstat(path);if(!stat.isDirectory()||stat.isSymbolicLink())throw new Error('Папка недоступна');}
-    const actual=await realpath(path),root=await realpath(base),relative=actual.slice(root.length);
-    if(actual!==root&&!relative.startsWith(process.platform==='win32'?'\\':'/'))throw new Error('Папка недоступна');return path;
+    const actual=await realpath(path),root=await realpath(base),sepChar=platform==='win32'?'\\':'/';
+    if(actual!==root&&!actual.startsWith(root+sepChar))throw new Error('Папка недоступна');return path;
   }
   async function safeFile(name, limit = MAX) {
     const pieces=parts(name),parent=await safeDirectory(pieces.slice(0,-1).join('/')),path=join(parent,pieces.at(-1));
@@ -110,7 +113,14 @@ export function createBridge({ folder, port, platform = process.platform, native
   // Живые события: изменения общей папки и подключение дисков приходят сами, без кнопки «Обновить».
   const listeners = new Set();
   let watcher = null, devicePoll = null, filesTimer = null, lastDrives = '';
-  const send = (event, data) => { for (const res of listeners) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+  const send = (event, data) => {
+    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const res of listeners) {
+      if (res.destroyed || res.writableEnded) { listeners.delete(res); continue; }
+      try { res.write(payload); } catch { listeners.delete(res); }
+    }
+    if (!listeners.size) stopEvents();
+  };
   function startEvents() {
     // Следим за настоящим путём: короткие имена 8.3 (C:\Users\ABC~1) роняют наблюдение в Windows.
     if (!watcher) { try { watcher = watchFolder(realpathSync.native(shared), { recursive: true }, () => { clearTimeout(filesTimer); filesTimer = setTimeout(() => send('files', { at: Date.now() }), 250); }); watcher.on?.('error', () => {}); } catch { watcher = null; } }
@@ -129,8 +139,14 @@ export function createBridge({ folder, port, platform = process.platform, native
         res.writeHead(200, { 'Content-Type':'text/event-stream; charset=utf-8', 'Cache-Control':'no-store', 'Connection':'keep-alive', 'X-Content-Type-Options':'nosniff' });
         res.write(`retry: 2000\nevent: hello\ndata: ${JSON.stringify({ version: release.version })}\n\n`);
         listeners.add(res); startEvents();
-        const ping = setInterval(() => res.write(': ping\n\n'), 20000);
-        req.on('close', () => { clearInterval(ping); listeners.delete(res); stopEvents(); });
+        const ping = setInterval(() => {
+          if (res.destroyed || res.writableEnded) { cleanup(); return; }
+          try { res.write(': ping\n\n'); } catch { cleanup(); }
+        }, 20000);
+        const cleanup = () => { clearInterval(ping); listeners.delete(res); stopEvents(); };
+        req.on('close', cleanup);
+        res.on('close', cleanup);
+        res.on('error', cleanup);
         return true;
       }
       if (!validToken(req.headers['x-karrenta-token'])) { json(res,401,{error:'Подключите Windows заново'}); return true; }

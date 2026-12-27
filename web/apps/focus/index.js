@@ -7,7 +7,7 @@ export const clock = seconds => `${String(Math.floor(Math.max(0,seconds)/60)).pa
 export function remaining() {return focusRemaining(api.state.focus);}
 // 5.4 «Простор»: таймер на всё окно — тонкое кольцо и крупные светлые цифры, режимы пилюлями, статистика карточками.
 export function renderFocus() {
-  const f=api.state.focus, left=remaining(), done=1-left/f.duration;
+  const f=api.state.focus, left=remaining(), done=1-left/Math.max(1,f.duration);
   const presets=[['focus',25,'Фокус','timer'],['long',50,'Глубокая работа','brain'],['break',5,'Перерыв','sun']];
   const hours=Math.round((f.totalSeconds ?? f.sessions * 1500) / 360) / 10;
   const design=api.state.settings?.design;
@@ -24,8 +24,8 @@ export function renderFocus() {
 export function focusClick(action, key) {
   if(action.startsWith('focus-')) {
     const f=api.state.focus;
-    if(action==='focus-preset'){f.mode=key;f.duration=(key==='long'?50:key==='break'?5:25)*60;f.remaining=f.duration;f.endAt=null;}
-    if(action==='focus-toggle'){if(f.endAt){f.remaining=remaining();f.endAt=null;}else{if(!f.remaining)f.remaining=f.duration;f.endAt=Date.now()+f.remaining*1000;}}
+    if(action==='focus-preset'&&['focus','long','break'].includes(key)){f.mode=key;f.duration=(key==='long'?50:key==='break'?5:25)*60;f.remaining=f.duration;f.endAt=null;}
+    if(action==='focus-toggle'){if(f.endAt){f.remaining=remaining();f.endAt=null;}else{if(!Number.isFinite(f.remaining)||f.remaining<=0)f.remaining=f.duration;f.endAt=Date.now()+f.remaining*1000;}}
     if(action==='focus-reset'){f.remaining=f.duration;f.endAt=null;}
     api.persist();api.refresh('focus');api.widgets?.();
   }

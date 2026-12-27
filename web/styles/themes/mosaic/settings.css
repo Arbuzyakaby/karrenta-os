@@ -1062,3 +1062,83 @@
   height: 40px;
   font-size: 18px;
 }
+
+/* ==================== KOS 6.1: Адаптация новых компонентов для Мозаики и Контура ==================== */
+#desktop .mos-settings .as-filter-pill,
+#desktop .mos-settings .as-bar-mod-btn,
+#desktop .mos-settings .as-qp-card,
+#desktop .mos-settings .as-accent-bar,
+#desktop .mos-settings .as-changed-bar,
+#desktop .mos-settings .as-empty-card,
+#desktop .mos-settings .as-diag-card,
+#desktop .mos-settings .as-json-box,
+#desktop .mos-settings .as-kbd-banner,
+#desktop .mos-settings .as-live-preview {
+  border-radius: 5px;
+  background: var(--tile-panel);
+  border-color: var(--tile-line);
+  color: var(--tile-ink);
+  box-shadow: none;
+}
+#desktop .mos-settings .as-filter-pill.is-active {
+  background: var(--tile-action);
+  color: var(--tile-on-action);
+  border-color: transparent;
+}
+#desktop .mos-settings .as-qp-card.is-active {
+  background: var(--tile-select);
+  border-color: var(--tile-action);
+  box-shadow: inset 0 0 0 1px var(--tile-action);
+}
+#desktop .mos-settings .as-nav-badge {
+  border-radius: 3px;
+  background: var(--tile-action);
+  color: var(--tile-on-action);
+}
+#desktop .mos-settings .as-hex-input {
+  border-radius: 4px;
+  background: var(--tile-field);
+  border-color: var(--tile-line);
+}
+
+#desktop .knt-settings .as-filter-pill,
+#desktop .knt-settings .as-bar-mod-btn {
+  border-radius: 100px;
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+}
+#desktop .knt-settings .as-filter-pill.is-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border-color: transparent;
+}
+#desktop .knt-settings .as-qp-card,
+#desktop .knt-settings .as-accent-bar,
+#desktop .knt-settings .as-changed-bar,
+#desktop .knt-settings .as-empty-card,
+#desktop .knt-settings .as-diag-card,
+#desktop .knt-settings .as-json-box,
+#desktop .knt-settings .as-kbd-banner,
+#desktop .knt-settings .as-live-preview {
+  border-radius: 22px;
+  background: var(--md-sys-color-surface-container-low);
+  border-color: var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: none;
+}
+#desktop .knt-settings .as-qp-card.is-active {
+  background: var(--md-sys-color-secondary-container);
+  border-color: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+#desktop .knt-settings .as-nav-badge {
+  border-radius: 100px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+#desktop .knt-settings .as-hex-input {
+  border-radius: 100px;
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline-variant);
+}

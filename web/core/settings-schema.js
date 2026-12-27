@@ -236,6 +236,157 @@ export const SCHEMA = [
   // ——— Сеть и устройства ———
   bool('wifi', true, 'system', 'Wi-Fi'),
   bool('bluetooth', false, 'system', 'Bluetooth'),
+
+  // ——— KOS 6.1: Расширенная персонализация и типографика ———
+  range('textScale', 85, 125, 100, 'personalization', 'Масштаб текста интерфейса', { unit: ' %', words: 'шрифт размер текст масштаб крупнее мельче', hint: 'Плавно масштабирует шрифты внутри окон' }),
+  choice('lineHeight', ['compact', 'normal', 'relaxed'], 'normal', 'personalization', 'Межстрочный интервал', { words: 'строки чтение комфорт интервал', hint: 'Плотность строк в списках и текстах' }),
+  choice('monoFont', ['cascadia', 'jetbrains', 'consolas', 'system'], 'cascadia', 'personalization', 'Моноширинный шрифт', { words: 'код терминал шрифт моноширинный', hint: 'Для терминала, кода и счётчиков' }),
+  choice('windowShadowDepth', ['none', 'soft', 'medium', 'deep'], 'medium', 'personalization', 'Выраженность теней окон', { words: 'тень глубина объём окна', hint: 'Плоский вид или глубокое парение окон' }),
+  bool('activeAccentBorder', false, 'personalization', 'Акцентная рамка активного окна', { words: 'рамка фокус акцент окно граница', hint: 'Подсвечивает активное окно цветом акцента' }),
+  range('inactiveDimLevel', 0, 40, 12, 'personalization', 'Затемнение неактивных окон', { unit: ' %', words: 'приглушить неактивные фокус окна', hint: 'Насколько мягко тускнеют фоновые окна' }),
+  choice('scrollbarStyle', ['auto', 'thin', 'hidden'], 'auto', 'personalization', 'Стиль полос прокрутки', { words: 'скролл прокрутка полоса тонкая скрытая', hint: 'Обычный, тонкий или незаметный скроллбар' }),
+  choice('focusRingStyle', ['accent', 'high', 'subtle'], 'accent', 'personalization', 'Стиль рамки фокуса', { words: 'фокус клавиатура контур tab выделение', hint: 'Вид контура при навигации с клавиатуры' }),
+
+  // ——— KOS 6.1: Рабочий стол и подпись ———
+  choice('clockSize', ['compact', 'normal', 'large'], 'normal', 'desktop', 'Размер часов на столе', { words: 'часы размер крупнее мельче циферблат', hint: 'Меняет масштаб часов на рабочем столе' }),
+  bool('clock24h', true, 'desktop', '24-часовой формат часов стола', { words: 'часы формат 24 12 ам пм', hint: 'Показывать время как 14:30 вместо 2:30 PM' }),
+  range('wallpaperVignette', 0, 80, 0, 'desktop', 'Виньетка обоев', { unit: ' %', words: 'обои края затемнение виньетка фокус', hint: 'Мягко затемняет края экрана для контраста' }),
+  choice('signatureStyle', ['pill', 'minimal', 'subtle'], 'pill', 'desktop', 'Стиль подписи KarrentaOS', { words: 'подпись водяной знак угол логотип', hint: 'Выразительность подписи в углу стола' }),
+  range('desktopIconGap', 4, 24, 10, 'desktop', 'Отступ между значками', { unit: ' px', words: 'значки иконки зазор сетка стол', hint: 'Расстояние между ярлыками на рабочем столе' }),
+
+  // ——— KOS 6.1: Окна и многозадачность ———
+  choice('titlebarDblClickAction', ['maximize', 'shade', 'center'], 'maximize', 'windows', 'Двойной клик по шапке', { words: 'заголовок двойной клик развернуть свернуть центр', hint: 'Развернуть, свернуть в полосу или центрировать' }),
+  range('snapThreshold', 8, 64, 24, 'windows', 'Порог привязки к краю', { unit: ' px', words: 'привязка край порог расстояние snap', hint: 'Дистанция активации магнитной привязки' }),
+  bool('centerNewWindows', true, 'windows', 'Центрировать новые окна', { words: 'центр новое окно открытие позиция', hint: 'Открывать окна ближе к центру экрана' }),
+  bool('rememberWindowBounds', true, 'windows', 'Запоминать размеры окон', { words: 'память размеры позиция окна сохранение', hint: 'Сохранять последнее положение приложений' }),
+  bool('showWindowShadows', true, 'windows', 'Показывать тени окон', { words: 'тени окна плоский отключить', hint: 'Выключите для более лёгкого и плоского вида' }),
+  bool('compactTitlebars', false, 'windows', 'Компактные заголовки окон', { words: 'шапка высота компактный заголовок', hint: 'Уменьшает высоту верхней полосы каждого окна' }),
+  range('windowGap', 0, 24, 8, 'windows', 'Отступ при привязке окон', { unit: ' px', words: 'зазор отступ привязка края', hint: 'Воздух между окном и краем экрана' }),
+  bool('showWindowBadges', true, 'windows', 'Бейджи состояния в шапках', { words: 'бейдж статус значок заголовок', hint: 'Показывать индикаторы состояния внутри окон' }),
+
+  // ——— KOS 6.1: Производительность и эффекты ———
+  choice('animSpeed', ['fast', 'normal', 'slow'], 'normal', 'motion', 'Темп переходов', { words: 'скорость анимация плавность быстро медленно', hint: 'Общий темп раскрытия и переходов' }),
+  bool('ecoBlur', false, 'motion', 'Эко-режим размытия', { words: 'эко производительность размытие blur лаги', hint: 'Отключает тяжёлый backdrop-blur для скорости' }),
+  bool('hoverTransitions', true, 'motion', 'Плавное наведение', { words: 'наведение hover анимация переход', hint: 'Плавные отклики кнопок и карточек' }),
+  bool('ambientGlow', true, 'motion', 'Фоновое свечение интерфейса', { words: 'свечение неон glow аура эффект', hint: 'Мягкие акценты вокруг активных элементов' }),
+  bool('gpuLayers', true, 'motion', 'Аппаратные слои окон', { words: 'gpu ускорение композитор производительность', hint: 'Плавная перерисовка при перетаскивании' }),
+  bool('reduceFlicker', false, 'motion', 'Мягкие переходы без вспышек', { words: 'вспышки комфорт глаза плавность', hint: 'Сглаживает резкие смены яркости и тем' }),
+
+  // ——— KOS 6.1: Экран и комфорт ———
+  range('warmthLevel', 0, 100, 0, 'display', 'Тёплый оттенок экрана', { unit: ' %', words: 'тёплый жёлтый фильтр чтение глаза', hint: 'Плавное утепление цветовой температуры' }),
+  choice('selectionContrast', ['normal', 'strong'], 'normal', 'accessibility', 'Контраст выделения текста', { words: 'выделение текст контраст читаемость', hint: 'Яркость подсветки выделенного текста' }),
+
+  // ——— KOS 6.1: Конфиденциальность, безопасность и система ———
+  choice('autoLockTimeout', ['off', '5', '15', '30'], 'off', 'privacy', 'Таймер автоблокировки', { words: 'автоблокировка минуты бездействие экран', hint: 'Заблокировать экран после паузы в работе' }),
+  bool('blurOnLock', true, 'privacy', 'Размывать экран при блокировке', { words: 'блокировка размытие приватность экран', hint: 'Скрывать содержимое окон за размытием' }),
+  bool('confirmCloseApps', false, 'privacy', 'Подтверждать закрытие приложений', { words: 'закрытие подтверждение защита случайно', hint: 'Защищает от случайного закрытия окон' }),
+  choice('startupBehavior', ['restore', 'clean', 'launcher'], 'restore', 'apps', 'Поведение при запуске', { words: 'запуск старт сессия окна лаунчер', hint: 'Восстановить окна, чистый стол или лаунчер' }),
+  choice('clipboardHistoryLimit', ['10', '25', '50', 'off'], '25', 'privacy', 'Лимит истории буфера', { words: 'буфер обмена история лимит память', hint: 'Сколько записей помнить в буфере обмена' }),
+];
+
+// ——— Готовые профили настроек (KOS 6.1) ———
+export const QUICK_PRESETS = [
+  {
+    id: 'classic',
+    name: 'Классический',
+    description: 'Сбалансированный светлый вид со стандартной плотностью и мягкими тенями.',
+    badge: 'Баланс',
+    icon: 'home',
+    swatch: ['#4c6fff', '#dbe7ff', '#ffffff'],
+    settings: {
+      theme: 'light', wallpaper: 'dawn', accent: '#4c6fff', rounding: 14, density: 'normal',
+      textScale: 100, lineHeight: 'normal', fontWeight: 'normal', windowShadowDepth: 'medium',
+      activeAccentBorder: false, showWindowShadows: true, compactTitlebars: false,
+      ecoBlur: false, reduceTransparency: false, motion: true, animSpeed: 'normal',
+      ambientGlow: true, hoverTransitions: true, contrast: false, underlineLinks: false,
+      focusRingStyle: 'accent', selectionContrast: 'normal', wallpaperVignette: 0,
+      skyMotion: 'living', powerMode: 'balanced', dnd: false,
+    },
+  },
+  {
+    id: 'focus',
+    name: 'Фокус',
+    description: 'Минимум шума: компактные шапки, спокойное небо, тишина и чёткие границы.',
+    badge: 'Минимум',
+    icon: 'focus',
+    swatch: ['#3b5bdb', '#1e293b', '#e2e8f0'],
+    settings: {
+      theme: 'light', wallpaper: 'sand', accent: '#3b5bdb', rounding: 10, density: 'compact',
+      textScale: 98, lineHeight: 'normal', fontWeight: 'normal', windowShadowDepth: 'soft',
+      activeAccentBorder: true, showWindowShadows: true, compactTitlebars: true,
+      ecoBlur: false, reduceTransparency: false, motion: true, animSpeed: 'fast',
+      ambientGlow: false, hoverTransitions: true, contrast: false, underlineLinks: false,
+      focusRingStyle: 'accent', selectionContrast: 'normal', wallpaperVignette: 14,
+      skyMotion: 'still', powerMode: 'balanced', dnd: true, showGreeting: false,
+      dockAutoHide: 'smart', inactiveDim: true, inactiveDimLevel: 18,
+    },
+  },
+  {
+    id: 'contrast',
+    name: 'Высокий контраст',
+    description: 'Максимальная читаемость: крупный текст, чёткий фокус и плотные поверхности.',
+    badge: 'Доступность',
+    icon: 'access',
+    swatch: ['#155acb', '#000000', '#ffffff'],
+    settings: {
+      theme: 'light', wallpaper: 'sand', accent: '#155acb', rounding: 8, density: 'spacious',
+      textScale: 112, lineHeight: 'relaxed', fontWeight: 'bold', windowShadowDepth: 'soft',
+      activeAccentBorder: true, showWindowShadows: true, compactTitlebars: false,
+      ecoBlur: true, reduceTransparency: true, motion: true, animSpeed: 'fast',
+      ambientGlow: false, hoverTransitions: true, contrast: true, underlineLinks: true,
+      focusRingStyle: 'high', selectionContrast: 'strong', scrollbarStyle: 'auto',
+      scrollbars: 'wide', wallpaperVignette: 0, skyMotion: 'still',
+    },
+  },
+  {
+    id: 'neon',
+    name: 'Неон / Ночь',
+    description: 'Глубокий ночной космос, яркий фиолетовый акцент, сияние и объёмные тени.',
+    badge: 'Ночь',
+    icon: 'sparkles',
+    swatch: ['#8b6bff', '#0b1030', '#ff6fa3'],
+    settings: {
+      theme: 'dark', wallpaper: 'nebula', accent: '#8b6bff', rounding: 18, density: 'normal',
+      textScale: 100, lineHeight: 'normal', fontWeight: 'normal', windowShadowDepth: 'deep',
+      activeAccentBorder: true, showWindowShadows: true, compactTitlebars: false,
+      ecoBlur: false, reduceTransparency: false, motion: true, animSpeed: 'normal',
+      ambientGlow: true, hoverTransitions: true, windowBorder: 'glow', dockGlow: true,
+      aurora: 90, skyMotion: 'living', skyStars: 95, meteors: true,
+      wallpaperVignette: 26, powerMode: 'performance', inactiveDim: true, inactiveDimLevel: 20,
+    },
+  },
+  {
+    id: 'eco',
+    name: 'Эко',
+    description: 'Быстрый отклик и экономия ресурсов: без размытия, свечения и лишних анимаций.',
+    badge: 'Скорость',
+    icon: 'battery',
+    swatch: ['#17a77c', '#e6f4ef', '#475569'],
+    settings: {
+      powerMode: 'saver', ecoBlur: true, reduceTransparency: true, motion: false,
+      animSpeed: 'fast', hoverTransitions: false, ambientGlow: false,
+      showWindowShadows: false, windowShadowDepth: 'none', skyMotion: 'still',
+      meteors: false, parallax: false, dockGlow: false, dockShadow: false,
+      dockBounce: false, glassBlur: 0, dockBlur: 0, wallpaperBlur: 0,
+      accent: '#17a77c', activeAccentBorder: true,
+    },
+  },
+  {
+    id: 'spacious',
+    name: 'Простор',
+    description: 'Воздушный интерфейс с крупными отступами, мягким скруглением и свободной сеткой.',
+    badge: 'Комфорт',
+    icon: 'layout',
+    swatch: ['#2ec5e6', '#e0f7fc', '#64748b'],
+    settings: {
+      theme: 'light', wallpaper: 'cirrus', accent: '#2ec5e6', rounding: 22, density: 'spacious',
+      textScale: 106, lineHeight: 'relaxed', fontWeight: 'normal', windowShadowDepth: 'soft',
+      activeAccentBorder: false, showWindowShadows: true, compactTitlebars: false,
+      desktopIconGap: 18, dockSize: 54, dockSpacing: 10, dockRadius: 28,
+      windowGap: 16, ecoBlur: false, reduceTransparency: false, motion: true,
+      animSpeed: 'normal', ambientGlow: true, wallpaperVignette: 8,
+    },
+  },
 ];
 
 export const SETTING = Object.fromEntries(SCHEMA.map(item => [item.key, item]));
@@ -322,4 +473,125 @@ export function describeSettings(settings, section = '') {
     ...(item.values ? { values: item.values } : {}), ...(item.type === 'range' ? { min: item.min, max: item.max } : {}),
     value: settings[item.key],
   }));
+}
+
+// ——— KOS 6.1: Сравнение со значениями по умолчанию, профили, экспорт/импорт и диагностика ———
+export function isSettingModified(key, value) {
+  const item = SETTING[key];
+  if (!item || value === undefined) return false;
+  if (Array.isArray(item.def)) {
+    if (!Array.isArray(value)) return true;
+    if (value.length !== item.def.length) return true;
+    return item.def.some((v, i) => value[i] !== v);
+  }
+  if (item.type === 'color') return String(value).toLowerCase() !== String(item.def).toLowerCase();
+  if (item.type === 'enum') return String(value) !== String(item.def);
+  if (item.type === 'range') return Number(value) !== Number(item.def);
+  return value !== item.def;
+}
+
+export function getModifiedSettings(settings = {}) {
+  const out = [];
+  for (const item of SCHEMA) {
+    const val = settings[item.key];
+    if (val !== undefined && isSettingModified(item.key, val)) {
+      out.push({ key: item.key, section: item.section, item, value: val, def: Array.isArray(item.def) ? [...item.def] : item.def });
+    }
+  }
+  return out;
+}
+
+export function getModifiedCountBySection(settings = {}) {
+  const counts = {};
+  for (const item of SCHEMA) {
+    const val = settings[item.key];
+    if (val !== undefined && isSettingModified(item.key, val)) {
+      counts[item.section] = (counts[item.section] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
+export function detectActivePreset(settings = {}) {
+  for (const preset of QUICK_PRESETS) {
+    const matches = Object.entries(preset.settings).every(([k, expected]) => {
+      const actual = settings[k];
+      if (actual === undefined) return false;
+      const item = SETTING[k];
+      if (item?.type === 'color') return String(actual).toLowerCase() === String(expected).toLowerCase();
+      if (item?.type === 'range') return Number(actual) === Number(expected);
+      if (item?.type === 'enum') return String(actual) === String(expected);
+      return actual === expected;
+    });
+    if (matches) return preset.id;
+  }
+  return null;
+}
+
+export function applyPresetBundle(settings = {}, presetId, apps = null) {
+  const preset = QUICK_PRESETS.find(p => p.id === presetId);
+  if (!preset) return null;
+  const merged = { ...settings, ...preset.settings };
+  if (preset.settings.theme) merged.dark = preset.settings.theme === 'dark';
+  return normalizeSchema(merged, apps);
+}
+
+export function exportSettingsJson(settings = {}) {
+  const payload = {};
+  for (const item of SCHEMA) {
+    if (settings[item.key] !== undefined) {
+      payload[item.key] = Array.isArray(settings[item.key]) ? [...settings[item.key]] : settings[item.key];
+    }
+  }
+  return {
+    kind: 'karrenta-settings',
+    version: '6.1',
+    exportedAt: new Date().toISOString(),
+    count: Object.keys(payload).length,
+    settings: payload,
+  };
+}
+
+export function importSettingsJson(raw, current = {}, apps = null) {
+  let data = raw;
+  if (typeof raw === 'string') {
+    try { data = JSON.parse(raw); } catch { return { ok: false, error: 'Некорректный JSON' }; }
+  }
+  if (!data || typeof data !== 'object') return { ok: false, error: 'Ожидается объект JSON' };
+  const source = data.kind === 'karrenta-settings' && data.settings && typeof data.settings === 'object'
+    ? data.settings
+    : data.kind === 'karrenta-style' && data.settings && typeof data.settings === 'object'
+      ? data.settings
+      : data;
+  const next = { ...current };
+  let appliedCount = 0;
+  const skipped = [];
+  for (const [key, value] of Object.entries(source)) {
+    if (!SETTING[key]) { skipped.push(key); continue; }
+    const checked = checkSetting(key, value, apps);
+    if (checked.ok) {
+      next[key] = checked.value;
+      appliedCount++;
+    } else {
+      skipped.push(key);
+    }
+  }
+  if (!appliedCount) return { ok: false, error: 'В JSON не найдено допустимых настроек KarrentaOS', skipped };
+  return { ok: true, settings: next, appliedCount, skipped };
+}
+
+export function getSettingsDiagnostics(settings = {}, storageBytes = 0) {
+  const sectionCounts = getModifiedCountBySection(settings);
+  const modifiedCount = Object.values(sectionCounts).reduce((a, b) => a + b, 0);
+  const activePreset = detectActivePreset(settings);
+  return {
+    totalKeys: SCHEMA.length,
+    modifiedCount,
+    defaultCount: SCHEMA.length - modifiedCount,
+    activePreset,
+    storageBytes,
+    sectionCounts,
+    design: settings.design || DEFAULTS.design,
+    theme: settings.theme || DEFAULTS.theme,
+  };
 }

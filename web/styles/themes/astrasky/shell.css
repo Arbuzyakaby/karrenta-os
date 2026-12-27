@@ -27,8 +27,67 @@
 #desktop[data-desk-icons="small"] { --desk-icon-k: .8; }
 #desktop[data-desk-icons="large"] { --desk-icon-k: 1.25; }
 #desktop .shortcut-remove { background: var(--as-glass-strong); box-shadow: var(--as-shadow-sm), inset 0 0 0 1px var(--as-rim-soft); color: var(--ink); }
-#desktop .desktop-signature { color: rgba(255, 255, 255, .85); text-shadow: 0 1px 8px rgba(10, 20, 60, .3); }
-#desktop .signature-mark { font-family: var(--as-display); background: var(--as-aurora); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+#desktop .desktop-signature {
+  color: var(--as-ink);
+  background-color: rgba(255, 255, 255, .86);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .08));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px -4px rgba(16, 24, 58, .16), 0 1px 3px rgba(16, 24, 58, .08), inset 0 0 0 1px rgba(16, 24, 58, .13), inset 0 1px 0 rgba(255, 255, 255, .88);
+  text-shadow: none;
+}
+#desktop .desktop-signature :is(.signature-version, small) {
+  color: color-mix(in srgb, var(--as-ink) 80%, #fff);
+  opacity: 1;
+}
+#desktop .signature-mark {
+  font-family: var(--as-display);
+  background: rgba(255, 255, 255, .94);
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px rgba(16, 24, 58, .12), 0 2px 5px -1px rgba(16, 24, 58, .16);
+  color: inherit;
+  text-shadow: none;
+}
+#desktop:is(.dark, [data-theme="dark"]) .desktop-signature {
+  color: #f4f7ff;
+  background-color: rgba(12, 18, 44, .84);
+  background-image: linear-gradient(180deg, rgba(160, 180, 255, .12), rgba(160, 180, 255, 0));
+  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, .52), 0 1px 3px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(200, 214, 255, .20), inset 0 1px 0 rgba(220, 232, 255, .14);
+  text-shadow: none;
+}
+#desktop:is(.dark, [data-theme="dark"]) .desktop-signature :is(.signature-version, small) {
+  color: color-mix(in srgb, #f4f7ff 82%, #121a3a);
+  opacity: 1;
+}
+#desktop:is(.dark, [data-theme="dark"]) .signature-mark {
+  background: rgba(255, 255, 255, .12);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .26), 0 2px 6px -1px rgba(0, 0, 0, .42);
+}
+#desktop[data-solid="true"] .desktop-signature {
+  background-color: var(--kos-surface-2);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#desktop:is(.dark, [data-theme="dark"])[data-solid="true"] .desktop-signature {
+  background-color: #10163a;
+}
+#desktop.high-contrast .desktop-signature {
+  background-color: #fff;
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #050a24;
+  box-shadow: 0 2px 8px rgba(5, 10, 36, .18), inset 0 0 0 2px #050a24;
+}
+#desktop.high-contrast .desktop-signature :is(.signature-version, small) { color: #050a24; }
+#desktop:is(.dark, [data-theme="dark"]).high-contrast .desktop-signature {
+  background-color: #0b1030;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .55), inset 0 0 0 2px #fff;
+}
+#desktop:is(.dark, [data-theme="dark"]).high-contrast .desktop-signature :is(.signature-version, small) { color: #fff; }
 #desktop.drop-ready #workspace::after { border-color: color-mix(in srgb, var(--kos-accent) 70%, white); background: color-mix(in srgb, var(--kos-accent) 8%, transparent); }
 /* ---------- Dock: эфирная капсула со светящейся кромкой ---------- */
 #desktop :is(.kd, .kos-drop-bead, .kos-drop-capsule, .kd-tip) {
@@ -134,7 +193,6 @@
 #desktop .kw-gallery { border-radius: 24px; }
 /* Светлые обои: подписи значков тёмные с белым ореолом */
 #desktop[data-wallpaper-tone="light"]:not(.dark) .desktop-shortcut span:last-child { color: var(--as-ink); text-shadow: 0 0 6px rgba(255, 255, 255, .95), 0 0 14px rgba(255, 255, 255, .8); }
-#desktop[data-wallpaper-tone="light"]:not(.dark) :is(.desktop-signature) { color: var(--as-ink-2); text-shadow: 0 0 10px rgba(255, 255, 255, .8); }
 /* Колонка значков прокручивается без видимой полосы */
 #desktop .desktop-shortcuts { scrollbar-width: none; }
 /* ---------- 5.2: материал Dock из настроек — размытие, тень, полоса сверху ---------- */

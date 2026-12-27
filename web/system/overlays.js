@@ -58,11 +58,13 @@ export function panelAction(action){
   if(cmd==='wclose'){closeOverlay();closeWindow(key);return;}
   if(cmd==='others'){closeOverlay();minimizeOthers(key);return;}
   if(cmd==='settings'){openApp('settings',{section:key});return;}
-  if(cmd==='set')s[key]=value==='true'?true:value==='false'?false:value;
-  if(cmd==='toggle')s[key]=!s[key];
-  if(cmd==='pin')s.pinnedApps=[...s.pinnedApps.filter(id=>id!==key),key];
-  if(cmd==='unpin')s.pinnedApps=s.pinnedApps.filter(id=>id!==key);
-  if(cmd==='move'){const list=[...s.pinnedApps],i=list.indexOf(key),j=i+Number(value);if(i<0||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];s.pinnedApps=list;}
+  const UNSAFE_KEYS = new Set(['__proto__','constructor','prototype']);
+  if(cmd==='set'&&!UNSAFE_KEYS.has(key))s[key]=value==='true'?true:value==='false'?false:value;
+  if(cmd==='toggle'&&!UNSAFE_KEYS.has(key))s[key]=!s[key];
+  const currentPinned=Array.isArray(s.pinnedApps)?s.pinnedApps:[];
+  if(cmd==='pin')s.pinnedApps=[...currentPinned.filter(id=>id!==key),key];
+  if(cmd==='unpin')s.pinnedApps=currentPinned.filter(id=>id!==key);
+  if(cmd==='move'){const list=[...currentPinned],i=list.indexOf(key),j=i+Number(value);if(i<0||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];s.pinnedApps=list;}
   if(cmd==='reset'){for(const k of PANEL_KEYS[key]||sectionKeys(key))s[k]=Array.isArray(appearanceDefaults[k])?[...appearanceDefaults[k]]:appearanceDefaults[k];toast(key==='shell'?'Трей и уголок как были':key==='dock'?'Dock как был':'Раздел «'+(SECTIONS[key]||key)+'» сброшен');}
   persist();applySettings();refresh('settings');
   // Меню остаётся открытым и показывает новое состояние, если изменение сделано из него.
@@ -70,7 +72,8 @@ export function panelAction(action){
   else if(overlay==='panel-menu')closeOverlay();
 }
 export function closeOverlay() {
-  $('#overlays').innerHTML = '';
+  const host = $('#overlays');
+  if (host) host.innerHTML = '';
   overlay = null;
   previousFocus?.focus?.({ preventScroll: true });
   previousFocus = null;
@@ -149,13 +152,14 @@ function launcher(search = '') {
   if(!search.trim())return markup;
   const query=search.toLowerCase();
   const ask=`<button class="launcher-ask" data-launcher-ask="${esc(search.trim())}">${icon('spark')}<span><b>Спросить агента</b><small>«${esc(search.trim().slice(0,80))}»</small></span></button>`;
-  const notes=state.notes.filter(n=>!n.deleted&&(n.title+' '+n.body).toLowerCase().includes(query)).slice(0,5);
-  const files=state.files.filter(f=>!f.deleted&&(f.name+' '+(f.content||'')).toLowerCase().includes(query)).slice(0,5);
-  const results=notes.map(n=>`<button class="search-result" data-search-note="${esc(n.id)}">${icon('note')}<span><b>${esc(n.title)}</b><small>${esc(n.body.slice(0,80))}</small></span></button>`).join('')+files.map(f=>`<button class="search-result" data-search-file="${esc(f.id)}">${icon(f.type==='folder'?'folder':'file')}<span><b>${esc(f.name)}</b><small>Файлы</small></span></button>`).join('');
+  const notes=(state.notes||[]).filter(n=>!n.deleted&&((n.title||'')+' '+(n.body||'')).toLowerCase().includes(query)).slice(0,5);
+  const files=(state.files||[]).filter(f=>!f.deleted&&((f.name||'')+' '+(f.content||'')).toLowerCase().includes(query)).slice(0,5);
+  const results=notes.map(n=>`<button class="search-result" data-search-note="${esc(n.id)}">${icon('note')}<span><b>${esc(n.title)}</b><small>${esc((n.body||'').slice(0,80))}</small></span></button>`).join('')+files.map(f=>`<button class="search-result" data-search-file="${esc(f.id)}">${icon(f.type==='folder'?'folder':'file')}<span><b>${esc(f.name)}</b><small>Файлы</small></span></button>`).join('');
   return ((markup?'<div class="search-app-results">'+markup+'</div>':'')+(results?'<div class="search-document-results">'+results+'</div>':'')||'<p class="empty-message">Ничего не найдено. Попробуйте другое слово.</p>')+(state.settings.trayShowAgent!==false?ask:'');
 }
 export function showLauncher(searchMode = false) {
-  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">${brandLogo(28, 'color')}</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.label}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
+  const userName = state.settings.name || 'Гость';
+  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">${brandLogo(28, 'color')}</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.label}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(userName[0] || 'Г')}</span><span>${esc(userName)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
   autoFocus($('#launcher-search'));
   $('#launcher-search')?.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing || !e.target.value.trim()) return;
@@ -175,7 +179,8 @@ export function lockScreen(power = false) {
   closeOverlay();
   const el = document.createElement('div');
   el.className = 'lock-screen';
-  el.innerHTML = power ? `<span class="lock-brand">${brandLogo(56, 'color')}</span><h1>До скорого.</h1><p>Ваше пространство будет ждать.</p><button class="primary-button" data-unlock>${icon('power')} Включить KarrentaOS</button>` : `<div class="lock-date">${esc($('#desktop-date').textContent)}</div><div class="lock-clock">${esc($('#desktop-clock').textContent)}</div><div class="lock-user"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><b>${esc(state.settings.name)}</b></div><button class="primary-button" data-unlock>${icon('lock')} Вернуться в пространство</button><p>Нажмите Enter, чтобы продолжить</p>`;
+  const userName = state.settings.name || 'Гость';
+  el.innerHTML = power ? `<span class="lock-brand">${brandLogo(56, 'color')}</span><h1>До скорого.</h1><p>Ваше пространство будет ждать.</p><button class="primary-button" data-unlock>${icon('power')} Включить KarrentaOS</button>` : `<div class="lock-date">${esc($('#desktop-date')?.textContent || '')}</div><div class="lock-clock">${esc($('#desktop-clock')?.textContent || '')}</div><div class="lock-user"><span class="avatar">${esc(userName[0] || 'Г')}</span><b>${esc(userName)}</b></div><button class="primary-button" data-unlock>${icon('lock')} Вернуться в пространство</button><p>Нажмите Enter, чтобы продолжить</p>`;
   desktop.append(el);
   shuttingDown = true;
   const unlock = () => { el.remove(); shuttingDown = false; };
@@ -183,11 +188,16 @@ export function lockScreen(power = false) {
   el.querySelector('[data-unlock]').focus({preventScroll:true});
 }
 export function showCalendarPopup() {
-  showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь" title="Открыть календарь">${icon('external')}</button></div><div class="today-date">${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Minsk' })}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
+  const zone = state.settings.clockZone === 'local' ? undefined : (state.settings.clockZone || 'Europe/Minsk');
+  const loc = localeTag(state.settings.language);
+  let todayText = '';
+  try { todayText = new Date().toLocaleDateString(loc, { day: 'numeric', month: 'long', weekday: 'long', timeZone: zone }); } catch { todayText = new Date().toLocaleDateString(loc, { day: 'numeric', month: 'long', weekday: 'long' }); }
+  showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь" title="Открыть календарь">${icon('external')}</button></div><div class="today-date">${esc(todayText)}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
 }
 export function showNotifications() {
+  const items = Array.isArray(state.notifications) ? state.notifications : [];
   state.notificationsSeen = Date.now(); persist(); renderDockSoon();
-  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления${state.notifications.length?`<small>${state.notifications.length}</small>`:''}</h2><button data-panel="settings:notifications" aria-label="Настройки уведомлений" title="Настройки уведомлений">${icon('settings')}</button></div><div class="notification-history">${state.notifications.length?state.notifications.map(n=>`<article class="notification-card">${icon('check')}<div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></article>`).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
+  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления${items.length?`<small>${items.length}</small>`:''}</h2><button data-panel="settings:notifications" aria-label="Настройки уведомлений" title="Настройки уведомлений">${icon('settings')}</button></div><div class="notification-history">${items.length?items.map(n=>`<article class="notification-card">${icon('check')}<div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></article>`).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
 }
 export function contextMenu(event) {
   const panel=event.target.closest('#dock, #corner-drop'),dockApp=event.target.closest('[data-dock-app]')?.dataset.dockApp;
@@ -197,5 +207,5 @@ export function contextMenu(event) {
   event.preventDefault();
   showOverlay('context', `<div class="system-menu"><button data-open="notes">${icon('note')}Новая заметка</button><button data-w-action="gallery">${icon('layout')}Добавить виджет</button><button data-w-action="edit">${icon('edit')}Изменить виджеты</button><button data-open="files">${icon('folder')}Открыть файлы</button><hr><button data-open="settings">${icon('photo')}Изменить обои</button><button data-shell="showdesktop">${icon('desktop')}Показать рабочий стол</button><button data-shell="fullscreen">${icon('maximize')}Полный экран</button></div>`, 'context-popup');
   const el = $('.context-popup');
-  if (el) { el.style.left = Math.min(px(event.clientX), viewWidth() - 250) + 'px'; el.style.top = Math.min(px(event.clientY), viewHeight() - 245) + 'px'; }
+  if (el) { el.style.left = Math.max(8, Math.min(px(event.clientX), viewWidth() - 250)) + 'px'; el.style.top = Math.max(8, Math.min(px(event.clientY), viewHeight() - 245)) + 'px'; }
 }

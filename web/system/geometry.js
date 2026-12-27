@@ -1,4 +1,5 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const num = (value, fallback) => Number.isFinite(value) ? value : fallback;
 // Верхней панели нет с 4.0: окна начинаются в 8 px от верхнего края (и ниже выреза экрана телефона).
 export function topInset(viewport) { return 8 + (viewport.safeTop || 0); }
 export const dockHides = (settings, viewport) => !viewport.touch && (settings.dockAutoHide === 'always' || settings.dockAutoHide === 'smart' || settings.dockAutoHide === true);
@@ -27,11 +28,13 @@ export function fitBounds(rect, viewport, minimum = { width: 320, height: 300 })
   const a=area(viewport);
   const availableWidth = Math.max(1,a.width);
   const availableHeight = Math.max(1,a.height);
-  const width = clamp(rect.width, Math.min(minimum.width, availableWidth), availableWidth);
-  const height = clamp(rect.height, Math.min(minimum.height, availableHeight), availableHeight);
+  const rawWidth = num(rect?.width, Math.min(minimum.width, availableWidth));
+  const rawHeight = num(rect?.height, Math.min(minimum.height, availableHeight));
+  const width = clamp(rawWidth, Math.min(minimum.width, availableWidth), availableWidth);
+  const height = clamp(rawHeight, Math.min(minimum.height, availableHeight), availableHeight);
   return {
-    left: clamp(rect.left,a.left,a.right-width),
-    top: clamp(rect.top,a.top,a.bottom-height),
+    left: clamp(num(rect?.left, a.left),a.left,a.right-width),
+    top: clamp(num(rect?.top, a.top),a.top,a.bottom-height),
     width,
     height,
   };
@@ -42,10 +45,11 @@ export function resizeBounds(rect, edge, dx, dy, viewport, minimum = { width: 32
   let { left, top } = start;
   let right = left + start.width;
   let bottom = top + start.height;
+  const sdx = num(dx, 0), sdy = num(dy, 0);
   const a=area(viewport),minWidth=Math.min(minimum.width,a.width),minHeight=Math.min(minimum.height,a.height);
-  if (edge.includes('e')) right = clamp(right + dx, left + minWidth,a.right);
-  if (edge.includes('w')) left = clamp(left + dx,a.left,right-minWidth);
-  if (edge.includes('s')) bottom = clamp(bottom + dy,top+minHeight,a.bottom);
-  if (edge.includes('n')) top = clamp(top + dy,a.top,bottom-minHeight);
+  if (edge.includes('e')) right = clamp(right + sdx, left + minWidth,a.right);
+  if (edge.includes('w')) left = clamp(left + sdx,a.left,right-minWidth);
+  if (edge.includes('s')) bottom = clamp(bottom + sdy,top+minHeight,a.bottom);
+  if (edge.includes('n')) top = clamp(top + sdy,a.top,bottom-minHeight);
   return { left, top, width: right - left, height: bottom - top };
 }

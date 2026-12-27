@@ -96,7 +96,7 @@ function startEngine(index, offset) {
 // 5.4 «Простор»: плеер во всё окно — огромная обложка на размытом фоне её цвета, плейлист выезжает панелью справа.
 export function renderMusic() {
   // Плейлист: true — показан, false — скрыт, undefined — сам: виден в широком окне и прячется в узком.
-  const s = local.music, t = tracks[s.track], pct = (s.elapsed / t.duration * 100).toFixed(2), listOpen = s.list !== false;
+  const s = local.music, t = tracks[s.track] || tracks[0], pct = (s.elapsed / Math.max(1, t.duration) * 100).toFixed(2), listOpen = s.list !== false;
   const bars = '<span class="as-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
   const total = tracks.reduce((n, x) => n + x.duration, 0);
   const design = api?.state?.settings?.design;
@@ -119,28 +119,34 @@ export function renderMusic() {
     </aside>` : ''}
   </div>`;
 }
+let playToken = 0;
 export async function playMusic() {
   if (local.music.playing) { stopMusic(); api.refresh('music'); return; }
+  const myToken = ++playToken;
   try {
     audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
     await audioContext.resume();
+    if (myToken !== playToken) return;
     engine?.stop();
-    engine = startEngine(local.music.track, local.music.elapsed);
+    const trackIndex = ((Math.trunc(local.music.track) || 0) % tracks.length + tracks.length) % tracks.length;
+    local.music.track = trackIndex;
+    engine = startEngine(trackIndex, local.music.elapsed);
     local.music.playing = true;
     clearInterval(musicInterval);
     musicInterval = setInterval(() => {
       if (!local.music.playing) return;
+      const cur = tracks[local.music.track] || tracks[0];
       local.music.elapsed++;
-      if (local.music.elapsed >= tracks[local.music.track].duration) { changeTrack(1); return; }
+      if (local.music.elapsed >= cur.duration) { changeTrack(1); return; }
       engine?.volume();
-      const slider = document.querySelector('.music-progress'); if (slider) { slider.value = local.music.elapsed; slider.style.setProperty('--fill', (local.music.elapsed / tracks[local.music.track].duration * 100).toFixed(2) + '%'); }
+      const slider = document.querySelector('.music-progress'); if (slider) { slider.value = local.music.elapsed; slider.style.setProperty('--fill', (local.music.elapsed / Math.max(1, cur.duration) * 100).toFixed(2) + '%'); }
       const elapsed = document.querySelector('[data-elapsed]'); if (elapsed) elapsed.textContent = formatTime(local.music.elapsed);
     }, 1000);
     api.refresh('music');
   } catch { api.toast('Звук недоступен в этом браузере'); }
 }
-export function stopMusic() { engine?.stop(); engine = null; local.music.playing = false; clearInterval(musicInterval); }
-export function changeTrack(direction, absolute = false) { const wasPlaying = local.music.playing; stopMusic(); local.music.track = absolute ? direction : (local.music.track + direction + tracks.length) % tracks.length; local.music.elapsed = 0; if (wasPlaying) playMusic(); else api.refresh('music'); }
+export function stopMusic() { playToken++; engine?.stop(); engine = null; local.music.playing = false; clearInterval(musicInterval); musicInterval = null; }
+export function changeTrack(direction, absolute = false) { const wasPlaying = local.music.playing; stopMusic(); const step = Math.trunc(Number(direction)) || 0; local.music.track = ((absolute ? step : local.music.track + step) % tracks.length + tracks.length) % tracks.length; local.music.elapsed = 0; if (wasPlaying) playMusic(); else api.refresh('music'); }
 export function musicClick(id, e, root, action, key, file) {
   if (action === 'music-play') playMusic();
   if (action === 'music-next') changeTrack(1);

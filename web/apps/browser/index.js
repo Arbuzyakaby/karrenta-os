@@ -177,7 +177,7 @@ function installBrowserBridge() {
     if (data.type !== 'karrenta-browser-nav' && data.type !== 'karrenta-browser-meta') return;
     if (typeof document !== 'undefined') {
       const frame = document.querySelector('.br-frame');
-      if (frame && e.source && frame.contentWindow && e.source !== frame.contentWindow) return;
+      if (!frame || !frame.contentWindow || e.source !== frame.contentWindow) return;
     }
     if (data.type === 'karrenta-browser-nav') {
       if (!isSafeExternalUrl(data.url)) return;
@@ -300,13 +300,15 @@ export function browserClick(id, e, root, action, key, file) {
   if (action === 'browser-close') { closeBrowserTab(br, Number(key)); api.refresh('browser'); }
   if (action === 'browser-back' && currentTab().position > 0) {
     const t = currentTab();
-    t.url = t.history[--t.position];
-    t.title = '';
-    t.reader = false;
-    t.loading = !t.url.startsWith('karrenta://');
-    api.refresh('browser');
+    if (Array.isArray(t.history) && t.history[t.position - 1] !== undefined) {
+      t.url = t.history[--t.position];
+      t.title = '';
+      t.reader = false;
+      t.loading = !t.url.startsWith('karrenta://');
+      api.refresh('browser');
+    }
   }
-  if (action === 'browser-forward' && currentTab().position < currentTab().history.length - 1) {
+  if (action === 'browser-forward' && Array.isArray(currentTab().history) && currentTab().position < currentTab().history.length - 1) {
     const t = currentTab();
     t.url = t.history[++t.position];
     t.title = '';
@@ -372,6 +374,7 @@ export function browserClick(id, e, root, action, key, file) {
     if (parsed) {
       const next = searchUrl(parsed.query, eng);
       t.url = next;
+      t.history ||= [];
       t.history[t.position] = next;
       api.state.browser.engine = eng;
       if (br.engineStatus.available) {
@@ -388,7 +391,7 @@ export function browserClick(id, e, root, action, key, file) {
   }
   if (action === 'browser-bookmark') {
     const url = currentTab().url;
-    const b = api.state.browser.bookmarks;
+    const b = (api.state.browser.bookmarks ||= []);
     api.state.browser.bookmarks = b.includes(url) ? b.filter(x => x !== url) : [url, ...b];
     saveBrowser();
     api.refresh('browser');

@@ -83,8 +83,9 @@ async function handleClick(id, e, root) {
     customChanged();
     return;
   }
+  const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const customToggle=e.target.closest('[data-custom-toggle]');
-  if(customToggle){const key=customToggle.dataset.customToggle;api.state.settings[key]=!api.state.settings[key];customChanged();return;}
+  if(customToggle){const key=customToggle.dataset.customToggle;if(!UNSAFE_KEYS.has(key)){api.state.settings[key]=!api.state.settings[key];customChanged();}return;}
   const customTheme=e.target.closest('[data-custom-theme]');
   if(customTheme){api.state.settings.theme=customTheme.dataset.customTheme;customChanged();return;}
   const customAccent=e.target.closest('[data-custom-accent]');
@@ -92,7 +93,7 @@ async function handleClick(id, e, root) {
   const customPreset=e.target.closest('[data-custom-preset]');
   if(customPreset){const preset=stylePresets.find(p=>p.id===customPreset.dataset.customPreset);if(preset){Object.assign(api.state.settings,{wallpaper:preset.wallpaper,accent:preset.accent,dark:preset.dark,theme:preset.dark?'dark':'light',customWallpaper:undefined});customChanged();api.toast('Стиль «'+preset.name+'» применён');}return;}
   const customApp=e.target.closest('[data-custom-app]');
-  if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
+  if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;if(!UNSAFE_KEYS.has(key)){const items=Array.isArray(api.state.settings[key])?api.state.settings[key]:[];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();}return;}
   const savedStyle=e.target.closest('[data-custom-saved]');
   if(savedStyle){const profile=api.state.styleProfiles?.find(p=>p.id===savedStyle.dataset.customSaved);if(profile){Object.assign(api.state.settings,styleSnapshot(profile.settings));customChanged();api.toast('Стиль «'+profile.name+'» применён');}return;}
   const extra=e.target.closest('[data-extra]');
@@ -131,7 +132,7 @@ export function bindApp(id, root, winId = id) {
   const here = () => useWindow(winId);
   bindExtra(id,root);
   if(id==='browser') {
-    root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=local.browser.tabs[i].title||siteLabel(local.browser.tabs[i].url));
+    root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>{const t=local.browser.tabs[i];if(t)span.textContent=t.title||siteLabel(t.url);});
     bindBrowser(root);
   }
   if(id==='games') bindGames(root);
@@ -191,6 +192,6 @@ export function bindApp(id, root, winId = id) {
     if (id === 'games') { gamesKeydown(e, root); return; }
     if (id === 'ide') { ideKeydown(e, root); return; }
   };
-  if (id === 'terminal') { const out = root.querySelector('.terminal-output'); out.scrollTop = out.scrollHeight; }
+  if (id === 'terminal') { const out = root.querySelector('.terminal-output'); if (out) out.scrollTop = out.scrollHeight; }
 }
 export function cleanupApp(id) { if (id === 'music') stopMusic(); if (id === 'games') cleanupGames(); if (id === 'ide') cleanupIde(); }

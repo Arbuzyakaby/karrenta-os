@@ -9,7 +9,10 @@ const dateOf=iso=>new Date(iso+'T12:00:00Z');
 const shift=(iso,days)=>{const d=dateOf(iso);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 const zone=api=>api?.state?.settings?.clockZone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:api?.state?.settings?.clockZone||'Europe/Minsk';
 export function todayIso(timeZone='Europe/Minsk',now=new Date()) {
-  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
+  let fmt;
+  try { fmt = new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}); }
+  catch { fmt = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}); }
+  const p=Object.fromEntries(fmt.formatToParts(now).map(x=>[x.type,x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
 export function eventsBetween(api,from,to){return (api.state.events||[]).filter(e=>e.date>=from&&e.date<=to).sort((a,b)=>(a.date+' '+(a.time||'00:00')).localeCompare(b.date+' '+(b.time||'00:00')));}

@@ -39,8 +39,8 @@ export function renderTray(s, unread = 0) {
 
 // Список значков Dock: закреплённые, затем открытые, затем корзина. Разделители только между непустыми частями.
 export function dockApps(settings, running) {
-  const pinned = settings.dockPinned === false ? [] : settings.pinnedApps || DEFAULT_PINNED;
-  const recent = running.filter(id => id !== 'trash' && !pinned.includes(id));
+  const pinned = settings.dockPinned === false ? [] : (Array.isArray(settings.pinnedApps) ? settings.pinnedApps : DEFAULT_PINNED).filter(id => Object.hasOwn(apps, id));
+  const recent = running.filter(id => id !== 'trash' && Object.hasOwn(apps, id) && !pinned.includes(id));
   return { pinned, recent: settings.dockPinned === false || settings.dockRecent !== false ? recent : [] };
 }
 
