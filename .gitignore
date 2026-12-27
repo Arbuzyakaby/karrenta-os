@@ -4,6 +4,7 @@ node_modules/
 *.tar.gz
 *.log
 Karrenta Shared/
+Karrenta Studio/
 .env
 .env.*
 !.env.example

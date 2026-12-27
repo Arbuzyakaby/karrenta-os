@@ -9,11 +9,13 @@ import { renderAgentSettings } from '../agent/settings.js';
 import { updateAvailable, compareVersions } from '../core/versioning.js';
 import { mergeBackup, prepareRestore, backupSummary } from '../core/backup.js';
 import { fileBytes, formatBytes } from './files/view.js';
+import { renderSettingsModern, renderModernHome, renderModernTelemetry } from './settings-modern.js';
+import { renderTelemetryView, telemetryClick } from './telemetry-view.js';
 
 // [раздел, значок, название, тон, подпись]
 const NAV = [
-  ['Система', [['display', 'display', 'Экран', 'azure', 'Яркость, ночной свет, масштаб'], ['sound', 'volume', 'Звук', 'violet', 'Громкость, звуки, вибрация'], ['notifications', 'bell', 'Уведомления', 'rose', 'Не беспокоить, подсказки'], ['power', 'power', 'Питание', 'mint', 'Экономия и плавность'], ['storage', 'storage', 'Память', 'slate', 'Место, корзина, очистка'], ['system', 'wifi', 'Сеть и устройства', 'cyan', 'Wi-Fi, Bluetooth, мост Windows']]],
-  ['Персонализация', [['personalization', 'palette', 'Персонализация', 'aurora', 'Тема, обои, акцент, шрифт'], ['sky', 'cloud', 'Небо и материал', 'sky', 'Облака, звёзды, прозрачность'], ['desktop', 'wall', 'Рабочий стол', 'azure', 'Часы, значки, виджеты'], ['shell', 'tray', 'Трей и уголок', 'indigo', 'Часы, статус, горячие углы'], ['dock', 'dockbar', 'Dock', 'slate', 'Значки, край, поведение'], ['windows', 'pane', 'Окна и многозадачность', 'violet', 'Кнопки, привязка, встряска']]],
+  ['Система', [['display', 'display', 'Экран', 'azure', 'Яркость, ночной свет, масштаб'], ['sound', 'volume', 'Звук', 'violet', 'Громкость, звуки, вибрация'], ['notifications', 'bell', 'Уведомления', 'rose', 'Не беспокоить, подсказки'], ['power', 'power', 'Питание', 'mint', 'Экономия и плавность'], ['storage', 'storage', 'Память', 'slate', 'Место, корзина, очистка'], ['system', 'wifi', 'Сеть и устройства', 'cyan', 'Wi-Fi, Bluetooth, мост Windows'], ['telemetry', 'waveform', 'Телеметрия', 'cyan', 'CPU, RAM, FPS, сервер Rust и графики']]],
+  ['Персонализация', [['personalization', 'palette', 'Персонализация', 'aurora', 'Тема, обои, акцент, шрифт'], ['shellTheme', 'palette', 'Мозаика и Контур', 'aurora', 'Палитры плиток, Material 3 Expressive, ползунки'], ['sky', 'cloud', 'Небо и материал', 'sky', 'Облака, звёзды, прозрачность'], ['desktop', 'wall', 'Рабочий стол', 'azure', 'Часы, значки, виджеты'], ['shell', 'tray', 'Трей и уголок', 'indigo', 'Часы, статус, горячие углы'], ['dock', 'dockbar', 'Dock', 'slate', 'Значки, край, поведение'], ['windows', 'pane', 'Окна и многозадачность', 'violet', 'Кнопки, привязка, встряска']]],
   ['Приложения', [['explorer', 'explorer', 'Проводник', 'sun', 'Вид, области, вкладки'], ['apps', 'apps', 'Приложения', 'mint', 'Автозапуск, окна'], ['agent', 'spark', 'Агент', 'aurora', 'Модель, доступ, история']]],
   ['Удобство', [['accessibility', 'access', 'Специальные возможности', 'azure', 'Контраст, фокус, сенсор'], ['motion', 'sparkles', 'Анимации', 'rose', 'Скорость, пружины'], ['keyboard', 'keys', 'Клавиатура', 'slate', 'Сочетания клавиш'], ['time', 'clock', 'Время и язык', 'cyan', 'Часовой пояс, формат даты'], ['privacy', 'shield', 'Конфиденциальность', 'mint', 'Блокировка, история']]],
   ['Учётная запись и система', [['personal', 'profile', 'Личное пространство', 'rose', 'Имя, резервные копии'], ['updates', 'update', 'Обновления', 'azure', 'Версия, история выпусков'], ['developer', 'code', 'Для разработчиков', 'slate', 'Отладка интерфейса'], ['about', 'info', 'О системе', 'aurora', 'Сборка и характеристики']]],
@@ -21,7 +23,7 @@ const NAV = [
 const ALL = NAV.flatMap(([, items]) => items);
 const ALIASES = { appearance: 'personalization', material: 'sky' };
 const navIcon = (ico, tone) => `<span class="as-nav-tile tone-${tone}">${icon(ico)}</span>`;
-const EXTRA_WORDS = { storage: 'место память диск очистка корзина', system: 'wifi bluetooth сеть мост windows', personal: 'имя профиль резервная копия данные импорт экспорт', updates: 'версия выпуск история обновить', about: 'сборка версия karrentaos astrasky', agent: 'модель ключ инструменты доступ чат история openrouter', keyboard: 'клавиши сочетания горячие клавиши', home: 'главная' };
+const EXTRA_WORDS = { shellTheme: 'мозаика контур плитки material expressive палитра ползунки кнопки ripple', telemetry: 'телеметрия мониторинг cpu ram fps графики сервер rust rps нагрузка ядра', storage: 'место память диск очистка корзина', system: 'wifi bluetooth сеть мост windows', personal: 'имя профиль резервная копия данные импорт экспорт', updates: 'версия выпуск история обновить', about: 'сборка версия karrentaos astrasky', agent: 'модель ключ инструменты доступ чат история openrouter', keyboard: 'клавиши сочетания горячие клавиши', home: 'главная' };
 
 function homePage(s) {
   const recommended = [['personalization', 'Обои и тема'], ['explorer', 'Вид Проводника'], ['display', 'Ночной свет'], ['sky', 'Живое небо']];
@@ -36,6 +38,7 @@ function homePage(s) {
     <button class="as-home-card ${s.nightLight ? 'on' : ''}" data-action="settings-toggle" data-id="nightLight">${icon('moon')}<b>Ночной свет</b><small>${s.nightLight ? 'Тёплый экран' : 'Выключен'}</small></button>
   </div>
   ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg" role="radiogroup">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}${name}</button>`).join('')}</div>`)}
+  ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg" role="radiogroup" aria-label="Язык системы"><button role="radio" aria-checked="${(s.language || 'ru') === 'ru'}" class="${(s.language || 'ru') === 'ru' ? 'selected' : ''}" data-action="settings-lang" data-id="ru">Русский</button><button role="radio" aria-checked="${s.language === 'en'}" class="${s.language === 'en' ? 'selected' : ''}" data-action="settings-lang" data-id="en">English</button></div>`)}
   ${group('Рекомендуемые настройки', recommended.map(([key, text]) => { const nav = ALL.find(([k]) => k === key); return `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(nav[1], nav[3])}<span class="as-row-text"><b>${text}</b><small>${nav[4]}</small></span>${icon('chevron')}</button>`; }).join(''))}
   ${group('Память', `<button class="as-row as-link" data-action="settings-section" data-id="storage">${navIcon('storage', 'slate')}<span class="as-row-text"><b>${formatBytes(used)} занято</b><small>${activeFiles().length} объектов в KNFS · ${api.state.notes.length} заметок</small></span>${icon('chevron')}</button>`)}`;
 }
@@ -69,7 +72,7 @@ function aboutPage() {
 }
 function updatesPage() {
   return `${intro('Обновления', `KarrentaOS ${release.version} · ${release.channel}`)}
-  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
+  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="primary-button" data-action="open-whats-new">${icon('spark')}Обзор 6.0</button><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
   <section class="as-group loose"><h2>История выпусков</h2><div class="release-history as-release-history">${release.history.map((r, i) => `<details ${i < 2 ? 'open' : ''}><summary><b>${esc(r.version)}</b><time>${esc(r.date)}</time></summary><ul>${r.changes.map(change => '<li>' + esc(change) + '</li>').join('')}</ul></details>`).join('')}</div></section>`;
 }
 function searchPage(query) {
@@ -83,21 +86,28 @@ function searchPage(query) {
 
 export function renderSettings() {
   const s = api.state.settings;
+  const design = s?.design;
+  const isModern = design === 'mosaic' || design === 'material';
   let section = ALIASES[local.settings.section] || local.settings.section || 'home';
   if (section !== 'home' && !ALL.some(([key]) => key === section)) section = 'home';
-  const query = (local.settings.query || '').trim();
+  const rawQuery = local.settings.query || '';
+  const query = rawQuery.trim();
   let content;
   if (query) content = searchPage(query);
-  else if (section === 'home') content = homePage(s);
+  else if (section === 'home') content = isModern ? renderModernHome(design, s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length }) : homePage(s);
   else if (section === 'storage') content = storagePage();
-  else if (section === 'system') content = systemPage(s);
+  else if (section === 'telemetry') content = renderTelemetryView(design, api, group('Сбор метрик', row('telemetryEnabled', s) + row('telemetryInterval', s)));
+  else if (section === 'system') content = systemPage(s) + (isModern ? renderModernTelemetry(design, api) : '');
   else if (section === 'personal') content = personalPage(s);
-  else if (section === 'about') content = aboutPage();
+  else if (section === 'about') content = aboutPage() + (isModern ? renderModernTelemetry(design, api) : '');
   else if (section === 'updates') content = updatesPage();
   else if (section === 'agent') { if (!api.agentModels) api.loadAgentConfig?.(); content = renderAgentSettings(api); }
-  else content = customizationPage(section, s, api.state.styleProfiles || []) ?? homePage(s);
+  else content = customizationPage(section, s, api.state.styleProfiles || []) ?? (isModern ? renderModernHome(design, s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length }) : homePage(s));
   const current = ALL.find(([key]) => key === section);
   const title = query ? 'Поиск' : section === 'home' ? '' : current?.[2] || '';
+  if (isModern) {
+    return renderSettingsModern(design, { api, s, section, query, rawQuery, title, content, listOpen: local.settings.listOpen, navGroups: NAV, navIcon });
+  }
   const nav = NAV.map(([title, items]) => `<div class="as-nav-group"><span class="as-nav-label">${title}</span>${items.map(([key, ico, text, tone]) => `<button class="as-nav-item ${key === section && !query ? 'selected' : ''}" data-action="settings-section" data-id="${key}" ${key === section && !query ? 'aria-current="page"' : ''}>${navIcon(ico, tone)}<span>${text}</span></button>`).join('')}</div>`).join('');
   return `<div class="as-settings ${local.settings.listOpen === false || query ? 'show-page' : 'show-list'}">
     <aside class="as-settings-side">
@@ -112,6 +122,8 @@ export function renderSettings() {
   </div>`;
 }
 export async function settingsClick(id, e, root, action, key, file) {
+  if (action?.startsWith('tel-')) { telemetryClick(action, api); return; }
+  if (action === 'settings-lang' && (key === 'ru' || key === 'en')) { api.state.settings.language = key; customChanged(); api.toast(key === 'en' ? 'Language switched to English' : 'Язык переключён на русский'); return; }
   if (action === 'release-check') { local.update.checking = true; api.refresh('settings'); try { const response = await fetch('./release.json', { cache: 'no-store' }); if (!response.ok) throw new Error(); const latest = await response.json(); if (typeof latest.build !== 'string') throw new Error(); local.update.available = updateAvailable(release, latest); local.update.message = local.update.available ? 'Доступна версия ' + latest.version + '. Ваши данные сохранятся.' : compareVersions(latest.version, release.version) < 0 ? 'Установленная версия новее доступной на сервере.' : 'Установлена актуальная версия ' + release.version + '.'; } catch { local.update.message = 'Не удалось проверить обновления. Попробуйте позже.'; } finally { local.update.checking = false; api.refresh('settings'); } }
   if (action === 'release-reload') { api.persist(); location.reload(); }
   if (action === 'motion-sample') { const ball = root.querySelector('.kos-motion-ball'); if (ball) { ball.classList.remove('go'); void ball.offsetWidth; ball.classList.add('go'); } }

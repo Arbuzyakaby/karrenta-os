@@ -3,6 +3,7 @@
 // которые переживают перезагрузку. Клавиши растягиваются под окно любой высоты: от 300 px до всего экрана.
 import { local, api } from './shared.js';
 import { esc, icon } from '../ui/icons.js';
+import { renderCalculatorModern } from './calculator-modern.js';
 
 // ---------- Вычисления ----------
 const TRIG = new Set(['sin', 'cos', 'tan']), ARC = new Set(['asin', 'acos', 'atan']);
@@ -228,6 +229,31 @@ function converter(c) {
 }
 export function renderCalculator() {
   const c = state(), mode = c.mode;
+  const design = api?.state?.settings?.design;
+  if (['mosaic', 'material'].includes(design)) {
+    return renderCalculatorModern(design, {
+      c,
+      modes: MODES,
+      bases: BASES,
+      units: UNITS,
+      digits: DIGITS,
+      basicKeys: BASIC,
+      scienceKeys: SCIENCE,
+      progKeys: PROG,
+      ops: OPS,
+      aria: ARIA,
+      kind,
+      key,
+      keys,
+      tapeList,
+      preview,
+      formatBase,
+      convert,
+      groupDigits,
+      pretty,
+      prettyProg,
+    });
+  }
   if (mode === 'convert') return `<div class="air-calc mode-convert">${head(c)}${converter(c)}</div>`;
   const pad = mode === 'programmer' ? bases(c) + keys(PROG, c, 'prog', 5) : `${memory(c)}${mode === 'science' ? keys(SCIENCE, c, 'sci', 5) : ''}${keys(BASIC, c, 'basic', 4)}`;
   return `<div class="air-calc mode-${mode}">

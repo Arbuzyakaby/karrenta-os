@@ -44,7 +44,7 @@ const preferred = {
   files: [900, 620], notes: [860, 600], browser: [1050, 680], gallery: [880, 600],
   settings: [820, 580], music: [880, 580], calendar: [1060, 680], calculator: [380, 640], agent: [900, 680],
   terminal: [720, 460], trash: [720, 520], about: [640, 700],
-  tasks: [680, 680], focus: [600, 700], paint: [1080, 720], windows: [460, 640],
+  tasks: [680, 680], focus: [600, 700], paint: [1080, 720], windows: [460, 640], games: [920, 680], ide: [1120, 720],
 };
 function minimumSize(id) { const app = appOf(id); return { width: app === 'calculator' ? 290 : app === 'windows' ? 340 : 320, height: app === 'calculator' ? 380 : app === 'windows' ? 440 : 300 }; }
 // 5.2: рабочая область следует за настоящим размером Dock. Размер меряется в покое: лупа под курсором

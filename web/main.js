@@ -20,6 +20,7 @@ import { resolveScale } from './system/scale.js';
 import { initBridgeOrb, updateBridgeOrb } from './system/bridge-orb.js';
 import { initCornerDrop, initHotCorners } from './system/corner-drop.js';
 import { initEffects } from './system/effects.js';
+import { initTelemetry } from './system/telemetry.js';
 
 document.addEventListener('click', e => {
   const panel=e.target.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
@@ -38,7 +39,7 @@ document.addEventListener('click', e => {
   if (open) {
     const id = open.dataset.open;
     if (open.closest('#dock')) { dockOpen(id, e.shiftKey); return; }
-    openApp(id,open.dataset.noteWindows?{noteId:open.dataset.noteWindows}:{});
+    openApp(id, open.dataset.noteWindows ? { noteId: open.dataset.noteWindows } : open.dataset.settingsSection ? { section: open.dataset.settingsSection } : {});
     return;
   }
   const shell = e.target.closest('[data-shell]')?.dataset.shell;
@@ -127,6 +128,7 @@ initCornerDrop({ask:askAgent});
 initDockMagnify({dock:$('#dock'),desktop});
 initHotCorners({settings:()=>state.settings,desktop,run:action=>HOT[action]?.()});
 initEffects({desktop,settings:()=>state.settings});
+osApi.telemetry = initTelemetry(osApi);
 initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();

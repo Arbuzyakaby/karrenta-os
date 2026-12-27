@@ -1,5 +1,5 @@
 use karrenta_server::{
-    agent::AgentState, bridge::BridgeState, build_app,
+    agent::AgentState, bridge::BridgeState, build_app_with_root, cli,
 };
 use std::{
     net::SocketAddr,
@@ -102,6 +102,19 @@ async fn main() {
     let root = find_project_root();
     load_dotenv(&root.join(".env"));
 
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(cmd) = args.first() {
+        if cmd != "serve" {
+            match cli::run_cli(&root, &args) {
+                Ok(()) => return,
+                Err(err) => {
+                    eprintln!("{err}");
+                    std::process::exit(1);
+                }
+            }
+        }
+    }
+
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|s| s.parse().ok())
@@ -129,7 +142,7 @@ async fn main() {
     let bound_port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
     let bridge = BridgeState::new(shared_folder, bound_port, version);
     let agent = AgentState::new(bound_port, std::env::var("OPENROUTER_API_KEY").ok());
-    let app = build_app(web_root, bridge, agent);
+    let app = build_app_with_root(web_root, root, bridge, agent);
 
     let url = format!("http://127.0.0.1:{bound_port}/");
     println!("Local: {url} (Rust)");

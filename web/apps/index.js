@@ -1,14 +1,17 @@
 import { setApi, api, local, customChanged, formatTime, useWindow } from './shared.js';
 import { openFile, renderFiles, filesClick, bindFiles, filesKey } from './files/index.js';
-import { terminalRun, renderTerminal } from './terminal/index.js';
+import { terminalRun, renderTerminal, terminalClick, terminalInput, terminalKeydown } from './terminal/index.js';
 import { playMusic, stopMusic, changeTrack, tracks, renderMusic, musicClick } from './music.js';
 import { calculate, renderCalculator, calculatorClick, calcKey, calculatorInput, calculatorKeydown } from './calculator.js';
 import { initExtras, launchExtra, renderExtra, extraClick, bindExtra, extraInput, extraSubmit } from './extras.js';
-import { navigateBrowser, renderBrowser, browserClick, saveBrowser } from './browser/index.js';
+import { navigateBrowser, renderBrowser, browserClick, saveBrowser, bindBrowser } from './browser/index.js';
+import { initGames, renderGames, gamesClick, bindGames, gamesKeydown, cleanupGames } from './games/index.js';
+import { initIde, launchIde, renderIde, ideClick, ideInput, ideKeydown, bindIde, cleanupIde, ideApiList, ideApiRead, ideApiWrite, ideApiSearch, ideApiDiagnostics, ideApiRun } from './ide/index.js';
 import { renderCalendarView, calendarAction, calendarFormSubmit } from './calendar.js';
-import { renderNotes, notesClick, bindNoteChecks, bindNoteKeys, currentNote, updateNote } from './notes.js';
+import { renderNotes, notesClick, notesInput, bindNoteChecks, bindNoteKeys, currentNote, updateNote } from './notes.js';
 import { renderGallery, galleryClick } from './gallery.js';
 import { renderSettings, settingsClick, settingsDataClick } from './settings.js';
+import { bindTelemetry } from './telemetry-view.js';
 import { renderTrash, trashClick } from './trash.js';
 import { renderAbout } from './about.js';
 import { styleSnapshot, stylePresets, normalizeAppearance } from '../ui/customization.js';
@@ -40,6 +43,13 @@ export function initApps(value) {
     state() { const c = local.calculator; return { expression: c.expression, result: c.result }; },
   };
   initExtras(api);
+  initGames();
+  initIde();
+  api.ide = {
+    list: ideApiList, read: ideApiRead, write: ideApiWrite,
+    search: ideApiSearch, diagnostics: ideApiDiagnostics, run: ideApiRun,
+    activePath: () => local.ide?.tabs?.[local.ide?.active]?.path || '',
+  };
   api.state.browser ||= {bookmarks:[],history:[],engine:'google'};
   if(api.state.browser.tabs?.length) {local.browser.tabs=api.state.browser.tabs;local.browser.active=Math.min(api.state.browser.active||0,local.browser.tabs.length-1);}
 }
@@ -50,6 +60,8 @@ export function launchApp(id, params) {
   if (id === 'settings' && params.section) { local.settings.section = params.section; local.settings.listOpen = false; }
   if (id === 'gallery' && params.index !== undefined) local.gallery.index = params.index;
   if (id === 'browser' && params.url) navigateBrowser(params.url);
+  if (id === 'games' && params.game && local.games) local.games.view = params.game;
+  if (id === 'ide') launchIde(params);
 }
 // 5.4.1: окно стало уже 600 px — шторки прячутся; true, если что-то изменилось и окно надо перерисовать.
 export function narrowApp(app) {
@@ -62,7 +74,7 @@ function renderCalendar() {
   return renderCalendarView(local.calendar, api);
 }
 export function renderApp(id) {
-  return renderExtra(id) ?? ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout })[id]?.() ?? '';
+  return renderExtra(id) ?? ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout, games: renderGames, ide: renderIde })[id]?.() ?? '';
 }
 async function handleClick(id, e, root) {
   const designChoice = e.target.closest('[data-design-choice]');
@@ -88,8 +100,10 @@ async function handleClick(id, e, root) {
   if(e.target.closest('[data-agent-settings-link]')){api.open('settings',{section:'agent'});return;}
   const target = e.target.closest('[data-action]'); if (!target) return;
   const action = target.dataset.action, key = target.dataset.id;
+  if (terminalClick(action, key, root)) return;
   if(calendarAction(api,local.calendar,action,key))return;
   if(action==='agent-settings-reset'){api.state.agentSettings={};api.persist();api.refresh('settings');api.refresh('agent');return;}
+  if(action==='open-whats-new'){api.open('browser',{url:'karrenta://whats-new'});return;}
   if(action==='agent-history-clear'){if(confirm('Удалить все чаты агента? Файлы и заметки сохранятся.')){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
   const file = api.state.files.find(f => f.id === key);
   await settingsClick(id, e, root, action, key, file);
@@ -102,6 +116,8 @@ async function handleClick(id, e, root) {
   if (action === 'calendar-note') { const c=local.calendar;const note=api.fs.createNote('Планы на '+new Date(c.year,c.month,c.day).toLocaleDateString('ru-RU'));api.open('notes',{noteId:note.id}); }
   musicClick(id, e, root, action, key, file);
   trashClick(id, e, root, action, key, file);
+  gamesClick(id, e, root, action, key);
+  ideClick(id, e, root, action, key);
 }
 // Ползунки двигаются без задержки: оформление применяется не чаще раза за кадр, а сохраняется после паузы.
 let applyFrame = 0, persistTimer = 0;
@@ -115,12 +131,18 @@ export function bindApp(id, root, winId = id) {
   const here = () => useWindow(winId);
   bindExtra(id,root);
   if(id==='browser') {
-    root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=siteLabel(local.browser.tabs[i].url));
+    root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>span.textContent=local.browser.tabs[i].title||siteLabel(local.browser.tabs[i].url));
+    bindBrowser(root);
   }
+  if(id==='games') bindGames(root);
+  if(id==='ide') bindIde(root);
   if(id==='notes') { bindNoteChecks(root); bindNoteKeys(root); }
   // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
   const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
-  if(id==='settings') root.querySelectorAll(':is(.settings-page, .settings-page .custom-section) > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
+  if(id==='settings') {
+    root.querySelectorAll(':is(.settings-page, .settings-page .custom-section) > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
+    if (root.querySelector('[data-telemetry-root]')) bindTelemetry(root, api);
+  }
   root.querySelectorAll('.sidebar-link').forEach(link => {
     if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.textContent.trim());
   });
@@ -131,6 +153,7 @@ export function bindApp(id, root, winId = id) {
     here();
     if(e.target.hasAttribute('data-agent-access')) { sessionStorage.setItem('karrenta-agent-access',e.target.value.trim()); return; }
     if(e.target.dataset.agentSetting){const key=e.target.dataset.agentSetting;api.state.agentSettings={...agentSettings(api.state),[key]:e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value};api.state.agentSettings=agentSettings(api.state);api.persist();const output=root.querySelector('[data-agent-output="'+key+'"]');if(output)output.textContent=api.state.agentSettings[key];if(key==='access')api.refresh('settings');api.refresh('agent');return;}
+    if(e.target.hasAttribute('data-preview-slider')){const out=e.target.parentElement?.querySelector('output');if(out)out.textContent=e.target.value+(e.target.dataset.unit||'');return;}
     if(e.target.dataset.custom){const key=e.target.dataset.custom;api.state.settings[key]=e.target.type==='range'?Number(e.target.value):e.target.value;const output=root.querySelector(`[data-output="${key}"]`);if(output)output.textContent=e.target.value+(e.target.dataset.unit||'');applyCustomSoon();return;}
     if(e.target.dataset.extraField)extraInput(e.target.dataset.extraField,e.target.value);
     const field = e.target.dataset.field;
@@ -139,6 +162,8 @@ export function bindApp(id, root, winId = id) {
     if (field === 'note-search') { local.notes.query = e.target.value; const q = e.target.value.trim().toLowerCase(); let shown = 0; root.querySelectorAll('[data-action="note-select"]').forEach(el => { const hit = !q || el.dataset.search.includes(q); el.hidden = !hit; if (hit) shown++; }); const none = root.querySelector('.notes-none'); if (none) none.hidden = shown > 0; }
     if (field === 'note-title') updateNote('title', e.target.value, root);
     if (field === 'note-body') updateNote('body', e.target.value, root);
+    if (field === 'note-find' || field === 'note-replace') { notesInput(field, e.target.value, root); return; }
+    if (terminalInput(field, e.target.value, root)) return;
     if (field === 'file-search') {
       const input = e.target, pos = input.selectionStart; local.files.query = input.value;
       local.files.selected = []; local.files.anchor = null;
@@ -148,6 +173,7 @@ export function bindApp(id, root, winId = id) {
     if (field === 'profile-name') { api.state.settings.name = e.target.value || 'Гость'; api.persist(); }
     if (field?.startsWith('calc-')) calculatorInput(field, e.target, root);
     if (field === 'music-seek') { local.music.elapsed = Number(e.target.value); const label = root.querySelector('[data-elapsed]'); if (label) label.textContent = formatTime(local.music.elapsed); }
+    if (id === 'ide' && field?.startsWith('ide-')) ideInput(field, e.target, root);
   };
   root.onsubmit = e => {
     here();
@@ -161,8 +187,10 @@ export function bindApp(id, root, winId = id) {
     here();
     if (id === 'files') filesKey(e);
     if (id === 'calculator') calculatorKeydown(e);
-    if (id === 'terminal' && e.target.name === 'command' && ['ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const s = local.terminal; s.cursor = Math.max(0, Math.min(s.history.length, s.cursor + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = s.history[s.cursor] || ''; }
+    if (id === 'terminal') { terminalKeydown(e, root); return; }
+    if (id === 'games') { gamesKeydown(e, root); return; }
+    if (id === 'ide') { ideKeydown(e, root); return; }
   };
   if (id === 'terminal') { const out = root.querySelector('.terminal-output'); out.scrollTop = out.scrollHeight; }
 }
-export function cleanupApp(id) { if (id === 'music') stopMusic(); }
+export function cleanupApp(id) { if (id === 'music') stopMusic(); if (id === 'games') cleanupGames(); if (id === 'ide') cleanupIde(); }

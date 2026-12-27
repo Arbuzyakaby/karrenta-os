@@ -17,7 +17,21 @@ if (packed.version !== manifest.version || packed.build !== manifest.build ||
   throw new Error('Windows ZIP version or build ID differs from the web release');
 for (const name of [
   'web/apps/paint/studio.js', 'web/apps/files/catalog.js', 'web/apps/files/mosaic.js',
+  'web/apps/notes-modern.js', 'web/apps/notes-engine.js', 'web/apps/tasks-modern.js', 'web/apps/calendar-modern.js',
+  'web/apps/focus/modern.js', 'web/apps/calculator-modern.js', 'web/apps/music-modern.js',
+  'web/apps/gallery-modern.js', 'web/apps/browser/modern.js', 'web/agent/modern.js',
+  'web/apps/terminal/modern.js', 'web/apps/terminal/engine.js', 'web/apps/windows/modern.js', 'web/apps/trash-modern.js',
+  'web/apps/about-modern.js', 'web/apps/settings-modern.js',
   'web/styles/themes/mosaic/board.css', 'web/styles/themes/mosaic/studio.css',
+  'web/styles/themes/mosaic/notes.css', 'web/styles/themes/mosaic/settings.css',
+  'web/styles/themes/mosaic/expressive.css', 'web/styles/themes/mosaic/telemetry.css',
+  'web/system/telemetry.js', 'web/apps/telemetry-view.js',
+  'web/apps/games/engine.js', 'web/apps/games/index.js', 'web/apps/games/modern.js',
+  'web/apps/ide/engine.js', 'web/apps/ide/index.js', 'web/apps/ide/modern.js',
+  'web/core/i18n.js', 'web/ui/brand.js',
+  'web/styles/themes/mosaic/games.css', 'web/styles/themes/mosaic/ide.css',
+  'web/styles/themes/mosaic/dock.css',
+  'web/whats-new.html',
   'web/vendor/thesvg.svg', 'web/vendor/material-colors.js', 'web/vendor/material-icons.js',
   'web/assets/roboto/cyrillic.woff2', 'web/assets/roboto/latin.woff2'
 ]) {

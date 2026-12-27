@@ -4,6 +4,7 @@
 import { icon, esc, apps, appIcon } from './icons.js';
 import { applyMaterial } from './material.js';
 import { release } from '../core/release.js';
+import { localeTag } from '../core/i18n.js';
 import { assetPath } from '../core/assets.js';
 import { SCHEMA, DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALLPAPERS, HOT_ACTIONS, RETIRED } from '../core/settings-schema.js';
 import { SCALES, resolveScale, autoScale, maxScale, setScale } from '../system/scale.js';
@@ -93,12 +94,17 @@ export function applyAppearance(root, settings) {
   set('--dock-gap', s.dockSpacing + 'px'); set('--dock-radius', s.dockRadius + 'px');
   set('--dock-margin', s.dockMargin + 'px'); set('--dock-blur', (solid ? 0 : saver ? Math.min(s.dockBlur, 8) : s.dockBlur) + 'px'); set('--dock-hide-delay', s.dockHideDelay + 'ms');
   set('--dock-magnify', s.dockMagnify && !touch ? s.dockMagnifyScale / 100 : 0);
+  set('--mos-radius', s.mosaicTileRadius + 'px');
+  set('--mos-gap', ({ tight: '6px', normal: '10px', airy: '14px' })[s.mosaicGridGap] || '10px');
   set('--user-font', FONTS[s.font] || (palette ? FONTS.roboto : FONTS.astra));
   const data = {
     design: s.design, dockStyle: s.dockStyle, dockLabels: s.dockLabels, dockPosition: s.dockPosition, dockIndicator: s.dockIndicator, dockPinnedApps: s.dockPinned,
     dockAlign: s.dockAlign, dockAutohide: s.dockAutoHide, clockStyle: s.clockStyle, hideClock: !s.showClock, hideLabels: !s.showLabels,
     inactiveDim: s.inactiveDim, solid, touch, desktopLayout: s.desktopLayout, shellMode: s.shellMode, cornerPosition: s.cornerPosition,
     ripple: s.rippleOnPress,
+    mosaicPalette: s.mosaicPalette, mosaicMotifs: s.mosaicMotifs, mosaicLiveTiles: s.mosaicLiveTiles, mosaicHeader: s.mosaicHeaderStyle,
+    konturScheme: s.konturScheme, konturContrast: s.konturContrast, konturExpressive: s.konturExpressive, konturShape: s.konturShape,
+    konturSurface: s.konturSurfaceTone, konturRipple: s.konturRipple,
     windowButtons: s.windowButtons, buttonsSide: s.windowButtonsSide, windowOpen: s.windowOpen,
     density: s.density, iconShape: s.iconShape, iconStyle: s.iconStyle, iconWeight: s.iconWeight, fontWeight: s.fontWeight, titlebar: s.titlebar,
     windowBorder: s.windowBorder, titleAlign: s.titleAlign, deskIcons: s.desktopIcons, signature: s.showSignature, greeting: s.showGreeting, dockGlow: s.dockGlow,
@@ -137,6 +143,14 @@ const L = {
   density: { compact: 'Компактно', normal: 'Обычно', spacious: 'Просторно' },
   iconShape: { squircle: 'Суперэллипс', circle: 'Круг', square: 'Квадрат' }, iconStyle: { color: 'Цветные', tinted: 'В оттенке акцента', mono: 'Монохромные' },
   titlebar: { clear: 'Прозрачные', accent: 'Акцентные', sky: 'Небесные' },
+  mosaicPalette: { classic: 'Классическая', vivid: 'Яркая', warm: 'Тёплая', nordic: 'Северная', mono: 'Монохромная' },
+  mosaicGridGap: { tight: 'Плотный', normal: 'Обычный', airy: 'Свободный' },
+  mosaicHeaderStyle: { surface: 'В тон окна', accent: 'Акцентный', compact: 'Компактный' },
+  konturScheme: { tonal: 'Тональная', expressive: 'Выразительная (Expressive)', vibrant: 'Насыщенная (Vibrant)', neutral: 'Нейтральная', monochrome: 'Монохромная' },
+  konturContrast: { standard: 'Стандартная', medium: 'Повышенная', high: 'Высокая' },
+  konturShape: { pill: 'Капсулы (Pill)', rounded: 'Скруглённая', compact: 'Компактная' },
+  konturSurfaceTone: { soft: 'Мягкий', tinted: 'С оттенком акцента', clean: 'Чистый' },
+  telemetryInterval: { 1: '1 с', 2: '2 с', 5: '5 с' },
   skyMotion: { living: 'Живое', still: 'Неподвижное' }, meteorRate: { rare: 'Редко', normal: 'Иногда', often: 'Часто' },
   wallpaperFit: { cover: 'Заполнить экран', contain: 'Показать целиком' }, wallpaperPosition: { center: 'По центру', left: 'Слева', right: 'Справа' },
   clockStyle: { soft: 'Звёздный', thin: 'Тонкий', serif: 'Классический', mono: 'Цифровой' }, desktopIcons: { small: 'Мелкие', medium: 'Средние', large: 'Крупные' },
@@ -155,6 +169,7 @@ const L = {
   nightLightSchedule: { manual: 'Вручную', evening: 'Вечером, с 20:00 до 7:00' },
   colorFilter: { none: 'Без фильтра', grayscale: 'Оттенки серого', invert: 'Инверсия', sepia: 'Сепия', protanopia: 'Протанопия (красный)', deuteranopia: 'Дейтеранопия (зелёный)', tritanopia: 'Тританопия (синий)' },
   touchMode: { auto: 'Автоматически', on: 'Включён', off: 'Выключен' }, focusRing: { normal: 'Обычная', glow: 'Сияние', bold: 'Толстая' }, scrollbars: { auto: 'Тонкие', wide: 'Широкие', hidden: 'Скрытые' }, letterSpacing: { normal: 'Обычный', wide: 'Увеличенный' },
+  language: { ru: 'Русский', en: 'English' },
   clockFormat: { 24: '24 часа', 12: '12 часов' }, clockZone: { 'Europe/Minsk': 'Минск', local: 'Как на устройстве', UTC: 'UTC', 'Europe/Moscow': 'Москва', 'Europe/Kyiv': 'Киев', 'Asia/Almaty': 'Алматы', 'Europe/London': 'Лондон', 'America/New_York': 'Нью-Йорк', 'Asia/Tokyo': 'Токио' },
   dateStyle: { long: 'Пятница, 20 ноября', short: 'пт, 20 нояб.', numeric: '20.11.2026' }, weekStart: { mon: 'Понедельник', sun: 'Воскресенье' },
   autoLock: { never: 'Никогда', 5: 'Через 5 минут', 15: 'Через 15 минут', 30: 'Через 30 минут', 60: 'Через час' },
@@ -164,6 +179,9 @@ const L = {
 export const valueLabel = (key, value) => L[key]?.[value] ?? String(value);
 const ICONS = {
   theme: 'moon', accent: 'palette', font: 'note', fontWeight: 'edit', rounding: 'maximize', density: 'table', iconShape: 'apps', iconStyle: 'palette', iconWeight: 'pencil', titlebar: 'pane',
+  mosaicPalette: 'palette', mosaicTileRadius: 'maximize', mosaicGridGap: 'grid', mosaicMotifs: 'sparkles', mosaicLiveTiles: 'layers', mosaicHeaderStyle: 'pane',
+  konturScheme: 'palette', konturContrast: 'sun', konturExpressive: 'waveform', konturShape: 'circle', konturSurfaceTone: 'layers', konturRipple: 'sparkles',
+  telemetryEnabled: 'waveform', telemetryInterval: 'timer', language: 'language',
   skyMotion: 'cloud', skyStars: 'star', skyDayStars: 'sun', skyClouds: 'cloud', meteors: 'spark', meteorRate: 'sparkles', aurora: 'constellation', glassOpacity: 'layers', glassBlur: 'layers', widgetOpacity: 'grid', menuOpacity: 'list', reduceTransparency: 'eye', rippleOnPress: 'sparkles',
   wallpaperBlur: 'wall', wallpaperDim: 'sun', wallpaperSaturation: 'palette', parallax: 'layers', wallpaperFit: 'wall', wallpaperPosition: 'wall', showClock: 'clock', clockStyle: 'clock', showGreeting: 'sparkles', desktopGreeting: 'edit', showSignature: 'spark', widgets: 'grid', showLabels: 'note', desktopIcons: 'apps', desktopLayout: 'grid',
   shellMode: 'tray', cornerPosition: 'spark', cornerReveal: 'spark', trayClock: 'clock', traySeconds: 'timer', trayShowSearch: 'search', trayShowStatus: 'wifi', trayShowNotifications: 'bell', trayShowAgent: 'spark',
@@ -229,6 +247,44 @@ export function personalizationPage(s, profiles = []) {
   ${group('Текст и форма', rows(['font', 'fontWeight', 'rounding', 'density'], s))}
   ${group('Значки и заголовки', rows(['iconShape', 'iconStyle', 'iconWeight', 'titlebar'], s))}
   <section class="as-group loose"><h2>Ваши стили</h2><div class="as-actions"><button class="soft-button" data-action="custom-save">${icon('save')}Сохранить стиль</button><button class="soft-button" data-action="custom-export">${icon('download')}Экспорт</button><button class="soft-button" data-action="custom-import">${icon('upload')}Импорт</button><button class="text-button" data-action="custom-reset">Сбросить оформление</button></div><input type="file" accept=".json,application/json" data-style-input hidden>${profiles.length ? `<div class="as-rows">${profiles.map(p => `<button class="as-row as-saved" data-custom-saved="${esc(p.id)}"><span class="as-row-icon" style="color:${esc(p.settings.accent || DEFAULTS.accent)}">${icon('palette')}</span><span class="as-row-text"><b>${esc(p.name)}</b><small>Применить стиль</small></span>${icon('chevron')}</button>`).join('')}</div>` : ''}</section>${resetButton('personalization')}`;
+}
+export function shellThemePage(s) {
+  const tileRadiusFill = ((s.mosaicTileRadius - 0) / 12 * 100).toFixed(1);
+  const playground = `<div class="theme-playground">
+    <div class="theme-pg-head">
+      <b>Живой полигон</b>
+      <small>Нажимайте и двигайте — оформление меняется сразу</small>
+    </div>
+    <div class="theme-pg-controls">
+      <button type="button" class="primary-button">Основная</button>
+      <button type="button" class="soft-button">Мягкая</button>
+      <button type="button" class="icon-button" aria-label="Пример кнопки со значком">${icon('sparkles')}</button>
+      <span class="as-seg" role="group" aria-label="Пример переключателя">
+        <button type="button" class="selected" aria-pressed="true">День</button>
+        <button type="button" aria-pressed="false">Ночь</button>
+      </span>
+      <label class="theme-pg-switch">
+        <span>Пружины</span>
+        <button type="button" role="switch" aria-checked="${Boolean(s.konturExpressive)}" aria-label="Живые кнопки и ползунки" class="toggle ${s.konturExpressive ? 'on' : ''}" data-custom-toggle="konturExpressive"><i></i></button>
+      </label>
+      <span class="as-range theme-pg-range">
+        <input type="range" min="0" max="12" step="1" value="${s.mosaicTileRadius}" data-preview-slider data-unit=" px" aria-label="Проверка скругления плиток" style="--fill:${tileRadiusFill}%">
+        <output>${s.mosaicTileRadius} px</output>
+      </span>
+    </div>
+    <div class="theme-pg-tiles" aria-label="Предпросмотр плиток Мозаики">
+      <div class="theme-pg-tile mos-ag-tile t0">${icon('grid')}<span>Задачи</span></div>
+      <div class="theme-pg-tile mos-ag-tile t1">${icon('palette')}<span>Стиль</span></div>
+      <div class="theme-pg-tile mos-ag-tile t2">${icon('sparkles')}<span>Агент</span></div>
+      <div class="theme-pg-tile mos-ag-tile t3">${icon('waveform')}<span>Пульс</span></div>
+    </div>
+  </div>`;
+  return `${intro('Мозаика и Контур', 'Тонкая настройка плиток Мозаики и живых поверхностей Material 3 Expressive в Контуре.')}
+  ${designPicker(s)}
+  ${looseGroup('Предпросмотр', playground)}
+  ${group('Мозаика — плитки и сетка', rows(['mosaicPalette', 'mosaicTileRadius', 'mosaicGridGap', 'mosaicMotifs', 'mosaicLiveTiles', 'mosaicHeaderStyle'], s))}
+  ${group('Контур — Material 3 Expressive', rows(['konturScheme', 'konturContrast', 'konturExpressive', 'konturShape', 'konturSurfaceTone', 'konturRipple'], s))}
+  ${resetButton('shellTheme')}`;
 }
 export function skyPage(s) {
   return `${intro('Небо и материал', 'Эффекты неба видны на небесных обоях. Прозрачность стекла настраивается для AstraSky.')}
@@ -312,9 +368,9 @@ export function accessibilityPage(s) {
 export function timePage(s) {
   const now = new Date();
   return `${intro('Время и язык', 'Часы, часовой пояс и формат даты.')}
-  <div class="as-time-hero"><b>${now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', hour12: s.clockFormat === '12', timeZone: s.clockZone === 'local' ? undefined : s.clockZone })}</b><span>${now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
-  ${group('', rows(['clockFormat', 'clockZone', 'dateStyle', 'weekStart'], s))}
-  ${group('Язык', `<div class="as-row"><span class="as-row-icon">${icon('language')}</span><span class="as-row-text"><b>Язык интерфейса</b><small>Русский — Россия, Беларусь, Казахстан</small></span><span class="as-row-control"><span class="as-pill">Русский</span></span></div>`)}${resetButton('time')}`;
+  <div class="as-time-hero"><b>${now.toLocaleTimeString(localeTag(s.language), { hour: '2-digit', minute: '2-digit', hour12: s.clockFormat === '12', timeZone: s.clockZone === 'local' ? undefined : s.clockZone })}</b><span>${now.toLocaleDateString(localeTag(s.language), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+  ${group('', rows(['language', 'clockFormat', 'clockZone', 'dateStyle', 'weekStart'], s))}
+  ${resetButton('time')}`;
 }
 export function privacyPage(s) {
   return `${intro('Конфиденциальность', 'Блокировка, история и то, что видно на экране.')}
@@ -352,7 +408,7 @@ export function keyboardPage() {
 export function customizationPage(name, settings, profiles = []) {
   const s = normalizeAppearance(settings);
   const pages = {
-    personalization: () => personalizationPage(s, profiles), appearance: () => personalizationPage(s, profiles), sky: () => skyPage(s), material: () => skyPage(s),
+    personalization: () => personalizationPage(s, profiles), appearance: () => personalizationPage(s, profiles), shellTheme: () => shellThemePage(s), sky: () => skyPage(s), material: () => skyPage(s),
     desktop: () => desktopPage(s), shell: () => shellPage(s), dock: () => dockPage(s), windows: () => windowsPage(s), explorer: () => explorerPage(s),
     notifications: () => notificationsPage(s), display: () => displayPage(s), sound: () => soundPage(s), motion: () => motionPage(s), accessibility: () => accessibilityPage(s),
     time: () => timePage(s), privacy: () => privacyPage(s), apps: () => appsPage(s), power: () => powerPage(s), developer: () => developerPage(s), keyboard: keyboardPage,
@@ -360,7 +416,7 @@ export function customizationPage(name, settings, profiles = []) {
   return pages[name]?.() ?? null;
 }
 // Стили не меняют сеть, приватность, блокировку, автозапуск или данные рабочего стола.
-const styleSections = new Set(['personalization', 'sky', 'dock', 'shell', 'windows', 'motion']);
+const styleSections = new Set(['personalization', 'shellTheme', 'sky', 'dock', 'shell', 'windows', 'motion']);
 const styleKeys = SCHEMA.filter(item => styleSections.has(item.section) ||
   item.key.startsWith('wallpaper') || ['clockFormat', 'clockStyle', 'showClock', 'showGreeting', 'showSignature', 'desktopIcons', 'showLabels'].includes(item.key)
 ).map(item => item.key);

@@ -26,6 +26,8 @@ pub const APPS: &[&str] = &[
     "paint",
     "windows",
     "about",
+    "games",
+    "ide",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -75,6 +77,7 @@ pub struct AgentPrefs {
     pub allow_tasks: bool,
     pub allow_calendar: bool,
     pub allow_terminal: bool,
+    pub allow_ide: bool,
     pub allow_focus: bool,
     pub allow_windows: bool,
     pub allow_settings: bool,
@@ -94,6 +97,7 @@ impl Default for AgentPrefs {
             allow_tasks: true,
             allow_calendar: true,
             allow_terminal: true,
+            allow_ide: true,
             allow_focus: true,
             allow_windows: true,
             allow_settings: true,
@@ -139,6 +143,7 @@ impl AgentPrefs {
         s.allow_tasks = get_bool("allowTasks", s.allow_tasks);
         s.allow_calendar = get_bool("allowCalendar", s.allow_calendar);
         s.allow_terminal = get_bool("allowTerminal", s.allow_terminal);
+        s.allow_ide = get_bool("allowIde", s.allow_ide);
         s.allow_focus = get_bool("allowFocus", s.allow_focus);
         s.allow_windows = get_bool("allowWindows", s.allow_windows);
         s.allow_settings = get_bool("allowSettings", s.allow_settings);
@@ -161,6 +166,9 @@ impl AgentPrefs {
         }
         if name == "terminal_run" {
             return self.allow_terminal;
+        }
+        if name.starts_with("ide_") {
+            return self.allow_ide;
         }
         if name == "focus_start" {
             return self.allow_focus;

@@ -43,7 +43,7 @@ export function prepareRestore(data) {
     }
   }
   inspect(next);
-  for (const key of ['settings','agentSettings','agent','widgets','windowInstances','windowLayout','focus','browser']) {
+  for (const key of ['settings','agentSettings','agent','widgets','windowInstances','windowLayout','focus','browser','games','ide']) {
     if (key in next) requireBackup(record(next[key]),key);
   }
   next.settings ||= {};

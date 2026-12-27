@@ -4,6 +4,7 @@ import { prefs, agentConfig, agentStore, agentChat, loadAgentConfig } from './ch
 import { agentMemory } from './system.js';
 import { accessLabel } from './settings.js';
 import { agentLimit } from './client-tools.js';
+import { renderAgentModern } from './modern.js';
 
 const agentSuggestions=[['checklist','Разбери мою неделю: задачи, события и что важнее всего'],['folder','Создай папку проекта с планом, заметками и задачами'],['moon','Включи тёмную тему, спокойную музыку и фокус на 25 минут'],['note','Найди всё о моих планах и собери сводку в заметку']];
 export const agentLabels={window_focus:'Окно поверх',window_minimize:'Свернуть окно',window_maximize:'Развернуть окно',window_restore:'Обычный размер',window_snap:'Привязка окна',window_bounds:'Размер окна',window_arrange:'Раскладка окон',window_minimize_others:'Свернуть остальные',window_close:'Закрыть окно',show_desktop:'Рабочий стол',screen_read:'Чтение экрана',widget_list:'Виджеты',widget_add:'Новый виджет',widget_update:'Виджет',widget_remove:'Убрать виджет',dock_pin:'Dock',desktop_shortcut:'Значок на столе',shell_open:'Оболочка',settings_get:'Настройки',settings_reset:'Сброс настроек',style_preset_apply:'Настроение',schedule_add:'Расписание',schedule_list:'Расписание',schedule_cancel:'Отмена напоминания',file_list:'Список файлов',file_search:'Поиск файлов',file_read:'Чтение файла',file_write:'Запись файла',file_mkdir:'Создание папки',file_move:'Перенос файла',file_copy:'Копирование',file_trash:'В корзину',file_restore:'Восстановление',file_open:'Открытие файла',task_update:'Изменение задачи',calendar_update:'Изменение события',calendar_delete:'Удаление события',open_app:'Открыто',calc_type:'Калькулятор',calc_evaluate:'Калькулятор',note_list:'Заметки',note_search:'Поиск заметок',note_read:'Заметка прочитана',note_create:'Заметка создана',note_write:'Заметка обновлена',task_list:'Задачи',task_add:'Задача добавлена',task_complete:'Задача выполнена',focus_start:'Фокус',terminal_run:'Терминал',calendar_list:'Календарь',calendar_add:'Событие добавлено',system_status:'Система',plan_update:'План',memory_save:'Запомнил',memory_forget:'Забыл',browser_open:'Браузер',window_list:'Окна',app_close:'Закрыто',music_control:'Музыка',settings_set:'Настройка',notify:'Уведомление',task_remove:'Задача удалена'};
@@ -52,6 +53,20 @@ export function renderAgent() {
   if(!cfg&&!a.loading)loadAgentConfig();
   const selected=s.model||p.model||cfg?.defaultModel;
   const current=cfg?.models?.find(m=>m.id===selected);
+  const design=api?.state?.settings?.design;
+  if(['mosaic','material'].includes(design)){
+    const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
+    const plural=n=>n%10===1&&n%100!==11?'действие':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'действия':'действий';
+    const memory=agentMemory(api);
+    const locked=a.busy||(cfg&&!cfg.configured);
+    const modelLabel=current?.label||(cfg?'Выбрать модель':'Загрузка моделей…');
+    return renderAgentModern(design,{
+      a,s,chat,cfg,prefs:p,selected,current,lastUser,memory,locked,modelLabel,
+      pending:a.approval,plural,agentMarkdown,agentLabels,agentToolIcon,agentContext,
+      accessLabel,agentLimit,suggestions:agentSuggestions,files:api.state.files,
+      filePath:id=>api.fs.path(id),
+    });
+  }
   const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(new Date(c.updated).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
   const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
   // Подряд идущие действия собираются в одну раскрывающуюся группу, как журнал шагов.

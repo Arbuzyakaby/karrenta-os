@@ -1,5 +1,6 @@
 import { icon, esc } from '../ui/icons.js';
 import { skyEmpty } from '../ui/empty.js';
+import { renderCalendarModern } from './calendar-modern.js';
 const pad=n=>String(n).padStart(2,'0');
 export const isoDate=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
 export const validDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return false;const date=new Date(value+'T12:00:00Z');return !Number.isNaN(+date)&&date.toISOString().slice(0,10)===value;};
@@ -41,6 +42,10 @@ export function calendarFormSubmit(api,data,view){try{const values={date:String(
 const TONES=['azure','violet','rose','mint','sun'];
 export const eventTone=title=>{let h=0;for(const ch of String(title))h=(h*31+ch.codePointAt(0))>>>0;return TONES[h%TONES.length];};
 export function renderCalendarView(view,api){
+  const design=api?.state?.settings?.design;
+  if(design==='mosaic'||design==='material'){
+    return renderCalendarModern(design,view,api,{isoDate,dateOf,shift,zone,todayIso,eventsBetween,eventTone});
+  }
   const mode=view.mode||'month',today=todayIso(zone(api)),selected=isoDate(view.year,view.month,view.day),editing=(api.state.events||[]).find(e=>e.id===view.edit);
   const label=iso=>dateOf(iso).toLocaleDateString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',weekday:'long'});
   const monthName=dateOf(selected).toLocaleDateString('ru-RU',{timeZone:'UTC',month:'long'}),year=view.year;

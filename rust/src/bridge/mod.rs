@@ -51,6 +51,7 @@ pub type DeviceRootFn = Arc<dyn Fn(&str) -> PathBuf + Send + Sync>;
 pub struct BridgeState {
     pub token: String,
     pub shared: PathBuf,
+    pub port: u16,
     pub platform: String,
     pub version: String,
     pub origins: HashSet<String>,
@@ -105,6 +106,7 @@ impl BridgeState {
         Arc::new(Self {
             token,
             shared,
+            port,
             platform,
             version,
             origins,
@@ -116,6 +118,18 @@ impl BridgeState {
             watcher_guard: Mutex::new(None),
             listener_count: AtomicUsize::new(0),
         })
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    pub fn is_local_origin(&self, headers: &HeaderMap) -> bool {
+        self.valid_origin(headers)
+    }
+
+    pub async fn cached_devices(&self) -> Vec<DriveInfo> {
+        self.devices(false).await
     }
 
     fn valid_origin(&self, headers: &HeaderMap) -> bool {

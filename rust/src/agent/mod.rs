@@ -1,3 +1,4 @@
+pub mod access;
 pub mod config;
 pub mod messages;
 pub mod prompt;
@@ -22,6 +23,7 @@ use std::{
 };
 use tokio::sync::Mutex;
 
+use access::PublicAccess;
 use config::{
     fallback_models, parse_catalog_json, pick_default, AgentPrefs, ModelInfo, CATALOG_TTL_SECS,
     CATALOG_URL, DEFAULT_TIME_ZONE, ENDPOINT, MAX_BODY,
@@ -38,17 +40,24 @@ pub struct AgentState {
     pub catalog_url: String,
     pub origins: HashSet<String>,
     pub client: reqwest::Client,
+    pub public_access: Option<Arc<PublicAccess>>,
     catalog_cache: Mutex<Option<(Instant, Vec<ModelInfo>)>>,
 }
 
 impl AgentState {
     pub fn new(port: u16, api_key: Option<String>) -> Arc<Self> {
-        Self::with_urls(
+        let public_access = if std::env::var("KARRENTA_AGENT_USERS").is_ok() {
+            Some(PublicAccess::from_env())
+        } else {
+            None
+        };
+        Self::with_urls_and_access(
             port,
             api_key,
             std::env::var("OPENROUTER_MODEL").ok(),
             ENDPOINT.to_string(),
             CATALOG_URL.to_string(),
+            public_access,
         )
     }
 
@@ -58,6 +67,17 @@ impl AgentState {
         default_model_env: Option<String>,
         endpoint: String,
         catalog_url: String,
+    ) -> Arc<Self> {
+        Self::with_urls_and_access(port, api_key, default_model_env, endpoint, catalog_url, None)
+    }
+
+    pub fn with_urls_and_access(
+        port: u16,
+        api_key: Option<String>,
+        default_model_env: Option<String>,
+        endpoint: String,
+        catalog_url: String,
+        public_access: Option<Arc<PublicAccess>>,
     ) -> Arc<Self> {
         let mut origins = HashSet::new();
         origins.insert(format!("http://127.0.0.1:{port}"));
@@ -73,6 +93,7 @@ impl AgentState {
             catalog_url,
             origins,
             client,
+            public_access,
             catalog_cache: Mutex::new(None),
         })
     }
@@ -177,11 +198,12 @@ async fn handle_config(
     }
     let list = state.models().await;
     let default_model = pick_default(&list, state.default_model_env.as_deref());
+    let requires_auth = state.public_access.is_some();
     json_response(
         StatusCode::OK,
         json!({
             "configured": state.api_key.is_some(),
-            "requiresAuth": false,
+            "requiresAuth": requires_auth,
             "models": list,
             "defaultModel": default_model,
             "tools": tool_names_list()
@@ -231,6 +253,19 @@ async fn handle_chat(State(state): State<Arc<AgentState>>, req: Request) -> Resp
         );
     };
 
+    let authed_user = if let Some(ref access) = state.public_access {
+        let auth_hdr = req
+            .headers()
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok());
+        match access.identify(auth_hdr) {
+            Ok(user) => Some(user),
+            Err(err) => return json_response(err.status, json!({ "error": err.message })),
+        }
+    } else {
+        None
+    };
+
     let ct = req
         .headers()
         .get(header::CONTENT_TYPE)
@@ -267,11 +302,17 @@ async fn handle_chat(State(state): State<Arc<AgentState>>, req: Request) -> Resp
 
     let list = state.models().await;
     let requested_model = data.get("model").and_then(|v| v.as_str()).unwrap_or("");
-    let model = if list.iter().any(|m| m.id == requested_model) {
-        requested_model.to_string()
-    } else {
-        pick_default(&list, state.default_model_env.as_deref())
-    };
+    let selected_model = list
+        .iter()
+        .find(|m| m.id == requested_model)
+        .or_else(|| {
+            let def_id = pick_default(&list, state.default_model_env.as_deref());
+            list.iter().find(|m| m.id == def_id)
+        });
+    let model = selected_model
+        .map(|m| m.id.clone())
+        .unwrap_or_else(|| pick_default(&list, state.default_model_env.as_deref()));
+    let model_context = selected_model.map(|m| m.context).unwrap_or(0);
 
     let now: DateTime<Utc> = data
         .get("now")
@@ -287,6 +328,15 @@ async fn handle_chat(State(state): State<Arc<AgentState>>, req: Request) -> Resp
         .unwrap_or(DEFAULT_TIME_ZONE);
 
     let prefs = AgentPrefs::from_input(data.get("settings"));
+
+    let reservation = if let (Some(ref access), Some(ref user)) = (&state.public_access, &authed_user) {
+        match access.reserve(user, model_context, prefs.max_tokens).await {
+            Ok(res) => Some(res),
+            Err(err) => return json_response(err.status, json!({ "error": err.message })),
+        }
+    } else {
+        None
+    };
     let enabled_tools: Vec<Value> = all_tools()
         .iter()
         .filter(|t| {
@@ -391,6 +441,13 @@ async fn handle_chat(State(state): State<Arc<AgentState>>, req: Request) -> Resp
             .cloned()
             .unwrap_or_default();
         let (kept, dropped) = filter_calls(raw_calls, &enabled_names, prefs.max_calls);
+        if let Some(res) = reservation {
+            let cost = result
+                .get("usage")
+                .and_then(|u| u.get("cost"))
+                .and_then(|v| v.as_f64());
+            res.settle(cost).await;
+        }
         return json_response(
             StatusCode::OK,
             json!({ "reply": reply, "tool_calls": kept, "dropped": dropped }),
@@ -494,6 +551,9 @@ async fn handle_chat(State(state): State<Arc<AgentState>>, req: Request) -> Resp
                     json!({ "type": "error", "error": err.chars().take(180).collect::<String>() }),
                 );
             }
+        }
+        if let Some(res) = reservation {
+            res.settle(None).await;
         }
     });
 

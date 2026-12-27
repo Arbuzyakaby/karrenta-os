@@ -2,6 +2,7 @@ import { activeFiles, local, api } from './shared.js';
 import { icon, esc } from '../ui/icons.js';
 import { art } from './files/index.js';
 import { skyEmpty } from '../ui/empty.js';
+import { renderGalleryModern } from './gallery-modern.js';
 
 export function imageFiles() { return activeFiles().filter(f => ['image', 'art'].includes(f.type)); }
 // 5.4 «Простор»: сетка с большими промежутками и плавающей панелью действий у выбранного снимка;
@@ -9,6 +10,11 @@ export function imageFiles() { return activeFiles().filter(f => ['image', 'art']
 export function renderGallery() {
   const images = imageFiles(); local.gallery.index = Math.min(local.gallery.index, Math.max(0, images.length - 1));
   const file = images[local.gallery.index], g = local.gallery;
+  const design = api?.state?.settings?.design;
+  if (['mosaic', 'material'].includes(design)) {
+    const favs = images.filter(f => f.favorite).length;
+    return renderGalleryModern(design, { images, file, g, favs, esc, icon, art, api });
+  }
   if (!file) return `<div class="air-gallery is-empty">${skyEmpty({ glyph: 'photo', title: 'Ваша галерея', text: 'Загрузите изображения в Проводнике или нарисуйте что-нибудь в Альбоме.', tone: 'violet', actions: `<button data-open="files" class="primary-button">${icon('explorer')}Открыть Проводник</button><button data-open="paint" class="soft-button">${icon('palette')}Альбом</button>` })}</div>`;
   const favs = images.filter(f => f.favorite).length;
   const actions = `${file.type === 'image' ? `<button class="icon-button" data-action="gallery-edit" aria-label="Изменить в Альбоме" title="Изменить в Альбоме">${icon('brush')}</button>` : ''}<button class="icon-button ${file.favorite ? 'is-selected' : ''}" data-action="gallery-favorite" aria-label="В избранное" title="В избранное" aria-pressed="${Boolean(file.favorite)}">${icon('heart')}</button><button class="icon-button" data-action="gallery-wallpaper" aria-label="Сделать обоями" title="Сделать обоями">${icon('wall')}</button><button class="icon-button" data-action="gallery-download" aria-label="Скачать" title="Скачать">${icon('download')}</button>`;

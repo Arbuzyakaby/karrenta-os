@@ -10,6 +10,10 @@ const renderDockSoon = () => queueMicrotask(renderDock);
 import { refresh } from './render.js';
 import { autoFocus } from '../ui/controls.js';
 import { release } from '../core/release.js';
+import { gamesSummary } from '../apps/games/index.js';
+import { ideSummary } from '../apps/ide/index.js';
+import { brandLogo } from '../ui/brand.js';
+import { localeTag } from '../core/i18n.js';
 
 export let overlay = null;
 export function setOverlay(value) { overlay = value; }
@@ -130,11 +134,11 @@ function tileDetail(id) {
   if (state.settings.design !== 'mosaic') return '';
   const zone = state.settings.clockZone;
   const details = {
-    calendar: () => new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: zone === 'local' ? undefined : zone }),
+    calendar: () => new Date().toLocaleDateString(localeTag(state.settings.language), { day: 'numeric', month: 'long', timeZone: zone === 'local' ? undefined : zone }),
     notes: () => 'Записей · ' + state.notes.filter(n => !n.deleted).length,
     tasks: () => 'Осталось · ' + state.tasks.filter(t => !t.done).length,
-    about: () => release.label,
-    focus: () => Math.ceil((state.focus?.duration || 1500) / 60) + ' мин',
+    games: () => gamesSummary(),
+    ide: () => ideSummary(),
   };
   return details[id] ? `<small>${details[id]()}</small>` : '';
 }
@@ -151,7 +155,7 @@ function launcher(search = '') {
   return ((markup?'<div class="search-app-results">'+markup+'</div>':'')+(results?'<div class="search-document-results">'+results+'</div>':'')||'<p class="empty-message">Ничего не найдено. Попробуйте другое слово.</p>')+(state.settings.trayShowAgent!==false?ask:'');
 }
 export function showLauncher(searchMode = false) {
-  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.label}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
+  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">${brandLogo(28, 'color')}</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.label}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
   autoFocus($('#launcher-search'));
   $('#launcher-search')?.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing || !e.target.value.trim()) return;
@@ -171,7 +175,7 @@ export function lockScreen(power = false) {
   closeOverlay();
   const el = document.createElement('div');
   el.className = 'lock-screen';
-  el.innerHTML = power ? `<span class="lock-brand">k.</span><h1>До скорого.</h1><p>Ваше пространство будет ждать.</p><button class="primary-button" data-unlock>${icon('power')} Включить KarrentaOS</button>` : `<div class="lock-date">${esc($('#desktop-date').textContent)}</div><div class="lock-clock">${esc($('#desktop-clock').textContent)}</div><div class="lock-user"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><b>${esc(state.settings.name)}</b></div><button class="primary-button" data-unlock>${icon('lock')} Вернуться в пространство</button><p>Нажмите Enter, чтобы продолжить</p>`;
+  el.innerHTML = power ? `<span class="lock-brand">${brandLogo(56, 'color')}</span><h1>До скорого.</h1><p>Ваше пространство будет ждать.</p><button class="primary-button" data-unlock>${icon('power')} Включить KarrentaOS</button>` : `<div class="lock-date">${esc($('#desktop-date').textContent)}</div><div class="lock-clock">${esc($('#desktop-clock').textContent)}</div><div class="lock-user"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><b>${esc(state.settings.name)}</b></div><button class="primary-button" data-unlock>${icon('lock')} Вернуться в пространство</button><p>Нажмите Enter, чтобы продолжить</p>`;
   desktop.append(el);
   shuttingDown = true;
   const unlock = () => { el.remove(); shuttingDown = false; };

@@ -1,5 +1,6 @@
 import { local, formatTime, api } from './shared.js';
 import { icon } from '../ui/icons.js';
+import { renderMusicModern } from './music-modern.js';
 
 // 5.2: настоящая музыка вместо гула. До 5.2 «трек» был тремя синусоидами одного аккорда, которые звучали
 // непрерывно и слегка расходились по высоте — получался плывущий гул. Теперь каждый трек — генеративный
@@ -98,6 +99,10 @@ export function renderMusic() {
   const s = local.music, t = tracks[s.track], pct = (s.elapsed / t.duration * 100).toFixed(2), listOpen = s.list !== false;
   const bars = '<span class="as-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
   const total = tracks.reduce((n, x) => n + x.duration, 0);
+  const design = api?.state?.settings?.design;
+  if (['mosaic', 'material'].includes(design)) {
+    return renderMusicModern(design, { s, t, tracks, pct, bars, total, listOpen, formatTime, icon });
+  }
   return `<div class="air-music tone-${t.color} ${s.playing ? 'is-playing' : ''} ${listOpen ? 'with-list' : ''} ${s.list === undefined ? 'auto-list' : ''}">
     <div class="air-music-aura" aria-hidden="true"><i></i><i></i><i></i></div>
     <section class="air-music-stage">
@@ -141,6 +146,6 @@ export function musicClick(id, e, root, action, key, file) {
   if (action === 'music-next') changeTrack(1);
   if (action === 'music-prev') changeTrack(-1);
   if (action === 'music-track') changeTrack(Number(key), true);
-  if (action === 'music-list') { const shown = local.music.list ?? (root.querySelector('.air-music')?.offsetWidth >= 640); local.music.list = !shown; api.refresh('music'); }
+  if (action === 'music-list') { const shown = local.music.list ?? (root.querySelector('.air-music, .mos-music, .knt-music')?.offsetWidth >= 640); local.music.list = !shown; api.refresh('music'); }
   if (action === 'music-like') { local.music.liked = !local.music.liked; api.refresh('music'); }
 }

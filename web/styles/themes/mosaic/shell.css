@@ -95,6 +95,8 @@
   & :is(.as-app-paint,[data-tile=paint]) { --tile:#a42d75 }
   & :is(.as-app-windows,[data-tile=windows]) { --tile:#006e93 }
   & :is(.as-app-agent,[data-tile=agent]) { --tile:#5144b8 }
+  & :is(.as-app-games,[data-tile=games]) { --tile:#6c3bc4 }
+  & :is(.as-app-ide,[data-tile=ide]) { --tile:#0e7490 }
   & .app-icon.as-app { grid-template:100% / 100%; background:var(--tile) !important; color:white; border-radius:18%; text-shadow:none }
   & .app-icon.as-app > .as-art { display:none }
   & .app-icon.as-app > .mosaic-art { display:block; width:63%; height:63%; color:inherit; filter:none }
@@ -126,9 +128,9 @@
   & .launcher-grid:has(.empty-message) { display:block }
 }
 @media(min-width:700px) {
-  #desktop[data-design=mosaic] .launcher-popup { width:min(678px,calc(100vw / var(--ui-scale,1) - 32px)) }
-  #desktop[data-design=mosaic] .launcher-grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
-  #desktop[data-design=mosaic] .launcher-grid > :is([data-tile=calendar],[data-tile=notes],[data-tile=tasks],[data-tile=focus],[data-tile=about]) { grid-column:span 2 }
+  #desktop[data-design=mosaic] .launcher-popup { width:min(760px,calc(100vw / var(--ui-scale,1) - 32px)) }
+  #desktop[data-design=mosaic] .launcher-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #desktop[data-design=mosaic] .launcher-grid > :is([data-tile=calendar],[data-tile=notes],[data-tile=tasks],[data-tile=games],[data-tile=ide],[data-tile=browser],[data-tile=agent]) { grid-column:span 2 }
   #desktop[data-design=mosaic] .launcher-entry .launcher-app:has(small) { padding-left:62px; justify-content:center }
   #desktop[data-design=mosaic] .launcher-entry .launcher-app:has(small) .app-icon { top:calc(50% - 19px); left:13px; width:38px; height:38px }
   #desktop[data-design=mosaic] .launcher-entry .launcher-app:has(small) span + span { font-size:17px }
@@ -148,4 +150,205 @@
   --tile-surface:#122345; --tile-panel:#1c3258; --tile-low:#0b1a34;
   --tile-ink:#f7faff; --tile-muted:#c3d2ee; --tile-action:#a7ebda; --tile-on-action:#073b3a;
   --tile-field:#2b3b59; --tile-line:#ffffff20; --tile-select:#334e7c; --tile-focus:#aff5e5;
+}
+
+/* Mosaic customization: palettes, radius, grid gap, motifs, live data, header style. */
+#desktop[data-design=mosaic] {
+  & :is(.board-cell,.launcher-entry,.mos-kpi-tile,.mos-ag-tile,.mos-br-tile,.mos-about-tile,.mos-set-tile,.mos-btn) {
+    border-radius:var(--mos-radius,5px);
+  }
+  & :is(.launcher-grid,.board-pins,.board-grid,.mos-set-tiles,.mos-ag-tiles,.mos-br-grid,.mos-about-grid,.mos-br-tiles,.mos-about-features) {
+    gap:var(--mos-gap,10px);
+  }
+  &[data-mosaic-motifs=false] :is(.board-cell.folder,.mos-kpi-tile,.mos-ag-tile,.mos-br-tile,.mos-about-tile,.mos-set-tile,.theme-pg-tile)::before {
+    display:none;
+  }
+  &[data-mosaic-live-tiles=false] .launcher-app small { display:none }
+  &[data-mosaic-header=accent] .window.active:not(.window-terminal,.window-files,.window-windows) .window-titlebar {
+    background:var(--tile-action); color:var(--tile-on-action); box-shadow:none;
+  }
+  &[data-mosaic-header=accent] .window.active:not(.window-terminal,.window-files,.window-windows) .window-titlebar :is(.window-app-label,.window-controls button,.icon) {
+    color:var(--tile-on-action);
+  }
+  &[data-mosaic-header=compact] .window:not(.window-files,.window-windows) .window-titlebar {
+    height:36px; min-height:36px;
+  }
+}
+
+/* Vivid palette */
+#desktop[data-design=mosaic][data-mosaic-palette=vivid] {
+  --tile-action:#0057d9; --tile-on-action:#fff; --tile-focus:#b31d6b;
+  & :is(.as-app-browser,[data-tile=browser]) { --tile:#008291 }
+  & :is(.as-app-notes,[data-tile=notes]) { --tile:#c43e00 }
+  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#6a1fd6 }
+  & :is(.as-app-music,[data-tile=music]) { --tile:#c20f5c }
+  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#0057d9 }
+  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#2d4c8c }
+  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#101d3b }
+  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#36506e }
+  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#007a52 }
+  & :is(.as-app-focus,[data-tile=focus]) { --tile:#c62828 }
+  & :is(.as-app-paint,[data-tile=paint]) { --tile:#a81c74 }
+  & :is(.as-app-windows,[data-tile=windows]) { --tile:#0066a8 }
+  & :is(.as-app-agent,[data-tile=agent]) { --tile:#4b32d4 }
+  & :is(.as-app-games,[data-tile=games]) { --tile:#7b22ce }
+  & :is(.as-app-ide,[data-tile=ide]) { --tile:#0369a1 }
+  & .board-cell.tone-0 { --folder:#0057d9 }
+  & .board-cell.tone-1 { --folder:#007a68 }
+  & .board-cell.tone-2 { --folder:#6a1fd6 }
+  & .board-cell.tone-3 { --folder:#c20f5c }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#0057d9 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#007a68 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#6a1fd6 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#c20f5c }
+  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#c43e00 }
+  & .mos-br-tile.t5 { background:#0066a8 }
+}
+#desktop.dark[data-design=mosaic][data-mosaic-palette=vivid] {
+  --tile-action:#8bc2ff; --tile-on-action:#04285d; --tile-focus:#ff9bc7;
+}
+
+/* Warm palette */
+#desktop[data-design=mosaic][data-mosaic-palette=warm] {
+  --tile-action:#a13c0c; --tile-on-action:#fff; --tile-focus:#7c2d12;
+  & :is(.as-app-browser,[data-tile=browser]) { --tile:#0f6b66 }
+  & :is(.as-app-notes,[data-tile=notes]) { --tile:#a9440e }
+  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#8c355f }
+  & :is(.as-app-music,[data-tile=music]) { --tile:#a82843 }
+  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#9a4b10 }
+  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#5f4c41 }
+  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#2d201a }
+  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#634d42 }
+  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#2e6b3f }
+  & :is(.as-app-focus,[data-tile=focus]) { --tile:#a92e1f }
+  & :is(.as-app-paint,[data-tile=paint]) { --tile:#943062 }
+  & :is(.as-app-windows,[data-tile=windows]) { --tile:#1d6473 }
+  & :is(.as-app-agent,[data-tile=agent]) { --tile:#753e6f }
+  & :is(.as-app-games,[data-tile=games]) { --tile:#6f458a }
+  & :is(.as-app-ide,[data-tile=ide]) { --tile:#1f6f78 }
+  & .board-cell.tone-0 { --folder:#a14412 }
+  & .board-cell.tone-1 { --folder:#2e6b4f }
+  & .board-cell.tone-2 { --folder:#8c355f }
+  & .board-cell.tone-3 { --folder:#a82843 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#a14412 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#2e6b4f }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#8c355f }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#a82843 }
+  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#9a4b10 }
+  & .mos-br-tile.t5 { background:#1d6473 }
+}
+#desktop.dark[data-design=mosaic][data-mosaic-palette=warm] {
+  --tile-action:#ffc08a; --tile-on-action:#4a1c03; --tile-focus:#ffd7a6;
+}
+
+/* Nordic palette */
+#desktop[data-design=mosaic][data-mosaic-palette=nordic] {
+  --tile-action:#1c5a78; --tile-on-action:#fff; --tile-focus:#2b6cb0;
+  & :is(.as-app-browser,[data-tile=browser]) { --tile:#1c6a73 }
+  & :is(.as-app-notes,[data-tile=notes]) { --tile:#526880 }
+  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#4c567d }
+  & :is(.as-app-music,[data-tile=music]) { --tile:#5c4b6e }
+  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#1f5f8b }
+  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#3c5266 }
+  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#162430 }
+  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#445869 }
+  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#21665b }
+  & :is(.as-app-focus,[data-tile=focus]) { --tile:#6b4e57 }
+  & :is(.as-app-paint,[data-tile=paint]) { --tile:#564a6c }
+  & :is(.as-app-windows,[data-tile=windows]) { --tile:#1c5a78 }
+  & :is(.as-app-agent,[data-tile=agent]) { --tile:#395585 }
+  & :is(.as-app-games,[data-tile=games]) { --tile:#4d4685 }
+  & :is(.as-app-ide,[data-tile=ide]) { --tile:#1b627a }
+  & .board-cell.tone-0 { --folder:#1f5f8b }
+  & .board-cell.tone-1 { --folder:#1c6a73 }
+  & .board-cell.tone-2 { --folder:#4c567d }
+  & .board-cell.tone-3 { --folder:#5c4b6e }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#1f5f8b }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#1c6a73 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#4c567d }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#5c4b6e }
+  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#526880 }
+  & .mos-br-tile.t5 { background:#21665b }
+}
+#desktop.dark[data-design=mosaic][data-mosaic-palette=nordic] {
+  --tile-action:#9ad8f0; --tile-on-action:#062f42; --tile-focus:#b3e5fc;
+}
+
+/* Monochrome palette */
+#desktop[data-design=mosaic][data-mosaic-palette=mono] {
+  --tile-action:#22262e; --tile-on-action:#fff; --tile-focus:#000;
+  & :is(.as-app-browser,[data-tile=browser]) { --tile:#343942 }
+  & :is(.as-app-notes,[data-tile=notes]) { --tile:#454b54 }
+  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#2c3038 }
+  & :is(.as-app-music,[data-tile=music]) { --tile:#3d424c }
+  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#262a31 }
+  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#4d535d }
+  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#15181d }
+  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#3f454e }
+  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#30353d }
+  & :is(.as-app-focus,[data-tile=focus]) { --tile:#4b5059 }
+  & :is(.as-app-paint,[data-tile=paint]) { --tile:#383d46 }
+  & :is(.as-app-windows,[data-tile=windows]) { --tile:#2a2f37 }
+  & :is(.as-app-agent,[data-tile=agent]) { --tile:#22262e }
+  & :is(.as-app-games,[data-tile=games]) { --tile:#353a44 }
+  & :is(.as-app-ide,[data-tile=ide]) { --tile:#1e242d }
+  & .board-cell.tone-0 { --folder:#262a31 }
+  & .board-cell.tone-1 { --folder:#393f48 }
+  & .board-cell.tone-2 { --folder:#4b515c }
+  & .board-cell.tone-3 { --folder:#31363e }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#262a31 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#393f48 }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#4b515c }
+  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#31363e }
+  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#444a53 }
+  & .mos-br-tile.t5 { background:#20242a }
+}
+#desktop.dark[data-design=mosaic][data-mosaic-palette=mono] {
+  --tile-action:#e4e7ec; --tile-on-action:#12151a; --tile-focus:#fff;
+}
+
+/* Interactive theme playground (works in Мозаика, Контур, and AstraSky, light + dark). */
+#desktop .theme-playground {
+  display:grid; gap:14px; padding:16px;
+  background:var(--as-card-solid,var(--kos-surface-2));
+  border:1px solid var(--as-line); border-radius:var(--as-r-lg,14px);
+}
+#desktop .theme-pg-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap }
+#desktop .theme-pg-head b { font:600 15px/1.3 var(--user-font); color:var(--ink) }
+#desktop .theme-pg-head small { font:400 12px/1.3 var(--user-font); color:var(--muted) }
+#desktop .theme-pg-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+#desktop .theme-pg-controls .as-seg { display:inline-flex; flex:none }
+#desktop .theme-pg-controls .as-seg button { padding-inline:12px; min-height:36px }
+#desktop .theme-pg-switch { display:inline-flex; align-items:center; gap:8px; font:500 13px/1 var(--user-font); color:var(--ink); cursor:pointer }
+#desktop .theme-pg-range { display:inline-flex; align-items:center; gap:8px; flex:1 1 160px; min-width:140px; max-width:260px }
+#desktop .theme-pg-range input { flex:1; min-width:90px }
+#desktop .theme-pg-range output { font:500 12px/1 var(--user-font); color:var(--muted); min-width:34px; text-align:right }
+#desktop .theme-pg-tiles {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--mos-gap,10px);
+}
+#desktop .theme-pg-tile {
+  position:relative; overflow:hidden; isolation:isolate;
+  display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start;
+  min-height:74px; padding:12px; color:#fff;
+  border-radius:var(--mos-radius,5px);
+  font:600 13px/1.2 var(--user-font);
+}
+#desktop .theme-pg-tile::before {
+  content:""; position:absolute; right:-18px; top:-22px; width:64px; height:64px;
+  border-radius:50%; background:#ffffff26; z-index:-1; pointer-events:none;
+}
+#desktop .theme-pg-tile:nth-child(even)::before { border-radius:10px; transform:rotate(20deg) }
+#desktop .theme-pg-tile .icon { width:22px; height:22px; flex:none; color:#fff }
+#desktop .theme-pg-tile.t0 { background:#245cce }
+#desktop .theme-pg-tile.t1 { background:#007369 }
+#desktop .theme-pg-tile.t2 { background:#7345bc }
+#desktop .theme-pg-tile.t3 { background:#b43459 }
+#desktop[data-design=material] .theme-pg-tile { border-radius:16px }
+#desktop[data-design=astrasky] .theme-pg-tile { border-radius:14px }
+#desktop[data-design=material][data-kontur-shape=compact] .theme-pg-tile { border-radius:10px }
+@container app-window (width < 460px) {
+  #desktop .theme-playground { padding:12px; gap:12px }
+  #desktop .theme-pg-tiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #desktop .theme-pg-controls { gap:8px }
+  #desktop .theme-pg-range { flex-basis:100%; max-width:none }
 }

@@ -1,6 +1,7 @@
 import { api, ui, changed } from './extras-shared.js';
 import { esc, icon } from '../ui/icons.js';
 import { skyEmpty } from '../ui/empty.js';
+import { renderTasksModern } from './tasks-modern.js';
 
 export const plansLabel=n=>`${n} ${n%100>=11&&n%100<=14?'задач':n%10===1?'задача':n%10>=2&&n%10<=4?'задачи':'задач'} в планах`;
 // 5.4 «Простор»: одна спокойная лента — «Сегодня», «Позже», «Когда-нибудь» и свёрнутое «Готово».
@@ -18,6 +19,12 @@ export function renderTasks() {
   const groups=[['today','Сегодня','sun',open.filter(t=>t.due&&t.due<=today)],['later','Позже','calendar',open.filter(t=>t.due&&t.due>today)],['someday','Когда-нибудь','cloud',open.filter(t=>!t.due)]].filter(g=>g[3].length);
   const {doneToday,left,percent}=dayProgress(all,today),overdue=open.filter(t=>t.due&&t.due<today).length;
   const when=t=>t.due?(t.due===today?'Сегодня':t.due===tomorrow?'Завтра':t.due<today?'Просрочено · '+new Date(t.due+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):new Date(t.due+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})):'';
+  const design=api.state.settings?.design;
+  if(design==='mosaic'||design==='material'){
+    const priorityCount=open.filter(t=>t.priority).length;
+    const subtitle=!all.length?'Освободите голову для новых идей.':left?`Осталось на сегодня: ${left}${overdue?` · <b class="task-warn">просрочено ${overdue}</b>`:''}`:doneToday?'На сегодня всё сделано. Можно выдохнуть.':open.length?'На сегодня ничего срочного.':'Все планы выполнены.';
+    return renderTasksModern(design,{all,open,done,groups,doneToday,left,percent,overdue,priorityCount,subtitle,when,doneOpen:Boolean(ui.tasksDone),today});
+  }
   const row=t=>`<article class="air-task ${t.done?'done':''} ${t.priority?'priority':''} ${!t.done&&t.due&&t.due<today?'overdue':''}"><button data-extra="task-toggle" data-id="${esc(t.id)}" role="checkbox" aria-checked="${t.done}" aria-label="${t.done?'Вернуть в планы':'Завершить'} ${esc(t.title)}" class="air-check">${icon('check')}</button><div class="air-task-text"><b>${esc(t.title)}</b>${t.due||t.priority?`<small>${t.due?`<span class="air-task-due">${esc(when(t))}</span>`:''}${t.priority?`<span class="air-task-flag">${icon('starFill')}Важное</span>`:''}</small>`:''}</div><div class="air-task-actions"><button class="icon-button ${t.priority?'starred':''}" data-extra="task-priority" data-id="${esc(t.id)}" aria-label="Важность ${esc(t.title)}" aria-pressed="${Boolean(t.priority)}">${icon(t.priority?'starFill':'star')}</button><button class="icon-button" data-extra="task-remove" data-id="${esc(t.id)}" aria-label="Удалить задачу ${esc(t.title)}">${icon('trash')}</button></div></article>`;
   const r=26,len=2*Math.PI*r;
   const subtitle=!all.length?'Освободите голову для новых идей.':left?`Осталось на сегодня: ${left}${overdue?` · <b class="air-warn">просрочено ${overdue}</b>`:''}`:doneToday?'На сегодня всё сделано. Можно выдохнуть.':open.length?'На сегодня ничего срочного.':'Все планы выполнены.';

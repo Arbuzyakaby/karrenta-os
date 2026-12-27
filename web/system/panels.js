@@ -1,6 +1,7 @@
 // Панели KarrentaOS 4.0: верхней панели больше нет. Часы, поиск, статус и уведомления живут в трее Dock
 // или в капле в углу (corner-drop.js). Меню по правой кнопке (или удержанию) и перетаскивание Dock — здесь.
 import { icon, appIcon, apps, esc } from '../ui/icons.js';
+import { brandLogo } from '../ui/brand.js';
 import { haptic } from './touch.js';
 import { appOf } from './instances.js';
 import { px, viewWidth, viewHeight, rect as screenRect } from './scale.js';
@@ -8,12 +9,13 @@ import { DEFAULT_PINNED } from '../core/settings-schema.js';
 
 export { DEFAULT_PINNED };
 
-// Части подписи часов: время (с секундами по желанию) и дата — для трея, капли и подсказок.
+import { localeTag } from '../core/i18n.js';
 export function clockParts(now, settings) {
   const zone = settings.clockZone === 'local' ? undefined : settings.clockZone || 'Europe/Minsk';
-  const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: settings.traySeconds ? '2-digit' : undefined, timeZone: zone, hour12: settings.clockFormat === '12' });
-  const date = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: zone }).replace('.', '');
-  const weekday = now.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: zone });
+  const loc = localeTag(settings.language);
+  const time = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', second: settings.traySeconds ? '2-digit' : undefined, timeZone: zone, hour12: settings.clockFormat === '12' });
+  const date = now.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: zone }).replace('.', '');
+  const weekday = now.toLocaleDateString(loc, { weekday: 'short', timeZone: zone });
   return { time, date: settings.trayClock === 'time' ? '' : settings.trayClock === 'full' ? `${weekday}, ${date}` : date };
 }
 // Подпись часов одной строкой: только время, с датой или с днём недели.
@@ -52,7 +54,7 @@ export function renderDockBar({ settings: s, windows, focused, unread = 0 }) {
     return `<button class="kd-item ${count ? 'running' : ''} ${minimized ? 'minimized' : ''} ${appOf(focused) === id ? 'focused' : ''} ${count > 1 ? 'kd-multi' : ''}" data-open="${id}" data-dock-app="${id}" aria-label="${esc(apps[id].title)}${count > 1 ? `, окон: ${count}` : count ? ', открыто' : ''}">${appIcon(id)}<span class="kd-label">${esc(apps[id].title)}</span><span class="kd-dot">${count > 1 ? '<i></i>'.repeat(Math.min(count, 3) - 1) : ''}</span></button>`;
   };
   const parts = [
-    s.dockLauncher ? `<button class="kd-item kd-launcher" data-shell="launcher" aria-label="Все приложения"><span class="kd-launcher-icon">${icon('grid')}</span><span class="kd-label">Все приложения</span></button>` : '',
+    s.dockLauncher ? `<button class="kd-item kd-launcher" data-shell="launcher" aria-label="Все приложения"><span class="kd-launcher-icon">${icon('brand')}</span><span class="kd-label">Все приложения</span></button>` : '',
     pinned.map(item).join(''),
     recent.map(item).join(''),
     s.dockTrash ? item('trash') : '',
@@ -88,7 +90,7 @@ export function panelMenu(kind, { settings: s, app, running, minimized, windowLi
 }
 // Меню системы: раньше открывалось знаком k. на верхней панели, теперь — с лаунчера, капли и трея.
 export function systemMenu(version = '') {
-  return `<div class="kp-menu system-menu"><div class="kp-menu-head"><span class="kp-menu-glyph kp-mark">k.</span><b>KarrentaOS</b>${version ? `<small>${esc(version)}</small>` : ''}</div>
+  return `<div class="kp-menu system-menu"><div class="kp-menu-head"><span class="kp-menu-glyph kp-mark">${brandLogo(24, 'color')}</span><b>KarrentaOS</b>${version ? `<small>${esc(version)}</small>` : ''}</div>
     <button class="kp-menu-item" data-open="about">${icon('info')}О KarrentaOS</button><button class="kp-menu-item" data-open="settings">${icon('settings')}Настройки</button><hr>
     <button class="kp-menu-item" data-shell="showdesktop">${icon('desktop')}Показать рабочий стол<kbd>Ctrl+Alt+D</kbd></button><button class="kp-menu-item" data-shell="overview">${icon('layout')}Обзор окон<kbd>Ctrl+Alt+O</kbd></button><hr>
     <button class="kp-menu-item" data-shell="guest">${icon('leaf')}Гостевой сеанс</button><button class="kp-menu-item" data-shell="lock">${icon('lock')}Заблокировать</button><button class="kp-menu-item" data-shell="restart">${icon('refresh')}Перезагрузить</button><button class="kp-menu-item" data-shell="power">${icon('power')}Выключить</button></div>`;

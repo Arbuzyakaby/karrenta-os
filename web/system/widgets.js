@@ -1,6 +1,7 @@
 import { icon, esc, apps, appIcon } from '../ui/icons.js';
 import { px, rect as screenRect } from './scale.js';
 import { focusRemaining } from '../apps/focus/clock.js';
+import { localeTag } from '../core/i18n.js';
 
 // Desktop widget engine: grid placement, three sizes, edit mode, gallery.
 export const SIZES = { S: [2, 2], M: [4, 2], L: [4, 4] };
@@ -63,20 +64,20 @@ export const WIDGET_TYPES = {
   } },
   reminder: { title:'Следующее напоминание', cat:'plans', desc:'Ближайшее уведомление из расписания', sizes:['S','M'], render() {
     const item = (api.state.agentSchedule||[]).filter(s=>s.action==='notify').sort((a,b)=>a.at-b.at)[0];
-    return item ? '<div class="kw-text"><small>'+esc(new Date(item.at).toLocaleString('ru-RU',{timeZone:mainZone(),dateStyle:'short',timeStyle:'short'}))+'</small><b>'+esc(item.text)+'</b></div>' : empty('clock','Нет напоминаний');
+    return item ? '<div class="kw-text"><small>'+esc(new Date(item.at).toLocaleString(localeTag(api?.state?.settings?.language),{timeZone:mainZone(),dateStyle:'short',timeStyle:'short'}))+'</small><b>'+esc(item.text)+'</b></div>' : empty('clock','Нет напоминаний');
   } },
   bridge: { title:'Windows-мост', cat:'system', desc:'Подключение локального моста', sizes:['S','M'], render() {
     return '<button class="kw-text" data-open="windows">'+icon('windows')+'<b>Windows-мост</b><small>'+esc(api.bridgeStatus())+'</small></button>';
   } },
   clock: { title: 'Часы', cat: 'time', desc: 'Аналоговые и цифровые, с мировым временем', sizes: ['S', 'M', 'L'], render(size) {
-    const z = mainZone(), date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+    const z = mainZone(), date = new Date().toLocaleDateString(localeTag(api?.state?.settings?.language), { weekday: 'long', day: 'numeric', month: 'long' });
     if (size === 'S') return analog(z);
     const big = `<div class="kw-time"><span data-w-clock="${esc(z || '')}">${hm(z)}</span><small>${esc(date)}</small></div>`;
     if (size === 'M') return big;
     return big + `<div class="kw-zones">${ZONES.slice(1).map(([n, tz]) => `<div><span>${n}</span><b data-w-clock="${tz}">${hm(tz)}</b></div>`).join('')}</div>`;
   } },
   date: { title: 'Дата', cat: 'time', desc: 'Сегодня, события и календарь месяца', sizes: ['S', 'M', 'L'], open: 'calendar', render(size) {
-    const now = new Date(), wd = now.toLocaleDateString('ru-RU', { weekday: 'long' }), mo = now.toLocaleDateString('ru-RU', { month: 'long' });
+    const now = new Date(), loc = localeTag(api?.state?.settings?.language), wd = now.toLocaleDateString(loc, { weekday: 'long' }), mo = now.toLocaleDateString(loc, { month: 'long' });
     const head = `<div class="kw-date"><small class="kw-eyebrow">${wd}</small><b class="kw-huge">${now.getDate()}</b><small>${mo}</small></div>`;
     if (size === 'S') return head;
     const ev = eventsOn(todayKey());
@@ -86,7 +87,7 @@ export const WIDGET_TYPES = {
   } },
   week: { title: 'Неделя', cat: 'time', desc: 'Дни недели с отметками событий', sizes: ['M'], open: 'calendar', render() {
     const now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    return `<div class="kw-week">${[...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const key = d.toLocaleDateString('en-CA'); return `<div class="${key === todayKey() ? 'today' : ''}"><small>${d.toLocaleDateString('ru-RU', { weekday: 'short' })}</small><b>${d.getDate()}</b><i class="${eventsOn(key).length ? 'has' : ''}"></i></div>`; }).join('')}</div>`;
+    return `<div class="kw-week">${[...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const key = d.toLocaleDateString('en-CA'); return `<div class="${key === todayKey() ? 'today' : ''}"><small>${d.toLocaleDateString(localeTag(api?.state?.settings?.language), { weekday: 'short' })}</small><b>${d.getDate()}</b><i class="${eventsOn(key).length ? 'has' : ''}"></i></div>`; }).join('')}</div>`;
   } },
   focus: { title: 'Фокус', cat: 'plans', desc: 'Таймер сосредоточенной работы', sizes: ['S', 'M'], open: 'focus', render(size) {
     const f = api.state.focus, left = focusRemaining(f), run = !!f.endAt;

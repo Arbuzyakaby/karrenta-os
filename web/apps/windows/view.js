@@ -1,4 +1,5 @@
 import { icon, esc } from '../../ui/icons.js';
+import { renderWindowsModern } from './modern.js';
 
 // Мост Windows 3.7 в духе HarmonyOS: крупный заголовок, шар из точек, вокруг него диски и флешки,
 // ниже — быстрые действия и сгруппированные карточки. Всё, что перетащили на шар, уходит на другую сторону:
@@ -45,7 +46,10 @@ function sharedCard(w) {
 const clipboardCard = w => `<section class="bh-group"><header class="bh-group-head"><h3>Буфер обмена Windows</h3></header><div class="bh-card bh-card-pad"><textarea class="bh-clip" data-extra-field="clipboard" aria-label="Текст буфера обмена Windows" placeholder="Текст для Windows. Или перетащите выделенный текст на шар." maxlength="100000">${esc(w.clipboard)}</textarea><div class="bh-actions"><button class="bh-pill" data-extra="bridge-paste">${icon('download')}Взять из Windows</button><button class="bh-pill hot" data-extra="bridge-copy">${icon('upload')}Отправить</button></div></div></section>`;
 const transfersCard = w => w.transfers.length ? `<section class="bh-group"><header class="bh-group-head"><h3>Передачи</h3>${w.transfers.some(t => t.status !== 'active') ? '<button class="bh-link" data-extra="bridge-clear">Очистить</button>' : ''}</header><div class="bh-card">${w.transfers.slice(0, 6).map(transferRow).join('')}</div></section>` : '';
 
-export function renderWindowsView(api, w, { local = true } = {}) {
+export function renderWindowsView(api, w, opts = {}) {
+  const design = api?.state?.settings?.design;
+  if (['mosaic', 'material'].includes(design)) return renderWindowsModern(design, api, w, opts);
+  const { local = true } = opts;
   const head = (title, sub, extra = '') => `<header class="bh-head"><div><h1>${title}</h1><p class="bh-sub">${sub}</p></div>${extra}</header>`;
   if (!local) return `<div class="bh-app">${head('Мост Windows', 'Работает в локальной KarrentaOS')}${stage(w, false, '')}<div class="bh-intro"><ol><li>Скачайте пакет и распакуйте.</li><li>Поставьте Node.js 22 или новее.</li><li>Запустите Start-Karrenta.cmd.</li></ol><div class="bh-actions center"><a class="bh-pill hot big" href="./downloads/karrenta-windows.zip" download>${icon('download')}Скачать для Windows</a><a class="bh-pill big" href="http://127.0.0.1:4173/" target="_blank" rel="noopener">Открыть локальную</a></div></div></div>`;
   if (!w.connected) return `<div class="bh-app">${head('Мост Windows', 'Не подключён')}${stage(w, false, '')}<div class="bh-intro"><h2>Перетащите — и оно уже в Windows</h2><p>Файлы, текст и ссылки на шар попадают на другую сторону. Флешки появляются рядом с ним.</p><button class="bh-pill hot big" data-extra="bridge-connect" ${w.busy ? 'disabled' : ''}>${icon('link')}${w.busy ? 'Подключение…' : 'Подключить'}</button>${w.error ? `<p class="bh-error" role="alert">${esc(w.error)}</p>` : ''}</div></div>`;

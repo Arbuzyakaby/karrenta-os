@@ -4,6 +4,88 @@ import { icon, esc } from './icons.js';
 import { viewWidth, viewHeight, rect as screenRect } from '../system/scale.js';
 
 let menu = null;
+let bubbleRoot = null;
+let sliderBubble = null;
+let activeRange = null;
+let bubbleHideTimer = null;
+
+function expressiveEnabled(root = bubbleRoot || document.querySelector('#desktop')) {
+  return Boolean(root && root.dataset.design === 'material' && root.dataset.konturExpressive !== 'false');
+}
+
+function formatSliderValue(range) {
+  if (range.dataset.field === 'music-seek') {
+    const total = Math.max(0, Math.round(Number(range.value) || 0));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  }
+  if (range.dataset.unit) return `${range.value}${range.dataset.unit}`;
+  const out = range.nextElementSibling?.matches?.('output, [data-pa-out]')
+    ? range.nextElementSibling
+    : range.parentElement?.querySelector?.('output, [data-pa-out]');
+  if (out) {
+    const text = out.textContent?.trim() || '';
+    const match = text.match(/(%|px|°|мс|ms|с|s)$/i);
+    if (match) return `${range.value}${match[1]}`;
+  }
+  if (range.dataset.systemRange === 'brightness' || range.dataset.systemRange === 'volume') {
+    return `${range.value}%`;
+  }
+  return String(range.value);
+}
+
+function ensureBubble() {
+  const host = bubbleRoot || document.querySelector('#desktop');
+  if (!host) return null;
+  if (sliderBubble && sliderBubble.parentElement === host) return sliderBubble;
+  sliderBubble?.remove();
+  sliderBubble = document.createElement('div');
+  sliderBubble.className = 'knt-slider-bubble';
+  sliderBubble.setAttribute('aria-hidden', 'true');
+  host.append(sliderBubble);
+  return sliderBubble;
+}
+
+function positionBubble(range, bubble) {
+  const r = screenRect(range);
+  const rawFill = parseFloat(range.style.getPropertyValue('--fill-n'));
+  const part = Number.isFinite(rawFill)
+    ? Math.max(0, Math.min(1, rawFill))
+    : (() => {
+      const min = Number(range.min || 0), max = Number(range.max || 100), value = Number(range.value);
+      return max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+    })();
+  const x = r.left + 2 + Math.max(0, r.width - 4) * part;
+  const vw = viewWidth();
+  const halfW = (bubble.offsetWidth || 40) / 2;
+  const left = Math.max(halfW + 8, Math.min(vw - halfW - 8, x));
+  const top = Math.max(8, r.top - (bubble.offsetHeight || 28) - 8);
+  bubble.style.left = `${left}px`;
+  bubble.style.top = `${top}px`;
+}
+
+export function showSliderBubble(range) {
+  if (!range?.matches?.('input[type="range"]') || !range.isConnected) return;
+  if (!expressiveEnabled()) { hideSliderBubble(); return; }
+  clearTimeout(bubbleHideTimer);
+  bubbleHideTimer = null;
+  fill(range);
+  const bubble = ensureBubble();
+  if (!bubble) return;
+  activeRange = range;
+  bubble.textContent = formatSliderValue(range);
+  positionBubble(range, bubble);
+  bubble.classList.add('visible');
+}
+
+export function hideSliderBubble() {
+  clearTimeout(bubbleHideTimer);
+  bubbleHideTimer = null;
+  if (activeRange) {
+    activeRange.classList.remove('is-dragging');
+    activeRange = null;
+  }
+  sliderBubble?.classList.remove('visible');
+}
 
 function fill(range) {
   const min = Number(range.min || 0), max = Number(range.max || 100), value = Number(range.value);
@@ -152,18 +234,52 @@ export function enhanceControls(root) {
 }
 
 export function initControls(root = document.querySelector('#desktop')) {
+  bubbleRoot = root;
   enhanceControls(root);
   // Приложения перерисовывают окна целиком, поэтому новые элементы подхватываются наблюдателем.
   new MutationObserver(records => {
     if (menu && !menu.button.isConnected) closeMenu();
+    if (activeRange && !activeRange.isConnected) hideSliderBubble();
     for (const record of records) for (const node of record.addedNodes) if (node.nodeType === 1) {
       if (node.matches('select')) enhanceSelect(node);
       else if (node.matches('input[type="range"]')) fill(node);
       else if (node.firstElementChild) enhanceControls(node);
     }
   }).observe(root, { childList: true, subtree: true });
-  root.addEventListener('input', event => { if (event.target.matches?.('input[type="range"]')) fill(event.target); }, true);
+  root.addEventListener('pointerdown', event => {
+    const range = event.target.closest?.('input[type="range"]');
+    if (!range || !expressiveEnabled(root)) return;
+    range.classList.add('is-dragging');
+    showSliderBubble(range);
+  }, true);
+  root.addEventListener('input', event => {
+    if (!event.target.matches?.('input[type="range"]')) return;
+    fill(event.target);
+    if (expressiveEnabled(root) && (event.target === activeRange || event.target.classList.contains('is-dragging') || document.activeElement === event.target)) {
+      showSliderBubble(event.target);
+    }
+  }, true);
+  root.addEventListener('keydown', event => {
+    if (!event.target.matches?.('input[type="range"]')) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) return;
+    if (!expressiveEnabled(root)) return;
+    const range = event.target;
+    requestAnimationFrame(() => {
+      if (!range.isConnected) return;
+      showSliderBubble(range);
+      clearTimeout(bubbleHideTimer);
+      bubbleHideTimer = setTimeout(() => { if (!range.classList.contains('is-dragging')) hideSliderBubble(); }, 850);
+    });
+  }, true);
+  root.addEventListener('blur', event => {
+    if (event.target === activeRange) hideSliderBubble();
+  }, true);
+  document.addEventListener('pointerup', () => { if (activeRange) hideSliderBubble(); }, true);
+  document.addEventListener('pointercancel', () => { if (activeRange) hideSliderBubble(); }, true);
   document.addEventListener('pointerdown', event => { if (menu && !menu.list.contains(event.target) && !menu.button.contains(event.target)) closeMenu(); }, true);
-  addEventListener('resize', () => closeMenu());
-  root.addEventListener('scroll', event => { if (menu && !menu.list.contains(event.target)) closeMenu(); }, true);
+  addEventListener('resize', () => { closeMenu(); if (activeRange) hideSliderBubble(); });
+  root.addEventListener('scroll', event => {
+    if (menu && !menu.list.contains(event.target)) closeMenu();
+    if (activeRange) hideSliderBubble();
+  }, true);
 }

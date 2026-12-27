@@ -3,10 +3,10 @@
 // проверка сохранённых данных, поиск в Настройках, страницы разделов, сброс разделов и инструменты агента.
 
 export const SECTIONS = {
-  personalization: 'Персонализация', sky: 'Небо и материал', desktop: 'Рабочий стол', shell: 'Трей и уголок', dock: 'Dock',
+  personalization: 'Персонализация', shellTheme: 'Мозаика и Контур', sky: 'Небо и материал', desktop: 'Рабочий стол', shell: 'Трей и уголок', dock: 'Dock',
   windows: 'Окна и многозадачность', explorer: 'Проводник', notifications: 'Уведомления', display: 'Экран', sound: 'Звук',
   motion: 'Анимации', accessibility: 'Специальные возможности', time: 'Время и язык', privacy: 'Конфиденциальность',
-  apps: 'Приложения', power: 'Питание', developer: 'Для разработчиков', system: 'Сеть и устройства',
+  apps: 'Приложения', power: 'Питание', telemetry: 'Телеметрия', developer: 'Для разработчиков', system: 'Сеть и устройства',
 };
 // Старые имена разделов (4.x) — для агента и сброса.
 export const SECTION_ALIASES = { appearance: 'personalization', material: 'sky' };
@@ -40,6 +40,20 @@ export const SCHEMA = [
   choice('iconStyle', ['color', 'tinted', 'mono'], 'color', 'personalization', 'Цвет значков', { words: 'иконки монохром оттенок', hint: 'Цветные, в оттенке акцента или монохромные' }),
   choice('iconWeight', ['light', 'normal', 'bold'], 'normal', 'personalization', 'Толщина линий значков', { words: 'иконки линии' }),
   choice('titlebar', ['clear', 'accent', 'sky'], 'clear', 'personalization', 'Заголовки окон', { words: 'шапка заголовок цвет', hint: 'Прозрачные, с оттенком акцента или небесным градиентом' }),
+
+  // ——— Мозаика и Контур ———
+  choice('mosaicPalette', ['classic', 'vivid', 'warm', 'nordic', 'mono'], 'classic', 'shellTheme', 'Палитра плиток', { words: 'мозаика плитки цвета палитра', hint: 'Цветовая гамма живых плиток и папок' }),
+  range('mosaicTileRadius', 0, 12, 5, 'shellTheme', 'Скругление плиток', { unit: ' px', words: 'мозаика углы радиус плитки', hint: 'От строгих 0 px до мягких плиток' }),
+  choice('mosaicGridGap', ['tight', 'normal', 'airy'], 'normal', 'shellTheme', 'Зазор между плитками', { words: 'мозаика сетка интервал отступ' }),
+  bool('mosaicMotifs', true, 'shellTheme', 'Геометрический узор плиток', { words: 'мозаика орнамент круги декор', hint: 'Фоновые фигуры на цветных плитках' }),
+  bool('mosaicLiveTiles', true, 'shellTheme', 'Живые данные на плитках', { words: 'мозаика виджеты счётчики', hint: 'Показывать счётчики и превью на плитках' }),
+  choice('mosaicHeaderStyle', ['surface', 'accent', 'compact'], 'surface', 'shellTheme', 'Заголовки окон в Мозаике', { words: 'мозаика шапка окно цвет' }),
+  choice('konturScheme', ['tonal', 'expressive', 'vibrant', 'neutral', 'monochrome'], 'tonal', 'shellTheme', 'Цветовая схема Контура', { words: 'контур material палитра expressive vibrant monochrome', hint: 'Алгоритм генерации тонов Material 3' }),
+  choice('konturContrast', ['standard', 'medium', 'high'], 'standard', 'shellTheme', 'Контрастность палитры', { words: 'контур контраст читаемость', hint: 'Усиление контраста тональных поверхностей' }),
+  bool('konturExpressive', true, 'shellTheme', 'Живые кнопки и ползунки', { words: 'контур expressive пружины морфинг ползунок кнопки', hint: 'Пружинный морфинг форм и живые ползунки Material 3 Expressive' }),
+  choice('konturShape', ['pill', 'rounded', 'compact'], 'pill', 'shellTheme', 'Форма элементов Контура', { words: 'контур капсулы скругление форма' }),
+  choice('konturSurfaceTone', ['soft', 'tinted', 'clean'], 'soft', 'shellTheme', 'Тон поверхностей', { words: 'контур фон оттенок поверхности' }),
+  bool('konturRipple', true, 'shellTheme', 'Волна при нажатии (Ink Ripple)', { words: 'контур волна ripple клик' }),
 
   // ——— Небо и материал ———
   choice('skyMotion', ['living', 'still'], 'living', 'sky', 'Живое небо', { words: 'анимация облака звёзды движение', hint: 'Звёзды мерцают, облака плывут' }),
@@ -191,6 +205,7 @@ export const SCHEMA = [
   bool('underlineLinks', false, 'accessibility', 'Подчёркивать ссылки'),
 
   // ——— Время и язык ———
+  choice('language', ['ru', 'en'], 'ru', 'time', 'Язык системы', { words: 'language english русский локализация язык', hint: 'Русский или English — применяется ко всей системе' }),
   choice('clockFormat', ['24', '12'], '24', 'time', 'Формат времени'),
   choice('clockZone', ['Europe/Minsk', 'local', 'UTC', 'Europe/Moscow', 'Europe/Kyiv', 'Asia/Almaty', 'Europe/London', 'America/New_York', 'Asia/Tokyo'], 'Europe/Minsk', 'time', 'Часовой пояс'),
   choice('dateStyle', ['long', 'short', 'numeric'], 'long', 'time', 'Формат даты', { words: 'число месяц' }),
@@ -208,6 +223,10 @@ export const SCHEMA = [
 
   // ——— Питание ———
   choice('powerMode', ['balanced', 'saver', 'performance'], 'balanced', 'power', 'Режим питания', { words: 'батарея экономия производительность', hint: 'Экономия выключает живое небо и размытие' }),
+
+  // ——— Телеметрия ———
+  bool('telemetryEnabled', true, 'telemetry', 'Локальная телеметрия и мониторинг', { words: 'телеметрия мониторинг cpu ram fps графики', hint: 'Сбор метрик производительности локально на этом устройстве' }),
+  choice('telemetryInterval', ['1', '2', '5'], '1', 'telemetry', 'Интервал обновления', { words: 'телеметрия частота секунды' }),
 
   // ——— Для разработчиков ———
   bool('devOutlines', false, 'developer', 'Контуры элементов', { words: 'отладка разметка' }),

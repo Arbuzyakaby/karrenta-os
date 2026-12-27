@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 
 const SECTIONS: &[&str] = &[
     "personalization",
+    "shellTheme",
     "sky",
     "desktop",
     "shell",
@@ -20,13 +21,17 @@ const SECTIONS: &[&str] = &[
     "privacy",
     "apps",
     "power",
+    "telemetry",
     "developer",
     "system",
 ];
 
 const SETTING_KEYS: &[&str] = &[
-    "theme", "accent", "wallpaper", "font", "fontWeight", "rounding", "density", "iconShape",
-    "iconStyle", "iconWeight", "titlebar", "skyMotion", "skyStars", "skyDayStars", "skyClouds",
+    "design", "theme", "accent", "wallpaper", "font", "fontWeight", "rounding", "density", "iconShape",
+    "iconStyle", "iconWeight", "titlebar", "mosaicPalette", "mosaicTileRadius", "mosaicGridGap",
+    "mosaicMotifs", "mosaicLiveTiles", "mosaicHeaderStyle", "konturScheme", "konturContrast",
+    "konturExpressive", "konturShape", "konturSurfaceTone", "konturRipple", "skyMotion", "skyStars",
+    "skyDayStars", "skyClouds",
     "meteors", "meteorRate", "aurora", "glassOpacity", "glassBlur", "widgetOpacity", "menuOpacity",
     "reduceTransparency", "rippleOnPress", "wallpaperBlur", "wallpaperDim", "wallpaperSaturation",
     "parallax", "wallpaperFit", "wallpaperPosition", "showClock", "clockStyle", "showGreeting",
@@ -49,9 +54,10 @@ const SETTING_KEYS: &[&str] = &[
     "brightness", "nightLight", "nightLightStrength", "nightLightSchedule", "colorFilter",
     "uiScale", "textSize", "volume", "uiSounds", "soundVolume", "haptics", "motion", "motionScale",
     "springiness", "hoverLift", "touchMode", "contrast", "focusRing", "scrollbars",
-    "letterSpacing", "underlineLinks", "clockFormat", "clockZone", "dateStyle", "weekStart",
+    "letterSpacing", "underlineLinks", "language", "clockFormat", "clockZone", "dateStyle", "weekStart",
     "trackRecent", "autoLock", "lockOnStart", "hideNotificationText", "startupApps",
-    "appsOpenMaximized", "powerMode", "devOutlines", "devFps", "devBuild", "wifi", "bluetooth",
+    "appsOpenMaximized", "powerMode", "telemetryEnabled", "telemetryInterval", "devOutlines",
+    "devFps", "devBuild", "wifi", "bluetooth",
 ];
 
 fn str_prop(description: &str, max_length: u64) -> Value {
@@ -170,6 +176,20 @@ pub fn all_tools() -> &'static Vec<Value> {
             tool("schedule_add", "Запланировать напоминание или задачу для агента. when — через minutes минут или в момент at (YYYY-MM-DDTHH:MM, часовой пояс пользователя). action notify — показать уведомление с text; agent — в назначенное время запустить агента с text как запросом.", json!({ "text": str_prop("Текст напоминания или запрос агенту", 600), "minutes": { "type": "integer", "minimum": 1, "maximum": 10080 }, "at": str_prop("YYYY-MM-DDTHH:MM", 16), "action": { "type": "string", "enum": ["notify", "agent"] }, "repeat": { "type": "string", "enum": ["none", "daily"] } }), &["text"]),
             tool("schedule_list", "Список запланированных напоминаний и задач", json!({}), &[]),
             tool("schedule_cancel", "Отменить запланированное по id", json!({ "id": str_prop("id из schedule_list", 40) }), &["id"]),
+
+            // 6.0: IDE, Browser search/reader, Games, Telemetry, Notes 2.0
+            tool("ide_list_files", "Список проектов и файлов в Студии кода (IDE на Rust)", json!({}), &[]),
+            tool("ide_read_file", "Прочитать файл в Студии кода", json!({ "path": str_prop("Путь к файлу в Студии кода", 500) }), &["path"]),
+            tool("ide_write_file", "Создать или обновить файл в Студии кода и открыть его", json!({ "path": str_prop("Путь к файлу в Студии кода", 500), "content": str_prop("Содержимое файла", 20000) }), &["path", "content"]),
+            tool("ide_search", "Найти текст во всех файлах Студии кода", json!({ "query": str_prop("Поисковый запрос", 200) }), &["query"]),
+            tool("ide_diagnostics", "Проверить синтаксис и диагностику файла в Студии кода", json!({ "path": str_prop("Путь к файлу в Студии кода", 500) }), &["path"]),
+            tool("ide_run", "Запустить файл (.js, .py, .rs, .json, .html) в Студии кода на Rust и вернуть вывод", json!({ "path": str_prop("Путь к файлу в Студии кода", 500) }), &["path"]),
+            tool("browser_search", "Поиск в интернете или Википедии через встроенный Rust-движок Браузера", json!({ "query": str_prop("Поисковый запрос", 300), "engine": { "type": "string", "enum": ["duckduckgo", "wikipedia"], "description": "Поисковый движок" } }), &["query"]),
+            tool("browser_read", "Извлечь чистый текст статьи по http(s) URL через встроенный Rust-движок Браузера", json!({ "url": str_prop("http(s) URL страницы", 2000) }), &["url"]),
+            tool("games_open", "Открыть приложение «Игры» (или конкретную игру) и показать рекорды", json!({ "game": { "type": "string", "enum": ["hub", "snake", "tetris", "minesweeper", "g2048"], "description": "Игра или главный экран hub" } }), &["game"]),
+            tool("telemetry_snapshot", "Получить живую телеметрию системы (CPU, RAM, RSS Rust-сервера, аптайм, запросы)", json!({}), &[]),
+            tool("note_pin", "Закрепить или открепить заметку в Блокноте 2.0", json!({ "id": str_prop("id заметки", 200), "pinned": { "type": "boolean" } }), &["id", "pinned"]),
+            tool("note_template", "Создать заметку по шаблону Блокнота 2.0 и открыть её", json!({ "template": { "type": "string", "enum": ["meeting", "plan", "brief", "journal", "checklist"], "description": "Шаблон заметки" }, "title": str_prop("Своё название заметки (необязательно)", 120) }), &["template"]),
 
             // System status
             tool("system_status", "Текущие дата, время, часовой пояс, версия KarrentaOS и количество заметок, открытых задач и событий сегодня", json!({}), &[]),

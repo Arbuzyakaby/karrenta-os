@@ -1,24 +1,62 @@
 pub mod agent;
 pub mod bridge;
+pub mod browser;
+pub mod calc;
+pub mod cli;
+pub mod crypto;
+pub mod ide;
 pub mod static_files;
+pub mod system;
+pub mod workspace;
 
-use axum::{http::Uri, Router};
+use axum::{http::Uri, middleware, Router};
 use std::{path::PathBuf, sync::Arc};
 
 use agent::{agent_router, AgentState};
 use bridge::{bridge_router, BridgeState};
+use browser::{browser_router, BrowserState};
+use calc::calc_router;
+use ide::{ide_router, IdeState};
+use system::{system_router, telemetry_middleware, SystemState};
+use workspace::{workspace_router, WorkspaceState};
 
 pub fn build_app(
     web_root: PathBuf,
     bridge_state: Arc<BridgeState>,
     agent_state: Arc<AgentState>,
 ) -> Router {
+    let workspace_root = web_root
+        .parent()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(|| web_root.clone());
+    build_app_with_root(web_root, workspace_root, bridge_state, agent_state)
+}
+
+pub fn build_app_with_root(
+    web_root: PathBuf,
+    workspace_root: PathBuf,
+    bridge_state: Arc<BridgeState>,
+    agent_state: Arc<AgentState>,
+) -> Router {
     let static_root = web_root;
+    let system_state = SystemState::new_with_root(Arc::clone(&bridge_state), workspace_root.clone());
+    let workspace_state = WorkspaceState::new(workspace_root.clone(), Arc::clone(&bridge_state));
+    let browser_state = BrowserState::new(Arc::clone(&bridge_state));
+    let ide_state = IdeState::new(Arc::clone(&bridge_state), workspace_root);
     Router::new()
         .merge(bridge_router(bridge_state))
         .merge(agent_router(agent_state))
+        .merge(browser_router(browser_state))
+        .merge(ide_router(ide_state))
+        .merge(system_router(Arc::clone(&system_state)))
+        .merge(workspace_router(workspace_state))
+        .merge(calc_router())
         .fallback(move |uri: Uri| {
             let root = static_root.clone();
             async move { static_files::serve_static(root, uri).await }
         })
+        .layer(middleware::from_fn_with_state(
+            system_state,
+            telemetry_middleware,
+        ))
 }

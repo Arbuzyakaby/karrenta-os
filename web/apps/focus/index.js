@@ -1,6 +1,7 @@
 import { focusRemaining } from './clock.js';
 import { api } from '../extras-shared.js';
 import { icon } from '../../ui/icons.js';
+import { renderFocusModern } from './modern.js';
 
 export const clock = seconds => `${String(Math.floor(Math.max(0,seconds)/60)).padStart(2,'0')}:${String(Math.max(0,seconds)%60).padStart(2,'0')}`;
 export function remaining() {return focusRemaining(api.state.focus);}
@@ -9,6 +10,10 @@ export function renderFocus() {
   const f=api.state.focus, left=remaining(), done=1-left/f.duration;
   const presets=[['focus',25,'Фокус','timer'],['long',50,'Глубокая работа','brain'],['break',5,'Перерыв','sun']];
   const hours=Math.round((f.totalSeconds ?? f.sessions * 1500) / 360) / 10;
+  const design=api.state.settings?.design;
+  if(design==='mosaic'||design==='material'){
+    return renderFocusModern(design,{f,left,done,hours,clockStr:clock(left)});
+  }
   return `<div class="air-focus mode-${f.mode} ${f.endAt?'running':''}"><div class="air-focus-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <header class="air-focus-head"><span class="air-kicker">${icon(f.mode==='break'?'sun':'sparkles')}${f.mode==='break'?'Передышка':'Под ясным небом'}</span><h1>${f.mode==='break'?'Время отдохнуть':'Одна задача за раз'}</h1></header>
     <nav class="air-focus-modes" aria-label="Режим таймера">${presets.map(([id,minutes,name,ico])=>`<button aria-pressed="${f.mode===id}" data-extra="focus-preset" data-id="${id}" class="${f.mode===id?'selected':''}">${icon(ico)}<span>${name}<small>${minutes} мин</small></span></button>`).join('')}</nav>
