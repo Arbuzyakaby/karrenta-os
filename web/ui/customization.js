@@ -1,12 +1,23 @@
-// Оформление KarrentaOS 5.0 AstraSky: применение настроек к рабочему столу и страницы разделов Настроек.
+// Оформление KarrentaOS 6.0: применение настроек к рабочему столу и страницы разделов Настроек.
 // Значения по умолчанию, проверка и подписи — в core/settings-schema.js. Страницы строятся из реестра:
 // у каждой строки свой значок, подпись, пояснение и элемент управления, выбранный по типу настройки.
-import { icon, esc, apps, appIcon, appArt } from './icons.js';
+import { icon, esc, apps, appIcon } from './icons.js';
+import { applyMaterial } from './material.js';
+import { release } from '../core/release.js';
 import { assetPath } from '../core/assets.js';
-import { DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALLPAPERS, HOT_ACTIONS, RETIRED } from '../core/settings-schema.js';
+import { SCHEMA, DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALLPAPERS, HOT_ACTIONS, RETIRED } from '../core/settings-schema.js';
 import { SCALES, resolveScale, autoScale, maxScale, setScale } from '../system/scale.js';
 
 export const appearanceDefaults = DEFAULTS;
+export const designs = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky' };
+export function designPicker(s) {
+  return looseGroup(release.channel === 'WIP' ? 'Оформление системы · WIP' : 'Оформление системы', '<div class="design-picker">' + Object.entries(designs).map(([id, name]) =>
+    `<button data-design-choice="${id}" aria-pressed="${s.design === id}">
+      <span class="design-preview preview-${id}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span><b>${name}</b><small>${id === 'mosaic' ? 'Цветные плитки' : id === 'material' ? 'Мягкие оттенки' : 'Небо и стекло'}</small></span>
+      ${s.design === id ? icon('check') : ''}
+    </button>`).join('') + '</div>');
+}
 export const stylePresets = [
   { id: 'dawn', name: 'Рассвет', description: 'Утреннее небо и персиковый горизонт', wallpaper: 'dawn', accent: '#4c6fff', dark: false },
   { id: 'zenith', name: 'Зенит', description: 'Чистая лазурь и белые облака', wallpaper: 'zenith', accent: '#2f7cff', dark: false },
@@ -21,7 +32,7 @@ export function systemReducesTransparency() { try { return matchMedia('(prefers-
 export function coarsePointer() { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } }
 export function systemPrefersDark() { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } }
 const sunDown = () => { const h = new Date().getHours(); return h < 7 || h >= 20; };
-export const themeChoices = [['light', 'Светлая', 'Дневное небо', 'sun'], ['dark', 'Тёмная', 'Ночное небо со звёздами', 'moon'], ['auto', 'Как в системе', 'Следует за устройством', 'desktop'], ['sun', 'По солнцу', 'Светлая днём, тёмная с 20:00', 'sunrise']];
+export const themeChoices = [['light', 'Светлая', 'Светлый фон окон', 'sun'], ['dark', 'Тёмная', 'Тёмный фон окон', 'moon'], ['auto', 'Как в системе', 'Следует за устройством', 'desktop'], ['sun', 'По солнцу', 'Светлая днём, тёмная с 20:00', 'sunrise']];
 export function themePicker(settings) {
   const s = normalizeAppearance(settings);
   return `<div class="as-theme-picker" role="radiogroup" aria-label="Тема оформления">${themeChoices.map(([id, name, text, ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="as-theme-card ${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}"><span class="as-theme-sample t-${id}"><i></i><i></i><b></b></span><span class="as-theme-name">${icon(ico)}<b>${name}</b></span><small>${text}</small></button>`).join('')}</div>`;
@@ -43,6 +54,7 @@ const SPRINGS = [
   'linear(0, .007, .029 2.2%, .118 4.7%, .625 14.4%, .826 19%, .953, 1.033 28.6%, 1.068 32.4%, 1.076 35.5%, 1.065 39.7%, 1.024 48.5%, .996 57.6%, .991 63.6%, 1)',
 ];
 const FONTS = {
+  roboto: "'Roboto','Segoe UI',sans-serif",
   astra: "'Manrope','Segoe UI Variable','Segoe UI',sans-serif", system: "'Segoe UI Variable','Segoe UI',sans-serif", onest: "'Onest','Segoe UI Variable','Segoe UI',sans-serif",
   humanist: "'Trebuchet MS','Segoe UI',sans-serif", classic: "Georgia,'Times New Roman',serif", mono: "'Cascadia Code','Consolas',monospace", readable: "Verdana,'Segoe UI',sans-serif",
 };
@@ -58,10 +70,11 @@ export function applyAppearance(root, settings) {
   Object.assign(settings, s);
   const set = (key, value) => root.style.setProperty(key, String(value));
   set('--user-accent', s.accent);
+  const palette = applyMaterial(root, s);
   const channels = s.accent.slice(1).match(/../g).map(hex => parseInt(hex, 16));
   const rgb = channels.map(c => c / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
   const luminance = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
-  set('--on-accent', luminance > .4 ? '#0a1240' : '#ffffff');
+  set('--on-accent', palette?.onPrimary ?? (luminance > .179 ? '#000000' : '#ffffff'));
   set('--accent-hover', '#' + channels.map(c => Math.round(luminance > .4 ? c * .88 : c * .85 + 255 * .06).toString(16).padStart(2, '0')).join(''));
   set('--accent-hue', (hueOf(s.accent) - 50) + 'deg');
   const saver = s.powerMode === 'saver';
@@ -80,9 +93,9 @@ export function applyAppearance(root, settings) {
   set('--dock-gap', s.dockSpacing + 'px'); set('--dock-radius', s.dockRadius + 'px');
   set('--dock-margin', s.dockMargin + 'px'); set('--dock-blur', (solid ? 0 : saver ? Math.min(s.dockBlur, 8) : s.dockBlur) + 'px'); set('--dock-hide-delay', s.dockHideDelay + 'ms');
   set('--dock-magnify', s.dockMagnify && !touch ? s.dockMagnifyScale / 100 : 0);
-  set('--user-font', FONTS[s.font] || FONTS.astra);
+  set('--user-font', FONTS[s.font] || (palette ? FONTS.roboto : FONTS.astra));
   const data = {
-    dockStyle: s.dockStyle, dockLabels: s.dockLabels, dockPosition: s.dockPosition, dockIndicator: s.dockIndicator, dockPinnedApps: s.dockPinned,
+    design: s.design, dockStyle: s.dockStyle, dockLabels: s.dockLabels, dockPosition: s.dockPosition, dockIndicator: s.dockIndicator, dockPinnedApps: s.dockPinned,
     dockAlign: s.dockAlign, dockAutohide: s.dockAutoHide, clockStyle: s.clockStyle, hideClock: !s.showClock, hideLabels: !s.showLabels,
     inactiveDim: s.inactiveDim, solid, touch, desktopLayout: s.desktopLayout, shellMode: s.shellMode, cornerPosition: s.cornerPosition,
     ripple: s.rippleOnPress,
@@ -95,7 +108,9 @@ export function applyAppearance(root, settings) {
   };
   for (const [key, value] of Object.entries(data)) root.dataset[key] = String(value);
   root.dataset.theme = s.dark ? 'dark' : 'light'; root.style.colorScheme = s.dark ? 'dark' : 'light';
-  try { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', s.dark ? '#070b1f' : '#dbe7ff'); } catch {}
+  const signature = root.querySelector?.('.desktop-signature small');
+  if (signature) signature.textContent = designs[s.design];
+  try { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette?.surface ?? (s.dark ? '#070b1f' : '#dbe7ff')); } catch {}
   try { const p = root.querySelector('.desktop-intro p'); if (p) { p.textContent = s.desktopGreeting; p.hidden = !s.showGreeting || !s.desktopGreeting; } } catch {}
   root.classList.toggle('high-contrast', s.contrast);
   root.classList.toggle('dock-no-magnify', !s.dockMagnify || touch);
@@ -115,8 +130,9 @@ export function applyScale(root, s) {
 
 // ---------- Подписи значений ----------
 const L = {
+  design: designs,
   theme: { light: 'Светлая', dark: 'Тёмная', auto: 'Как в системе', sun: 'По солнцу' },
-  font: { astra: 'Manrope — AstraSky', system: 'Segoe UI — системный', onest: 'Onest — мягкий', humanist: 'Гуманистический', classic: 'С засечками', mono: 'Моноширинный', readable: 'Крупный и читаемый' },
+  font: { native: 'По оформлению', roboto: 'Roboto', astra: 'Manrope — AstraSky', system: 'Segoe UI — системный', onest: 'Onest — мягкий', humanist: 'Гуманистический', classic: 'С засечками', mono: 'Моноширинный', readable: 'Крупный и читаемый' },
   fontWeight: { light: 'Тонкий', normal: 'Обычный', bold: 'Плотный' }, iconWeight: { light: 'Тонкие', normal: 'Обычные', bold: 'Жирные' },
   density: { compact: 'Компактно', normal: 'Обычно', spacious: 'Просторно' },
   iconShape: { squircle: 'Суперэллипс', circle: 'Круг', square: 'Квадрат' }, iconStyle: { color: 'Цветные', tinted: 'В оттенке акцента', mono: 'Монохромные' },
@@ -203,8 +219,9 @@ function scaleRow(s) {
 // ---------- Страницы ----------
 export function personalizationPage(s, profiles = []) {
   const wallpapers = WALLPAPERS.map(([key, name]) => `<button data-action="settings-wallpaper" data-id="${key}" class="as-wall-choice ${s.wallpaper === key && !s.customWallpaper ? 'chosen' : ''}" aria-pressed="${s.wallpaper === key && !s.customWallpaper}"><span class="as-wall as-wall-${key}"></span><span class="as-wall-name">${name}${s.wallpaper === key && !s.customWallpaper ? icon('check') : ''}</span></button>`).join('');
-  return `${intro('Персонализация', 'AstraSky — лёгкое небо над вашими окнами. Выберите время суток, цвет и характер интерфейса.')}
-  <div class="as-hero-preview ${s.dark ? 'dark' : ''}" aria-hidden="true"><span class="as-wall as-wall-${s.customWallpaper ? 'custom' : s.wallpaper}" ${s.customWallpaper ? `style="background-image:url('${esc(s.customWallpaper).slice(0, 2900000)}')"` : ''}></span><span class="ahp-win"><i></i><i></i><i></i><b></b></span><span class="ahp-dock">${['files', 'browser', 'notes', 'music', 'settings'].map(id => appArt(id)).join('')}</span></div>
+  return `${intro('Персонализация', 'Оформление, светлый и тёмный режимы, обои и цвет акцента.')}
+  ${designPicker(s)}
+  <div class="as-hero-preview ${s.dark ? 'dark' : ''}" aria-hidden="true"><span class="as-wall as-wall-${s.customWallpaper ? 'custom' : s.wallpaper}" ${s.customWallpaper ? `style="background-image:url('${esc(s.customWallpaper).slice(0, 2900000)}')"` : ''}></span><span class="ahp-win"><i></i><i></i><i></i><b></b></span><span class="ahp-dock">${['files', 'browser', 'notes', 'music', 'settings'].map(id => appIcon(id)).join('')}</span></div>
   ${looseGroup('Тема', themePicker(s))}
   ${looseGroup('Обои', `<div class="as-wall-grid">${wallpapers}<button data-action="custom-wallpaper" class="as-wall-choice ${s.customWallpaper ? 'chosen' : ''}"><span class="as-wall as-wall-upload">${icon('upload')}</span><span class="as-wall-name">Своё изображение${s.customWallpaper ? icon('check') : ''}</span></button></div><input type="file" accept="image/png,image/jpeg,image/webp" data-wallpaper-input hidden>`, 'Свои обои — PNG, JPEG или WebP до 2 МБ. «Небо по времени суток» само меняет рассвет, день, сумерки и ночь.')}
   ${looseGroup('Цвет акцента', `<div class="as-accents">${ACCENTS.map(c => `<button style="--swatch:${c}" data-custom-accent="${c}" class="${s.accent === c ? 'selected' : ''}" aria-label="Акцент ${c}" aria-pressed="${s.accent === c}">${s.accent === c ? icon('check') : ''}</button>`).join('')}<label class="as-accent-custom" title="Свой цвет"><input type="color" value="${s.accent}" data-custom="accent" aria-label="Свой цвет акцента">${icon('plus')}</label></div>`)}
@@ -214,7 +231,7 @@ export function personalizationPage(s, profiles = []) {
   <section class="as-group loose"><h2>Ваши стили</h2><div class="as-actions"><button class="soft-button" data-action="custom-save">${icon('save')}Сохранить стиль</button><button class="soft-button" data-action="custom-export">${icon('download')}Экспорт</button><button class="soft-button" data-action="custom-import">${icon('upload')}Импорт</button><button class="text-button" data-action="custom-reset">Сбросить оформление</button></div><input type="file" accept=".json,application/json" data-style-input hidden>${profiles.length ? `<div class="as-rows">${profiles.map(p => `<button class="as-row as-saved" data-custom-saved="${esc(p.id)}"><span class="as-row-icon" style="color:${esc(p.settings.accent || DEFAULTS.accent)}">${icon('palette')}</span><span class="as-row-text"><b>${esc(p.name)}</b><small>Применить стиль</small></span>${icon('chevron')}</button>`).join('')}</div>` : ''}</section>${resetButton('personalization')}`;
 }
 export function skyPage(s) {
-  return `${intro('Небо и материал', 'Эфир: прозрачное стекло, облака днём, звёзды и сияние ночью.')}
+  return `${intro('Небо и материал', 'Эффекты неба видны на небесных обоях. Прозрачность стекла настраивается для AstraSky.')}
   <div class="as-sky-preview ${s.dark ? 'dark' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b><span>Эфир</span></div>
   ${group('Живое небо', rows(['skyMotion', 'skyClouds', 'skyStars', 'skyDayStars', 'aurora'], s), 'Небо останавливается, когда включены «Экономия энергии» или выключены анимации.')}
   ${group('Падающие звёзды', rows(['meteors', 'meteorRate'], s))}
@@ -223,7 +240,7 @@ export function skyPage(s) {
 }
 export function desktopPage(s) {
   return `${intro('Рабочий стол', 'Часы, приветствие, значки и виджеты — оставьте на виду то, что нужно вам.')}
-  ${group('Обои', rows(['wallpaperDim', 'wallpaperSaturation', 'wallpaperBlur', 'parallax', 'wallpaperFit', 'wallpaperPosition'], s) + `<div class="as-row"><span class="as-row-icon">${icon('wall')}</span><span class="as-row-text"><b>Свои обои</b><small>${s.customWallpaper ? 'Установлено ваше изображение' : 'Обои AstraSky'}</small></span><span class="as-row-control as-actions"><button class="soft-button" data-action="custom-wallpaper">${icon('upload')}Выбрать</button>${s.customWallpaper ? `<button class="soft-button" data-action="custom-wallpaper-reset">${icon('restoreItem')}Вернуть</button>` : ''}</span></div><input type="file" accept="image/png,image/jpeg,image/webp" data-wallpaper-input hidden>`)}
+  ${group('Обои', rows(['wallpaperDim', 'wallpaperSaturation', 'wallpaperBlur', 'parallax', 'wallpaperFit', 'wallpaperPosition'], s) + `<div class="as-row"><span class="as-row-icon">${icon('wall')}</span><span class="as-row-text"><b>Свои обои</b><small>${s.customWallpaper ? 'Установлено ваше изображение' : valueLabel('wallpaper', s.wallpaper)}</small></span><span class="as-row-control as-actions"><button class="soft-button" data-action="custom-wallpaper">${icon('upload')}Выбрать</button>${s.customWallpaper ? `<button class="soft-button" data-action="custom-wallpaper-reset">${icon('restoreItem')}Вернуть</button>` : ''}</span></div><input type="file" accept="image/png,image/jpeg,image/webp" data-wallpaper-input hidden>`)}
   ${group('Часы и приветствие', rows(['showClock', 'clockStyle', 'showGreeting', 'desktopGreeting', 'showSignature'], s))}
   ${group('Виджеты', row('widgets', s) + `<div class="as-row"><span class="as-row-icon">${icon('grid')}</span><span class="as-row-text"><b>Расположение виджетов</b><small>Удерживайте виджет, чтобы изменить размер и место</small></span><span class="as-row-control as-actions"><button class="soft-button" data-w-action="gallery">${icon('plus')}Добавить</button><button class="soft-button" data-w-action="edit">${icon('edit')}Изменить</button><button class="icon-button" data-w-action="reset" aria-label="Сбросить виджеты">${icon('refresh')}</button></span></div>`)}
   ${group('Значки', rows(['showLabels', 'desktopIcons', 'desktopLayout'], s))}
@@ -342,8 +359,19 @@ export function customizationPage(name, settings, profiles = []) {
   };
   return pages[name]?.() ?? null;
 }
-export function styleSnapshot(settings) { const s = normalizeAppearance(settings); const snapshot = Object.fromEntries([...Object.keys(appearanceDefaults), 'wallpaper', 'dark'].filter(key => !['wifi', 'bluetooth', 'dnd', 'brightness', 'volume', 'startupApps', 'autoLock', 'lockOnStart'].includes(key)).map(key => [key, s[key]])); snapshot.customWallpaper = typeof settings.customWallpaper === 'string' && settings.customWallpaper.length < 2800000 && /^(data:image\/(png|jpeg|webp);base64,|\.\/(assets\/)?wallpaper\.png$)/.test(settings.customWallpaper) ? assetPath(settings.customWallpaper) : undefined; return snapshot; }
+// Стили не меняют сеть, приватность, блокировку, автозапуск или данные рабочего стола.
+const styleSections = new Set(['personalization', 'sky', 'dock', 'shell', 'windows', 'motion']);
+const styleKeys = SCHEMA.filter(item => styleSections.has(item.section) ||
+  item.key.startsWith('wallpaper') || ['clockFormat', 'clockStyle', 'showClock', 'showGreeting', 'showSignature', 'desktopIcons', 'showLabels'].includes(item.key)
+).map(item => item.key);
+export function styleSnapshot(settings) {
+  const s = normalizeAppearance(settings);
+  const snapshot = Object.fromEntries(styleKeys.map(key => [key, s[key]]));
+  snapshot.schemaVersion = s.schemaVersion;
+  snapshot.customWallpaper = typeof settings.customWallpaper === 'string' && settings.customWallpaper.length < 2800000 && /^(data:image\/(png|jpeg|webp);base64,|\.\/(assets\/)?wallpaper\.(?:png|webp)$)/.test(settings.customWallpaper) ? assetPath(settings.customWallpaper) : undefined;
+  return snapshot;
+}
 export function importStyle(data, current) {
   if (data?.kind !== 'karrenta-style' || !data.settings || typeof data.settings !== 'object') throw new Error('Это не файл оформления KarrentaOS');
-  return { ...current, ...styleSnapshot({ ...current, ...data.settings, customWallpaper: data.settings.customWallpaper }) };
+  return { ...current, ...styleSnapshot({ ...current, ...data.settings, design: data.settings.design ?? 'astrasky', customWallpaper: data.settings.customWallpaper }) };
 }

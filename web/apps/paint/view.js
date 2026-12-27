@@ -7,13 +7,17 @@ const btn = (action, glyph, label, { id = '', on = false, disabled = false, text
   `<button class="${text ? 'pa-btn' : 'icon-button pa-ibtn'} ${on ? 'on' : ''} ${cls}" data-extra="${action}" ${id !== '' ? `data-id="${esc(id)}"` : ''} ${disabled ? 'disabled' : ''} aria-label="${esc(label)}" title="${esc(label + (kbd ? ` (${kbd})` : ''))}" ${on ? 'aria-pressed="true"' : ''}>${icon(glyph)}${text ? `<span>${esc(label)}</span>` : ''}</button>`;
 const range = (field, label, value, min, max, unit = '') => `<label class="pa-opt pa-range"><span>${label}</span><input type="range" min="${min}" max="${max}" value="${value}" data-pa-input="${field}" aria-label="${label}"><output data-pa-out="${field}">${value}${unit}</output></label>`;
 
-function optionsBar(P) {
+export function toolControls(P) {
   const tool = TOOL[P.tool], key = optionKey(P.tool), o = P.options[key] || {};
   let controls = '';
   if (tool.group === 'paint') controls = range('size', 'Размер', o.size, 1, 200, ' px') + range('opacity', 'Плотность', o.opacity, 1, 100, ' %') + (P.tool === 'spray' || P.tool === 'pencil' || P.tool === 'marker' ? '' : range('hardness', 'Жёсткость', o.hardness, 0, 100, ' %')) + (P.tool === 'spray' ? '' : range('smoothing', 'Сглаживание', o.smoothing, 0, 100, ' %'));
   if (tool.group === 'shape') controls = range('size', 'Толщина', o.size, 1, 80, ' px') + range('opacity', 'Плотность', o.opacity, 1, 100, ' %') + (P.tool === 'line' || P.tool === 'arrow' ? '' : `<div class="pa-opt pa-seg" role="radiogroup" aria-label="Вид фигуры">${[['stroke', 'Контур'], ['fill', 'Заливка'], ['both', 'Контур и заливка']].map(([v, l]) => `<button role="radio" aria-checked="${o.mode === v}" class="${o.mode === v ? 'on' : ''}" data-extra="pa-opt" data-id="mode=${v}">${l}</button>`).join('')}</div>`);
   if (tool.group === 'fill') controls = range('tolerance', 'Допуск', o.tolerance, 0, 100, ' %') + range('opacity', 'Плотность', o.opacity, 1, 100, ' %');
   if (tool.group === 'text') controls = range('size', 'Кегль', o.size, 8, 240, ' px') + `<label class="pa-opt"><span>Шрифт</span><select data-pa-input="font" aria-label="Шрифт">${Object.entries(FONTS).map(([k, [name]]) => `<option value="${k}" ${o.font === k ? 'selected' : ''}>${name}</option>`).join('')}</select></label><button class="pa-btn ${o.bold ? 'on' : ''}" data-extra="pa-opt" data-id="bold=${!o.bold}" aria-pressed="${Boolean(o.bold)}"><b>Ж</b><span>Жирный</span></button>` + range('opacity', 'Плотность', o.opacity, 1, 100, ' %');
+  return controls;
+}
+function optionsBar(P) {
+  const tool = TOOL[P.tool], controls = toolControls(P);
   return `<div class="pa-options" role="group" aria-label="Параметры инструмента"><span class="pa-tool-name">${icon(tool.icon)}<b>${tool.label}</b></span>${controls}<span class="pa-hint">${esc(tool.hint)}</span></div>`;
 }
 function toolRail(P) {
@@ -45,11 +49,11 @@ const MENUS = {
   effects: () => [...EFFECTS.map(([f, l]) => ['pa-effect', 'sparkles', l, f]), '-', ['pa-hint-effects', 'info', 'Эффект меняет только текущий слой', '', '', true]],
   zoom: () => [['pa-zoom-set', 'maximize', 'По размеру окна', 'fit', 'Ctrl+0'], ['pa-zoom-set', 'search', '50 %', '.5'], ['pa-zoom-set', 'search', '100 %', '1', 'Ctrl+1'], ['pa-zoom-set', 'search', '200 %', '2'], ['pa-zoom-set', 'search', '400 %', '4']],
 };
-function menu(P) {
+export function menu(P) {
   if (!P.menu || !MENUS[P.menu.id]) return '';
   return `<div class="pa-menu" role="menu" style="left:${P.menu.x}px;top:${P.menu.y}px">${MENUS[P.menu.id]().map(item => item === '-' ? '<hr>' : `<button class="pa-menu-item" role="menuitem" data-extra="${item[0]}" ${item[3] ? `data-id="${esc(item[3])}"` : ''} ${item[5] ? 'disabled' : ''}>${icon(item[1])}<span>${esc(item[2])}</span>${item[4] ? `<kbd>${item[4]}</kbd>` : ''}</button>`).join('')}</div>`;
 }
-function dialog(P, doc, images) {
+export function dialog(P, doc, images) {
   const d = P.dialog; if (!d) return '';
   const foot = (primary, label) => `<footer><button type="button" class="soft-button" data-extra="pa-dialog-close">Отмена</button><button type="submit" class="primary-button">${icon(primary)}${label}</button></footer>`;
   let body = '';

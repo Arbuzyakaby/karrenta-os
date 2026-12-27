@@ -594,8 +594,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visibl
 }
 #desktop.dark .window, #desktop.dark .popup, #desktop.dark .system-menu { background-color: var(--kos-deep); border-color: var(--kos-line); color: var(--ink); }
 #desktop.dark .window-titlebar { color: var(--ink); border-color: var(--kos-line); }
-#desktop.dark .app-content, #desktop.dark .app-content :is(h1, h2, h3, b, strong, label, td, th, li, output) { color: var(--ink); }
-#desktop.dark .app-content :is(p, small, time, .small-muted) { color: var(--muted); }
+#desktop.dark .app-content, #desktop.dark:where(:not([data-material=true])) .app-content :is(h1, h2, h3, b, strong, label, td, th, li, output) { color: var(--ink); }
+#desktop.dark:where(:not([data-material=true])) .app-content :is(p, small, time, .small-muted) { color: var(--muted); }
 #desktop.dark .app-content :is(input, textarea, select) { color: var(--ink); border-color: var(--t-card-line); }
 #desktop.dark .app-content ::placeholder { color: var(--muted); }
 #desktop.dark :is(.file-main-pane, .browser-page, .gallery-stage, .terminal-layout, .calendar-layout, .tasks-layout, .focus-layout, .music-layout, .trash-layout, .about-layout, .calculator-layout) {

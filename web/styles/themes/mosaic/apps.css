@@ -1,0 +1,143 @@
+#desktop .ahp-dock .app-icon.as-app { width:26px; height:26px }
+#desktop[data-material=true] {
+  --panel:var(--kos-surface-2);
+  &.dark { --kos-deep:var(--md-sys-color-surface-container) }
+  & .window-terminal { --kos-deep:#101f33 }
+  & .air-note .note-autosave { color:var(--kos-accent) }
+  & .browser-brand > span { color:var(--kos-accent) }
+  & .window.window-terminal .window-titlebar { background:#101f33 !important }
+  & .window.window-terminal .window-titlebar :is(.window-title-text,.window-controls button) { color:#e4edff }
+  & .as-home-card.on b, & .air-note-item.selected b { color:inherit }
+  --rail:var(--kos-surface);
+  --rule:1px solid var(--as-line);
+  & :is(.air-kicker,.as-nav-label) { letter-spacing:0; text-transform:none; font-size:12px; font-weight:500 }
+  & :is(.air-focus-head,.air-tasks-hero,.air-gallery-head,.air-trash-head,.air-about-hero,.air-cal-title) h1 {
+    font-weight:400; letter-spacing:-.03em;
+  }
+  & :is(.air-card,.air-task,.air-cal-event,.air-cal-add,.air-trash-card,.as-rows,.as-home-card,.as-hero-preview,.as-theme-card) {
+    border-radius:8px; box-shadow:none;
+  }
+  & :is(.air-tasks-hero,.air-focus-head,.air-about-hero) .air-kicker { display:none }
+
+  /* Settings and navigation rails */
+  & .as-settings-side { background:var(--panel) }
+  & .as-nav-tile { background:none; color:var(--kos-accent-ink); box-shadow:none }
+  & .as-nav-tile .icon { color:inherit; width:19px; height:19px }
+  & .as-nav-item { border-radius:6px; font-size:14px; font-weight:400 }
+  & .as-nav-item.selected { color:var(--kos-accent-ink); font-weight:600 }
+  & .as-home-hero { background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container); border-radius:8px; box-shadow:none }
+  & .as-home-hero::after { display:none }
+  & .as-home-hero .soft-button .icon { color:inherit }
+  & .as-home-card.on { background:var(--kos-accent); color:var(--on-accent); box-shadow:none }
+  & .as-home-card:hover { outline:2px solid var(--kos-accent); outline-offset:-2px }
+  & .as-group > h2 { font-weight:500; font-size:17px }
+  & .as-rows .as-row + .as-row { border-top:var(--rule) }
+  & .as-hero-preview .ahp-dock { border-radius:8px; background:var(--panel) }
+
+  /* Notes: a paper column with an anchored toolbar and a warm index. */
+  & .air-note { background:var(--panel) }
+  & .air-notes-list { background:var(--rail); border-right:var(--rule); border-radius:0; gap:12px }
+  & .air-notes-head h2 { font-size:24px; font-weight:400 }
+  & .air-notes-head [data-action=note-new] { background:var(--kos-accent); color:var(--on-accent) }
+  & .air-notes-search { background:var(--panel); border-radius:6px }
+  & .air-notes-items { gap:3px }
+  & .air-note-item { padding:14px 12px; border-radius:4px; border-left:4px solid transparent }
+  & .air-note-item.selected { color:#422708; background:#ffe3a2; border-color:#c25f10; box-shadow:none }
+  & .air-note-item.selected :is(time,span) { color:#613c14 }
+  & .air-note-item b { font-size:15px; font-weight:600 }
+  & .air-notes:not(.is-zen) .air-note-bar { padding:8px; background:var(--rail); border-bottom:var(--rule); gap:4px }
+  & .air-note-bar .air-island { background:transparent; padding:0 }
+  & .air-notes:not(.is-zen) .air-sheet { padding-top:var(--kos-space-4); max-width:850px }
+  & .air-sheet .note-title { font-weight:400; letter-spacing:-.03em }
+  & .air-sheet .note-date { text-transform:none; letter-spacing:0; font-weight:500; color:var(--muted) }
+  & .air-sheet .note-body { line-height:1.65 }
+  & .air-note .note-footer { border-top:var(--rule); padding-block:10px }
+
+  /* Calendar: continuous month grid and a date panel. */
+  & .air-cal { background:var(--panel); gap:var(--kos-space-3) }
+  & .air-cal-head { align-items:center }
+  & .air-cal-title .air-kicker { color:var(--muted) }
+  & .air-cal-grid { gap:1px; border-bottom:var(--rule) }
+  & .air-cal-grid .air-cal-cell { border-radius:0; background:var(--rail); box-shadow:none }
+  & .air-cal-grid .air-cal-cell.outside { background:var(--panel); color:var(--muted); opacity:.8 }
+  & .air-cal-grid .air-cal-cell:hover { background:var(--kos-surface-3) }
+  & .air-cal-grid .air-cal-cell.picked { background:var(--kos-select); box-shadow:inset 0 0 0 2px var(--kos-accent) }
+  & .air-cal-weekday { text-transform:none; letter-spacing:0; font-size:13px }
+  & .air-cal-today { background:var(--kos-accent); color:var(--on-accent); padding:15px; border-radius:8px }
+  & .air-cal-today :is(b,small,.air-cal-big,.icon-button) { color:inherit }
+  & .air-cal-add { background:var(--kos-select); color:var(--kos-accent-ink); border:none }
+  & .air-cal-add:hover { box-shadow:inset 0 0 0 1px var(--kos-accent) }
+  & .air-cal-form { background:var(--rail) }
+
+  /* Focus: elapsed time is a horizontal strip below the large timer. */
+  & .air-focus { --timer:var(--md-sys-color-primary); background:var(--panel); gap:var(--kos-space-4) }
+  & .air-focus.mode-break .air-focus-dial { --timer:var(--md-sys-color-secondary-container); --on-accent:var(--md-sys-color-on-secondary-container) }
+  & .air-focus.mode-long .air-focus-dial { --timer:var(--md-sys-color-tertiary-container); --on-accent:var(--md-sys-color-on-tertiary-container) }
+  & .air-focus-sky, & .air-focus-dial svg { display:none }
+  & .air-focus-modes button { border-radius:5px; background:var(--rail); box-shadow:none }
+  & .air-focus-modes button.selected { background:var(--kos-surface-3); box-shadow:inset 0 -3px var(--kos-accent) }
+  & .air-focus-dial {
+    background:var(--timer); width:min(100%,670px); aspect-ratio:auto; padding:clamp(22px,6cqw,48px) 0;
+    overflow:hidden; border-radius:24px; color:var(--on-accent); box-shadow:none;
+  }
+  & .air-focus-dial::after {
+    content:""; position:absolute; inset:auto 0 0; height:9px;
+    background:linear-gradient(to right,currentColor var(--elapsed),color-mix(in srgb,currentColor 20%,transparent) 0);
+  }
+  & .air-focus-dial [data-focus-clock] { font-size:clamp(64px,18cqw,116px); color:inherit; font-weight:300 }
+  & .air-focus-dial small { color:inherit; font-size:14px }
+  & .air-focus-stats .air-card { background:var(--rail); border-radius:6px }
+  & .window[data-vspan=xs] .air-focus-dial { width:100%; padding:10px 0 18px }
+  & .window[data-vspan=xs] .air-focus-dial [data-focus-clock] { font-size:44px }
+
+  /* Calculator and converter */
+  & .air-calc { background:var(--rail) }
+  & .air-calc .air-calc-keys { gap:5px }
+  & .air-calc-keys button { border-radius:6px; box-shadow:none }
+  & .air-calc-keys .k-op { background:var(--kos-select); font-weight:500 }
+  & .air-calc-keys button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px var(--kos-accent) }
+  & .air-calc .air-calc-screen { background:var(--panel) !important; border-radius:8px; padding-inline:12px }
+  & :is(.air-calc-conv-card,.air-calc-conv-all button,.air-calc-tape button) { border-radius:6px }
+
+  /* Tasks, library, media player, bin and release screen */
+  & .air-tasks-hero { justify-content:space-between; border-bottom:var(--rule); padding-bottom:var(--kos-space-3) }
+  & .air-tasks-hero .air-ring { order:1 }
+  & .air-task-new { border-radius:8px; background:var(--panel); border-bottom:2px solid var(--kos-accent); box-shadow:none }
+  & .air-task { border-bottom:var(--rule); border-radius:0 }
+  & .air-task .air-check { border-radius:4px }
+  & .air-task-group h3 { font-weight:500; font-size:18px }
+  & .air-gallery-grid { gap:6px }
+  & .air-gallery-grid button, & .air-gallery-grid .artwork, & .air-gallery-grid img { border-radius:4px }
+  & .air-gallery-dock { border-radius:10px; background:var(--panel) }
+  & .air-trash-grid { grid-template-columns:1fr; gap:4px }
+  & .air-trash-card { border-left:4px solid var(--kos-accent) }
+  & .air-music-aura { display:none }
+  & .air-music-stage { background:var(--rail) }
+  & .air-music .air-music-cover { border-radius:8px; box-shadow:var(--as-shadow-md) }
+  & .air-music .air-music-list { background:var(--panel); box-shadow:none; border-radius:0; margin:0; border-left:var(--rule) }
+  & .air-music-list button { border-radius:6px }
+  & .air-music-play { background:var(--kos-accent); color:var(--on-accent); box-shadow:none }
+  & .air-about-sky { display:none }
+  & .air-about-hero { padding:var(--kos-space-3); background:#10357b url('../../../assets/wallpapers/mosaic.svg') left center / 180% auto; border-radius:9px }
+  & .air-about-hero :is(h1,h1 span,p) { color:white; background:none; -webkit-text-fill-color:white }
+  & .air-about-glyph { border-radius:6px; background:var(--kos-select); color:var(--kos-accent-ink) }
+
+  /* Retain the tools and work areas in Browser, Agent, Album, Bridge and Terminal. */
+  & :is(.browser-sidebar,.agent-sidebar,.pa-panel,.pa-tools,.bh-bar) { background:var(--rail); border-radius:0; box-shadow:none }
+  & :is(.browser-toolbar,.agent-app .app-toolbar,.pa-bar,.pa-options,.pa-status) { background:var(--panel); border-radius:0; box-shadow:none; border-bottom:var(--rule) }
+  & :is(.browser-tab,.browser-search,.browser-saved-link,.browser-quick-links button,.agent-chat-row,.agent-composer,.agent-chip,.pa-tool,.pa-layer,.bh-card,.bh-quick,.bh-item) { border-radius:6px; box-shadow:none }
+  & :is(.agent-send,.agent-avatar,.agent-emblem,.browser-home-mark) { background:var(--kos-accent); color:var(--on-accent); border-radius:10px; box-shadow:none }
+  & .terminal-layout { background:#101f33; color:#e4edff; border-radius:0; box-shadow:none }
+  & .terminal-path { color:#78ebcb }
+}
+@container app-window (min-width:821px) {
+  #desktop[data-material=true] .air-cal-body { grid-template-columns:minmax(230px,28%) minmax(0,1fr); gap:var(--kos-space-4) }
+  #desktop[data-material=true] .air-cal-side { grid-column:1; grid-row:1 }
+  #desktop[data-material=true] .air-cal-board { grid-column:2; grid-row:1 }
+}
+@container app-window (min-width:601px) {
+  #desktop[data-material=true] .air-notes-list { width:clamp(230px,33%,340px) }
+}
+@container app-window (width < 460px) {
+  #desktop[data-material=true] .air-notes:not(.is-zen) .air-note-bar { overflow-x:auto }
+}

@@ -1,5 +1,6 @@
 import { state, fs, persist, $, desktop } from './state.js';
 import { icon, esc, apps, appIcon, fileArt } from '../ui/icons.js';
+import { refresh } from './render.js';
 import { syncSky } from './sky.js';
 import { applyAppearance } from '../ui/customization.js';
 import { updateWorkArea, windows, focused } from './window-manager.js';
@@ -20,20 +21,25 @@ export function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('visible'), (s.notifyDuration || 4) * 1000);
 }
+let explorerConfig, paintDesign;
 export function applySettings() {
   renderDock();
   applyAppearance(desktop,state.settings);
   updateWorkArea();
-  desktop.dataset.wallpaper = state.settings.wallpaper;
+  const { wallpaper, design } = state.settings;
+  desktop.dataset.wallpaper = wallpaper === 'native' ? ({ mosaic: 'mosaic', material: 'petals', astrasky: 'dawn' })[design] : wallpaper;
   if (state.settings.customWallpaper) desktop.style.setProperty('--wallpaper-image', `url("${state.settings.customWallpaper.replace(/["\n\r\\]/g, '')}")`);
   else desktop.style.removeProperty('--wallpaper-image');
   desktop.classList.toggle('dark', state.settings.dark);
   desktop.classList.toggle('no-grain', !state.settings.grain);
   desktop.classList.toggle('no-motion', !state.settings.motion);
   desktop.style.setProperty('--screen-brightness', Math.max(45, state.settings.brightness) / 100);
-  syncSky(state.settings);
+  syncSky({ ...state.settings, wallpaper: desktop.dataset.wallpaper });
   renderDesktopWidgets();
   renderDesktopShortcuts();renderDock();updateClock();
+  const next = JSON.stringify(Object.entries(state.settings).filter(([key]) => key === 'design' || key.startsWith('explorer')));
+  if (design !== paintDesign) { paintDesign = design; refresh('paint'); }
+  if (next !== explorerConfig) { explorerConfig = next; refresh('files'); }
 }
 function desktopItems() {
   const aliases = state.settings.shortcutNames || {};

@@ -1,0 +1,123 @@
+/* Альбом. Each workspace owns its layout. The drawing surface is shared. */
+#desktop[data-design=mosaic] .window.window-paint .window-titlebar {
+  background:var(--tile-surface) !important; color:var(--tile-ink); box-shadow:none;
+  & :is(.window-app-label, .window-controls button, .window-controls .wc-close i) { color:var(--tile-ink) !important }
+  & .window-controls .wc-close:hover i { color:white !important }
+  & .window-app-label { font:400 23px/30px var(--user-font); padding-left:8px }
+  & .window-app-glyph { display:none }
+}
+#desktop .pa.studio {
+  --art-base:var(--kos-surface); --art-panel:var(--kos-surface-2); --art-ink:var(--ink);
+  --art-hint:var(--muted); --art-bg:var(--md-sys-color-surface-container-highest);
+  --art-choice:var(--md-selected); --art-text:var(--md-selected-text);
+  --art-action:var(--kos-accent); --art-on:var(--on-accent); --art-radius:20px;
+  --art-hover:color-mix(in srgb,var(--art-ink) 10%,transparent);
+  color:var(--art-ink); background:var(--art-base); font:var(--md-body); container:studio / inline-size;
+  &.art-board {
+    --art-base:var(--tile-surface); --art-panel:var(--tile-panel); --art-ink:var(--tile-ink); --art-hint:var(--tile-muted);
+    --art-bg:var(--tile-low); --art-choice:var(--tile-select); --art-text:var(--tile-ink);
+    --art-action:var(--tile-action); --art-on:var(--tile-on-action); --art-radius:5px;
+  }
+  & :is(.art-btn,.art-presets button,.art-layer button,.pa-zoom-label) {
+    display:inline-flex; flex:none; align-items:center; justify-content:center; gap:7px; color:inherit;
+    min-width:36px; height:36px; padding:0; border-radius:var(--art-radius); font:var(--md-label);
+    border:none; background:none; box-shadow:none;
+  }
+  & .art-btn:has(span) { padding-inline:12px }
+  & .art-btn .icon { width:19px; height:19px; color:inherit }
+  & :is(.art-btn,.art-presets button,.pa-zoom-label):hover:not(:disabled) { background:var(--art-hover) }
+  & .art-btn[aria-pressed=true] { color:var(--art-text); background:var(--art-choice) }
+  & .art-btn:disabled { opacity:.35 }
+  & .art-commands, & .art-foot, & .art-palette, & .art-colors, & .art-tools, & .art-swatches {
+    display:flex; align-items:center; min-width:0; flex:none; gap:4px;
+  }
+  & .art-commands { padding:6px 12px 10px }
+  & .art-commands i { height:20px; width:1px; background:var(--art-hover); margin:0 6px }
+  & .art-gap { flex:1 }
+  & .art-commands .pa-save { color:var(--art-on); background:var(--art-action); height:40px; padding-inline:16px }
+  & .art-commands .pa-save:hover:not(:disabled) { background:var(--art-action); filter:brightness(.93) }
+  & .art-work, & .art-center { flex:1; min-height:0; display:flex; min-width:0 }
+  & .art-work { position:relative; gap:10px; padding:0 12px }
+  & .art-center { flex-direction:column; border-radius:var(--art-radius); background:var(--art-bg); overflow:hidden }
+  & .pa-stage { flex:1; padding:12px; background:radial-gradient(var(--art-hover) 1px, transparent 1px) 0 0/14px 14px }
+  & .pa-sheet { box-shadow:0 4px 16px #030e2433 }
+  & .art-tools, & .art-swatches { overflow:auto; scrollbar-width:thin }
+  & .art-tools { scrollbar-color:var(--art-choice) transparent }
+  & .art-tools .pa-tool { width:40px; height:40px }
+  &.art-board .art-tools {
+    display:grid; grid-template-columns:repeat(2,44px); align-content:start; gap:5px;
+    & .pa-tool { background:#235ac1; width:44px; height:44px; color:white }
+    & [data-group=shape], & [data-group=text] { background:#7147ad }
+    & [data-group=fill], & [data-id=picker] { background:#a63860 }
+    & [data-id=move], & [data-id=hand] { background:#00746e }
+    & .pa-tool[aria-pressed=true] { background:var(--art-action); color:var(--art-on); box-shadow:inset 0 0 0 2px var(--art-on),inset 0 0 0 4px var(--art-action),inset 0 0 0 5px var(--art-on) }
+    & .pa-tool:hover { filter:brightness(1.2) }
+  }
+  &.art-paper .art-tools { margin:0 auto 10px; max-width:calc(100% - 16px); border-radius:30px; background:var(--art-base); padding:6px; gap:1px }
+  &.art-paper .pa-tool[aria-pressed=true] { background:var(--art-action); color:var(--art-on) }
+  & .art-palette { gap:8px; padding:7px 12px; background:var(--art-panel) }
+  & .art-swatches { flex:1; gap:6px; padding:3px }
+  & .art-swatches button, & .art-color {
+    position:relative; display:block; width:26px; height:26px; flex:none; border-radius:var(--art-radius);
+    background:var(--swatch); box-shadow:inset 0 0 0 1px #0001; cursor:pointer;
+  }
+  & .art-swatches button[aria-pressed=true], & .art-swatches button:hover, & .art-color:focus-within { outline:2px solid currentColor; outline-offset:1px }
+  & .art-color { width:32px; height:32px }
+  & .art-color input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+  & .art-inspector { display:flex; flex-direction:column; width:252px; flex:none; background:var(--art-panel); border-radius:var(--art-radius); overflow:hidden }
+  & .art-inspector nav { display:flex; padding:8px; gap:2px }
+  & .art-inspector nav .art-btn { flex:1; flex-direction:column; height:54px; font-size:12px; padding:0; gap:3px }
+  & .art-scroll { flex:1; padding:8px 14px 16px; overflow:auto; scrollbar-width:thin }
+  & .art-scroll h3 { display:flex; align-items:center; gap:8px; font:400 21px/26px var(--user-font); margin:0 0 14px }
+  & .art-scroll p { font:400 13px/19px var(--user-font); color:var(--art-hint); margin:10px 0 }
+  & .art-scroll .art-swatches { display:grid; grid-template-columns:repeat(4,1fr); margin:14px 0 }
+  & .art-scroll .art-swatches button { width:100%; height:34px }
+  & .art-colors { justify-content:space-between }
+  & .art-sample { display:block; width:100%; background:white; border-radius:var(--art-radius) }
+  & .art-presets, & .art-layer-actions { display:flex; flex-wrap:wrap; gap:4px; margin:10px 0 }
+  & .art-presets button { flex:1; background:var(--art-hover); height:32px; font-size:12px }
+  & .art-presets button:hover { color:var(--art-text); background:var(--art-choice) }
+  & .art-scroll :is(.pa-opt,.pa-range) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:12px 0; gap:6px; font-size:13px; color:inherit }
+  & .pa-range input { order:3; width:100%; accent-color:var(--art-action) }
+  & .pa-range output { color:var(--art-hint) }
+  & .art-scroll :is(select,.pa-hex,.pa-seg,.pa-btn) { border-radius:var(--art-radius); padding:7px; background:var(--art-base); color:var(--art-ink); box-shadow:none; border:0 }
+  & .art-scroll .pa-seg button { color:inherit }
+  & .art-scroll :is(.pa-seg button,.pa-btn).on { background:var(--art-choice); color:var(--art-text) }
+  & .art-layer-actions { gap:0; justify-content:space-between; margin:0 }
+  & .art-layer-actions .art-btn { min-width:30px; width:30px }
+  & .art-layer { display:flex; align-items:center; padding:4px; margin-top:8px; border-radius:var(--art-radius) }
+  & .art-layer[data-active=true] { background:var(--art-choice); color:var(--art-text) }
+  & .art-layer .pa-layer-main { flex:1; justify-content:start; padding-left:4px; min-width:0 }
+  & .art-layer canvas { width:40px; height:28px; background:#fff; border-radius:4px }
+  & .art-layer span, & .pa-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; color:inherit }
+  & .art-foot { padding:4px 12px; font-size:13px; color:var(--art-hint) }
+  & .art-foot small { margin-left:12px; font-size:12px }
+  & .pa-zoom-label { width:56px }
+  & .pa-menu, & .pa-dialog { background:var(--kos-surface); color:var(--ink); max-height:calc(100% - 8px); overflow:auto; border-radius:var(--art-radius) }
+  &.art-hidden .art-inspector, & .art-dismiss { display:none }
+}
+@container studio (max-width:760px) {
+  #desktop .pa.studio {
+    & .art-inspector { display:none }
+    &.art-drawer .art-inspector { display:flex; position:absolute; top:0; bottom:0; right:6px; z-index:12; box-shadow:0 8px 26px #0004 }
+    &.art-drawer .art-dismiss { display:block; position:absolute; inset:0; z-index:11; background:#08173760 }
+    & .art-commands .art-menu span, & .art-foot small, & .art-commands i { display:none }
+    & .art-commands .art-btn { padding:0 }
+    & .art-commands .pa-save { padding-inline:10px }
+    & .art-work { padding:0 6px; gap:6px }
+  }
+}
+@container studio (max-width:540px) {
+  #desktop .pa.studio {
+    & .art-commands, & .art-foot { padding:4px; gap:0; justify-content:space-between }
+    & .art-commands .art-btn { min-width:0; flex:1; height:36px; padding:0 }
+    & .art-commands .art-gap, & .art-btn span { display:none }
+    & .art-inspector .art-btn span { display:inline }
+    &.art-board .art-tools { grid-template-columns:36px }
+    &.art-board .art-tools .pa-tool { width:36px; height:36px }
+    & .art-palette { padding:0 6px; gap:2px }
+    & .art-tools .pa-tool { width:36px; height:36px }
+    &.art-paper .art-tools { margin-bottom:4px; padding:2px }
+    & .art-foot .art-btn { min-width:32px; padding:0 }
+  }
+}

@@ -235,6 +235,9 @@ function sidePane(api, view, items, ctx, helpers, mode) {
 // ——— Статус ———
 export function statusText(api, view) {
   const items = visibleFiles(api, view), sel = items.filter(f => view.selected.includes(f.id));
+  if (view.folder === '::home' && !view.query?.trim()) {
+    return view.selected.length ? 'Выбрано: ' + itemsLabel(view.selected.length) : 'Главная';
+  }
   if (view.folder === '::pc') return `${itemsLabel(4 + 1)}`;
   const size = sel.length ? sel.reduce((n, f) => n + (f.type === 'folder' ? 0 : fileBytes(f)), 0) : 0;
   return `${itemsLabel(items.length)}${sel.length ? ` <span class="ex-sep">|</span> Выбрано: ${itemsLabel(sel.length)}${size ? `, ${formatBytes(size)}` : ''}` : ''}`;

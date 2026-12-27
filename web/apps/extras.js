@@ -24,7 +24,11 @@ function tick() {
   const completed=completeFocus(f);
   if(completed){api.persist();api.toast(completed!=='break'?'Сессия завершена. Время отдохнуть.':'Перерыв завершён. Можно продолжать.');api.refresh('focus');api.widgets?.();}
   document.querySelectorAll('[data-focus-clock]').forEach(el=>el.textContent=clock(remaining()));
-  document.querySelectorAll('[data-focus-progress]').forEach(el=>el.style.setProperty('--progress',`${(1-remaining()/Math.max(1,f.duration))*360}deg`));
+  const progress = 1 - remaining() / Math.max(1, f.duration);
+  document.querySelectorAll('[data-focus-progress]').forEach(el => {
+    el.style.setProperty('--progress', progress * 360 + 'deg');
+    el.style.setProperty('--elapsed', progress * 100 + '%');
+  });
   document.querySelectorAll('[data-focus-progress] circle.bar').forEach(el=>el.style.strokeDasharray=`${((1-remaining()/Math.max(1,f.duration))*100).toFixed(2)} 100`);
 }
 export function renderWidgets() {

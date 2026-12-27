@@ -1,0 +1,172 @@
+/* Проводник 6.0. Two independent layouts around a shared file region. */
+#desktop .lib {
+  --side:202px; --pad:20px; --unit:40px;
+  position:relative; isolation:isolate; display:flex; height:100%; min-width:0;
+  background:var(--kos-surface); color:var(--ink); font:var(--md-body);
+  &.compact { --unit:34px; --pad:12px }
+  & :is(button,input) { font-family:inherit }
+  & button { color:inherit; border:0; background:none; cursor:pointer }
+  & button:hover:not(:disabled) { background-color:var(--as-hover) }
+  & button:disabled { opacity:.36; cursor:default }
+  & button:focus-visible { outline:2px solid var(--kos-accent); outline-offset:-2px }
+  & .icon { width:20px; height:20px; flex:none }
+  & .lib-btn { flex:none; height:var(--unit); min-width:var(--unit); display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:100px; padding:0; font:var(--md-label) }
+  & .lib-btn:has(span) { padding-inline:15px }
+  & .lib-rail { flex:none; width:var(--side); padding:14px 10px; overflow:auto; scrollbar-width:thin; background:var(--kos-surface); z-index:3; border-top-right-radius:18px }
+  & .lib-rail button { display:flex; width:100%; gap:12px; align-items:center; padding:0 12px; min-height:44px; border-radius:40px; font:var(--md-label); text-align:left }
+  & .lib-rail button[aria-current] { color:var(--md-selected-text); background:var(--md-selected) }
+  & .lib-rail h2 { font:var(--md-label); color:var(--muted); margin:18px 12px 6px }
+  & .lib-rail span, & .lib-filename > *, & .lib-tab > button:first-child, & .lib-heading h1 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  & .lib-branch { display:flex; align-items:center; padding-left:calc(10px * var(--level)) }
+  & .lib-branch button { min-width:0 }
+  & .lib-branch .lib-btn { width:28px; padding:0 }
+  & .lib-branch .lib-btn + button { padding-left:2px }
+  & .lib-body { display:flex; flex:1; flex-direction:column; min-width:0; height:100% }
+  & :is(.lib-top,.lib-tabs,.lib-location,.lib-actions,.lib-heading,.lib-filters,.lib-status,.lib-path,.lib-switch) { display:flex; align-items:center; min-width:0; flex:none }
+  & .lib-top { padding:10px var(--pad) 8px; gap:2px }
+  & .lib-search { display:flex; align-items:center; gap:10px; height:46px; border-radius:36px; background:var(--kos-surface-3); padding:0 15px; flex:1; min-width:0; margin-inline:8px; color:var(--muted) }
+  & .lib-search:focus-within { outline:2px solid var(--kos-accent) }
+  & .lib-search input { font:var(--md-body); padding:0; width:100%; min-width:0; height:100%; border:none; background:none; color:var(--ink); box-shadow:none; outline:none }
+  & [data-action=file-new] { background:var(--kos-accent); color:var(--on-accent); padding-inline:18px }
+  & [data-action=file-new]:hover:not(:disabled) { background:var(--kos-accent); box-shadow:var(--md-elevation) }
+  & .lib-rail [data-action=file-new] { width:fit-content; padding:0 20px; margin:0 0 16px 6px; height:54px; border-radius:16px; background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container); box-shadow:var(--md-elevation) }
+  &.tonal:has(.lib-rail) .lib-top [data-action=file-new] { display:none }
+  & .lib-tabs { padding:0 var(--pad); overflow-x:auto; gap:4px; scrollbar-width:thin }
+  & .lib-tab { display:flex; align-items:center; max-width:192px; flex:none; color:var(--muted); border-radius:12px 12px 0 0; border-bottom:3px solid transparent }
+  & .lib-tab > button:first-child { padding:9px 12px; font:var(--md-label) }
+  & .lib-tab .lib-btn { min-width:28px; height:28px }
+  & .lib-tab .icon, & .lib-path .icon { width:16px; height:16px }
+  & .lib-tab.current { color:var(--kos-accent); border-color:currentColor; background:var(--panel) }
+  & .lib-location { justify-content:space-between; padding:0 var(--pad) 6px; gap:6px; min-height:42px }
+  & .lib-path { flex:1; overflow-x:auto; scrollbar-width:none; color:var(--muted) }
+  & .lib-path button { flex:none; white-space:nowrap; max-width:220px; overflow:hidden; text-overflow:ellipsis; padding:8px; border-radius:8px; font:var(--md-label) }
+  & .lib-actions { flex:0 1 auto; overflow-x:auto; scrollbar-width:thin; color:var(--muted) }
+  & .lib-actions:has(b) { background:var(--md-selected); color:var(--md-selected-text); border-radius:24px }
+  & .lib-actions b { margin-right:6px }
+  & [data-field=file-address] { flex:1; min-width:110px; height:36px; padding-inline:12px; border:1px solid var(--kos-accent); border-radius:8px }
+  & .lib-work { display:flex; flex:1; min-height:0; position:relative; gap:6px }
+  & .lib-scroll { flex:1; min-width:0; border-radius:20px 20px 0 0; padding:var(--pad); background:var(--panel); scrollbar-width:thin }
+  &.tiled .lib-scroll { border-radius:0 }
+  & .lib-heading { justify-content:space-between; gap:10px }
+  & .lib-heading h1 { font:var(--md-headline); margin:0; letter-spacing:-.4px }
+  & .lib-switch { border:1px solid var(--as-line-strong); border-radius:24px; overflow:hidden }
+  & .lib-switch button { height:32px; min-width:46px; border-radius:0 }
+  & .lib-switch button[aria-pressed=true] { background:var(--md-selected); color:var(--md-selected-text) }
+  & .lib-filters { gap:8px; margin:14px 0 18px; overflow:auto; scrollbar-width:none }
+  & .lib-filters button { display:flex; align-items:center; font:var(--md-label); height:32px; padding:0 14px; border:1px solid var(--as-line); border-radius:8px }
+  & .lib-filters button[aria-pressed=true] { background:var(--md-selected); color:var(--md-selected-text); border-color:transparent }
+  & .lib-filters button[aria-pressed=true]::before { content:"✓"; margin-right:7px }
+  & .lib-section { margin:0 0 22px }
+  & .lib-section h2 { display:flex; align-items:center; gap:9px; font:500 16px/24px var(--user-font); margin:0 0 10px }
+  & .lib-section h2 small { color:var(--muted); font:var(--md-body) }
+  & .lib-items { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(var(--cell,148px),100%),1fr)) }
+  & .layout-panels { --cell:138px }
+  & .layout-small { --cell:112px }
+  & .layout-large { --cell:196px }
+  & .layout-xl { --cell:240px }
+  & .layout-tiles { --cell:246px }
+  & .lib-file { min-width:0; position:relative; display:flex; gap:10px; align-items:center; background:var(--kos-surface); border-radius:12px; padding:12px; overflow:hidden; cursor:default }
+  & .lib-file:hover { background:var(--kos-surface-3) }
+  & .lib-file.is-cut { opacity:.55 }
+  & .lib-symbol { width:42px; height:42px; flex:none; overflow:hidden; border-radius:12px; display:grid; place-items:center; background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container) }
+  & .lib-symbol .icon { width:24px; height:24px }
+  & .document .lib-symbol { background:var(--md-sys-color-tertiary-container); color:var(--md-sys-color-on-tertiary-container) }
+  & :is(.lib-symbol,.lib-sample) :is(img,.artwork) { width:100%; height:100%; object-fit:cover; min-height:0 }
+  & .lib-filename { flex:1; display:grid; gap:2px; min-width:0; max-width:100% }
+  & .lib-filename b { font:500 15px/21px var(--user-font) }
+  & .lib-filename small, & .lib-file time, & .lib-bytes, & .lib-status { color:var(--muted); font:400 12px/17px var(--user-font) }
+  & .lib-file :is(time,.lib-bytes) { display:none }
+  & .lib-file .lib-btn { min-width:30px; height:32px; color:var(--muted) }
+  & .lib-file .lib-btn .icon { width:18px; height:18px }
+  & .lib-file [aria-pressed=true] { color:var(--kos-accent) }
+  & .lib-file .ex-rename { background:var(--panel); color:var(--ink); outline:2px solid var(--kos-accent); outline-offset:-2px; border-radius:4px; height:28px }
+  & .lib-items:is(.layout-medium,.layout-panels,.layout-xl,.layout-large,.layout-small) .lib-file {
+    flex-direction:column; align-items:stretch; gap:8px; padding:12px; min-height:110px;
+    & .lib-symbol { width:100%; height:76px; border-radius:6px }
+    & .lib-symbol .icon { width:36px; height:36px }
+    & .lib-btn { position:absolute; right:6px; top:6px; background:var(--panel); color:var(--ink) }
+    & [data-action=file-favorite] { top:auto; bottom:10px }
+    & .lib-filename { padding-right:24px }
+  }
+  & :is(.layout-xl,.layout-large,.layout-small) .lib-file .lib-symbol { height:calc(var(--cell) * .54) }
+  & .layout-small .lib-file [data-action=file-favorite] { display:none }
+  & .layout-small .lib-file .lib-filename { padding:0 }
+  &.tiled .lib-items .lib-file.folder:not(.is-selected) { background:var(--folder); color:white }
+  & .tone-0 { --folder:#1a5abb }
+  & .tone-1 { --folder:#00756e }
+  & .tone-2 { --folder:#5948ab }
+  & .tone-3 { --folder:#aa4058 }
+  & .tone-4 { --folder:#9c4a18 }
+  & .tone-5 { --folder:#186589 }
+  &.tiled .lib-items .folder:not(.is-selected) :is(.lib-symbol,.lib-btn,small,time,.lib-bytes) { color:inherit; background:none }
+  &.tiled .lib-items .folder:not(.is-selected) .lib-btn:hover { background:#ffffff22 }
+  &.tiled .lib-items .folder .lib-symbol { place-items:center start }
+  &.tiled .lib-items .folder .lib-symbol .icon { width:32px; height:32px }
+  &.tiled .lib-file { border-radius:6px }
+  & .lib-items.layout-panels .lib-file .lib-symbol { height:44px }
+  & .lib-items.layout-panels .lib-file [data-action=file-favorite] { display:none }
+  & .lib-items.layout-panels .lib-file .lib-filename { padding:0 }
+  & :is(.layout-list,.layout-content,.layout-details) { grid-template-columns:minmax(0,1fr); gap:3px }
+  & :is(.layout-list,.layout-content,.layout-details) .lib-file { padding:10px 12px; background:transparent; gap:8px }
+  & :is(.layout-list,.layout-content,.layout-details) .lib-file:hover { background:var(--rail) }
+  &.tiled :is(.layout-list,.layout-content,.layout-details) .lib-file.folder:not(.is-selected) { color:var(--ink); background:var(--rail); border-left:5px solid var(--folder) }
+  & .layout-content .lib-file { flex-wrap:wrap }
+  & .layout-content p { order:5; flex-basis:100%; font:var(--md-body); margin:0; color:var(--muted); overflow-wrap:anywhere }
+  & .lib-columns { display:flex; padding:0 92px 0 14px; border-bottom:var(--rule) }
+  & .lib-columns button { font:var(--md-label); text-align:left; height:36px; display:flex; align-items:center }
+  & .lib-columns button:first-child { flex:1 }
+  & .lib-columns button:nth-child(2), & .layout-details time { width:120px; display:block }
+  & .lib-columns button:last-child, & .layout-details .lib-bytes { width:75px; display:block }
+  & .lib-items .lib-file.is-selected, & .lib-items .lib-file.drop-target { background:var(--md-selected); color:var(--md-selected-text); box-shadow:inset 0 0 0 2px var(--kos-accent) }
+  &.checks .ex-check, & .lib-file.is-selected .ex-check { display:grid; background:var(--panel); color:var(--kos-accent); box-shadow:inset 0 0 0 1px var(--kos-accent) }
+  & .lib-empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:26px; color:var(--muted) }
+  & .lib-empty button, & .lib-detail .lib-btn:has(span) { background:var(--md-selected); color:var(--md-selected-text) }
+  & .lib-status { padding:2px var(--pad); gap:4px; background:var(--panel) }
+  & .lib-status > span { flex:1 }
+  & .lib-status .lib-btn { height:28px; min-width:32px }
+  & .lib-status .icon { width:16px; height:16px }
+  & .lib-drives { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); gap:8px; margin-bottom:16px }
+  & .lib-drives button { display:flex; text-align:left; align-items:center; gap:10px; padding:14px; background:var(--rail); border-radius:12px; overflow-wrap:anywhere }
+  & .lib-drives :is(small,progress) { display:block; margin-top:4px; width:100% }
+  & .lib-detail { flex:none; width:min(240px,36%); overflow:auto; background:var(--panel); padding:14px; border-radius:16px; overflow-wrap:anywhere }
+  & .lib-detail header { display:flex; justify-content:space-between; align-items:center; font:var(--md-label) }
+  & .lib-sample { display:grid; place-items:center; width:100%; height:140px; overflow:hidden; background:var(--rail); color:var(--kos-accent); border-radius:12px }
+  & .lib-sample .icon { width:52px; height:52px }
+  & .lib-sample pre { white-space:pre-wrap; padding:8px; max-height:140px; overflow:auto; color:var(--ink) }
+  & .lib-shade { display:none }
+  & .ex-menu { border-radius:14px; background:var(--md-sys-color-surface-container); box-shadow:var(--as-shadow-md); max-height:calc(100% - 12px) }
+  &.compact .lib-file { padding-block:6px }
+}
+@container app-window (width < 820px) {
+  #desktop .lib { --side:174px; --pad:14px }
+  #desktop .lib .lib-detail { position:absolute; inset:0 0 0 auto; width:min(280px,86%); box-shadow:var(--as-shadow-md); z-index:2 }
+}
+@container app-window (width < 680px) {
+  #desktop .lib:not(.drawer) .lib-rail { display:none }
+  #desktop .lib.drawer .lib-rail { position:absolute; inset:0 auto 0 0; box-shadow:var(--as-shadow-md) }
+  #desktop .lib.drawer .lib-shade { display:block; position:absolute; inset:0; background:#0005; z-index:3 }
+  #desktop .lib.tonal:has(.lib-rail) .lib-top [data-action=file-new] { display:inline-flex }
+  #desktop .lib .lib-top [data-action=file-new] { padding:0 }
+  #desktop .lib .lib-top [data-action=file-new] span { display:none }
+  #desktop .lib .layout-details time, #desktop .lib .lib-columns button:nth-child(2) { display:none }
+}
+@container app-window (width < 500px) {
+  #desktop .lib { --pad:12px; --unit:36px }
+  #desktop .lib .lib-top { flex-wrap:wrap; padding-block:6px }
+  #desktop .lib .lib-search { flex-basis:100%; order:1; margin:4px 0; height:38px }
+  #desktop .lib .lib-top [data-action=file-new] { margin-left:auto }
+  #desktop .lib .lib-location:has(.lib-actions b) :is(.lib-path,[data-field=file-address]) { display:none }
+  #desktop .lib .lib-filters { gap:5px; margin:8px 0 12px }
+  #desktop .lib .lib-filters button { padding-inline:10px }
+  #desktop .lib .lib-heading h1 { font-size:23px; line-height:30px }
+  #desktop .lib .lib-items:is(.layout-medium,.layout-panels) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+  #desktop .lib .lib-items .lib-file .lib-filename b { font-size:13px }
+  #desktop .lib .layout-details .lib-bytes, #desktop .lib .lib-columns button:last-child { display:none }
+}
+#desktop .window[data-vspan=xs] .lib {
+  --unit:32px; --pad:8px;
+  & .lib-top { padding-block:4px }
+  & .lib-search { height:32px }
+  & .lib-location { min-height:32px; padding-bottom:0 }
+  &.tonal .lib-status { display:none }
+}

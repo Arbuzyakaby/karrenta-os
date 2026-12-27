@@ -39,7 +39,7 @@ export function terminalRun(command) {
     else if(cmd==='theme'){api.state.settings.theme=api.state.settings.dark?'light':'dark';api.persist();api.applySettings();output='Оформление изменено';}
     else if(cmd==='date')output=new Date().toLocaleString('ru-RU',{timeZone:api.state.settings.clockZone||'Europe/Minsk'});
     else if(cmd==='whoami')output=api.state.settings.name+' (guest)';
-    else if(cmd==='neofetch')output='k.  KarrentaOS '+release.version+'\nKNFS · '+release.codename+'\nФайлов: '+activeFiles().length+'\n'+api.fs.path(s.cwd);
+    else if(cmd==='neofetch')output='k.  KarrentaOS '+release.label+'\nKNFS · '+release.codename+'\nФайлов: '+activeFiles().length+'\n'+api.fs.path(s.cwd);
     else throw new Error('Команда не найдена: '+word+'. Введите help.');
   } catch(e) {output=e.message;error=true;}
   if(output)s.lines.push({text:output,kind:error?'error':''});s.lines=s.lines.slice(-120);api.refresh('terminal');

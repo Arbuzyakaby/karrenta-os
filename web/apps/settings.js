@@ -2,7 +2,7 @@
 // Поиск находит не только разделы, но и отдельные параметры: их можно менять прямо в результатах.
 import { api, local, activeFiles, ask, download, customChanged } from './shared.js';
 import { icon, esc, appIcon, apps, fileKind } from '../ui/icons.js';
-import { customizationPage, styleSnapshot, importStyle, appearanceDefaults, row, group, looseGroup, intro, valueLabel, themeChoices } from '../ui/customization.js';
+import { customizationPage, designPicker, designs, styleSnapshot, importStyle, appearanceDefaults, row, group, looseGroup, intro, valueLabel, themeChoices } from '../ui/customization.js';
 import { SCHEMA, SECTIONS, sectionWords } from '../core/settings-schema.js';
 import { release } from '../core/release.js';
 import { renderAgentSettings } from '../agent/settings.js';
@@ -26,7 +26,8 @@ const EXTRA_WORDS = { storage: 'место память диск очистка 
 function homePage(s) {
   const recommended = [['personalization', 'Обои и тема'], ['explorer', 'Вид Проводника'], ['display', 'Ночной свет'], ['sky', 'Живое небо']];
   const used = activeFiles().reduce((sum, f) => sum + fileBytes(f), 0);
-  return `<div class="as-home-hero"><span class="avatar as-home-avatar">${esc(s.name[0] || 'Г')}</span><div><h1>Здравствуйте, ${esc(s.name)}</h1><p>KarrentaOS ${esc(release.version)} · AstraSky · ${s.dark ? 'ночное небо' : 'дневное небо'}</p></div><button class="soft-button" data-action="settings-section" data-id="personal">${icon('profile')}Профиль</button></div>
+  return `<div class="as-home-hero"><span class="avatar as-home-avatar">${esc(s.name[0] || 'Г')}</span><div><h1>Здравствуйте, ${esc(s.name)}</h1><p>KarrentaOS ${esc(release.label)} · ${designs[s.design]} · ${s.dark ? 'тёмная тема' : 'светлая тема'}</p></div><button class="soft-button" data-action="settings-section" data-id="personal">${icon('profile')}Профиль</button></div>
+  ${designPicker(s)}
   <div class="as-home-cards">
     <button class="as-home-card" data-action="settings-section" data-id="personalization"><span class="as-wall as-wall-${s.customWallpaper ? 'custom' : s.wallpaper}"></span><b>Персонализация</b><small>${esc(valueLabel('theme', s.theme))} тема</small></button>
     <button class="as-home-card ${s.wifi ? 'on' : ''}" data-action="settings-toggle" data-id="wifi">${icon('wifi')}<b>Wi-Fi</b><small>${s.wifi ? 'Karrenta Network' : 'Выключен'}</small></button>
@@ -62,8 +63,8 @@ function personalPage(s) {
   ${group('Резервная копия', `<div class="as-row"><span class="as-row-icon">${icon('download')}</span><span class="as-row-text"><b>Скачать копию</b><small>Заметки, файлы и настройки вне браузера</small></span><span class="as-row-control"><button class="soft-button export-space" data-action="settings-export">Скачать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('upload')}</span><span class="as-row-text"><b>Объединить с копией</b><small>Заметки, файлы и задачи из копии добавятся к вашим</small></span><span class="as-row-control"><button class="soft-button" data-action="settings-import">Выбрать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('restoreItem')}</span><span class="as-row-text"><b>Восстановить пространство</b><small>Заменить всё содержимым копии</small></span><span class="as-row-control"><button class="soft-button" data-action="settings-restore">Восстановить…</button></span></div>`)}<input type="file" accept="application/json,.json" data-backup-input hidden>`;
 }
 function aboutPage() {
-  return `<div class="as-about"><div class="as-about-mark" aria-hidden="true">${appIcon('about')}</div><h1>KarrentaOS</h1><span class="as-about-version">${esc(release.version)} · ${esc(release.codename)}</span><p>Ваше тихое цифровое пространство под ясным небом.</p></div>
-  ${group('Характеристики', [['Оформление', 'AstraSky — небо и эфир'], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Среда', 'Веб-браузер'], ['Хранение', 'KNFS, локально на устройстве']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
+  return `<div class="as-about"><div class="as-about-mark" aria-hidden="true">${appIcon('about')}</div><h1>KarrentaOS</h1><span class="as-about-version">${esc(release.label)} · ${esc(release.codename)}</span><p>Ваши приложения и файлы в одном окне браузера.</p></div>
+  ${group('Характеристики', [['Оформление', designs[api.state.settings.design]], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Среда', 'Веб-браузер'], ['Хранение', 'KNFS, локально на устройстве']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
   <p class="as-help">© 2026 Karrenta. Выдуманная система, настоящее настроение.</p>`;
 }
 function updatesPage() {
@@ -119,7 +120,7 @@ export async function settingsClick(id, e, root, action, key, file) {
   if (action === 'custom-import') {
     const input = root.querySelector('[data-style-input]'); input.value = ''; input.onchange = async () => { try { const file = input.files[0]; if (!file) return; if (file.size > 3 * 1024 * 1024) throw new Error('Файл больше 3 МБ'); api.state.settings = importStyle(JSON.parse(await file.text()), api.state.settings); customChanged(); api.toast('Оформление импортировано'); } catch (error) { api.toast(error instanceof SyntaxError ? 'Не удалось прочитать JSON' : error.message); } }; input.click();
   }
-  if (action === 'custom-reset') { const preserve = { name: api.state.settings.name, volume: api.state.settings.volume, brightness: api.state.settings.brightness, startupApps: api.state.settings.startupApps }; Object.assign(api.state.settings, structuredClone(appearanceDefaults), { customWallpaper: undefined, schemaVersion: 5 }, preserve); customChanged(); api.toast('Оформление сброшено'); }
+  if (action === 'custom-reset') { Object.assign(api.state.settings, styleSnapshot({ ...appearanceDefaults, design: 'mosaic', wallpaper: 'native', font: 'native', accent: '#155acb', showGreeting: false, schemaVersion: 5 })); customChanged(); api.toast('Оформление сброшено'); }
   if (action === 'custom-wallpaper-reset') { api.state.settings.customWallpaper = undefined; customChanged(); }
   if (action === 'custom-wallpaper') {
     const input = root.querySelector('[data-wallpaper-input]'); if (!input) return; input.value = ''; input.onchange = async () => { const file = input.files[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { api.toast('Выберите PNG, JPEG или WebP до 2 МБ'); return; } try { const src = await new Promise((yes, no) => { const reader = new FileReader(); reader.onload = () => yes(reader.result); reader.onerror = no; reader.readAsDataURL(file); }); api.state.settings.customWallpaper = src; customChanged(); api.toast('Ваши обои установлены'); } catch { api.toast('Не удалось открыть изображение'); } }; input.click();

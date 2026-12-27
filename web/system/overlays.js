@@ -126,9 +126,22 @@ function showOverlay(type, html, cls = '') {
   requestAnimationFrame(() => autoFocus($('.popup input, .popup button')));
   return true;
 }
+function tileDetail(id) {
+  if (state.settings.design !== 'mosaic') return '';
+  const zone = state.settings.clockZone;
+  const details = {
+    calendar: () => new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: zone === 'local' ? undefined : zone }),
+    notes: () => 'Записей · ' + state.notes.filter(n => !n.deleted).length,
+    tasks: () => 'Осталось · ' + state.tasks.filter(t => !t.done).length,
+    about: () => release.label,
+    focus: () => Math.ceil((state.focus?.duration || 1500) / 60) + ' мин',
+  };
+  return details[id] ? `<small>${details[id]()}</small>` : '';
+}
 function launcher(search = '') {
+  search = search.trim();
   const list = Object.entries(apps).filter(([id, a]) => id !== 'trash' && (a.title + ' ' + id).toLowerCase().includes(search.toLowerCase()));
-  const markup = list.map(([id, a]) => `<div class="launcher-entry"><button class="launcher-app" data-open="${id}" draggable="true" data-drag-app="${id}">${appIcon(id)}<span>${a.title}</span></button><button class="launcher-pin" data-pin-desktop="${id}" aria-label="Добавить ярлык ${a.title} на рабочий стол" title="На рабочий стол">${icon('plus')}</button></div>`).join('');
+  const markup = list.map(([id, a]) => `<div class="launcher-entry" data-tile="${id}"><button class="launcher-app" data-open="${id}" draggable="true" data-drag-app="${id}">${appIcon(id)}<span>${a.title}</span>${search ? '' : tileDetail(id)}</button><button class="launcher-pin" data-pin-desktop="${id}" aria-label="Добавить ярлык ${a.title} на рабочий стол" title="На рабочий стол">${icon('plus')}</button></div>`).join('');
   if(!search.trim())return markup;
   const query=search.toLowerCase();
   const ask=`<button class="launcher-ask" data-launcher-ask="${esc(search.trim())}">${icon('spark')}<span><b>Спросить агента</b><small>«${esc(search.trim().slice(0,80))}»</small></span></button>`;
@@ -138,8 +151,13 @@ function launcher(search = '') {
   return ((markup?'<div class="search-app-results">'+markup+'</div>':'')+(results?'<div class="search-document-results">'+results+'</div>':'')||'<p class="empty-message">Ничего не найдено. Попробуйте другое слово.</p>')+(state.settings.trayShowAgent!==false?ask:'');
 }
 export function showLauncher(searchMode = false) {
-  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.version}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
+  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">k.</span><h2>Ваше пространство</h2></div><span class="version-badge">KarrentaOS ${release.label}</span></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Приложения, заметки, файлы…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar">${esc(state.settings.name[0] || 'Г')}</span><span>${esc(state.settings.name)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
   autoFocus($('#launcher-search'));
+  $('#launcher-search')?.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing || !e.target.value.trim()) return;
+    const match = $('#launcher-grid .launcher-app, #launcher-grid .search-result');
+    if (match) { e.preventDefault(); match.click(); }
+  });
   $('#launcher-search')?.addEventListener('input', e => { $('#launcher-grid').innerHTML = launcher(e.target.value); });
 }
 export function showControls() {
@@ -147,7 +165,7 @@ export function showControls() {
 }
 export function showSystem(from) {
   if (from) trigger = from;
-  showOverlay('system', systemMenu(release.version), 'context-popup panel-popup system-popup');
+  showOverlay('system', systemMenu(release.label), 'context-popup panel-popup system-popup');
 }
 export function lockScreen(power = false) {
   closeOverlay();

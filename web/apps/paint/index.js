@@ -1,10 +1,10 @@
-// Альбом 2.0 — переписан с нуля в KarrentaOS 5.3: слои, 14 инструментов, история на 50 шагов, масштаб,
-// эффекты, повороты, открытие из Галереи и с компьютера, вставка из буфера, сохранение и черновик.
+// Все рабочие области Альбома разделяют документ, историю изменений и черновик.
 import { api } from '../extras-shared.js';
 import { TOOLS, TOOL, TOOL_DEFAULTS, clampSide, nextZoom, fitZoom, clampZoom, pushRecent, optionKey, MAX_LAYERS } from './engine.js';
 import * as D from './document.js';
 import { attachTools } from './tools.js';
 import { renderAlbum } from './view.js';
+import { renderStudio, applyBrush, previewStroke } from './studio.js';
 
 const PREFS = 'karrenta-album-prefs';
 export const P = {
@@ -26,7 +26,13 @@ function ensureDoc() {
 }
 const scheduleDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => { if (doc) D.saveDraft(doc); }, 1200); };
 
-export function renderPaint() { ensureDoc(); return renderAlbum(P, doc, P.dialog === 'open' ? images() : []); }
+export function renderPaint() {
+  ensureDoc();
+  const design = api.state.settings.design;
+  const pictures = P.dialog === 'open' ? images() : [];
+  if (!doc || design === 'astrasky' || !design) return renderAlbum(P, doc, pictures);
+  return renderStudio(P, doc, pictures, design);
+}
 // Открыть картинку из Галереи (или из Проводника) — новым рисунком или слоем.
 export function launchPaint(params = {}) { if (params.fileId) { if (doc) setTimeout(() => openFile(params.fileId, false), 0); else P.pendingFile = params.fileId; } }
 
@@ -87,11 +93,12 @@ function drawThumbs(pa) {
   });
 }
 const setColor = (hex, which = 'primary') => { P[which] = hex.toLowerCase(); P.recent = pushRecent(P.recent, hex); savePrefs(); };
-function setTool(id) { if (!TOOL[id]) return; P.tool = id; P.menu = null; savePrefs(); refresh(); }
+function setTool(id) { if (!TOOL[id]) return; P.tool = id; P.inspector = 'tool'; P.studioDrawer = false; P.menu = null; savePrefs(); refresh(); }
 const docAction = (fn, root) => { try { fn(); scheduleDraft(); refresh(); } catch (error) { api.toast(error.message); } };
 
 // Масштаб с якорем: точка холста под курсором остаётся на месте.
-function applyZoom(root, z, anchor = null) {
+function applyZoom(root, z, anchor = null, autoFit = false) {
+  P.autoFit = autoFit;
   const pa = root.querySelector('.pa'), stage = pa?.querySelector('.pa-stage'), sheet = stage?.querySelector('.pa-sheet'), canvas = sheet?.querySelector('canvas');
   if (!canvas) { P.zoom = clampZoom(z); refresh(); return; }
   const before = canvas.getBoundingClientRect(), sr = stage.getBoundingClientRect(), u = sr.width / stage.offsetWidth || 1;
@@ -104,7 +111,24 @@ function applyZoom(root, z, anchor = null) {
   pa.querySelectorAll('.pa-zoom-label, .pa-status span:last-child').forEach(el => { el.textContent = `${Math.round(P.zoom * 100)} %`; });
   P.scroll = { x: stage.scrollLeft, y: stage.scrollTop };
 }
-function fit(root) { const stage = root.querySelector('.pa-stage'); if (!stage || !doc) return; applyZoom(root, fitZoom(doc.w, doc.h, stage.clientWidth, stage.clientHeight, 96)); }
+function fit(root) {
+  const stage = root.querySelector('.pa-stage');
+  if (!stage || !doc || !stage.clientWidth || !stage.clientHeight) return;
+  const padding = stage.closest('.studio') ? 32 : 96;
+  applyZoom(root, fitZoom(doc.w, doc.h, stage.clientWidth, stage.clientHeight, padding), null, true);
+}
+
+const studioResize = typeof ResizeObserver !== "undefined" && new ResizeObserver(entries => {
+  for (const {target} of entries) {
+    const studio = target.closest('.studio');
+    if (!target.isConnected || !studio) continue;
+    if (studio.clientWidth > 760 && P.studioDrawer) {
+      P.studioDrawer = false;
+      studio.classList.remove('art-drawer');
+    }
+    if (P.autoFit) fit(studio.parentElement);
+  }
+});
 
 function textInput(root, pt) {
   const sheet = root.querySelector('.pa-sheet'); if (!sheet) return;
@@ -126,6 +150,16 @@ export function paintClick(action, key, root) {
   const keepMenu = action === 'pa-menu';
   if (!keepMenu && P.menu) P.menu = null;
   switch (action) {
+    case 'pa-studio-panel':
+      if (root.querySelector('.pa').clientWidth <= 760) P.studioDrawer = !P.studioDrawer;
+      else P.studioHidden = !P.studioHidden;
+      refresh(); return;
+    case 'pa-inspect':
+      P.inspector = key;
+      P.studioDrawer = root.querySelector('.pa').clientWidth <= 760;
+      P.studioHidden = false;
+      refresh(); return;
+    case 'pa-brush': applyBrush(P,key); savePrefs(); refresh(); return;
     case 'pa-tool': setTool(key); return;
     // В узком окне панель — шторка поверх холста и открывается только по кнопке; в широком — колонка.
     case 'pa-panel': if ((root.querySelector('.pa')?.offsetWidth || 1000) <= 760) P.drawer = !P.drawer; else { P.panel = !P.panel; savePrefs(); } refresh(); return;
@@ -182,7 +216,7 @@ function submit(form, el, root) {
 
 function onKey(e, root) {
   const typing = e.target.closest('input, textarea, select');
-  if (e.key === 'Escape') { if (P.dialog || P.menu) { e.preventDefault(); P.dialog = null; P.menu = null; refresh(); } else env?.cancelGesture(); return; }
+  if (e.key === 'Escape') { if (P.dialog || P.menu) { e.preventDefault(); P.dialog = null; P.menu = null; refresh(); } else if (P.studioDrawer && root.querySelector('.studio')) { P.studioDrawer = false; refresh(); } else env?.cancelGesture(); return; }
   if (typing || P.dialog) return;
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   const take = fn => { e.preventDefault(); e.stopPropagation(); fn(); };
@@ -219,7 +253,15 @@ function nudge(key, step, root) {
 export function bindPaint(root) {
   const pa = root.querySelector('.pa'); if (!pa || !doc) return;
   const stage = pa.querySelector('.pa-stage'), sheet = pa.querySelector('.pa-sheet'), display = pa.querySelector('.pa-canvas');
-  const coords = pa.querySelector('[data-pa-coords]');
+  if (pa.classList.contains('studio')) {
+    previewStroke(pa,P);
+    if (!bound.has(stage) && studioResize) {
+      studioResize.disconnect();
+      studioResize.observe(stage);
+    }
+    const popup = pa.querySelector('.pa-menu');
+    if (popup) popup.style.top = Math.max(4, Math.min(P.menu.y,pa.clientHeight - popup.offsetHeight - 4)) + 'px';
+  }
   // Окно обновляется на месте (морфинг): элементы живут дольше одной отрисовки, поэтому обработчики
   // вешаются на элемент один раз, а ссылки на холст и курсор обновляются при каждой отрисовке.
   const parts = { sheet, display, cursorEl: pa.querySelector('.pa-cursor'), status: text => { const el = root.querySelector('[data-pa-coords]'); if (el) el.textContent = text; } };
@@ -252,6 +294,7 @@ export function bindPaint(root) {
   // Ползунки и цвета меняются сразу, без перерисовки окна: открытая палитра браузера не закрывается.
   pa.addEventListener('input', e => {
     const f = e.target.dataset.paInput; if (!f) return;
+    if (pa.classList.contains('studio')) requestAnimationFrame(() => previewStroke(pa,P));
     const v = e.target.value, out = pa.querySelector(`[data-pa-out="${f}"]`);
     if (f === 'primary' || f === 'secondary') { P[f] = v; pa.style.setProperty(`--pa-${f}`, v); pa.querySelectorAll(`[data-pa-input="${f}"]`).forEach(i => { if (i !== e.target) i.value = v; i.closest('.pa-big-chip')?.style.setProperty('--c', v); }); if (f === 'primary') { const hex = pa.querySelector('.pa-hex'); if (hex) hex.value = v; } return; }
     if (['size', 'opacity', 'hardness', 'smoothing', 'tolerance'].includes(f)) { P.options[optionKey(P.tool)][f] = Number(v); if (out) out.textContent = v + (f === 'size' ? ' px' : ' %'); return; }

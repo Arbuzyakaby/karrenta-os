@@ -1,6 +1,6 @@
 {
   "name": "karrenta-os",
-  "version": "5.4.2",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "scripts": {

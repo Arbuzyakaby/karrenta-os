@@ -16,6 +16,7 @@ export function spark(el, x, y) {
   if (r.width < 8 || r.height < 8 || r.width > 900) return;
   const host = document.createElement('span');
   host.className = 'fx-spark';
+  if (os.desktop.dataset.material === 'true') host.style.color = getComputedStyle(el).color;
   Object.assign(host.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(el).borderRadius });
   const size = Math.hypot(Math.max(x - r.left, r.right - x), Math.max(y - r.top, r.bottom - y)) * 2;
   const ring = document.createElement('i');

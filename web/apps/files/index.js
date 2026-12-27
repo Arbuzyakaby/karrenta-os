@@ -5,6 +5,8 @@ import { activeFiles, api, local, download, currentWindow } from '../shared.js';
 import { esc, icon, fileArt, fileKind } from '../../ui/icons.js';
 import { renderFilesView, statusText, visibleFiles, isInside, isVirtual, VIEWS, FILE_SORTS, GROUPS, typeLabel, fileBytes, formatBytes, folderBytes, childCount, dateLabel, stamp, objectsLabel, itemsLabel, locationName, displayName, PLACES } from './view.js';
 import { imageFiles, galleryDownload } from '../gallery.js';
+import { choose, fileCatalog, prepareLibrary, route } from './catalog.js';
+import { renderLibrary, selectionBar, preview } from './library.js';
 import { ui } from '../extras-shared.js';
 
 let clipboard = null;           // { mode: 'copy' | 'cut', ids: [] }
@@ -12,6 +14,16 @@ const undoStack = [];           // [{ label, undo }]
 const pushUndo = (label, undo) => { undoStack.push({ label, undo }); if (undoStack.length > 30) undoStack.shift(); };
 const START = { home: '::home', pc: '::pc', files: 'home', downloads: 'downloads' };
 const settings = () => api.state.settings;
+const modern = () => ['mosaic', 'material'].includes(settings().design);
+const prepare = (view, catalog = fileCatalog(api.state.files)) => prepareLibrary(view, settings(), catalog, api.state.desktopFolder);
+function travel(action, target) {
+  const view = prepare(local.files);
+  route(view, action, target);
+  api.refresh(currentWindow('files'));
+  const root = rootOf();
+  root?.querySelector('.lib-scroll')?.scrollTo(0,0);
+  root?.querySelector('.lib-tab.current')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
 const refreshAll = () => { api.refresh('files'); api.refresh('trash'); api.refresh('gallery'); api.desktop?.(); };
 
 function explorerState() {
@@ -22,6 +34,7 @@ function explorerState() {
 }
 // Приводит состояние окна к виду 5.0: стартовая папка, вкладки, вид из настроек.
 function ensureView(view) {
+  if (modern()) return prepare(view);
   const s = settings();
   if (!view.folder) view.folder = START[s.explorerStart] || (s.explorerStart === 'desktop' ? api.state.desktopFolder : '::home');
   if (!Array.isArray(view.history) || !view.history.length) { view.history = [view.folder]; view.position = 0; }
@@ -49,6 +62,11 @@ export function art(file, cls = '') {
   return file.type === 'image' ? `<img class="art-image ${cls}" src="${esc(file.src)}" alt="${esc(file.name)}" loading="lazy" draggable="false">` : `<div class="artwork art-${esc(file.art || 'landscape')} ${cls}" role="img" aria-label="${esc(file.name)}"><span></span><i></i></div>`;
 }
 export function renderFiles() {
+  if (modern()) {
+    const catalog = fileCatalog(api.state.files);
+    const view = prepare(local.files, catalog);
+    return renderLibrary(api, view, catalog, context(), art);
+  }
   const view = ensureView(local.files);
   return renderFilesView(api, view, { art }, context());
 }
@@ -65,6 +83,15 @@ function updateFilesSelection(root) {
     el.setAttribute('aria-selected', String(on));
     const check = el.querySelector('.ex-check'); if (check) check.innerHTML = on ? icon('check') : '';
   });
+  const actions = root.querySelector('.lib-actions');
+  if (actions) {
+    actions.innerHTML = selectionBar(view, clipboard);
+    const status = root.querySelector('.lib-status span');
+    if (status) status.textContent = selected.size ? 'Выбрано ' + itemsLabel(selected.size) : itemsLabel(Number(actions.dataset.count));
+    const detail = root.querySelector('.lib-detail');
+    if (detail) detail.innerHTML = preview({api, view, catalog:fileCatalog(api.state.files), art});
+    return;
+  }
   const status = root.querySelector('.file-status-text');
   if (status) status.innerHTML = statusText(api, view);
   updateCommands(root);
@@ -81,6 +108,13 @@ function selectFile(id, e = {}, root) {
   clearTimeout(paneTimer);
   if (e.detail === 2 || (settings().explorerSingleClick && !e.shiftKey && !e.ctrlKey && !e.metaKey && e.detail === 1 && !e.target?.closest?.('.ex-check'))) { openItem(id); return; }
   const ids = itemOrder(root);
+  if (modern()) {
+    const direct = e.pointerType === 'touch' || e.target.closest('.board-pins');
+    if (direct && !e.target.closest('.ex-check') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !s.selected.length) return openItem(id);
+    choose(s, ids, id, e.shiftKey, e.ctrlKey || e.metaKey || e.target.closest('.ex-check') || e.pointerType === 'touch');
+    updateFilesSelection(root);
+    return;
+  }
   if (e.shiftKey && s.anchor && ids.includes(s.anchor)) {
     const [from, to] = [ids.indexOf(s.anchor), ids.indexOf(id)].sort((a, b) => a - b);
     s.selected = ids.slice(from, to + 1);
@@ -96,6 +130,7 @@ const itemOrder = root => [...(root?.querySelectorAll('.ex-main [data-file-id]')
 function saveTab(view) { view.tabs[view.tab] = { folder: view.folder, history: [...view.history], position: view.position, query: view.query || '' }; }
 function loadTab(view, i) { const t = view.tabs[i]; view.tab = i; view.folder = t.folder; view.history = [...t.history]; view.position = t.position; view.query = t.query || ''; view.selected = []; view.renaming = null; view.editingAddress = false; }
 function navigateFiles(folder, { push = true } = {}) {
+  if (modern()) return travel('visit',folder);
   const s = ensureView(local.files);
   if (folder === s.folder && !s.query) return api.refresh('files');
   s.folder = folder; s.query = ''; s.selected = []; s.renaming = null; s.editingAddress = false;
@@ -110,11 +145,13 @@ function navigateFiles(folder, { push = true } = {}) {
   api.refresh('files');
 }
 function newTab(folder) {
+  if (modern()) return travel('add', folder || '::home');
   const s = ensureView(local.files); saveTab(s);
   s.tabs.push({ folder: folder || START[settings().explorerStart] || '::home', history: [folder || '::home'], position: 0, query: '' });
   loadTab(s, s.tabs.length - 1); api.refresh('files');
 }
 function closeTab(i) {
+  if (modern()) return travel('close',i);
   const s = ensureView(local.files);
   if (s.tabs.length < 2) return;
   saveTab(s); s.tabs.splice(i, 1);
@@ -122,6 +159,7 @@ function closeTab(i) {
 }
 function goUp() {
   const s = local.files;
+  if (modern() && s.folder === '::pc') return travel('visit','::home');
   if (s.folder === '::home' || s.folder === '::pc') return;
   if (isVirtual(s.folder)) return navigateFiles('::home');
   if (s.folder === 'home') return navigateFiles('::pc');
@@ -224,6 +262,7 @@ function commitRename(id, value, cancel = false) {
 }
 function createItem(kind) {
   const folder = targetFolder() || 'home';
+  if (modern()) { local.files.query = ''; local.files.filter = 'all'; }
   if (isVirtual(local.files.folder)) navigateFiles('home');
   const names = { folder: 'Новая папка', text: 'Новый текстовый документ.txt', md: 'Новый документ.md', csv: 'Новая таблица.csv', html: 'Новая страница.html' };
   const content = { md: '# Заголовок\n\n', csv: 'Имя;Значение\n', html: '<!doctype html>\n<title>Страница</title>\n<h1>Привет</h1>\n' }[kind] || '';
@@ -308,7 +347,7 @@ function menuHtml(items) {
 }
 function showMenu(root, items, at) {
   closeMenu(root);
-  const host = root.querySelector('.ex') || root, box = host.getBoundingClientRect(), k = box.width / (host.offsetWidth || box.width || 1) || 1;
+  const host = root.querySelector('.ex, .lib') || root, box = host.getBoundingClientRect(), k = box.width / (host.offsetWidth || box.width || 1) || 1;
   const menu = document.createElement('div'); menu.className = 'ex-menu as-menu'; menu.setAttribute('role', 'menu');
   menu.innerHTML = menuHtml(items);
   host.append(menu);
@@ -329,7 +368,7 @@ function showMenu(root, items, at) {
   });
 }
 const below = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.bottom + 4, top: r.top, below: true }; };
-function newMenu() { const ok = Boolean(targetFolder()); return [mi('file-new-folder', 'folderPlus', 'Папку', { kbd: 'Ctrl+Shift+N', disabled: !ok }), '-', mi('file-new-text', 'file', 'Текстовый документ', { disabled: !ok }), mi('file-new-md', 'ext', 'Документ Markdown', { disabled: !ok }), mi('file-new-csv', 'table', 'Таблицу CSV', { disabled: !ok }), mi('file-new-html', 'code', 'Веб-страницу HTML', { disabled: !ok }), '-', mi('file-upload', 'upload', 'Загрузить с компьютера…', { disabled: !ok })]; }
+function newMenu() { const ok = modern() || Boolean(targetFolder()); return [mi('file-new-folder', 'folderPlus', 'Папку', { kbd: 'Ctrl+Shift+N', disabled: !ok }), '-', mi('file-new-text', 'file', 'Текстовый документ', { disabled: !ok }), mi('file-new-md', 'ext', 'Документ Markdown', { disabled: !ok }), mi('file-new-csv', 'table', 'Таблицу CSV', { disabled: !ok }), mi('file-new-html', 'code', 'Веб-страницу HTML', { disabled: !ok }), '-', mi('file-upload', 'upload', 'Загрузить с компьютера…', { disabled: !ok })]; }
 function viewMenu() {
   const v = local.files, s = settings();
   return [...VIEWS.map(([key, label, glyph]) => mi('file-view', glyph, label, { id: key, checked: v.view === key, radio: true, kbd: 'Ctrl+Shift+' + (VIEWS.findIndex(([k]) => k === key) + 1) })), '-',
@@ -393,8 +432,14 @@ export function filesKey(e) {
   const s = local.files, k = e.key, ctrl = e.ctrlKey || e.metaKey;
   if (e.target.matches?.('[data-rename]')) { if (k === 'Enter') { e.preventDefault(); commitRename(e.target.dataset.rename, e.target.value); } if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); commitRename(e.target.dataset.rename, '', true); } return; }
   if (e.target.matches?.('[data-field="file-address"]')) { if (k === 'Enter') { e.preventDefault(); goAddress(e.target.value); } if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); s.editingAddress = false; api.refresh('files'); } return; }
-  if (e.target.matches?.('[data-field="file-search"]')) { if (k === 'Escape' && s.query) { e.preventDefault(); e.stopPropagation(); s.query = ''; api.refresh('files'); } if (k === 'ArrowDown') { e.preventDefault(); root.querySelector('.ex-main')?.focus(); moveFocus(root, 'Home'); } return; }
+  if (e.target.matches?.('[data-field="file-search"]')) { if (k === 'Escape' && s.query) { e.preventDefault(); e.stopPropagation(); e.target.value = s.query = ''; api.refresh('files'); } if (k === 'ArrowDown') { e.preventDefault(); root.querySelector('.ex-main')?.focus(); moveFocus(root, 'Home'); } return; }
   if (e.target.closest('input, textarea, .ex-menu, .ex-dialog')) return;
+  if (modern() && k === 'Escape' && s.drawer) { s.drawer = false; api.refresh(currentWindow('files')); e.stopPropagation(); return; }
+  if (modern() && k === 'Enter' && e.target.closest('button')) return;
+  if (modern() && ctrl && k === 'Tab') {
+    e.preventDefault();
+    return travel('switch', (s.tab + (e.shiftKey ? -1 : 1) + s.tabs.length) % s.tabs.length);
+  }
   const sel = s.selected;
   const run = fn => { e.preventDefault(); e.stopPropagation(); fn(); };
   if (e.altKey && k === 'ArrowLeft') return run(() => filesClick('files', e, root, 'file-back'));
@@ -482,7 +527,7 @@ export function bindFiles(root, here = () => {}) {
     if (n) api.toast(`${e.ctrlKey ? 'Скопировано' : 'Перемещено'}: ${itemsLabel(n)} → ${locationName(api, folder)}`);
   };
   root.oncontextmenu = e => {
-    if (!e.target.closest('.ex') || e.target.closest('input, textarea')) return;
+    if (!e.target.closest('.ex, .lib') || e.target.closest('input, textarea')) return;
     here(); e.preventDefault();
     const el = e.target.closest('.ex-main [data-file-id]');
     if (el) {
@@ -566,6 +611,25 @@ export function filesClick(id, e, root, action, key, file) {
   const inMenu = e.target?.closest?.('.ex-menu');
   if (inMenu && !inMenu.querySelector('.ex-menu-sub:hover') && action) closeMenu(root);
   file ||= api.state.files.find(f => f.id === key);
+  if (modern() && id === 'files') {
+    const redraw = () => api.refresh(currentWindow('files'));
+    switch (action) {
+      case 'file-drawer':
+        if (root.querySelector('.lib').clientWidth < 680) { s.drawer = !s.drawer; redraw(); }
+        else { s.drawer = false; toggleSetting('explorerNavPane'); }
+        return;
+      case 'file-back': return travel('step',-1);
+      case 'file-forward': return travel('step',1);
+      case 'file-tab': return travel('switch',Number(key));
+      case 'file-tab-new': return travel('add', settings().explorerStart === 'desktop' ? api.state.desktopFolder : START[settings().explorerStart] || '::home');
+      case 'file-reset-query': s.query = ''; s.filter = 'all'; return redraw();
+      case 'file-filter': s.selected = []; s.anchor = null; s.filter = key; return redraw();
+      case 'file-view': s.explicitLayout = true; s.view = key; return redraw();
+      case 'file-menu':
+        if (!s.selected.includes(key)) { s.selected = [key]; s.anchor = key; updateFilesSelection(root); }
+        break;
+    }
+  }
   switch (action) {
     case 'file-select': if (key === 'home' || isVirtual(key)) { openItem(key); return; } if (e.target.closest?.('[data-rename]')) return; selectFile(key, e, root); return;
     case 'file-open': openItem(key); return;

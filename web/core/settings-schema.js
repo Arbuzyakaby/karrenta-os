@@ -17,6 +17,7 @@ const range = (key, min, max, def, section, label, extra = {}) => ({ key, type: 
 const text = (key, def, max, section, label, extra = {}) => ({ key, type: 'text', def, max, section, label, agent: true, ...extra });
 
 export const WALLPAPERS = [
+  ['native', 'По оформлению', 'auto'], ['petals', 'Лепестки', 'light'], ['mosaic', 'Мозаика', 'dark'],
   ['dawn', 'Рассвет', 'light'], ['zenith', 'Зенит', 'light'], ['cirrus', 'Перистые облака', 'light'], ['dusk', 'Сумерки', 'dark'],
   ['aurora', 'Северное сияние', 'dark'], ['nebula', 'Туманность', 'dark'], ['daycycle', 'Небо по времени суток', 'auto'],
   ['sand', 'Тихая форма', 'light'], ['altitude', 'Высота', 'light'],
@@ -27,10 +28,11 @@ export const DEFAULT_GREETING = 'Ясного неба над вашими де�
 
 export const SCHEMA = [
   // ——— Персонализация ———
-  choice('theme', ['light', 'dark', 'auto', 'sun'], 'light', 'personalization', 'Тема', { words: 'тёмная светлая ночь день режим', hint: 'Светлое небо, ночное или по времени суток' }),
+  choice('design', ['mosaic', 'material', 'astrasky'], 'mosaic', 'personalization', 'Оформление системы', { words: 'мозаика контур астраскай astrasky metro material дизайн плитки стиль' }),
+  choice('theme', ['light', 'dark', 'auto', 'sun'], 'light', 'personalization', 'Тема', { words: 'тёмная светлая ночь день режим', hint: 'Светлая, тёмная или автоматическая' }),
   { key: 'accent', type: 'color', def: '#4c6fff', section: 'personalization', label: 'Цвет акцента', agent: true, words: 'цвет', hint: 'Кнопки, выделение, переключатели' },
   choice('wallpaper', WALLPAPERS.map(([id]) => id), 'dawn', 'personalization', 'Обои', { words: 'фон картинка небо' }),
-  choice('font', ['astra', 'system', 'onest', 'humanist', 'classic', 'mono', 'readable'], 'astra', 'personalization', 'Шрифт интерфейса', { words: 'текст гарнитура', hint: 'Гарнитура всех окон и меню' }),
+  choice('font', ['native', 'roboto', 'astra', 'system', 'onest', 'humanist', 'classic', 'mono', 'readable'], 'astra', 'personalization', 'Шрифт интерфейса', { words: 'текст гарнитура', hint: 'Гарнитура всех окон и меню' }),
   choice('fontWeight', ['light', 'normal', 'bold'], 'normal', 'personalization', 'Насыщенность текста', { hint: 'Тоньше или плотнее' }),
   range('rounding', 6, 28, 14, 'personalization', 'Скругление окон', { unit: ' px', words: 'углы радиус' }),
   choice('density', ['compact', 'normal', 'spacious'], 'normal', 'personalization', 'Плотность интерфейса', { words: 'компактный просторный отступы', hint: 'Высота строк, кнопок и заголовков' }),

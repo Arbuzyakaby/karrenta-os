@@ -59,7 +59,7 @@ export const local = {
   settings: { section: 'home' },
   calculator: { expression: '', result: '0', history: '' },
   calendar: { year: new Date().getFullYear(), month: new Date().getMonth(), day: new Date().getDate() },
-  terminal: { lines: [{ text: 'Karrenta Shell ' + release.version + '\nТихое место для ваших команд. Введите help, чтобы осмотреться.', kind: 'welcome' }], history: [], cursor: 0, cwd: 'home' },
+  terminal: { lines: [{ text: 'Karrenta Shell ' + release.label + '\nТихое место для ваших команд. Введите help, чтобы осмотреться.', kind: 'welcome' }], history: [], cursor: 0, cwd: 'home' },
   music: { playing: false, track: 0, elapsed: 0, liked: false },
   update: {checking:false,message:'',available:false},
 };

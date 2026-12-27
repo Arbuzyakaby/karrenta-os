@@ -1,10 +1,10 @@
 @echo off
-title KarrentaOS
+title KarrentaOS WIP
 cd /d "%~dp0"
 if not defined KARRENTA_OPEN set KARRENTA_OPEN=1
 if not defined PORT set PORT=4173
 if exist "%~dp0rust\target\release\karrenta-server.exe" (
-  echo Starting KarrentaOS ^(Rust^) at http://127.0.0.1:%PORT%/
+  echo Starting KarrentaOS WIP ^(Rust^) at http://127.0.0.1:%PORT%/
   echo The browser will open by itself. Close this window or press Ctrl+C to stop.
   "%~dp0rust\target\release\karrenta-server.exe"
   goto :done
@@ -15,7 +15,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Starting KarrentaOS at http://127.0.0.1:%PORT%/
+echo Starting KarrentaOS WIP at http://127.0.0.1:%PORT%/
 echo The browser will open by itself. Close this window or press Ctrl+C to stop.
 node server.mjs
 :done

@@ -3,7 +3,7 @@
 // syncSky можно вызывать сколько угодно раз: слой создаётся один раз, таймеры перезапускаются только при изменениях.
 
 const doc = typeof document === 'undefined' ? null : document;
-let layer = null, meteorTimer = 0, dayTimer = 0, idleTimer = 0, lastDaypart = '', fpsEl = null, fpsFrame = 0, current = {};
+let layer = null, meteorTimer = 0, dayTimer = 0, idleTimer = 0, fpsEl = null, fpsFrame = 0, current = {};
 const hour = () => new Date().getHours();
 export function daypart(h = hour()) { return h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 18 ? 'day' : h >= 18 && h < 22 ? 'evening' : 'night'; }
 export function sunIsDown(h = hour()) { return h < 7 || h >= 20; }
@@ -77,8 +77,7 @@ function tickDay(desktop) {
   desktop.dataset.daypart = part;
   const nightOn = current.nightLight && (current.nightLightSchedule !== 'evening' || sunIsDown());
   doc.querySelector('.as-nightlight')?.classList.toggle('on', Boolean(nightOn));
-  if (lastDaypart && part !== lastDaypart && current.theme === 'sun') import('./desktop.js').then(m => m.applySettings?.()).catch(() => {});
-  lastDaypart = part;
+  if (current.theme === 'sun' && current.dark !== sunIsDown()) import('./desktop.js').then(m => m.applySettings?.()).catch(() => {});
 }
 
 function fpsMeter(on) {
@@ -90,7 +89,7 @@ function fpsMeter(on) {
   fpsFrame = requestAnimationFrame(loop);
 }
 
-const WALL_TONE = { dawn: 'light', zenith: 'dark', cirrus: 'light', dusk: 'dark', aurora: 'dark', nebula: 'dark', mint: 'light', lagoon: 'light', sand: 'light', altitude: 'dark' };
+const WALL_TONE = { petals: 'light', dawn: 'light', zenith: 'dark', cirrus: 'light', dusk: 'dark', aurora: 'dark', nebula: 'dark', mint: 'light', lagoon: 'light', sand: 'light', altitude: 'dark' };
 const FILTERS = { none: '', grayscale: 'grayscale(1)', invert: 'invert(.92) hue-rotate(180deg)', sepia: 'sepia(.7)', protanopia: 'url(#as-protanopia)', deuteranopia: 'url(#as-deuteranopia)', tritanopia: 'url(#as-tritanopia)' };
 
 export function syncSky(settings = {}) {
@@ -99,6 +98,7 @@ export function syncSky(settings = {}) {
   if (!desktop) return;
   const previous = current;
   current = { ...settings };
+  if (['mosaic', 'petals'].includes(desktop.dataset.wallpaper)) current.skyMotion = 'still';
   if (!layer) buildLayer(desktop);
   const s = current, saver = s.powerMode === 'saver';
   desktop.dataset.sky = s.skyMotion === 'living' && !saver && s.motion !== false ? 'living' : 'still';

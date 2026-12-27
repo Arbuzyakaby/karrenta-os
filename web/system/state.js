@@ -12,7 +12,7 @@ const guestSession=new URLSearchParams(location.search).has('guest');
 const storage=guestSession?sessionStorage:localStorage;
 const STORAGE = guestSession?'karrenta-os-guest-v2':'karrenta-os-v1';
 const initial = {
-  settings: { wallpaper: 'sage', dark: false, grain: true, volume: 40, brightness: 100, wifi: true, bluetooth: false, dnd: false, name: 'Гость' },
+  settings: { design: 'mosaic', wallpaper: 'native', schemaVersion: 5, font: 'native', accent: '#155acb', showGreeting: false, dark: false, grain: true, volume: 40, brightness: 100, wifi: true, bluetooth: false, dnd: false, name: 'Гость' },
   notes: [
     { id: 'welcome', title: 'Маленькие планы', body: 'Не всё нужно делать сразу.\n\n☑ Найти своё пространство\n☑ Немного замедлиться\n☐ Записать хорошую идею\n☐ Сделать что-нибудь своё\n\nЗдесь можно просто начать писать.\nОстальное подождёт.', updated: Date.now() },
     { id: 'ideas', title: 'Идеи на потом', body: 'Место, где идеи могут немного пожить.\n\n— Собрать фотографии из поездки\n— Сделать плейлист для дождливого дня\n— Попробовать что-то новое', updated: Date.now() - 3600000 },

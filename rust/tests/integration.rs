@@ -41,7 +41,7 @@ fn test_app(
     let bridge = BridgeState::with_hooks(
         shared,
         port,
-        "5.4.2".to_string(),
+        env!("CARGO_PKG_VERSION").to_string(),
         token.clone(),
         platform.to_string(),
         Arc::new(move || drives.clone()),

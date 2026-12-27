@@ -11,7 +11,7 @@ import { renderGallery, galleryClick } from './gallery.js';
 import { renderSettings, settingsClick, settingsDataClick } from './settings.js';
 import { renderTrash, trashClick } from './trash.js';
 import { renderAbout } from './about.js';
-import { stylePresets, normalizeAppearance } from '../ui/customization.js';
+import { styleSnapshot, stylePresets, normalizeAppearance } from '../ui/customization.js';
 import { siteLabel } from './browser/routing.js';
 import { esc, icon } from '../ui/icons.js';
 import { agentSettings } from '../agent/settings.js';
@@ -65,6 +65,12 @@ export function renderApp(id) {
   return renderExtra(id) ?? ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout })[id]?.() ?? '';
 }
 async function handleClick(id, e, root) {
+  const designChoice = e.target.closest('[data-design-choice]');
+  if (designChoice) {
+    api.state.settings.design = designChoice.dataset.designChoice;
+    customChanged();
+    return;
+  }
   const customToggle=e.target.closest('[data-custom-toggle]');
   if(customToggle){const key=customToggle.dataset.customToggle;api.state.settings[key]=!api.state.settings[key];customChanged();return;}
   const customTheme=e.target.closest('[data-custom-theme]');
@@ -76,7 +82,7 @@ async function handleClick(id, e, root) {
   const customApp=e.target.closest('[data-custom-app]');
   if(customApp){const key=customApp.dataset.customList,id=customApp.dataset.customApp;const items=api.state.settings[key];api.state.settings[key]=items.includes(id)?items.filter(x=>x!==id):[...items,id];customChanged();return;}
   const savedStyle=e.target.closest('[data-custom-saved]');
-  if(savedStyle){const profile=api.state.styleProfiles?.find(p=>p.id===savedStyle.dataset.customSaved);if(profile){Object.assign(api.state.settings,profile.settings);customChanged();api.toast('Стиль «'+profile.name+'» применён');}return;}
+  if(savedStyle){const profile=api.state.styleProfiles?.find(p=>p.id===savedStyle.dataset.customSaved);if(profile){Object.assign(api.state.settings,styleSnapshot(profile.settings));customChanged();api.toast('Стиль «'+profile.name+'» применён');}return;}
   const extra=e.target.closest('[data-extra]');
   if(extra){await extraClick(extra.dataset.extra,extra.dataset.id,root);return;}
   if(e.target.closest('[data-agent-settings-link]')){api.open('settings',{section:'agent'});return;}
@@ -135,6 +141,7 @@ export function bindApp(id, root, winId = id) {
     if (field === 'note-body') updateNote('body', e.target.value, root);
     if (field === 'file-search') {
       const input = e.target, pos = input.selectionStart; local.files.query = input.value;
+      local.files.selected = []; local.files.anchor = null;
       api.refresh(winId); const next = root.querySelector('[data-field="file-search"]'); next?.focus({preventScroll:true}); next?.setSelectionRange(pos, pos);
     }
     if (field === 'brightness' || field === 'volume') { api.state.settings[field] = Number(e.target.value); applyCustomSoon(); }

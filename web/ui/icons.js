@@ -173,6 +173,8 @@ export function icon(name, cls = '') {
 }
 export const hasIcon = name => Object.hasOwn(paths, name);
 
+import { materialIcons } from '../vendor/material-icons.js';
+
 export const apps = {
   files: { title: 'Проводник', icon: 'explorer', color: 'blue' },
   browser: { title: 'Браузер', icon: 'globe', color: 'teal' },
@@ -221,7 +223,7 @@ export function appArt(id) {
 }
 export function appIcon(id, cls = '') {
   const a = apps[id] || apps.files;
-  return `<span class="app-icon as-app ${a.color} as-app-${apps[id] ? id : 'files'} ${cls}">${appArt(id)}</span>`;
+  return `<span class="app-icon as-app ${a.color} as-app-${apps[id] ? id : 'files'} ${cls}">${appArt(id)}<svg class="mosaic-art" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${materialIcons[id] || materialIcons.files}</svg></span>`;
 }
 
 // ——— Значки файлов, папок и дисков (Проводник) ———

@@ -116,7 +116,8 @@ initApps(osApi);
 // Расписание агента: напоминание — уведомлением, задача — запуском агента с её текстом.
 const runScheduled=item=>{if(item.action==='agent'){toast('Агент берётся за запланированное: '+item.text.slice(0,60));openApp('agent',{prompt:'Запланированная задача: '+item.text});}else toast('Напоминание: '+item.text);};
 setTimeout(()=>scheduleTick(osApi,runScheduled),3000);setInterval(()=>scheduleTick(osApi,runScheduled),15000);
-document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version);
+document.title = 'KarrentaOS ' + release.label;
+document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.label);
 applySettings();
 initWidgets({state,persist,toast,open:openApp,refresh,fs,bridgeStatus:()=>!isLocal()?'Нужен локальный запуск':ui.windows.reconnecting?'Переподключение':ui.windows.connected?'Подключён':'Отключён'});
 bridgeEvents.addEventListener('change',renderDesktopWidgets);

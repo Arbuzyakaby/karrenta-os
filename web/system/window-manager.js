@@ -1,3 +1,4 @@
+import { release } from '../core/release.js';
 import { state, persist, $, desktop } from './state.js';
 import { refresh } from './render.js';
 import { renderDock, toast } from './desktop.js';
@@ -70,6 +71,7 @@ function watchDock() {
 }
 function viewportSize() {
   const viewport = { width: viewWidth(), height: viewHeight(), touch: matchMedia('(hover:none)').matches };
+  viewport.safeTop = $('#as-statusbar')?.offsetHeight || 0;
   viewport.area = workArea(viewport, state.settings, dockSize()); return viewport;
 }
 export const currentArea = () => viewportSize().area;
@@ -192,7 +194,7 @@ export function openApp(app, params = {}) {
   const base = windows.get(latestWindow(app)), from = base && elementBounds(base.el);
   const layout = state.windowLayout[id] || (id !== app && from ? { ...from, left: from.left + 32, top: from.top + 32 } : null);
   setBounds(el, fitBounds(!small && layout ? layout : place, vp, minimumSize(id)));
-  el.innerHTML = `<div class="window-titlebar"><button class="window-app-label" data-window="menu" aria-label="Меню окна «${apps[app].title}»" aria-haspopup="menu"><span class="window-app-glyph">${appIcon(app)}</span><span class="window-title-text">${apps[app].title}</span>${n > 1 ? `<small class="window-number" aria-hidden="true">${n}</small>` : ''}</button>${controls()}</div><div class="app-content"></div>`;
+  el.innerHTML = `<div class="window-titlebar"><button class="window-app-label" data-window="menu" aria-label="Меню окна «${apps[app].title}»" aria-haspopup="menu"><span class="window-app-glyph">${appIcon(app)}</span><span class="window-title-text">${apps[app].title}</span>${release.channel === 'WIP' ? '<span class="wip-tag" title="Предварительная версия">WIP</span>' : ''}${n > 1 ? `<small class="window-number" aria-hidden="true">${n}</small>` : ''}</button>${controls()}</div><div class="app-content"></div>`;
   for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
     const handle = document.createElement('div');
     handle.className = `resize-edge resize-${edge}`;
@@ -225,6 +227,14 @@ export function openApp(app, params = {}) {
     if (act === 'minimize') minimizeWindow(id); else if (act !== 'none') maximizeWindow(id);
   });
   titlebar.addEventListener('pointerdown', event => dragWindow(id, win, titlebar, event));
+  if (app === 'files') {
+    el.addEventListener('pointerdown', event => {
+      if (event.target.matches('.board-top')) dragWindow(id, win, event.target, event);
+    });
+    el.addEventListener('dblclick', event => {
+      if (event.target.matches('.board-top')) titlebar.dispatchEvent(new MouseEvent('dblclick'));
+    });
+  }
   bindResize(id, win);
   refresh(id);
   focusWindow(id);

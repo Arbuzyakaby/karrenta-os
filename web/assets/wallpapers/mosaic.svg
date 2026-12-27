@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1">
+      <stop stop-color="#102967"/><stop offset="1" stop-color="#215CE0"/>
+    </linearGradient>
+    <linearGradient id="bay" x2="0" y2="1">
+      <stop stop-color="#76E5D4"/><stop offset="1" stop-color="#00949E"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".28" y2="1">
+      <stop stop-color="#FFE499"/><stop offset="1" stop-color="#FF7955"/>
+    </linearGradient>
+    <pattern id="bands" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <path d="M1 0v18" stroke="#FFF" stroke-width="2" opacity=".27"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1200H0z"/>
+  <path fill="#2066ED" d="M240 1200C240 537 777 0 1440 0h480v1200z"/>
+  <path fill="#4588FF" d="M943 0h977v550H943z"/>
+  <path fill="#91CAF9" d="M943 550C943 246 1189 0 1493 0h427v550z"/>
+  <circle cx="1270" cy="480" r="248" fill="url(#light)"/>
+  <path fill="#F25B46" d="M943 550h977v650H943z"/>
+  <path fill="#123780" d="M943 550h977l-650 650H293z"/>
+  <path fill="url(#bands)" d="M943 550h327l-650 650H293z"/>
+  <path fill="#0C265C" d="M0 770c438 0 793 355 793 793H0z"/>
+  <path fill="url(#bay)" d="M900 1200c0-552 448-1000 1000-1000h20v1000z"/>
+  <path fill="#007886" d="M1230 1200l690-690v690z"/>
+  <path fill="#07365A" d="M1920 822a378 378 0 0 0-378 378h378z"/>
+</svg>
