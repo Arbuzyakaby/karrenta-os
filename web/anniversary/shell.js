@@ -4,14 +4,44 @@ import { imageFiles } from '../apps/gallery.js';
 import { apps, esc, icon } from '../ui/icons.js';
 import { calculate, convert, UNITS } from '../apps/calculator.js';
 import { SCHEMA } from '../core/settings-schema.js';
+import { COLOR_TAGS } from '../core/knfs.js';
 import { closeOverlay, registerSearch, showNotifications, overlay } from '../system/overlays.js';
 import { windows, focused, showDesktop, focusWindow, arrangeWindows } from '../system/window-manager.js';
-import { db, btn, row, field, uid, save, open, heading, day, task, fileById, safeImage } from './common.js';
+import {
+  db,
+  btn,
+  empty,
+  chip,
+  uid,
+  save,
+  open,
+  heading,
+  day,
+  task,
+  fileById,
+  safeImage,
+  formatBytes,
+} from './common.js';
 import { switching } from './spaces.js';
+
 const closed = [],
   commands = [];
 const fileMime = 'application/x-karrenta-file',
   shelfMime = 'application/x-kos-shelf';
+
+let shelfFilter = 'all',
+  shelfQuery = '';
+
+const COLOR_HEX = ['', '#df4755', '#199967', '#427cff', '#d98a1f', '#8d57e5'];
+
+function classifyShelfItem(x, f) {
+  if (f) return safeImage(f.src) ? 'image' : 'file';
+  const t = (x.text || '').trim();
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t) || /^rgba?\(\s*\d+/i.test(t)) return 'color';
+  if (/^https?:\/\/\S+$/i.test(t)) return 'link';
+  return 'text';
+}
+
 function search(text) {
   commands.length = 0;
   let html = '';
@@ -21,6 +51,15 @@ function search(text) {
   };
   const q = text.toLowerCase(),
     s = api.state;
+
+  // KNFS 2 #tag quick search from Spotlight
+  if (q.startsWith('#') && q.length > 1 && api.fs?.byTag) {
+    const hits = api.fs.byTag(q.slice(1)).slice(0, 6);
+    for (const f of hits) {
+      action(f.name, 'KNFS 2 · ' + api.fs.path(f.id), () => api.openFile(f.id));
+    }
+  }
+
   if (/^[0-9\s.()+\-*/%^]+$/.test(q) && /\d/.test(q)) {
     try {
       const r = calculate(q);
@@ -65,6 +104,8 @@ function search(text) {
     ['окна плиткой', () => arrangeWindows('tile')],
     ['новая заметка', () => api.open('notes', { noteId: api.fs.createNote().id })],
     ['виджеты', () => document.dispatchEvent(new Event('an-widgets'))],
+    ['открыть полку', () => api.open('shelf')],
+    ['knfs 2 проводник', () => api.open('files')],
   ])
     if (q.length > 2 && name.includes(q)) action(name, 'Система', fn);
   for (const item of SCHEMA.filter((x) => x.label.toLowerCase().includes(q)).slice(0, 4))
@@ -75,53 +116,168 @@ function search(text) {
     action(x.title || x.url, 'История Браузера', () => api.open('browser', { url: x.url }));
   return html;
 }
+
 function add(text = '', file = '') {
   if (!file && !text.trim()) return;
   const d = db();
+  const prev = d.shelf.find((x) => (file ? x.file === file : x.text === text));
+  const pinned = Boolean(prev?.pinned);
   d.shelf = d.shelf.filter((x) => (file ? x.file !== file : x.text !== text));
-  d.shelf.unshift({ id: uid(), text: text.slice(0, 48000), file });
+  d.shelf.unshift({ id: uid(), text: text.slice(0, 48000), file, pinned, at: Date.now() });
   d.shelf.length = Math.min(30, d.shelf.length);
   save('shelf');
 }
+
 export function shelf() {
   const d = db();
+  const sorted = [...d.shelf].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  const q = shelfQuery.trim().toLowerCase();
+  const items = sorted.filter((x) => {
+    const f = fileById(x.file);
+    const kind = classifyShelfItem(x, f);
+    if (shelfFilter === 'pinned' && !x.pinned) return false;
+    if (shelfFilter === 'files' && kind !== 'file' && kind !== 'image') return false;
+    if (shelfFilter === 'links' && kind !== 'link') return false;
+    if (shelfFilter === 'colors' && kind !== 'color') return false;
+    if (shelfFilter === 'text' && kind !== 'text') return false;
+    if (q) {
+      const hay = `${x.text || ''} ${f?.name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const actions =
+    btn('clipboard', 'Из буфера', '', false, { glyph: 'paste' }) +
+    btn('history', d.clipHistory ? 'Автозахват вкл' : 'Автозахват', '', Boolean(d.clipHistory), { glyph: 'clipboard' }) +
+    (d.shelf.length ? btn('clearShelf', 'Очистить', '', false, { glyph: 'trash', variant: 'danger' }) : '');
+
+  const filters = [
+    ['all', `Все (${d.shelf.length})`],
+    ['pinned', 'Закреплённые'],
+    ['files', 'Файлы'],
+    ['links', 'Ссылки'],
+    ['colors', 'Цвета'],
+    ['text', 'Текст'],
+  ];
+
+  const cardsHtml = items.length
+    ? `<div class="an-shelf-grid">${items
+        .map((x) => {
+          const f = fileById(x.file);
+          const kind = classifyShelfItem(x, f);
+          const body = x.text || f?.name || 'Файл удалён';
+          let media = '';
+          let meta = '';
+          if (kind === 'image' && safeImage(f?.src)) {
+            media = `<img class="an-shelf-thumb" src="${esc(f.src)}" alt="">`;
+            meta = chip('Изображение', 'accent') + chip(formatBytes((f.src || '').length * 0.75));
+          } else if (kind === 'file' && f) {
+            media = `<span class="an-shelf-ico">${icon('file')}</span>`;
+            meta = chip('KNFS 2') + chip(formatBytes((f.content || '').length));
+          } else if (kind === 'color') {
+            media = `<span class="an-shelf-swatch" style="background:${esc(body.trim())}"></span>`;
+            meta = chip('Цвет', 'accent');
+          } else if (kind === 'link') {
+            let host = body;
+            try {
+              host = new URL(body.trim()).hostname;
+            } catch {}
+            media = `<span class="an-shelf-ico">${icon('globe')}</span>`;
+            meta = chip(host, 'accent');
+          } else {
+            meta = chip(`${body.length} симв.`);
+          }
+          const dests = kind === 'link' ? ['browser', 'notes', 'tasks', 'agent'] : ['notes', 'tasks', 'agent', f?.src ? 'paint' : 'ide'];
+          return `<article class="an-shelf-card kind-${kind} ${x.pinned ? 'is-pinned' : ''}" draggable="true" data-an-item="${esc(x.id)}">
+            <div class="an-shelf-head">
+              ${media}
+              <div class="an-shelf-body">
+                <div class="an-shelf-text">${esc(body.slice(0, 220))}${body.length > 220 ? '…' : ''}</div>
+                <div class="an-flex an-shelf-meta">${x.pinned ? chip('Закреплено', 'ok') : ''}${meta}</div>
+              </div>
+              <div class="an-shelf-top-btns">
+                ${btn('pinItem', '', x.id, Boolean(x.pinned), { glyph: 'pin', ariaLabel: x.pinned ? 'Открепить' : 'Закрепить', title: x.pinned ? 'Открепить' : 'Закрепить' })}
+                ${btn('copy', '', x.id, false, { glyph: 'copy', ariaLabel: 'Копировать', title: 'Копировать' })}
+                ${btn('remove', '', x.id, false, { glyph: 'close', variant: 'danger', ariaLabel: 'Удалить', title: 'Удалить' })}
+              </div>
+            </div>
+            <div class="an-shelf-send">
+              <span class="an-shelf-send-lbl">Передать в:</span>
+              <div class="an-flex">${dests.map((id) => btn(id, apps[id].title, x.id, false, { glyph: apps[id].icon })).join('')}</div>
+            </div>
+          </article>`;
+        })
+        .join('')}</div>`
+    : empty(
+        'explorer',
+        d.shelf.length ? 'По фильтру ничего не найдено' : 'На Полке пока пусто',
+        d.shelf.length
+          ? 'Попробуйте выбрать другой фильтр или очистить поиск.'
+          : 'Перетащите файл, изображение или текст прямо сюда либо к правому краю экрана (Alt + S).',
+      );
+
   return (
     heading(
       'shelf',
-      'Перетащите файл или выделенный текст к правому краю экрана. На Полке остаются 30 последних объектов.',
+      'Умный буфер обмена и пересадочный узел между приложениями. Хранит до 30 последних объектов.',
+      actions,
     ) +
-    `<form data-anform="shelf"><textarea name="text" required placeholder="Ссылка, цвет, фрагмент кода или текст"></textarea><div class="an-flex"><button>На Полку</button>${btn('clipboard', 'Вставить из буфера')}${btn('history', d.clipHistory ? 'Остановить историю' : 'Запоминать копирование в KOS')}</div></form>` +
-    d.shelf
-      .map((x) => {
-        const f = fileById(x.file),
-          body = x.text || f?.name || 'Файл удалён';
-        return row(
-          `<div draggable="true" data-an-item="${esc(x.id)}">${safeImage(f?.src) ? `<img class="an-photo" src="${esc(f.src)}" alt="">` : ''}${esc(body.slice(0, 160))}</div>`,
-          ['notes', 'tasks', 'agent', f?.src ? 'paint' : 'ide']
-            .map((id) => btn(id, apps[id].title, x.id))
-            .join('') +
-            btn('copy', 'Копировать', x.id) +
-            btn('remove', '×', x.id),
-        );
-      })
-      .join('')
+    `<form data-anform="shelf" class="an-shelf-composer">
+      <textarea name="text" required placeholder="Вставьте ссылку, #цвет, фрагмент кода или заметку — либо перетащите файл из Проводника…"></textarea>
+      <div class="an-line">
+        <span class="an-sub">${icon('sparkles')}<span>Тяните карточки с Полки прямо в окна Блокнота, Планов, Агента, Студии кода или на значки Dock</span></span>
+        <button class="an-btn an-btn-primary">${icon('plus')}<span>На Полку</span></button>
+      </div>
+    </form>` +
+    `<div class="an-shelf-controls an-line">
+      <div class="an-tabs an-filter-bar">${filters.map(([id, lbl]) => btn('shelfFilter', lbl, id, shelfFilter === id)).join('')}</div>
+      <label class="an-search-box">${icon('search')}<input type="search" data-shelf-search placeholder="Поиск на Полке…" value="${esc(shelfQuery)}" aria-label="Поиск на Полке"></label>
+    </div>` +
+    cardsHtml
   );
 }
+
+export function setShelfQuery(value) {
+  shelfQuery = String(value ?? '');
+}
+
 export function shelfForm(form) {
   add(form.elements.text.value);
   form.reset();
 }
+
 export async function shelfAction(a, v) {
+  if (a === 'shelfFilter') {
+    shelfFilter = v;
+    api.refresh('shelf');
+    return;
+  }
   if (a === 'clipboard') {
-    add(await navigator.clipboard.readText());
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) throw Error('Буфер обмена пуст');
+    add(text);
+    api.toast('Добавлено из буфера');
     return;
   }
   if (a === 'history') {
     db().clipHistory = !db().clipHistory;
+    save('shelf', db().clipHistory ? 'Автозахват копирования включён' : 'Автозахват отключён');
+    return;
+  }
+  if (a === 'clearShelf') {
+    if (!confirm('Очистить незакреплённые объекты с Полки?')) return;
+    db().shelf = db().shelf.filter((x) => x.pinned);
+    save('shelf', 'Полка очищена');
+    return;
+  }
+  const x = db().shelf.find((item) => item.id === v);
+  if (!x) return;
+  if (a === 'pinItem') {
+    x.pinned = !x.pinned;
     save('shelf');
     return;
   }
-  const x = db().shelf.find((x) => x.id === v);
   if (a === 'remove') {
     db().shelf = db().shelf.filter((y) => y !== x);
     save('shelf');
@@ -129,16 +285,23 @@ export async function shelfAction(a, v) {
   }
   if (a === 'copy') {
     await navigator.clipboard.writeText(x.text || fileById(x.file)?.content || fileById(x.file)?.name || '');
+    api.toast('Скопировано в буфер');
     return;
   }
   send(a, x);
 }
+
 function send(dest, x) {
   const f = fileById(x.file),
     text = x.text || f?.content || f?.name;
   if (!text) return;
   if (dest === 'shelf') {
     add(x.text, x.file);
+    return;
+  }
+  if (dest === 'browser') {
+    if (/^https?:\/\//i.test(text.trim())) api.open('browser', { url: text.trim() });
+    else api.open('browser', { url: 'https://duckduckgo.com/?q=' + encodeURIComponent(text.trim()) });
     return;
   }
   if (dest === 'notes') {
@@ -174,6 +337,7 @@ function send(dest, x) {
   if (f) api.openFile(f.id);
   else if (text) api.toast('Этот фрагмент можно перенести в Блокнот, Планы, Студию кода или к Агенту');
 }
+
 async function paintUrl(text) {
   try {
     const url = new URL(text);
@@ -202,6 +366,7 @@ async function paintUrl(text) {
     api.toast('Нужна прямая ссылка на доступное изображение до 4 МБ. Сайт может запрещать загрузку.');
   }
 }
+
 function getDrag(dt) {
   try {
     if (dt.types.includes(shelfMime)) return db().shelf.filter((x) => x.id === dt.getData(shelfMime));
@@ -211,10 +376,11 @@ function getDrag(dt) {
     return [];
   }
 }
+
 function wireTransfers() {
   const edge = document.createElement('div');
   edge.className = 'an-edge';
-  edge.textContent = 'На Полку';
+  edge.innerHTML = `${icon('explorer')}<b>На Полку</b><small>Отпустите здесь</small>`;
   document.getElementById('desktop').append(edge);
   const target = (e) =>
     e.target.closest('.an-edge')
@@ -245,7 +411,8 @@ function wireTransfers() {
         return;
       }
       if (!canDrop(e)) return;
-      edge.classList.toggle('show', e.clientX > innerWidth - 108);
+      edge.classList.toggle('show', e.clientX > innerWidth - 116);
+      edge.classList.toggle('hot', Boolean(e.target.closest('.an-edge')));
       if (target(e)) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
@@ -253,11 +420,13 @@ function wireTransfers() {
     },
     true,
   );
-  document.addEventListener('dragend', () => edge.classList.remove('show'));
+  document.addEventListener('dragend', () => {
+    edge.classList.remove('show', 'hot');
+  });
   document.addEventListener(
     'drop',
     (e) => {
-      edge.classList.remove('show');
+      edge.classList.remove('show', 'hot');
       const ev = api.state.events.find((x) => x.id === e.dataTransfer.getData('application/x-kos-event'));
       if (ev && !e.target.closest('.window')) {
         e.preventDefault();
@@ -288,21 +457,40 @@ function wireTransfers() {
     if (t) add(t);
   });
 }
+
 function selection() {
   const el = document.activeElement;
   return el?.matches('textarea,input:not([type=password])')
     ? el.value.slice(el.selectionStart, el.selectionEnd)
     : String(getSelection());
 }
-function modal(html) {
+
+function modal(title, html) {
   const el = document.createElement('dialog');
+  const hid = 'an-m-' + uid().slice(0, 8);
   el.className = 'an an-modal';
-  el.innerHTML = html + '<form method="dialog"><button>Закрыть</button></form>';
+  el.setAttribute('closedby', 'any');
+  el.setAttribute('aria-labelledby', hid);
+  el.innerHTML = `<div class="an-modal-head"><h1 id="${hid}">${esc(title)}</h1><form method="dialog"><button class="an-btn" autofocus aria-label="Закрыть">${icon('close')}<span>Закрыть</span></button></form></div><div class="an-modal-body">${html}</div>`;
   document.getElementById('desktop').append(el);
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (ev) => {
+      const r = el.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    let pressed = false;
+    el.addEventListener('pointerdown', (ev) => {
+      pressed = outside(ev);
+    });
+    el.addEventListener('pointerup', (ev) => {
+      if (pressed && outside(ev)) el.close();
+    });
+  }
   el.onclose = () => el.remove();
   el.showModal();
   return el;
 }
+
 function fileKeys(e) {
   const files = local.files.selected.map(fileById).filter(Boolean);
   if (!files.length) return;
@@ -310,15 +498,23 @@ function fileKeys(e) {
     const f = files[0];
     e.preventDefault();
     e.stopImmediatePropagation();
+    const meta = [
+      f.version ? chip('KNFS 2 · v' + f.version, 'accent') : chip('KNFS 2'),
+      f.readonly ? chip('Только чтение', 'warn') : '',
+      ...(f.tags || []).map((t) => chip('#' + t)),
+    ]
+      .filter(Boolean)
+      .join('');
     const el = modal(
-      `<h2>${esc(f.name)}</h2>${safeImage(f.src) ? `<img src="${esc(f.src)}" alt="">` : `<pre>${esc(f.content || 'Папка')}</pre>`}<div class="an-flex">${btn('shelf', 'На Полку')}${['Нет', 'Красный', 'Зелёный', 'Синий'].map((n, i) => btn('mark', n, i)).join('')}</div>`,
+      f.name,
+      `<div class="an-flex an-meta-chips">${meta}</div>${safeImage(f.src) ? `<img src="${esc(f.src)}" alt="">` : `<pre>${esc(f.content || (f.type === 'folder' ? 'Папка KNFS 2' : 'Пустой файл'))}</pre>`}<div class="an-flex">${btn('shelf', 'На Полку', '', false, { glyph: 'explorer', variant: 'primary' })}${COLOR_TAGS.map((n, i) => `<button type="button" class="an-btn an-mark-btn" data-an="mark" data-value="${i}" aria-pressed="${(f.colorTag || 0) === i}">${i ? `<i class="an-dot" style="background:${COLOR_HEX[i]}"></i>` : ''}<span>${n || 'Без метки'}</span></button>`).join('')}</div>`,
     );
     el.onclick = (ev) => {
       const b = ev.target.closest('[data-an]');
       if (!b) return;
       for (const x of files)
         if (b.dataset.an === 'shelf') add('', x.id);
-        else x.colorTag = +b.dataset.value;
+        else api.fs.setMeta(x.id, { colorTag: +b.dataset.value });
       el.close();
       save('files');
     };
@@ -341,9 +537,11 @@ function fileKeys(e) {
     save('files');
   }
 }
+
 function hoverDock() {
   const peek = document.createElement('div');
   peek.className = 'an-peek';
+  peek.hidden = true;
   document.getElementById('desktop').append(peek);
   let delay;
   document.getElementById('dock').addEventListener('pointerover', (e) => {
@@ -358,7 +556,11 @@ function hoverDock() {
       peek.replaceChildren();
       for (const [id, w] of own) {
         const thumb = document.createElement('button');
-        thumb.textContent = w.el.getAttribute('aria-label');
+        thumb.type = 'button';
+        const titleRow = document.createElement('strong');
+        titleRow.className = 'an-peek-title';
+        titleRow.innerHTML = `${icon(apps[w.app].icon)}<span>${esc(w.el.getAttribute('aria-label'))}</span>`;
+        thumb.append(titleRow);
         const art = document.createElement('span');
         art.className = 'an-thumb';
         const content = w.el.querySelector('.app-content');
@@ -372,7 +574,7 @@ function hoverDock() {
           const width = content.offsetWidth || 640,
             height = content.offsetHeight || 400;
           copy.inert = true;
-          copy.style.cssText = `width:${width}px;height:${height}px;transform-origin:top left;transform:scale(${Math.min(144 / width, 82 / height)});pointer-events:none`;
+          copy.style.cssText = `width:${width}px;height:${height}px;transform-origin:top left;transform:scale(${Math.min(156 / width, 90 / height)});pointer-events:none`;
           art.append(copy);
         } else art.innerHTML = icon(apps[w.app].icon);
         thumb.append(art);
@@ -387,17 +589,16 @@ function hoverDock() {
         z =
           document.getElementById('desktop').getBoundingClientRect().width /
           document.getElementById('desktop').offsetWidth;
-      const x = s === 'left' ? r.right / z : s === 'right' ? r.left / z - peek.offsetWidth : r.left / z - 60;
+      const x = s === 'left' ? r.right / z + 6 : s === 'right' ? r.left / z - peek.offsetWidth - 6 : r.left / z - 56;
       const y =
         s === 'top'
-          ? r.bottom / z
+          ? r.bottom / z + 6
           : s === 'left' || s === 'right'
             ? r.top / z - 40
-            : r.top / z - peek.offsetHeight;
-      peek.hidden = false;
-      peek.style.left = Math.max(4, Math.min(innerWidth / z - peek.offsetWidth - 5, x)) + 'px';
-      peek.style.top = Math.max(4, Math.min(innerHeight / z - peek.offsetHeight - 4, y)) + 'px';
-    }, 540);
+            : r.top / z - peek.offsetHeight - 8;
+      peek.style.left = Math.max(6, Math.min(innerWidth / z - peek.offsetWidth - 6, x)) + 'px';
+      peek.style.top = Math.max(6, Math.min(innerHeight / z - peek.offsetHeight - 6, y)) + 'px';
+    }, 480);
   });
   let hide;
   document.addEventListener('pointermove', (e) => {
@@ -415,6 +616,7 @@ function hoverDock() {
       }, 180);
   });
 }
+
 export function wireShell() {
   registerSearch(search);
   const surface = document.getElementById('desktop');
@@ -490,7 +692,7 @@ export function wireShell() {
   document.addEventListener('dblclick', (e) => {
     if (e.target.closest('[data-release-version],.version-badge,.window-about')) {
       api.open('museum', { page: 'collection' });
-      const logos = document.querySelectorAll('.an-museum .an-line img');
+      const logos = document.querySelectorAll('.an-museum .an-emblem-pair img');
       logos.forEach((el, i) =>
         el.animate(
           [
@@ -516,9 +718,12 @@ export function wireShell() {
       Promise.resolve(commands[+k.anCommand]?.()).catch((err) => api.toast(err.message));
     }
     if (k.anFolder) {
-      const f = db().folders.find((x) => x.id === k.anFolder),
-        el = modal(`<h2>${esc(f.name)}</h2><div class="an-flex">${f.apps.map((id) => open(id)).join('')}</div>`);
-      el.onclick = () => el.close();
+      const f = db().folders.find((x) => x.id === k.anFolder);
+      if (!f) return;
+      const el = modal(f.name, `<div class="an-flex">${f.apps.map((id) => open(id)).join('')}</div>`);
+      el.onclick = (ev) => {
+        if (ev.target.closest('[data-open]')) el.close();
+      };
     }
     if (k.snooze) {
       const note = api.state.notifications.find((x) => x.at === +k.snooze);

@@ -370,6 +370,11 @@
   font-weight: 600;
   font-size: 12px;
 }
+#desktop.dark[data-design="mosaic"] .kd-tip {
+  background: #1b2436;
+  color: #f3f6fb;
+  border: 1px solid rgba(255, 255, 255, .16);
+}
 
 /* =====================================================================
  * 2. КОНТУР — Google Material 3 Expressive Floating Pill Dock
@@ -601,6 +606,11 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, .24);
   font-weight: 500;
   font-size: 12px;
+}
+#desktop.dark[data-design="material"] .kd-tip {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 /* =====================================================================

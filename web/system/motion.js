@@ -47,19 +47,15 @@ export function placeWindow(app, area, width, height, index = 0) {
   return { left: center.left + step, top: center.top + step, width: w, height: h };
 }
 
-// Окно появляется из капли или всплывает; закрывается, испаряясь.
-export function openFrames(style, radius = 18) {
-  if (style === 'rise') return [{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'none' }];
-  return [
-    { opacity: 0, transform: 'scale(.86)', borderRadius: '44%', filter: 'blur(8px)' },
-    { offset: .45, opacity: 1, filter: 'blur(0px)', borderRadius: radius * 2.4 + 'px' },
-    { opacity: 1, transform: 'none', borderRadius: radius + 'px', filter: 'blur(0px)' },
-  ];
+// Окно появляется и закрывается чисто на GPU (transform + opacity), без размытия и синих вспышек.
+export function openFrames(style) {
+  if (style === 'rise') return [{ opacity: 0, transform: 'translate3d(0, 10px, 0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }];
+  return [{ opacity: 0, transform: 'translate3d(0, 6px, 0) scale(.975)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }];
 }
-export const closeFrames = [{ opacity: 1, transform: 'none', filter: 'blur(0px)' }, { opacity: 0, transform: 'translateY(-8px) scale(.94)', filter: 'blur(6px)' }];
-// FLIP: окно перелетает из старого прямоугольника в новый (разворачивание, привязка, четверти).
+export const closeFrames = [{ opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }, { opacity: 0, transform: 'translate3d(0, 4px, 0) scale(.975)' }];
+// FLIP: окно перелетает из старого прямоугольника в новый на GPU (разворачивание, привязка, четверти).
 export function flipFrames(from, to) {
   const sx = from.width / Math.max(1, to.width), sy = from.height / Math.max(1, to.height);
   const dx = from.left - to.left, dy = from.top - to.top;
-  return [{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }];
+  return [{ transformOrigin: '0 0', transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'translate3d(0, 0, 0) scale(1, 1)' }];
 }

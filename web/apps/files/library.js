@@ -41,7 +41,7 @@ function pathBar({ catalog, view, api }) {
 function drives({ catalog, ctx }) {
   const bytes = [...catalog.byId.values()].reduce((sum,f) => sum + catalog.size(f),0);
   return `<div class="lib-drives">
-    <button data-action="file-nav" data-id="home" data-drop-folder="home">${icon('drive')}<span>Мои файлы<small>${formatBytes(bytes)} из 5 МБ</small><progress value="${bytes}" max="${KNFS_QUOTA}"></progress></span></button>
+    <button data-action="file-nav" data-id="home" data-drop-folder="home">${icon('drive')}<span>Мои файлы · KNFS 2<small>${formatBytes(bytes)} из ${formatBytes(KNFS_QUOTA)}</small><progress value="${bytes}" max="${KNFS_QUOTA}"></progress></span></button>
     <button data-open="windows">${icon('pc')}<span>Мост Windows<small>${ctx.bridgeConnected ? 'Подключён' : 'Подключить'}</small></span></button>
     ${ctx.devices.map(d => `<button data-open="windows">${icon('usb')}<span>${esc(d.label || d.drive)}<small>Свободно ${formatBytes(d.free || 0)}</small></span></button>`).join('')}
   </div>`;
@@ -55,8 +55,9 @@ export function preview({ api, view, catalog, art }) {
   if (files.length !== 1) return head + `<p>${files.length ? 'Выбрано ' + itemsLabel(files.length) : 'Выберите файл или папку'}</p>`;
   const sample = image ? art(f) : f.type === 'text' && api.state.settings.explorerPreviewPane ?
     `<pre>${esc((f.content || '').slice(0,2000))}</pre>` : icon(f.type === 'folder' ? 'folder' : 'file');
-  return `${head}<div class="lib-sample">${sample}</div><h3>${esc(f.name)}</h3><p>${esc(typeLabel(f))}</p>
-    <p>${f.type === 'folder' ? objectsLabel(catalog.inFolder(f.id).length) : formatBytes(catalog.size(f))}</p>
+  return `${head}<div class="lib-sample">${sample}</div><h3>${esc(f.name)}</h3><p>${esc(typeLabel(f))}${f.readonly ? ' · Только чтение' : ''}</p>
+    <p>${f.type === 'folder' ? objectsLabel(catalog.inFolder(f.id).length) : formatBytes(catalog.size(f))}${f.version ? ' · v' + f.version : ''}</p>
+    ${f.tags?.length ? `<p>${f.tags.map(t => '#' + esc(t)).join(' ')}</p>` : ''}
     <p>${dateLabel(stamp(f),true)}</p>${command('open','external','Открыть',f.id,'Открыть')}`;
 }
 
@@ -64,10 +65,12 @@ function fileRow(model, f, i, style) {
   const { catalog, view, ctx, art, api } = model, s = api.state.settings;
   const folder = f.type === 'folder', image = fileKind(f) === 'image';
   const subtype = f.id === api.state.desktopFolder ? 'desktop' : ({downloads:'download',docs:'file',pictures:'photo'})[f.id];
-  const glyph = image ? art(f) : icon(folder ? subtype || 'folder' : fileKind(f) === 'code' ? 'code' : 'note');
+  const glyph = image ? art(f) : icon(folder ? subtype || 'folder' : f.type === 'link' ? 'link' : fileKind(f) === 'code' ? 'code' : 'note');
   const name = displayName(f,s), id = esc(f.id);
   const summary = folder ? objectsLabel(catalog.inFolder(f.id).length) : formatBytes(catalog.size(f));
-  const subtitle = view.query ? model.label(f.parent) : folder ? summary : typeLabel(f);
+  const tagText = f.tags?.length ? ' · ' + f.tags.slice(0, 2).map(t => '#' + t).join(' ') : '';
+  const lockText = f.readonly ? ' · 🔒' : '';
+  const subtitle = (view.query ? model.label(f.parent) : folder ? summary : typeLabel(f)) + tagText + lockText;
   const selected = ctx.selected.has(f.id);
   const field = view.renaming === f.id ? `<input class="ex-rename" data-rename="${id}" value="${esc(f.name)}" aria-label="Новое имя">` : `<b>${esc(name)}</b>`;
   return `<article class="lib-file tone-${i%6} ${folder ? 'folder' : image ? 'photo' : 'document'} ${selected ? 'is-selected' : ''} ${ctx.cut.has(f.id) ? 'is-cut' : ''}"

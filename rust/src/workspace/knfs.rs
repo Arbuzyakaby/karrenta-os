@@ -1,10 +1,44 @@
-//! Rust port of KNFS (`web/core/knfs.js`) and terminal shell tokenizer (`web/apps/terminal/shell.js`).
+//! Rust port of KNFS 2 (`web/core/knfs.js`) and terminal shell tokenizer (`web/apps/terminal/shell.js`).
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 pub const KNFS_ROOT: &str = "/home/guest";
+pub const KNFS_VERSION: u32 = 2;
+pub const KNFS_QUOTA: u64 = 10 * 1024 * 1024;
+
+pub fn checksum_of(input: &str) -> String {
+    let mut hash: u32 = 0x811c9dc5;
+    for b in input.as_bytes() {
+        hash ^= *b as u32;
+        hash = hash.wrapping_mul(0x01000193);
+    }
+    format!("{hash:08x}")
+}
+
+pub fn normalize_tag(raw: &str) -> String {
+    let trimmed = raw.trim().trim_start_matches('#');
+    let mut out = String::new();
+    let mut prev_dash = false;
+    for ch in trimmed.chars() {
+        if ch.is_whitespace() || matches!(ch, ',' | ';' | '/' | '\\') {
+            if !out.is_empty() && !prev_dash {
+                out.push('-');
+                prev_dash = true;
+            }
+        } else {
+            for lc in ch.to_lowercase() {
+                out.push(lc);
+            }
+            prev_dash = false;
+        }
+        if out.chars().count() >= 32 {
+            break;
+        }
+    }
+    out.trim_matches('-').to_string()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KnfsError {
@@ -126,7 +160,7 @@ fn fold_search(s: &str) -> String {
     s.to_lowercase().replace('ё', "е")
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct KnfsNode {
     pub id: String,
     pub name: String,
@@ -151,6 +185,24 @@ pub struct KnfsNode {
     pub created: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub readonly: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "colorTag")]
+    pub color_tag: Option<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checksum: Option<String>,
+}
+
+fn is_false(v: &bool) -> bool {
+    !*v
 }
 
 impl KnfsNode {
@@ -169,7 +221,27 @@ impl KnfsNode {
             deleted_at: None,
             created: None,
             updated: None,
+            target: None,
+            readonly: false,
+            color_tag: None,
+            tags: Vec::new(),
+            description: None,
+            version: None,
+            checksum: None,
         }
+    }
+
+    pub fn byte_size(&self) -> u64 {
+        if self.kind == "folder" || self.kind == "link" {
+            return 0;
+        }
+        if let Some(ref c) = self.content {
+            return c.len() as u64;
+        }
+        if let Some(ref s) = self.src {
+            return ((s.len() as f64) * 0.75).round() as u64;
+        }
+        0
     }
 }
 
@@ -419,22 +491,24 @@ impl Knfs {
         content: Option<String>,
         cwd: &str,
     ) -> Result<KnfsNode, KnfsError> {
-        if !matches!(kind, "folder" | "text" | "image" | "art") {
+        if !matches!(kind, "folder" | "text" | "image" | "art" | "link") {
             return Err(KnfsError::new("EINVAL", "Неизвестный тип"));
         }
         let (parent, name) = self.parent_for(reference, cwd)?;
         self.ensure_available(&parent, &name, None)?;
         let now = Self::now_ms();
+        let text_body = if kind == "text" {
+            Some(content.unwrap_or_default())
+        } else {
+            content
+        };
+        let checksum = text_body.as_deref().map(checksum_of);
         let node = KnfsNode {
             id: self.gen_id(),
             name,
             parent: Some(parent),
             kind: kind.to_string(),
-            content: if kind == "text" {
-                Some(content.unwrap_or_default())
-            } else {
-                content
-            },
+            content: text_body,
             src: None,
             art: None,
             deleted: false,
@@ -443,9 +517,184 @@ impl Knfs {
             deleted_at: None,
             created: Some(now),
             updated: Some(now),
+            target: None,
+            readonly: false,
+            color_tag: None,
+            tags: Vec::new(),
+            description: None,
+            version: if kind == "text" { Some(1) } else { None },
+            checksum,
         };
         self.files.push(node.clone());
         Ok(node)
+    }
+
+    pub fn resolve(&self, reference: &str, cwd: &str) -> Result<KnfsNode, KnfsError> {
+        let mut cur = self.get(reference, cwd, false)?;
+        let mut seen = HashSet::new();
+        while cur.kind == "link" {
+            if !seen.insert(cur.id.clone()) {
+                return Err(KnfsError::new("ELOOP", "Циклическая ссылка KNFS"));
+            }
+            let target_id = cur
+                .target
+                .as_deref()
+                .ok_or_else(|| KnfsError::new("ENOENT", "Битая ссылка: цель не указана"))?;
+            cur = self.get(target_id, "home", false)?;
+        }
+        Ok(cur)
+    }
+
+    pub fn mkdirp(&mut self, reference: &str, cwd: &str) -> Result<KnfsNode, KnfsError> {
+        if reference.trim().is_empty() {
+            return Err(KnfsError::new("EINVAL", "Укажите путь папки"));
+        }
+        let expanded = if reference == "~" {
+            KNFS_ROOT.to_string()
+        } else if let Some(rest) = reference.strip_prefix("~/") {
+            format!("{KNFS_ROOT}/{rest}")
+        } else {
+            reference.to_string()
+        };
+        let (mut current, rel) = if expanded == "/" || expanded == "/home" || expanded == KNFS_ROOT {
+            return Ok(KnfsNode::home());
+        } else if expanded.starts_with('/') {
+            let prefix = format!("{KNFS_ROOT}/");
+            let Some(rest) = expanded.strip_prefix(&prefix) else {
+                return Err(KnfsError::new("EACCES", "Путь должен находиться в /home/guest"));
+            };
+            ("home".to_string(), rest)
+        } else {
+            (cwd.to_string(), expanded.as_str())
+        };
+        for part in rel.split('/').filter(|s| !s.is_empty()) {
+            if part == "." {
+                continue;
+            }
+            if part == ".." {
+                if current != "home" {
+                    let node = self.get(&current, "home", false)?;
+                    current = node.parent.unwrap_or_else(|| "home".to_string());
+                }
+                continue;
+            }
+            if !valid_name(part) {
+                return Err(KnfsError::new("EINVAL", format!("Недопустимое имя папки: {part}")));
+            }
+            let part_lower = part.to_lowercase();
+            if let Some(existing) = self.files.iter().find(|f| {
+                !f.deleted
+                    && f.parent.as_deref() == Some(current.as_str())
+                    && f.name.to_lowercase() == part_lower
+            }) {
+                let resolved = self.resolve(&existing.id, "home")?;
+                if resolved.kind != "folder" {
+                    return Err(KnfsError::new("ENOTDIR", format!("Это не папка: {part}")));
+                }
+                current = resolved.id;
+            } else {
+                let now = Self::now_ms();
+                let id = self.gen_id();
+                self.files.push(KnfsNode {
+                    id: id.clone(),
+                    name: part.to_string(),
+                    parent: Some(current.clone()),
+                    kind: "folder".to_string(),
+                    content: None,
+                    src: None,
+                    art: None,
+                    deleted: false,
+                    favorite: false,
+                    trash_group: None,
+                    deleted_at: None,
+                    created: Some(now),
+                    updated: Some(now),
+                    target: None,
+                    readonly: false,
+                    color_tag: None,
+                    tags: Vec::new(),
+                    description: None,
+                    version: None,
+                    checksum: None,
+                });
+                current = id;
+            }
+        }
+        self.get(&current, "home", false)
+    }
+
+    pub fn symlink(
+        &mut self,
+        target_ref: &str,
+        link_ref: &str,
+        cwd: &str,
+    ) -> Result<KnfsNode, KnfsError> {
+        let target = self.get(target_ref, cwd, false)?;
+        if target.id == "home" {
+            return Err(KnfsError::new("EINVAL", "Нельзя создать ссылку на корень"));
+        }
+        let (parent, name) = self.parent_for(link_ref, cwd)?;
+        self.ensure_available(&parent, &name, None)?;
+        let now = Self::now_ms();
+        let node = KnfsNode {
+            id: self.gen_id(),
+            name,
+            parent: Some(parent),
+            kind: "link".to_string(),
+            content: None,
+            src: None,
+            art: None,
+            deleted: false,
+            favorite: false,
+            trash_group: None,
+            deleted_at: None,
+            created: Some(now),
+            updated: Some(now),
+            checksum: Some(checksum_of(&target.id)),
+            target: Some(target.id),
+            readonly: false,
+            color_tag: None,
+            tags: Vec::new(),
+            description: None,
+            version: None,
+        };
+        self.files.push(node.clone());
+        Ok(node)
+    }
+
+    pub fn quota(&self) -> Value {
+        let mut used = 0u64;
+        let mut trash_bytes = 0u64;
+        let mut file_count = 0usize;
+        let mut folder_count = 0usize;
+        let mut link_count = 0usize;
+        let mut trash_count = 0usize;
+        for f in &self.files {
+            let sz = f.byte_size();
+            if f.deleted {
+                trash_count += 1;
+                trash_bytes += sz;
+                continue;
+            }
+            used += sz;
+            match f.kind.as_str() {
+                "folder" => folder_count += 1,
+                "link" => link_count += 1,
+                _ => file_count += 1,
+            }
+        }
+        let free = KNFS_QUOTA.saturating_sub(used);
+        json!({
+            "version": KNFS_VERSION,
+            "used": used,
+            "limit": KNFS_QUOTA,
+            "free": free,
+            "fileCount": file_count,
+            "folderCount": folder_count,
+            "linkCount": link_count,
+            "trashBytes": trash_bytes,
+            "trashCount": trash_count,
+        })
     }
 
     pub fn move_item(
@@ -460,6 +709,9 @@ impl Knfs {
         }
         if f.id == "home" {
             return Err(KnfsError::new("EACCES", "Корень нельзя переместить"));
+        }
+        if f.readonly {
+            return Err(KnfsError::new("EACCES", "Объект защищён от изменений (только чтение)"));
         }
         let target = match self.get(destination, cwd, false) {
             Ok(t) => Some(t),
@@ -554,6 +806,9 @@ impl Knfs {
         if f.id == "home" {
             return Err(KnfsError::new("EACCES", "Корень нельзя удалить"));
         }
+        if f.readonly {
+            return Err(KnfsError::new("EACCES", "Объект защищён от изменений (только чтение)"));
+        }
         let group = self.gen_id();
         let now = Self::now_ms();
         let ids: HashSet<String> = self.subtree(&f.id)?.into_iter().map(|n| n.id).collect();
@@ -628,10 +883,17 @@ impl Knfs {
                 if f.deleted {
                     return false;
                 }
+                let tags_str = f
+                    .tags
+                    .iter()
+                    .map(|t| format!("#{t}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
                 let hay = fold_search(&format!(
-                    "{}\n{}",
+                    "{}\n{}\n{}",
                     f.name,
-                    f.content.as_deref().unwrap_or("")
+                    f.content.as_deref().unwrap_or(""),
+                    tags_str
                 ));
                 hay.contains(&q)
             })

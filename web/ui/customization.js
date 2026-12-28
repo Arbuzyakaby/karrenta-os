@@ -15,7 +15,7 @@ export function designPicker(s) {
   return looseGroup(release.channel === 'WIP' ? 'Оформление системы · WIP' : 'Оформление системы', '<div class="design-picker">' + Object.entries(designs).map(([id, name]) =>
     `<button data-design-choice="${id}" aria-pressed="${s.design === id}">
       <span class="design-preview preview-${id}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span><b>${name}</b><small>${id === 'mosaic' ? 'Цветные плитки' : id === 'material' ? 'Мягкие оттенки' : 'Небо и стекло'}</small></span>
+      <span><b>${name}</b><small>${id === 'mosaic' ? 'Цветные плитки' : id === 'material' ? 'Мягкие оттенки' : id === 'heritage' ? 'Матовое стекло 1.0' : 'Небо и стекло'}</small></span>
       ${s.design === id ? icon('check') : ''}
     </button>`).join('') + '</div>');
 }

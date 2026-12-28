@@ -154,7 +154,7 @@ export function initDockDrag(os) {
   };
   const update = e => {
     const dx = px(e.clientX - session.x), dy = px(e.clientY - session.y);
-    dock.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
+    dock.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.03)`;
     const zone = dockZone(e.clientX, e.clientY, innerWidth, innerHeight);
     if (!current || zone.position !== current.position || zone.align !== current.align) {
       if (current) haptic(5);
@@ -294,11 +294,16 @@ export function initDockMagnify({ dock, desktop }) {
     if (!amount || desktop.classList.contains('dock-no-magnify') || dock.classList.contains('kd-dragging') || innerWidth < 700) { reset(); return; }
     const vertical = ['left', 'right'].includes(desktop.dataset.dockPosition);
     const size = Number.parseFloat(getComputedStyle(desktop).getPropertyValue('--dock-icon-size')) || 50;
+    const items = [...dock.querySelectorAll('.kd-item')];
+    const centers = items.map(item => {
+      const r = screenRect(item);
+      return vertical ? r.top + r.height / 2 : r.left + r.width / 2;
+    });
     dock.classList.add('kd-magnifying');
-    for (const item of dock.querySelectorAll('.kd-item')) {
-      const r = screenRect(item), center = vertical ? r.top + r.height / 2 : r.left + r.width / 2;
-      const m = magnifyScale(Math.abs((vertical ? last.y : last.x) - center), size, amount);
-      item.style.setProperty('--m', m.toFixed(3));
+    const pointer = vertical ? last.y : last.x;
+    for (let i = 0; i < items.length; i++) {
+      const m = magnifyScale(Math.abs(pointer - centers[i]), size, amount);
+      items[i].style.setProperty('--m', m.toFixed(3));
     }
   };
   dock.addEventListener('pointermove', e => {

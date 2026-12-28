@@ -44,13 +44,13 @@
 #desktop :is(input, textarea):focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--kos-accent), 0 0 0 3px var(--as-glow); }
 #desktop :is(.settings-search, .launcher-search, .file-search, .notes-search, .address-bar, .browser-search):focus-within { box-shadow: inset 0 0 0 1px var(--kos-accent), 0 0 0 3px var(--as-glow); }
 #desktop :is(.note-title, .note-body, .terminal-prompt input, .agent-composer textarea, .calc-display input, .note-editor textarea) { background: transparent; box-shadow: none !important; }
-/* Отклик интерфейса: искра от нажатия и вспышка окна (system/effects.js) */
+/* Отклик интерфейса: без накладных синих квадратов и вспышек поверх окон */
 #desktop .fx-spark {
-  border: 1.5px solid color-mix(in srgb, var(--kos-accent) 55%, white) !important;
-  background: radial-gradient(circle, color-mix(in srgb, var(--kos-accent) 20%, transparent), transparent 70%) !important;
+  border: 0 !important;
+  background: none !important;
   box-shadow: none !important;
 }
-#desktop .fx-burst { background: radial-gradient(circle, rgba(255, 255, 255, .9), color-mix(in srgb, var(--kos-accent) 35%, transparent) 40%, transparent 70%) !important; }
+#desktop .fx-burst { display: none !important; }
 /* ---------- Кнопки ---------- */
 #desktop :is(.primary-button, .soft-button, .icon-button, .text-button, .new-button) {
   transition: background-color var(--t-fast), box-shadow var(--t-fast), color var(--t-fast), transform var(--t-fast) var(--ease);

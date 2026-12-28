@@ -1,7 +1,7 @@
 import { api, download } from '../apps/shared.js';
 import { release } from '../core/release.js';
-import { esc } from '../ui/icons.js';
-import { styleSnapshot, importStyle } from '../ui/customization.js';
+import { esc, apps, icon } from '../ui/icons.js';
+import { styleSnapshot, importStyle, designs } from '../ui/customization.js';
 import {
   db,
   btn,
@@ -9,6 +9,10 @@ import {
   select,
   field,
   check,
+  card,
+  empty,
+  stat,
+  chip,
   stamp,
   day,
   uid,
@@ -19,13 +23,26 @@ import {
   safeImage,
   setAppearance,
   fileById,
+  formatBytes,
 } from './common.js';
 import { snapshot, restoreLayout } from './spaces.js';
+
 let point = null,
   compare = '',
   opened = '',
-  period = 'month';
+  period = 'month',
+  moodFilter = 'all';
+
+const MOODS = [
+  ['Радость', 'sun'],
+  ['Спокойствие', 'leaf'],
+  ['Вдохновение', 'sparkles'],
+  ['Грусть', 'cloud'],
+  ['Тревога', 'zap'],
+];
+
 const records = () => api.state.files.filter((f) => !f.deleted && ['text', 'image', 'art'].includes(f.type));
+
 export function checkpoint(label = 'Автосохранение', layout = snapshot()) {
   const d = db();
   if (!d.keep) return;
@@ -61,22 +78,22 @@ export function checkpoint(label = 'Автосохранение', layout = snap
   d.versions = d.versions.filter((x) => used.has(x.id));
   api.persist();
 }
+
 export function timeline() {
   const d = db(),
     p = d.points.find((x) => x.id === point) || d.points[0];
   point = p?.id;
   const items = p ? d.versions.filter((x) => p.refs.includes(x.id)) : [];
-  return (
-    heading(
-      'timeline',
-      'Хранятся до 40 снимков. Восстановление документа создаёт отдельную копию в «Загрузках».',
-    ) +
-    `<div class="an-flex">${btn('snap', 'Сохранить сейчас')}${field(
+  const actions =
+    btn('snap', 'Сохранить снимок', '', false, { glyph: 'save', variant: 'primary' }) +
+    (d.points.length ? btn('erase', 'Очистить', '', false, { glyph: 'trash', variant: 'danger' }) : '');
+  const toolbar = `<div class="an-toolbar an-line">
+    <div class="an-flex">${field(
       'Срок хранения',
       select(
         'Срок',
         [
-          [0, 'Отключить'],
+          [0, 'Отключено'],
           [1, '1 день'],
           [7, '7 дней'],
           [30, '30 дней'],
@@ -84,27 +101,79 @@ export function timeline() {
         ],
         d.keep,
       ),
-    )}${btn('erase', 'Очистить историю')}</div>` +
-    (p
-      ? `<div class="an-line">${select(
-          'Снимок',
-          d.points.map((x) => [x.id, stamp(x.at) + ' · ' + x.label]),
-          point,
-        )}${btn('style', 'Вернуть оформление')}${btn('layout', 'Вернуть стол')}</div>
-    <p>${esc(p.layout.settings.design)} · ${p.layout.apps.map((id) => esc(id)).join(', ') || 'Рабочий стол без окон'}</p>
-    ${items.map((x) => row(`<strong>${esc(x.name)}</strong>`, btn('compare', 'Сравнить', x.id) + btn('restore', 'Вернуть копию', x.id)) + (compare === x.id ? diff(x, fileById(x.file)) : '')).join('')}`
-      : '<p>Снимков пока нет.</p>')
+    )}</div>
+    <div class="an-flex">${chip(`Снимков: ${d.points.length} / 40`)}${chip(`Версий файлов: ${d.versions.length}`)}</div>
+  </div>`;
+
+  if (!p) {
+    return (
+      heading('timeline', 'Хранит до 40 снимков рабочего стола и документов KNFS 2.', actions) +
+      toolbar +
+      empty(
+        'timer',
+        'Снимков пока нет',
+        'Нажмите «Сохранить снимок», чтобы зафиксировать текущие файлы, окна и оформление.',
+        btn('snap', 'Создать первый снимок', '', false, { glyph: 'save', variant: 'primary' }),
+      )
+    );
+  }
+
+  const designName = designs[p.layout?.settings?.design] || p.layout?.settings?.design || 'Система';
+  const openApps = (p.layout?.apps || []).map((id) => apps[id.split('~')[0]]?.title || id);
+
+  return (
+    heading(
+      'timeline',
+      'Восстановление документа создаёт отдельную копию в «Загрузках» KNFS 2.',
+      actions,
+    ) +
+    toolbar +
+    card(
+      'Выбранный снимок',
+      `<div class="an-line">${select(
+        'Снимок',
+        d.points.map((x) => [x.id, stamp(x.at) + ' · ' + x.label]),
+        point,
+      )}<div class="an-flex">${btn('style', 'Вернуть оформление', '', false, { glyph: 'palette' })}${btn('layout', 'Вернуть стол', '', false, { glyph: 'layout', variant: 'primary' })}</div></div>
+      <div class="an-flex an-meta-chips">${chip(designName, 'accent')}${chip(stamp(p.at))}${
+        openApps.length ? openApps.map((t) => chip(t)).join('') : chip('Без открытых окон')
+      }</div>`,
+    ) +
+    card(
+      `Документы в снимке (${items.length})`,
+      items.length
+        ? items
+            .map((x) => {
+              const cur = fileById(x.file);
+              const changed = !cur || (cur.content ?? cur.src ?? cur.art ?? '') !== x.body;
+              return (
+                row(
+                  `<div class="an-file-meta">${icon(x.type === 'image' ? 'photo' : 'file')}<div><strong>${esc(x.name)}</strong><div class="an-flex">${chip(x.type === 'image' ? 'Изображение' : 'Текст')}${chip(formatBytes(x.body.length))}${changed ? chip('Изменён', 'warn') : chip('Без изменений')}</div></div></div>`,
+                  btn('compare', compare === x.id ? 'Скрыть сравнение' : 'Сравнить', x.id, compare === x.id, {
+                    glyph: 'eye',
+                  }) + btn('restore', 'Вернуть копию', x.id, false, { glyph: 'restoreItem' }),
+                ) + (compare === x.id ? diff(x, cur) : '')
+              );
+            })
+            .join('')
+        : empty('file', 'В этом снимке нет файлов'),
+    )
   );
 }
+
 function diff(x, f) {
   const show = (body) =>
-    x.type === 'image' ? `<img src="${esc(safeImage(body))}" alt="">` : `<pre>${esc(body)}</pre>`;
-  return `<div class="an-pair"><div><b>В снимке</b>${show(x.body)}</div><div><b>Сейчас</b>${f ? show(f.content ?? f.src ?? f.art) : '<p>Удалено</p>'}</div></div>`;
+    x.type === 'image'
+      ? `<img src="${esc(safeImage(body))}" alt="">`
+      : `<pre>${esc(body || '(пусто)')}</pre>`;
+  return `<div class="an-pair"><div class="an-diff-col"><span class="an-diff-label">В снимке</span>${show(x.body)}</div><div class="an-diff-col"><span class="an-diff-label">Сейчас в KNFS 2</span>${f ? show(f.content ?? f.src ?? f.art) : '<p class="an-sub">Файл удалён</p>'}</div></div>`;
 }
+
 function milestone(key, title) {
   const d = db();
   if (!d.events.some((x) => x.key === key)) d.events.unshift({ id: uid(), at: Date.now(), key, title });
 }
+
 export function remember() {
   const d = db();
   if (!d.track) return;
@@ -119,57 +188,125 @@ export function remember() {
   if (api.state.tasks.filter((t) => t.done).length >= 100) milestone('tasks', '100 выполненных задач');
   if (d.ideSeconds >= 3600) milestone('ide', 'Час в Студии кода');
 }
+
 export function moments() {
   const d = db(),
     dates = d.days.filter((t) => t.startsWith(day().slice(0, period === 'month' ? 7 : 4)));
+  const periodEvents = d.events.filter((x) => dates.includes(day(new Date(x.at))));
+  const actions =
+    btn('period', 'Месяц', 'month', period === 'month') +
+    btn('period', 'Год', 'year', period === 'year') +
+    btn('track', d.track ? 'Пауза статистики' : 'Включить статистику', '', !d.track, { glyph: 'zap' }) +
+    open('journal');
+
   return (
-    heading('moments') +
-    `<div class="an-flex">${btn('period', 'Месяц', 'month', period === 'month')}${btn('period', 'Год', 'year', period === 'year')}${btn('track', d.track ? 'Остановить статистику' : 'Включить статистику')}${open('journal')}</div>
-    <h2>Дней в системе за ${period === 'month' ? 'месяц' : 'год'} · ${dates.length}</h2><p>Всего дней · ${d.days.length} &nbsp; Выпусков · ${d.events.filter((x) => /^\d/.test(x.key)).length} &nbsp; В IDE · ${Math.floor(d.ideSeconds / 60)} мин.</p>
-    <small>Статистика хранится только в этом профиле с момента включения.</small>
-    ${d.events
-      .filter((x) => dates.includes(day(new Date(x.at))))
-      .map((x) => row(esc(x.title), stamp(x.at)))
-      .join('')}
-    <h2>Капсулы времени</h2>${entries(d.capsules, true)}
-    <form data-anform="capsule"><input name="title" placeholder="Название капсулы" required maxlength="100"><textarea name="body" placeholder="Письмо себе, планы и цели"></textarea>
-    ${field('Открыть', `<input type="datetime-local" name="date" required>`)}
-    ${field('Фотографии и документы · до 2 МБ', '<input type="file" name="files" multiple>')}
-    ${check('style', 'Сохранить оформление и расположение окон', true)}
-    ${check('screen', 'Добавить снимок экрана при запечатывании', false)}
-    <small>Дата открытия служит напоминанием. В резервной копии содержимое доступно сразу.</small><button>Запечатать</button></form>`
+    heading('moments', 'Личная статистика активности и капсулы времени на этом устройстве.', actions) +
+    `<div class="an-stats">
+      ${stat(`За ${period === 'month' ? 'месяц' : 'год'}`, `${dates.length} дн.`, 'активных дней', 'calendar')}
+      ${stat('Всего в системе', `${d.days.length} дн.`, `выпусков: ${d.events.filter((x) => /^\d/.test(x.key)).length}`, 'spark')}
+      ${stat('В Студии кода', `${Math.floor(d.ideSeconds / 60)} мин.`, 'зафиксировано', 'code')}
+      ${stat('Капсулы', String(d.capsules.length), `готово: ${d.capsules.filter((c) => c.date <= Date.now()).length}`, 'lock')}
+    </div>` +
+    card(
+      'Вехи и события',
+      periodEvents.length
+        ? periodEvents
+            .map((x) => row(`<div class="an-file-meta">${icon('starFill')}<b>${esc(x.title)}</b></div>`, chip(stamp(x.at))))
+            .join('')
+        : empty('spark', 'Событий за период пока нет', 'Продолжайте работать — важные вехи появятся автоматически.'),
+    ) +
+    card(
+      `Капсулы времени (${d.capsules.length})`,
+      entries(d.capsules, true) +
+        `<form data-anform="capsule" class="an-subform">
+          <h3>Запечатать новую капсулу</h3>
+          <input name="title" placeholder="Название капсулы" required maxlength="100">
+          <textarea name="body" placeholder="Письмо себе, планы и цели"></textarea>
+          <div class="an-grid-2">
+            ${field('Дата и время открытия', '<input type="datetime-local" name="date" required>')}
+            ${field('Фотографии и документы · до 2 МБ', '<input type="file" name="files" multiple>')}
+          </div>
+          <div class="an-flex">
+            ${check('style', 'Сохранить оформление и расположение окон', true)}
+            ${check('screen', 'Добавить снимок экрана при запечатывании', false)}
+          </div>
+          <div class="an-line"><small>Дата открытия служит напоминанием. В резервной копии содержимое доступно сразу.</small><button class="an-btn an-btn-primary">${icon('lock')}<span>Запечатать</span></button></div>
+        </form>`,
+    )
   );
 }
+
 export function journal() {
+  const list = db().journal;
+  const filtered = moodFilter === 'all' ? list : list.filter((x) => x.mood === moodFilter);
+  const todayLabel = new Date().toLocaleDateString('ru-RU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
   return (
-    heading('journal', day()) +
-    `<form data-anform="journal"><input name="title" placeholder="Заголовок" required maxlength="100">${select(
-      'mood',
-      ['Радость', 'Спокойствие', 'Вдохновение', 'Грусть', 'Тревога'].map((x) => [x, x]),
-    )}<textarea name="body" placeholder="Что запомнилось сегодня?" required></textarea>
-    ${field('Фотографии · до 2 МБ', '<input type="file" name="files" multiple accept="image/png,image/jpeg,image/webp">')}<button>Добавить запись</button></form>` +
-    entries(db().journal, false)
+    heading('journal', todayLabel.charAt(0).toUpperCase() + todayLabel.slice(1), chip(`Записей: ${list.length}`)) +
+    `<form data-anform="journal">
+      <div class="an-grid-2">
+        <input name="title" placeholder="Заголовок дня…" required maxlength="100">
+        ${select(
+          'mood',
+          MOODS.map(([m]) => [m, m]),
+          'Спокойствие',
+        )}
+      </div>
+      <textarea name="body" placeholder="Что запомнилось сегодня?" required></textarea>
+      <div class="an-line">
+        ${field('Фотографии · до 2 МБ', '<input type="file" name="files" multiple accept="image/png,image/jpeg,image/webp">')}
+        <button class="an-btn an-btn-primary">${icon('plus')}<span>Добавить запись</span></button>
+      </div>
+    </form>` +
+    `<div class="an-tabs an-filter-bar">${btn('mood', 'Все', 'all', moodFilter === 'all')}${MOODS.map(([m, g]) =>
+      btn('mood', m, m, moodFilter === m, { glyph: g }),
+    ).join('')}</div>` +
+    card('', entries(filtered, false))
   );
 }
+
 function entries(list, capsule) {
-  return (
-    list
-      .map((x) => {
-        const ready = !capsule || x.date <= Date.now();
-        return (
-          row(
-            `<b>${esc(x.title)}</b><br><small>${stamp(x.date)} ${esc(x.mood)}</small>`,
-            (ready ? btn('read', opened === x.id ? 'Скрыть' : 'Открыть', x.id) : 'Откроется позже') +
-              btn('delete', 'Удалить', x.id),
-          ) +
-          (ready && opened === x.id
-            ? `<pre>${esc(x.body)}</pre><div class="an-flex">${x.files.map((file, i) => `${safeImage(file.data) ? `<img class="an-photo" src="${esc(file.data)}" alt="">` : ''}${btn('attachment', file.name, i)}`).join('')}${x.layout ? btn('capsuleLayout', 'Восстановить стол') : ''}</div>`
-            : '')
-        );
-      })
-      .join('') || '<p>Записей пока нет.</p>'
-  );
+  if (!list.length) {
+    return empty(
+      capsule ? 'lock' : 'note',
+      capsule ? 'Капсул пока нет' : 'Записей пока нет',
+      capsule ? 'Запечатайте послание себе в будущее.' : 'Добавьте первую запись дня выше.',
+    );
+  }
+  return list
+    .map((x) => {
+      const ready = !capsule || x.date <= Date.now();
+      const status = capsule
+        ? ready
+          ? chip('Готова к открытию', 'ok')
+          : chip('Запечатана до ' + stamp(x.date), 'warn')
+        : x.mood
+          ? chip(x.mood, 'accent')
+          : '';
+      return (
+        row(
+          `<div class="an-entry-head"><b>${esc(x.title)}</b><div class="an-flex"><small>${stamp(x.date)}</small>${status}${x.files?.length ? chip(`Файлов: ${x.files.length}`) : ''}</div></div>`,
+          (ready
+            ? btn('read', opened === x.id ? 'Скрыть' : 'Открыть', x.id, opened === x.id, { glyph: 'eye' })
+            : '') + btn('delete', '', x.id, false, { glyph: 'trash', variant: 'danger', ariaLabel: 'Удалить' }),
+        ) +
+        (ready && opened === x.id
+          ? `<div class="an-entry-body"><pre>${esc(x.body || '(без текста)')}</pre><div class="an-flex">${(x.files || [])
+              .map(
+                (file, i) =>
+                  `${safeImage(file.data) ? `<img class="an-photo" src="${esc(file.data)}" alt="">` : ''}${btn('attachment', file.name, i, false, { glyph: 'download' })}`,
+              )
+              .join('')}${x.layout ? btn('capsuleLayout', 'Восстановить стол', '', false, { glyph: 'layout', variant: 'primary' }) : ''}</div></div>`
+          : '')
+      );
+    })
+    .join('');
 }
+
 export async function writeEntry(id, form) {
   const fd = new FormData(form),
     capsule = id === 'moments',
@@ -208,6 +345,7 @@ export async function writeEntry(id, form) {
   form.reset();
   save(id, capsule ? 'Капсула сохранена' : 'Запись сохранена');
 }
+
 export function historyChange(el) {
   if (el.name === 'Снимок') {
     point = el.value;
@@ -219,6 +357,7 @@ export function historyChange(el) {
   }
   save('timeline');
 }
+
 export function historyAction(id, action, v) {
   const d = db(),
     p = d.points.find((x) => x.id === point),
@@ -228,6 +367,7 @@ export function historyAction(id, action, v) {
     save('timeline', 'Снимок больше не хранится. Выберите другой.');
     return;
   }
+  if (action === 'mood') moodFilter = v;
   if (action === 'snap') {
     if (!d.keep) throw Error('Выберите срок хранения');
     checkpoint('Вручную');
@@ -260,7 +400,7 @@ export function historyAction(id, action, v) {
           ? { content: x.body }
           : { art: x.body }),
     });
-    api.toast('Копия сохранена в Загрузки');
+    api.toast('Копия сохранена в Загрузки KNFS 2');
   }
   if (action === 'period') period = v;
   if (action === 'track') {
@@ -268,20 +408,21 @@ export function historyAction(id, action, v) {
     remember();
   }
   if (action === 'read') opened = opened === v ? '' : v;
-  if (action === 'delete' && confirm('Удалить запись?'))
-    list.splice(
-      list.findIndex((x) => x.id === v),
-      1,
-    );
-  if (action === 'attachment') {
-    const f = entry.files[+v];
-    download(
-      f.name,
-      Uint8Array.from(atob(f.data.split(',')[1]), (c) => c.charCodeAt(0)),
-      'application/octet-stream',
-    );
+  if (action === 'delete' && confirm('Удалить запись?')) {
+    const idx = list.findIndex((x) => x.id === v);
+    if (idx >= 0) list.splice(idx, 1);
   }
-  if (action === 'capsuleLayout' && confirm('Вернуть стол из капсулы?')) {
+  if (action === 'attachment') {
+    const f = entry?.files?.[+v];
+    if (f) {
+      download(
+        f.name,
+        Uint8Array.from(atob(f.data.split(',')[1]), (c) => c.charCodeAt(0)),
+        'application/octet-stream',
+      );
+    }
+  }
+  if (action === 'capsuleLayout' && entry?.layout && confirm('Вернуть стол из капсулы?')) {
     checkpoint('Перед открытием капсулы');
     restoreLayout(entry.layout);
   }

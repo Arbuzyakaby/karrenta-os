@@ -213,15 +213,7 @@ fn knfs_tokenize_paths_cycles_and_search() {
             name: "Документы".into(),
             parent: Some("home".into()),
             kind: "folder".into(),
-            content: None,
-            src: None,
-            art: None,
-            deleted: false,
-            favorite: false,
-            trash_group: None,
-            deleted_at: None,
-            created: None,
-            updated: None,
+            ..KnfsNode::default()
         }],
         Some("desktop".into()),
     );
@@ -252,6 +244,15 @@ fn knfs_tokenize_paths_cycles_and_search() {
     assert!(fs.get(&note.id, "home", false).is_err());
     fs.restore(&sub.id).unwrap();
     assert!(fs.get(&note.id, "home", false).is_ok());
+
+    // KNFS 2: mkdirp, symlink, resolve, quota
+    let deep = fs.mkdirp("Проекты/2026/GA", "home").unwrap();
+    assert_eq!(fs.path(&deep.id).unwrap(), "/home/guest/Проекты/2026/GA");
+    let link = fs.symlink(&note.id, "ежик-ссылка", "home").unwrap();
+    assert_eq!(link.kind, "link");
+    assert_eq!(fs.resolve(&link.id, "home").unwrap().id, note.id);
+    let q = fs.quota();
+    assert_eq!(q["version"], 2);
 }
 
 #[test]

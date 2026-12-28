@@ -6,13 +6,13 @@ import { brandLogo } from '../ui/brand.js';
 import { localeTag } from '../core/i18n.js';
 
 const FEATURES = [
-  { ico:'spark',tone:'blue',title:'Музей',text:'Запустите первые две версии системы или сравните рабочие столы шести поколений.' },
-  { ico:'palette',tone:'teal',title:'Heritage',text:'Матовое стекло и эмблема первого выпуска. В Студии тем можно создать собственное оформление.' },
-  { ico:'timer',tone:'purple',title:'Машина времени',text:'Верните копию документа из истории или восстановите расположение окон.' },
-  { ico:'layout',tone:'amber',title:'Виджеты',text:'14 виджетов в четырёх стилях. Можно сочетать разные оформления на одном столе.' },
+  { ico:'spark',tone:'blue',title:'26.12 GA · 12 приложений',text:'Все новые приложения, Полка и 168 виджетов полностью переработаны во всех четырёх дизайн-языках.' },
+  { ico:'data',tone:'teal',title:'KNFS 2',text:'Индексированное дерево, теги, 5 цветовых меток, ссылки, история версий файлов, квота 10 МБ и fsck.' },
+  { ico:'palette',tone:'purple',title:'Heritage и Студия тем',text:'Четыре полноценных оформления (Мозаика, Контур, AstraSky, Heritage) и обмен файлами .kostheme.' },
+  { ico:'zap',tone:'amber',title:'Плавность на GPU',text:'Перетаскивание окон на translate3d без пересчёта раскладки и чистые переходы без синих квадратов.' },
 ];
 
-const DESIGN_LABELS = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky' };
+const DESIGN_LABELS = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky', heritage: 'Heritage' };
 
 // ——— Общий кэш телеметрии /system/info ———
 const sysCache = { state: 'idle', data: null, waiters: new Set() };
@@ -154,7 +154,7 @@ function renderMosaicAbout(designName, date, telemetry) {
     ['Канал', release.channel],
     ['Оформление', designName],
     ['Выпуск', date],
-    ['Данные', 'KNFS · локально'],
+    ['Данные', 'KNFS 2 · локально'],
   ];
   const featureTiles = FEATURES.map((f, i) => `
     <article class="mos-about-tile tone-${f.tone}" style="--i:${i}">
@@ -213,7 +213,7 @@ function renderKonturAbout(designName, date, telemetry) {
     ['Сборка', release.build],
     ['Оформление', designName],
     ['Выпуск', date],
-    ['Хранение', 'KNFS, на этом устройстве'],
+    ['Хранение', 'KNFS 2, на этом устройстве'],
   ];
   const featureCards = FEATURES.map((f, i) => `
     <article class="knt-about-card" style="--i:${i}">

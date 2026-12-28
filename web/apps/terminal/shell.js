@@ -328,8 +328,9 @@ export function shellCommand(fs, session, source, options = {}) {
   const args = [...rawArgs];
 
   // Keep original pathRef protection for legacy 3-arg calls and internal IDs.
-  const referenceCommands = new Set(['cd', 'touch', 'mkdir', 'write', 'cp', 'mv', 'rm', 'trash', 'stat', 'du', 'tree']);
-  if (referenceCommands.has(cmd) && args[0]) args[0] = pathRef(args[0]);
+  const referenceCommands = new Set(['cd', 'touch', 'mkdir', 'write', 'cp', 'mv', 'rm', 'trash', 'stat', 'du', 'tree', 'revisions', 'revert']);
+  if (referenceCommands.has(cmd) && args[0] && !(cmd === 'mkdir' && args[0] === '-p')) args[0] = pathRef(args[0]);
+  if (cmd === 'mkdir' && args[0] === '-p' && args[1]) args[1] = pathRef(args[1]);
   if (['cp', 'mv'].includes(cmd) && args[1]) args[1] = pathRef(args[1]);
   const arg = () => { if (!args[0]) throw new Error('Укажите путь'); return args[0]; };
 
@@ -383,7 +384,98 @@ export function shellCommand(fs, session, source, options = {}) {
     }
 
     case 'mkdir':
+      if (args[0] === '-p') {
+        if (!args[1]) throw new Error('Использование: mkdir -p путь');
+        return 'Создано: ' + fs.path(fs.mkdirp(args[1], cwd).id);
+      }
       return 'Создано: ' + fs.path(fs.create(arg(), { type: 'folder' }, cwd).id);
+
+    case 'ln': {
+      const rest = args[0] === '-s' ? args.slice(1) : args;
+      if (rest.length !== 2) throw new Error('Использование: ln -s <цель> <ссылка>');
+      const node = fs.symlink(pathRef(rest[0]), pathRef(rest[1]), cwd);
+      return `Ссылка KNFS 2: ${fs.path(node.id)} → ${fs.path(node.target)}`;
+    }
+
+    case 'tag': {
+      if (!args.length) {
+        const allTags = fs.listTags();
+        return allTags.length ? allTags.map(t => `#${t.name} (${t.count})`).join('\n') : 'Тегов пока нет';
+      }
+      const target = pathRef(args[0]);
+      if (args.length === 1) {
+        const st = fs.stat(target, cwd);
+        return st.tags.length ? st.tags.map(t => '#' + t).join(' ') : 'Теги не назначены';
+      }
+      for (const spec of args.slice(1)) {
+        if (spec.startsWith('-')) fs.untag(target, spec.slice(1), cwd);
+        else fs.tag(target, spec.replace(/^\+/, ''), cwd);
+      }
+      const st = fs.stat(target, cwd);
+      return `${st.path}: ${st.tags.length ? st.tags.map(t => '#' + t).join(' ') : '(без тегов)'}`;
+    }
+
+    case 'tags': {
+      const allTags = fs.listTags();
+      return allTags.length ? allTags.map(t => `#${t.name} (${t.count})`).join('\n') : 'Тегов пока нет';
+    }
+
+    case 'chmod': {
+      if (args.length !== 2) throw new Error('Использование: chmod <ro|rw> <путь>');
+      const mode = args[0].toLowerCase();
+      const target = pathRef(args[1]);
+      if (['ro', '-w', '+r', '444'].includes(mode)) {
+        fs.setMeta(target, { readonly: true }, cwd);
+        return `Только чтение: ${fs.path(fs.get(target, cwd).id)}`;
+      }
+      if (['rw', '+w', '-r', '644'].includes(mode)) {
+        fs.setMeta(target, { readonly: false }, cwd);
+        return `Чтение и запись: ${fs.path(fs.get(target, cwd).id)}`;
+      }
+      throw new Error('Укажите режим ro (только чтение) или rw (запись)');
+    }
+
+    case 'df':
+    case 'knfs': {
+      const q = fs.quota();
+      const rep = fs.verify();
+      const lines = [
+        `KNFS ${q.version} · /home/guest`,
+        `Занято:    ${formatSize(q.used)} / ${formatSize(q.limit)} (${q.percent}%)`,
+        `Свободно:  ${formatSize(q.free)}`,
+        `Объекты:   ${q.fileCount} файлов, ${q.folderCount} папок, ${q.linkCount} ссылок`,
+        `Корзина:   ${q.trashCount} объектов (${formatSize(q.trashBytes)})`,
+        `Тегов:     ${q.tagCount}`,
+        `Целостность: ${rep.ok ? 'OK (' + rep.checked + ' проверено)' : 'найдено проблем: ' + rep.issues.length}`,
+      ];
+      if (fs.journal?.length) {
+        lines.push('Последние операции:');
+        for (const j of fs.journal.slice(0, 5)) lines.push(`  [${j.op}] ${j.path}${j.detail ? ' · ' + j.detail : ''}`);
+      }
+      return lines.join('\n');
+    }
+
+    case 'fsck': {
+      if (args.includes('--repair') || args.includes('-r')) {
+        const res = fs.repair();
+        return `KNFS 2 проверка и починка: исправлено ${res.fixed}, осталось проблем: ${res.after.issues.length}`;
+      }
+      const rep = fs.verify();
+      if (rep.ok) return `KNFS 2 OK · проверено объектов: ${rep.checked}, ошибок нет`;
+      return `Найдено проблем: ${rep.issues.length}\n` + rep.issues.map(i => `  - ${i.kind}: ${i.name || i.id}`).join('\n');
+    }
+
+    case 'revisions': {
+      const revs = fs.history(arg(), cwd);
+      if (!revs.length) return 'Сохранённых прошлых версий нет';
+      return revs.map(r => `[${r.index}] ${formatStamp(r.at)} · ${formatSize(r.size)} · #${r.checksum}`).join('\n');
+    }
+
+    case 'revert': {
+      if (args.length < 2) throw new Error('Использование: revert <путь> <индекс>');
+      const f = fs.revert(args[0], Number(args[1]), cwd);
+      return `Восстановлено: ${fs.path(f.id)} (v${f.version})`;
+    }
 
     case 'write':
       return 'Записано: ' + fs.path(fs.write(arg(), args.slice(1).join(' ').replace(/\\n/g, '\n'), { cwd }).id);
@@ -576,16 +668,24 @@ export function shellCommand(fs, session, source, options = {}) {
     }
 
     case 'stat': {
-      const f = fs.get(arg(), cwd);
-      const typeLabel = f.type === 'folder' ? 'папка' : f.type === 'image' ? 'изображение' : f.type === 'art' ? 'рисунок' : 'текст';
-      return [
-        `Имя:      ${f.name}`,
-        `Тип:      ${typeLabel}`,
-        `Путь:     ${fs.path(f.id)}`,
-        `Размер:   ${f.type === 'folder' ? '—' : `${itemSize(f)} B (${formatSize(itemSize(f))})`}`,
-        `ID:       ${f.id}`,
-        `Изменён:  ${formatStamp(f.updated || f.created)}`,
-      ].join('\n');
+      const st = fs.stat(arg(), cwd, { followLinks: false });
+      const typeLabel = st.type === 'folder' ? 'папка' : st.type === 'link' ? 'ссылка KNFS 2' : st.type === 'image' ? 'изображение' : st.type === 'art' ? 'рисунок' : 'текст';
+      const lines = [
+        `Имя:      ${st.name}`,
+        `Тип:      ${typeLabel} (${st.mime})`,
+        `Путь:     ${st.path}`,
+        `Размер:   ${st.type === 'folder' || st.type === 'link' ? '—' : `${st.size} B (${formatSize(st.size)})`}`,
+        `ID:       ${st.id}`,
+        `Изменён:  ${formatStamp(st.updated || st.created)}`,
+      ];
+      if (st.type === 'text') lines.push(`Версия:   v${st.version} (в истории: ${st.revisionsCount})`);
+      if (st.checksum) lines.push(`Хэш:      #${st.checksum}`);
+      if (st.targetPath) lines.push(`Цель:     ${st.targetPath}`);
+      if (st.broken) lines.push(`Ссылка:   битая (цель удалена)`);
+      if (st.readonly) lines.push(`Доступ:   только чтение`);
+      if (st.tags.length) lines.push(`Теги:     ${st.tags.map(t => '#' + t).join(' ')}`);
+      if (st.colorLabel) lines.push(`Метка:    ${st.colorLabel}`);
+      return lines.join('\n');
     }
 
     case 'du': {

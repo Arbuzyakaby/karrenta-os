@@ -17,7 +17,7 @@ export const KNFS_TOOLS=[
   tool('calendar_update','Изменить событие календаря',{id:str('ID события',200),date:str('YYYY-MM-DD',10),time:str('HH:MM или пустая строка',5),title:str('Название',200)},['id']),
   tool('calendar_delete','Удалить выбранное событие календаря',{id:str('ID события',200)},['id']),
 ];
-export const fileSummary=(fs,f)=>({id:f.id,name:f.name,type:f.type,path:fs.path(f.id)});
+export const fileSummary=(fs,f)=>({id:f.id,name:f.name,type:f.type,path:fs.path(f.id),...(f.tags?.length?{tags:f.tags}:{}),...(f.readonly?{readonly:true}:{}),...(f.version?{version:f.version}:{})});
 
 // 4.0: окна и рабочий стол, все настройки, расписание и чтение экрана. Выполняются в браузере (agent/desktop-tools.js).
 const winId=str('id окна из window_list, например notes или notes~2',40);

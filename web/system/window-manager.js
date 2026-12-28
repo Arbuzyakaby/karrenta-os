@@ -125,8 +125,16 @@ function bindResize(id, win) {
       try { handle.setPointerCapture(event.pointerId); } catch { /* синтетический указатель */ }
       win.el.classList.add('resizing'); desktop.classList.add('is-resizing');
       desktop.style.setProperty('--resize-cursor', getComputedStyle(handle).cursor);
-      let frame = 0, last = null; const vp = viewportSize(), min = minimumSize(id);
-      const apply = () => { frame = 0; if (last) { const p = point(last); win.snap = null; setBounds(win.el, resizeBounds(rect, edge, p.x - x, p.y - y, vp, min)); } };
+      let frame = 0, last = null, prevKey = ''; const vp = viewportSize(), min = minimumSize(id);
+      const apply = () => {
+        frame = 0;
+        if (!last) return;
+        const p = point(last);
+        win.snap = null;
+        const next = resizeBounds(rect, edge, p.x - x, p.y - y, vp, min);
+        const key = `${Math.round(next.left)},${Math.round(next.top)},${Math.round(next.width)},${Math.round(next.height)}`;
+        if (key !== prevKey) { prevKey = key; setBounds(win.el, next); }
+      };
       const move = e => { last = e; if (!frame) frame = requestAnimationFrame(apply); };
       const finish = () => {
         cancelAnimationFrame(frame); apply(); controller.abort(); win.el.classList.remove('resizing'); desktop.classList.remove('is-resizing');
@@ -240,11 +248,9 @@ export function openApp(app, params = {}) {
   refresh(id);
   focusWindow(id);
   if (small) maximizeWindow(id, false);
-  const radius = state.settings.rounding || 18;
   if (state.settings.windowOpen !== 'none' && !reducedMotion()) {
-    win.effect = el.animate(openFrames(state.settings.windowOpen, radius), { duration: duration(state.settings.windowOpen === 'drop' ? 460 : 300), easing: spring() });
+    win.effect = el.animate(openFrames(state.settings.windowOpen), { duration: duration(175), easing: EASE_OUT });
     win.effect.finished.then(() => { if (win.effect?.playState === 'finished') win.effect = null; }, () => {});
-    // 5.2: синий круг-вспышка по центру нового окна убран — окно появляется само, без пятна на экране.
   }
   sound('drop');
   bounceDockIcon(appOf(id));
@@ -252,18 +258,26 @@ export function openApp(app, params = {}) {
   return id;
 }
 
-// Перетаскивание за заголовок: раз в кадр, с подсказкой привязки и встряской, сворачивающей остальные окна.
+// Перетаскивание за заголовок на GPU (translate3d без пересчёта раскладки на каждом кадре),
+// с кэшированным viewport, подсказкой привязки и встряской.
 let shaken = null;
 function dragWindow(id, win, titlebar, event) {
   if (event.target.closest('button:not(.window-app-label)') || event.button !== 0 || win.maximized || innerWidth < 700) return;
   event.preventDefault();
   const el = win.el;
   const { x, y } = point(event), rect = readBounds(el);
-  let frame = 0, last = null, moved = false, cooldown = 0;
+  let frame = 0, last = null, moved = false, cooldown = 0, curBounds = rect;
   const vp = viewportSize(), min = minimumSize(id), samples = [];
-  const place = e => { const p = point(e); setBounds(el, fitBounds({ ...rect, left: rect.left + p.x - x, top: rect.top + p.y - y }, vp, min)); return p; };
-  // 4.1: палец захватывается сразу — быстрый рывок не теряет окно, даже если палец ушёл с заголовка.
-  // Кнопку меню в заголовке не захватываем сразу, иначе её щелчок уйдёт заголовку; захват — с началом переноса.
+  const compute = e => {
+    const p = point(e);
+    curBounds = fitBounds({ ...rect, left: rect.left + p.x - x, top: rect.top + p.y - y }, vp, min);
+    return p;
+  };
+  const applyGpu = () => {
+    const dx = Math.round(curBounds.left - rect.left);
+    const dy = Math.round(curBounds.top - rect.top);
+    el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+  };
   const capture = () => { try { titlebar.setPointerCapture(event.pointerId); } catch { /* синтетический указатель */ } };
   if (!event.target.closest('button')) capture();
   const slop = event.pointerType === 'touch' ? 3 : 4;
@@ -279,8 +293,9 @@ function dragWindow(id, win, titlebar, event) {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0; win.snap = null;
-      const p = place(last);
-      showSnapPreview(p.x, p.y);
+      const p = compute(last);
+      applyGpu();
+      showSnapPreview(p.x, p.y, vp);
       if (!state.settings.shakeToMinimize) return;
       samples.push({ x: p.x, y: p.y, t: performance.now() });
       while (samples.length && samples.at(-1).t - samples[0].t > 900) samples.shift();
@@ -289,18 +304,23 @@ function dragWindow(id, win, titlebar, event) {
   };
   const stop = () => {
     cancelAnimationFrame(frame); frame = 0;
+    el.style.transform = '';
     el.classList.remove('dragging'); desktop.classList.remove('is-dragging');
     titlebar.removeEventListener('pointermove', move); titlebar.removeEventListener('pointerup', finish); titlebar.removeEventListener('pointercancel', cancel); titlebar.removeEventListener('lostpointercapture', cancel);
     $('#snap-preview')?.remove();
   };
   const finish = e => {
+    if (moved && last) compute(last);
     stop();
     if (!moved) return;
-    if (last) place(last);
-    const end = point(e), side = snapTarget(end.x, end.y);
+    setBounds(el, curBounds);
+    const end = point(e), side = snapTarget(end.x, end.y, vp);
     if (side) snapWindow(id, side); else rememberWindow(id);
   };
-  const cancel = () => stop();
+  const cancel = () => {
+    stop();
+    if (moved) setBounds(el, curBounds);
+  };
   titlebar.addEventListener('pointermove', move);
   titlebar.addEventListener('pointerup', finish); titlebar.addEventListener('pointercancel', cancel); titlebar.addEventListener('lostpointercapture', cancel);
 }
@@ -324,8 +344,8 @@ export function closeWindow(id) {
   if (windowsOf(win.app, windows.keys()).length === 1) cleanupApp(win.app);
   sizes?.unobserve(win.el);
   win.effect?.cancel(); win.el.classList.add('closing'); win.el.style.pointerEvents = 'none';
-  const fade = animate(win.el, closeFrames, 220, 'cubic-bezier(.4,0,.7,.2)');
-  if (fade) { fade.finished.then(() => win.el.remove(), () => win.el.remove()); setTimeout(() => win.el.remove(), 600); } else win.el.remove();
+  const fade = animate(win.el, closeFrames, 140, 'cubic-bezier(.4,0,1,1)');
+  if (fade) { fade.finished.then(() => win.el.remove(), () => win.el.remove()); setTimeout(() => win.el.remove(), 320); } else win.el.remove();
   windows.delete(id);
   // Дополнительное окно забывается целиком; основное хранит раскладку для следующего открытия.
   forgetWindow(id);
@@ -350,9 +370,9 @@ function genie(win, id, restoring) {
   if (reducedMotion()) return null;
   const target = dockTarget(id), side = innerWidth < 700 ? 'bottom' : state.settings.dockPosition || 'bottom';
   const frames = genieFrames(screenRect(win.el), target, side, restoring);
-  const effect = win.el.animate(frames, { duration: duration(restoring ? 520 : 480), easing: restoring ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
+  const effect = win.el.animate(frames, { duration: duration(restoring ? 320 : 280), easing: restoring ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.4,0,.8,.4)', fill: 'forwards' });
   if (restoring) effect.finished.then(() => { effect.cancel(); if (win.effect === effect) win.effect = null; }, () => {});
-  else effect.finished.then(() => { if (win.minimized) { burst(target.x, target.y, 46); sound('whoosh'); } }, () => {});
+  else effect.finished.then(() => { if (win.minimized) sound('whoosh'); }, () => {});
   return effect;
 }
 // batch: при сворачивании нескольких окон Dock перерисовывается один раз в конце.
@@ -395,7 +415,7 @@ function flip(win, change) {
   const after = screenRect(win.el);
   if (Math.abs(before.width - after.width) + Math.abs(before.left - after.left) + Math.abs(before.top - after.top) + Math.abs(before.height - after.height) < 2) return;
   win.el.classList.add('morphing');
-  const effect = win.el.animate(flipFrames(before, after), { duration: duration(440), easing: spring() });
+  const effect = win.el.animate(flipFrames(before, after), { duration: duration(260), easing: EASE_OUT });
   win.effect = effect;
   effect.finished.then(() => { win.el.classList.remove('morphing'); if (win.effect === effect) win.effect = null; }, () => win.el.classList.remove('morphing'));
 }
@@ -414,8 +434,8 @@ export function maximizeWindow(id, animated = true) {
 }
 // Привязка: к верхнему краю — весь экран, к боковому — половина, в угол — четверть.
 const EDGE = 16;
-function snapTarget(x, y) {
-  const a = viewportSize().area, q = state.settings.snapQuarters !== false;
+function snapTarget(x, y, vp = viewportSize()) {
+  const a = vp.area, q = state.settings.snapQuarters !== false;
   const left = x < a.left + EDGE, right = x > a.right - EDGE, top = y < a.top + 8, bottom = y > a.bottom - EDGE;
   if (q && left && (top || y < a.top + 60)) return 'tl';
   if (q && right && (top || y < a.top + 60)) return 'tr';
@@ -423,17 +443,17 @@ function snapTarget(x, y) {
   if (q && right && bottom) return 'br';
   return top ? 'maximize' : left ? 'left' : right ? 'right' : null;
 }
-export function snapBounds(side) {
-  const a = viewportSize().area, gap = 8, width = Math.floor((a.width - gap) / 2), height = Math.floor((a.height - gap) / 2);
+export function snapBounds(side, vp = viewportSize()) {
+  const a = vp.area, gap = 8, width = Math.floor((a.width - gap) / 2), height = Math.floor((a.height - gap) / 2);
   if (side === 'left' || side === 'right') return { left: side === 'right' ? a.left + width + gap : a.left, top: a.top, width, height: a.height };
   return { left: side[1] === 'r' ? a.left + width + gap : a.left, top: side[0] === 'b' ? a.top + height + gap : a.top, width, height };
 }
-function showSnapPreview(x, y) {
-  const side = snapTarget(x, y);
+function showSnapPreview(x, y, vp = viewportSize()) {
+  const side = snapTarget(x, y, vp);
   let el = $('#snap-preview');
-  if (!side) { if (el) { el.classList.add('leaving'); setTimeout(() => el.remove(), 160); el.id = ''; } return; }
+  if (!side) { if (el) { el.classList.add('leaving'); setTimeout(() => el.remove(), 140); el.id = ''; } return; }
   if (!el) { el = document.createElement('div'); el.id = 'snap-preview'; el.className = 'snap-preview'; desktop.append(el); }
-  if (el.dataset.side !== side) { el.dataset.side = side; setBounds(el, side === 'maximize' ? viewportSize().area : snapBounds(side)); }
+  if (el.dataset.side !== side) { el.dataset.side = side; setBounds(el, side === 'maximize' ? vp.area : snapBounds(side, vp)); }
 }
 export const SNAP_SIDES = ['left', 'right', 'tl', 'tr', 'bl', 'br', 'maximize', 'restore'];
 export function snapWindow(id, side) {

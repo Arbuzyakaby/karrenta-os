@@ -5,61 +5,51 @@ import { rect as screenRect, point } from './scale.js';
 let layer = null, os = null, audio = null;
 const motionOff = () => !os || !os.settings().motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Что отвечает искрой: кнопки, значки Dock, плитки, клавиши. Поля ввода и текст — нет.
-const SPARK = 'button:not(:disabled), [role="button"], [role="switch"], .kd-item, .launcher-app, .desktop-shortcut, a.soft-button, a.primary-button';
-const NO_SPARK = '.resize-edge, .window-titlebar, [data-dock-drag], .terminal-output, input, textarea, select, [contenteditable]';
+// Что отвечает искрой: только внутренние кнопки и переключатели (без кнопок окон, Dock, лаунчера и ярлыков — никаких «синих квадратов» при открытии и закрытии).
+const SPARK = 'button:not(:disabled), [role="button"], [role="switch"], a.soft-button, a.primary-button';
+const NO_SPARK = '.resize-edge, .window-titlebar, .window-controls, .window-controls *, .kd-item, .kd-item *, .launcher-app, .launcher-entry, .desktop-shortcut, [data-dock-drag], [data-window], [data-open], [data-shell], .terminal-output, input, textarea, select, [contenteditable]';
 
-// Искра: мягкое кольцо света от точки нажатия. В Контуре — двухфазная Material-волна.
+// Искра: мягкий внутренний блик при нажатии. В Контуре — двухфазная Material-волна.
 export function spark(el, x, y) {
   if (!layer || motionOff() || os.desktop.dataset.ripple === 'false') return;
   const isKontur = os.desktop.dataset.design === 'material';
-  if (isKontur && os.desktop.dataset.konturRipple === 'false') return;
+  if (!isKontur) return; // В остальных темах мягкий CSS :active отклик без накладного квадрата поверх экрана.
+  if (os.desktop.dataset.konturRipple === 'false') return;
   const r = screenRect(el);
   if (r.width < 8 || r.height < 8 || r.width > 900) return;
   const host = document.createElement('span');
-  host.className = isKontur ? 'fx-spark md-ink' : 'fx-spark';
-  if (isKontur || os.desktop.dataset.material === 'true') host.style.color = getComputedStyle(el).color;
+  host.className = 'fx-spark md-ink';
+  host.style.color = getComputedStyle(el).color;
   Object.assign(host.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(el).borderRadius });
   const size = Math.hypot(Math.max(x - r.left, r.right - x), Math.max(y - r.top, r.bottom - y)) * 2;
   const ring = document.createElement('i');
   Object.assign(ring.style, { left: x - r.left - size / 2 + 'px', top: y - r.top - size / 2 + 'px', width: size + 'px', height: size + 'px' });
   host.append(ring);
   layer.append(host);
-  if (isKontur) {
-    let released = false;
-    const release = () => {
-      if (released) return;
-      released = true;
-      ring.classList.add('releasing');
-      host.classList.add('releasing');
-      el.removeEventListener('pointerup', release);
-      el.removeEventListener('pointercancel', release);
-      el.removeEventListener('pointerleave', release);
-      document.removeEventListener('pointerup', release);
-      document.removeEventListener('pointercancel', release);
-      setTimeout(() => host.remove(), 300);
-    };
-    el.addEventListener('pointerup', release, { once: true });
-    el.addEventListener('pointercancel', release, { once: true });
-    el.addEventListener('pointerleave', release, { once: true });
-    document.addEventListener('pointerup', release, { once: true });
-    document.addEventListener('pointercancel', release, { once: true });
-    setTimeout(release, 900);
-    return;
-  }
-  setTimeout(() => host.remove(), 720);
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    if (!el.isConnected) { host.remove(); return; }
+    ring.classList.add('releasing');
+    host.classList.add('releasing');
+    el.removeEventListener('pointerup', release);
+    el.removeEventListener('pointercancel', release);
+    el.removeEventListener('pointerleave', release);
+    document.removeEventListener('pointerup', release);
+    document.removeEventListener('pointercancel', release);
+    setTimeout(() => host.remove(), 260);
+  };
+  el.addEventListener('pointerup', release, { once: true });
+  el.addEventListener('pointercancel', release, { once: true });
+  el.addEventListener('pointerleave', release, { once: true });
+  document.addEventListener('pointerup', release, { once: true });
+  document.addEventListener('pointercancel', release, { once: true });
+  setTimeout(release, 650);
 }
 
-// Вспышка: окно появилось или ушло в Dock.
-export function burst(x, y, size = 48) {
-  if (!layer || motionOff()) return;
-  const el = document.createElement('span');
-  el.className = 'fx-burst';
-  Object.assign(el.style, { left: x - size / 2 + 'px', top: y - size / 2 + 'px', width: size + 'px', height: size + 'px' });
-  el.innerHTML = '<i></i>';
-  layer.append(el);
-  setTimeout(() => el.remove(), 1100);
-}
+// Вспышка при сворачивании/открытии отключена: окна открываются и закрываются чисто, без синих вспышек на экране.
+export function burst() {}
 
 // Звуки интерфейса: синтез в WebAudio — щелчок, капля (падающий тон) и мягкий шум. Без файлов.
 export function sound(kind = 'drop') {

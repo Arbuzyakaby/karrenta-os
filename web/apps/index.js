@@ -181,7 +181,7 @@ export function bindApp(id, root, winId = id) {
   }
   if(id==='files')for(const el of root.querySelectorAll('[data-file-id]')){
     const tag=api.state.files.find(f=>f.id===el.dataset.fileId)?.colorTag;
-    el.style.boxShadow=tag?'inset 4px 0 '+['','#df4755','#199967','#427cff'][tag]:'';
+    el.style.boxShadow=tag?'inset 4px 0 '+['','#df4755','#199967','#427cff','#d98a1f','#8d57e5'][tag]:'';
   }
   for(const el of root.querySelectorAll('[data-action="gallery-select"],[data-action="gallery-pick"],[data-action="calendar-event-edit"]'))el.draggable=true;
   bindExtra(id,root);

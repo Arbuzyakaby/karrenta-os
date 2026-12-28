@@ -90,7 +90,7 @@ export function collections(catalog, view, settings, pinned) {
   if (query.length || (folder === '::home' && view.filter !== 'all')) {
     source = isVirtual(folder) ? all : catalog.descend(folder);
     source = source.filter(f => {
-      const haystack = fold(f.name + ' ' + (f.type === 'text' ? f.content || '' : ''));
+      const haystack = fold(f.name + ' ' + (f.type === 'text' ? f.content || '' : '') + ' ' + (f.tags || []).map(t => '#' + t).join(' ') + ' ' + (f.description || ''));
       return query.every(word => haystack.includes(word));
     });
   } else if (folder === 'recent') source = recent();

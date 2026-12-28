@@ -4,7 +4,7 @@ import { release } from './release.js';
 import { migrateKNFS, validName } from './knfs.js';
 export function mergeBackup(state,data,uuid=()=>crypto.randomUUID()) {
   if(!Array.isArray(data?.notes)||!Array.isArray(data?.files)||data.files.length>3000||data.notes.length>3000)throw new Error('Это не резервная копия KarrentaOS');
-  const files=data.files.filter(f=>typeof f?.id==='string'&&typeof f.name==='string'&&['folder','text','image','art'].includes(f.type));
+  const files=data.files.filter(f=>typeof f?.id==='string'&&typeof f.name==='string'&&['folder','text','image','art','link'].includes(f.type));
   const source=new Map(files.map(f=>[f.id,f]));const ids=new Map();const imported=[];
   function mapFile(id,ancestors=new Set()) {
     if(ids.has(id))return ids.get(id);
@@ -12,7 +12,7 @@ export function mergeBackup(state,data,uuid=()=>crypto.randomUUID()) {
     const f=source.get(id);if(!f)return ['home','docs','pictures','downloads','projects'].includes(id)?id:'downloads';
     const next=new Set(ancestors);next.add(id);
     const parent=source.has(f.parent)?mapFile(f.parent,next):['home','docs','pictures','downloads','projects'].includes(f.parent)?f.parent:'downloads';
-    const item={name:f.name.slice(0,180),parent,type:f.type,content:typeof f.content==='string'?f.content:undefined,src:f.type==='image'&&/^(data:image\/(png|jpeg|webp|gif);base64,|\.\/(assets\/)?wallpaper\.(png|webp)$)/.test(f.src||'')?assetPath(f.src):undefined,art:['landscape','abstract'].includes(f.art)?f.art:undefined,deleted:!!f.deleted,favorite:!!f.favorite};
+    const item={name:f.name.slice(0,180),parent,type:f.type,content:typeof f.content==='string'?f.content:undefined,src:f.type==='image'&&/^(data:image\/(png|jpeg|webp|gif);base64,|\.\/(assets\/)?wallpaper\.(png|webp)$)/.test(f.src||'')?assetPath(f.src):undefined,art:['landscape','abstract'].includes(f.art)?f.art:undefined,target:f.type==='link'&&typeof f.target==='string'?f.target:undefined,deleted:!!f.deleted,favorite:!!f.favorite,readonly:!!f.readonly,colorTag:Number.isInteger(f.colorTag)&&f.colorTag>=0&&f.colorTag<=5?f.colorTag:undefined,tags:Array.isArray(f.tags)?f.tags.filter(t=>typeof t==='string').slice(0,12):undefined,description:typeof f.description==='string'?f.description.slice(0,400):undefined};
     const same=[...state.files,...imported].find(x=>x.name===item.name&&x.parent===parent&&x.type===item.type&&x.content===item.content&&x.src===item.src&&x.art===item.art&&!!x.deleted===item.deleted);
     const mapped=same?.id||uuid();ids.set(id,mapped);if(!same)imported.push({id:mapped,...item});return mapped;
   }
@@ -100,9 +100,13 @@ export function prepareRestore(data) {
   }
   const files = new Map(next.files.map(f => [f.id,f]));
   for (const file of next.files) {
-    requireBackup(validName(file.name) && ['folder','text','image','art'].includes(file.type) && file.id !== 'home','файл');
+    requireBackup(validName(file.name) && ['folder','text','image','art','link'].includes(file.type) && file.id !== 'home','файл');
     if (file.type === 'text') requireBackup(typeof (file.content ?? '') === 'string','содержимое');
     if (file.type === 'image') requireBackup(typeof file.src === 'string' && /^(data:image\/[a-z0-9.+-]+;base64,|\.\/(?:assets\/)?wallpaper\.(?:png|webp)$)/i.test(file.src),'изображение');
+    if (file.type === 'link') requireBackup(safeId(file.target),'ссылка');
+    if (file.tags !== undefined) requireBackup(Array.isArray(file.tags) && file.tags.every(t => typeof t === 'string'),'теги');
+    if (file.colorTag !== undefined) requireBackup(Number.isInteger(file.colorTag) && file.colorTag >= 0 && file.colorTag <= 5,'метка');
+    if (file.revisions !== undefined) requireBackup(Array.isArray(file.revisions) && file.revisions.every(r => record(r) && typeof r.content === 'string' && Number.isFinite(r.at)),'версии');
     const seen = new Set([file.id]);
     let parent = file.parent;
     while (parent !== 'home') {

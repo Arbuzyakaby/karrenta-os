@@ -594,8 +594,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visibl
 }
 #desktop.dark .window, #desktop.dark .popup, #desktop.dark .system-menu { background-color: var(--kos-deep); border-color: var(--kos-line); color: var(--ink); }
 #desktop.dark .window-titlebar { color: var(--ink); border-color: var(--kos-line); }
-#desktop.dark .app-content, #desktop.dark:where(:not([data-material=true])) .app-content :is(h1, h2, h3, b, strong, label, td, th, li, output) { color: var(--ink); }
-#desktop.dark:where(:not([data-material=true])) .app-content :is(p, small, time, .small-muted) { color: var(--muted); }
+#desktop.dark .app-content, #desktop.dark:where(:not([data-material=true])) .app-content :is(h1, h2, h3, b, strong, label, td, th, li, output):not(.an *):not(button *) { color: var(--ink); }
+#desktop.dark:where(:not([data-material=true])) .app-content :is(p, small, time, .small-muted):not(.an *):not(button *) { color: var(--muted); }
 #desktop.dark .app-content :is(input, textarea, select) { color: var(--ink); border-color: var(--t-card-line); }
 #desktop.dark .app-content ::placeholder { color: var(--muted); }
 #desktop.dark :is(.file-main-pane, .browser-page, .gallery-stage, .terminal-layout, .calendar-layout, .tasks-layout, .focus-layout, .music-layout, .trash-layout, .about-layout, .calculator-layout) {
@@ -764,8 +764,12 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visibl
 #desktop :is(.app-content, .popup, .k-select-menu) ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink, var(--kos-deep)) 34%, transparent); }
 #desktop :is(.app-content, .popup) ::-webkit-scrollbar-track { background-color: transparent; }
 #desktop .app-content :focus-visible { outline: 2px solid color-mix(in srgb, var(--k-accent) 70%, transparent); outline-offset: 2px; }
-#desktop .window.dragging, #desktop .window.resizing { transition: none !important; will-change: left, top, width, height; }
-#desktop .window.morphing { transition: left .32s var(--k-ease), top .32s var(--k-ease), width .32s var(--k-ease), height .32s var(--k-ease), border-radius .32s var(--k-ease) !important; }
+#desktop .window { contain: layout style; }
+#desktop .window.dragging { transition: none !important; will-change: transform; }
+#desktop .window.resizing { transition: none !important; will-change: width, height; }
+#desktop.is-dragging .window iframe, #desktop.is-dragging .window .app-content { pointer-events: none; }
+#desktop.is-dragging .window:not(.dragging) { will-change: auto; }
+#desktop .window.morphing { transition: none !important; will-change: transform; }
 #desktop .snap-preview { transition: left .18s var(--k-ease), top .18s var(--k-ease), width .18s var(--k-ease), height .18s var(--k-ease); }
 @keyframes k-pop { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
 #desktop .toast.visible { transition: opacity .25s ease, transform .35s var(--k-spring); }
@@ -1099,7 +1103,7 @@ body { -webkit-tap-highlight-color: transparent; }
 #desktop .window.window-windows .window-controls button { color: var(--bh-ink); }
 #desktop .window.window-windows .app-content { border-radius: inherit; color: var(--bh-ink); }
 #desktop .bh-app { font-size: calc(13px * var(--text-size, 1)); font-family: 'HarmonyOS Sans', 'Segoe UI Variable', 'Segoe UI', sans-serif; }
-#desktop .bh-app button { color: inherit; }
+#desktop .bh-app:not(.knt-bridge):not(.mos-bridge) button { color: inherit; }
 #desktop .bh-head h1 { font-size: 26px; line-height: 1.15; }
 #desktop .bh-sub { font-size: 12.5px; color: var(--bh-muted); }
 #desktop .bh-dot { border-radius: 50%; }

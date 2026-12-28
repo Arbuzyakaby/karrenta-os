@@ -17,7 +17,7 @@ button .icon { pointer-events: none; flex-shrink: 0; }
 .desktop-shortcut { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 6px; min-width: 79px; }
 .desktop-shortcut .app-icon { width: 49px; height: 49px; }
 .desktop-shortcut .app-icon .icon { width: 30px; height: 30px; }
-.desktop-signature { display: inline-flex; gap: 10px; align-items: center; position: absolute; left: calc(var(--work-left, 8px) + 22px); right: auto; bottom: calc(var(--work-bottom, 100px) + 12px); width: fit-content; max-width: calc(var(--work-width, calc(100vw / var(--ui-scale, 1))) - 44px); padding: 7px 14px 7px 8px; user-select: none; pointer-events: none; z-index: 2; }
+.desktop-signature { display: inline-flex; gap: 10px; align-items: center; position: absolute; left: calc(var(--work-left, 8px) + 22px); right: auto; bottom: calc(var(--work-bottom, 100px) + 12px); width: fit-content; max-width: calc(var(--work-width, calc(100vw / var(--ui-scale, 1))) - 44px); padding: 7px 14px 7px 8px; user-select: none; pointer-events: none; z-index: 1; }
 .signature-mark { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 2px; line-height: 1; }
 .signature-mark svg { display: block; width: 100%; height: 100%; }
 .desktop-signature > span:last-child { display: block; min-width: 0; line-height: 1.15; }
@@ -26,7 +26,7 @@ button .icon { pointer-events: none; flex-shrink: 0; }
 .app-icon { display: inline-flex; width: 48px; height: 48px; position: relative; align-items: center; justify-content: center; }
 .app-icon::after { content: ''; position: absolute; inset: 3px; pointer-events: none; }
 .app-icon .icon { width: 28px; height: 28px; }
-.windows { position: fixed; inset: 0; pointer-events: none; }
+.windows { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 .window { position: absolute; pointer-events: auto; display: flex; flex-direction: column; overflow: hidden; }
 .window-titlebar { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px; user-select: none; touch-action: none; }
 .window-app-label { display: flex; align-items: center; gap: 8px; }

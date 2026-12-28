@@ -2,12 +2,13 @@
 // панель команд, дерево слева, восемь видов, группировка, области сведений и просмотра, строка состояния.
 // Модуль только рисует: состояние окна (view) и действия — в files/index.js.
 import { icon, esc, fileArt, driveArt, fileKind } from '../../ui/icons.js';
+import { KNFS_QUOTA, COLOR_TAGS } from '../../core/knfs.js';
 
 export const FILE_SORTS = [['name', 'Имя'], ['modified', 'Дата изменения'], ['type', 'Тип'], ['size', 'Размер']];
 export const VIEWS = [['xl', 'Огромные значки', 'gridLarge'], ['large', 'Крупные значки', 'gridLarge'], ['medium', 'Обычные значки', 'grid'], ['small', 'Мелкие значки', 'gridSmall'], ['list', 'Список', 'list'], ['details', 'Таблица', 'table'], ['tiles', 'Плитка', 'tiles'], ['content', 'Содержимое', 'content']];
 export const GROUPS = [['none', 'Нет'], ['type', 'Тип'], ['modified', 'Дата изменения'], ['size', 'Размер']];
 export const PLACES = { '::home': ['Главная', 'home'], '::pc': ['Этот компьютер', 'pc'], '::gallery': ['Галерея', 'photo'], recent: ['Недавние', 'clock'], favorites: ['Избранное', 'star'] };
-export const KNFS_QUOTA = 5 * 1024 * 1024;
+export { KNFS_QUOTA };
 const MAX_RECENT = 24;
 
 const active = api => api.state.files.filter(file => !file.deleted);
@@ -16,7 +17,7 @@ export const objectsLabel = n => plural(n, 'объект', 'объекта', 'о
 export const itemsLabel = n => plural(n, 'элемент', 'элемента', 'элементов');
 
 export function fileBytes(file) {
-  if (file.type === 'folder') return 0;
+  if (file.type === 'folder' || file.type === 'link') return 0;
   if (file.type === 'image' || file.type === 'art') return Math.round((file.src || '').length * 0.75);
   return new Blob([file.content || '']).size;
 }
@@ -25,8 +26,9 @@ export function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0).replace('.', ',')} КБ`;
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} МБ`;
 }
-const TYPE_NAMES = { folder: 'Папка с файлами', text: 'Текстовый документ', markdown: 'Документ Markdown', code: 'Исходный код', data: 'Файл данных', image: 'Изображение' };
+const TYPE_NAMES = { folder: 'Папка с файлами', link: 'Ярлык KNFS 2', text: 'Текстовый документ', markdown: 'Документ Markdown', code: 'Исходный код', data: 'Файл данных', image: 'Изображение' };
 export function typeLabel(file) {
+  if (file.type === 'link') return TYPE_NAMES.link;
   const kind = fileKind(file), ext = (file.name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase();
   if (kind === 'folder') return TYPE_NAMES.folder;
   if (kind === 'image') return file.type === 'art' ? 'Рисунок' : ext ? `Изображение ${ext}` : 'Изображение';
@@ -88,7 +90,11 @@ export function visibleFiles(api, view) {
   let items;
   if (query) {
     const scope = isVirtual(view.folder) ? active(api) : descendants(api, view.folder);
-    items = scope.filter(file => file.name.toLowerCase().includes(query) || (file.type === 'text' && (file.content || '').toLowerCase().includes(query)));
+    const foldQ = query.replaceAll('ё', 'е');
+    items = scope.filter(file => {
+      const hay = `${file.name}\n${file.type === 'text' ? file.content || '' : ''}\n${(file.tags || []).map(t => '#' + t).join(' ')}\n${file.description || ''}`.toLowerCase().replaceAll('ё', 'е');
+      return hay.includes(foldQ);
+    });
   } else if (view.folder === 'recent' || view.folder === '::home') items = active(api).filter(file => file.type !== 'folder' && file.lastOpened).sort((a, b) => b.lastOpened - a.lastOpened).slice(0, MAX_RECENT);
   else if (view.folder === 'favorites') items = active(api).filter(file => file.favorite);
   else if (view.folder === '::gallery') items = active(api).filter(file => file.type === 'image' || file.type === 'art').sort((a, b) => stamp(b) - stamp(a));
@@ -173,7 +179,7 @@ function pcView(api, view, ctx) {
   return `<div class="ex-pc">
     <section class="ex-section"><h2>${icon('folder')}Папки</h2><div class="ex-items v-tiles">${folders.map(([id, name]) => `<div class="ex-item folder" data-file-id="${esc(id)}" data-drop-folder="${esc(id)}" data-action="file-select" data-id="${esc(id)}" tabindex="-1"><span class="ex-ico">${fileArt('folder')}</span><span class="ex-tile-text"><span class="ex-name">${esc(name)}</span><small>${objectsLabel(childCount(api, id))}</small></span></div>`).join('')}</div></section>
     <section class="ex-section"><h2>${icon('drive')}Устройства и диски</h2><div class="ex-drives">
-      ${drive('Karrenta (K:)', `${formatBytes(Math.max(0, KNFS_QUOTA - used))} свободно из 5 МБ`, pct, driveArt('system'), 'data-action="file-nav" data-id="home" data-drop-folder="home" data-drive-id="K"')}
+      ${drive('Karrenta (K:) · KNFS 2', `${formatBytes(Math.max(0, KNFS_QUOTA - used))} свободно из ${formatBytes(KNFS_QUOTA)}`, pct, driveArt('system'), 'data-action="file-nav" data-id="home" data-drop-folder="home" data-drive-id="K"')}
       ${devices.map(d => drive(`${d.label || (d.kind === 'removable' ? 'Флешка' : 'Локальный диск')} (${d.drive}:)`, d.total ? `${formatBytes(d.free)} свободно из ${formatBytes(d.total)}` : 'Windows', d.total ? (1 - d.free / d.total) * 100 : 0, driveArt(d.kind === 'removable' ? 'usb' : d.kind === 'network' ? 'network' : 'windows'), 'data-open="windows"')).join('')}
     </div></section>
     <section class="ex-section"><h2>${icon('globe')}Сетевые расположения</h2><div class="ex-drives">${drive('Мост Windows', ctx.bridgeConnected ? 'Подключён · общая папка Karrenta Shared' : 'Не подключён · откройте, чтобы связать с ПК', ctx.bridgeConnected ? 30 : 0, driveArt('network'), 'data-open="windows"')}</div></section>
@@ -229,7 +235,7 @@ function sidePane(api, view, items, ctx, helpers, mode) {
   if (sel.length > 1) return `<aside class="ex-side ex-details"><div class="ex-details-art ex-stack">${sel.slice(0, 3).map(f => fileArt(f)).join('')}</div><h3>Выбрано: ${itemsLabel(sel.length)}</h3><dl><div><dt>Общий размер</dt><dd>${formatBytes(sel.reduce((n, f) => n + (f.type === 'folder' ? folderBytes(api, f.id) : fileBytes(f)), 0))}</dd></div></dl></aside>`;
   const f = sel[0], folder = f.type === 'folder';
   return `<aside class="ex-side ex-details" aria-label="Область сведений"><div class="ex-details-art">${fileKind(f) === 'image' ? `<span class="ex-thumb big">${helpers.art(f)}</span>` : fileArt(f, 'big')}</div><h3>${esc(f.name)}</h3><div class="ex-details-actions"><button class="icon-button" data-action="file-share" data-id="${esc(f.id)}" title="Поделиться" aria-label="Поделиться">${icon('share')}</button><button class="icon-button ${f.favorite ? 'is-selected' : ''}" data-action="file-favorite" data-id="${esc(f.id)}" title="Избранное" aria-label="Избранное">${icon(f.favorite ? 'starFill' : 'star')}</button><button class="icon-button" data-action="file-properties" data-id="${esc(f.id)}" title="Свойства" aria-label="Свойства">${icon('properties')}</button></div>
-  <dl><div><dt>Тип</dt><dd>${esc(typeLabel(f))}</dd></div><div><dt>${folder ? 'Содержит' : 'Размер'}</dt><dd>${folder ? objectsLabel(childCount(api, f.id)) : formatBytes(fileBytes(f))}</dd></div><div><dt>Изменён</dt><dd>${dateLabel(stamp(f), true)}</dd></div><div><dt>Создан</dt><dd>${dateLabel(f.created, true)}</dd></div>${f.lastOpened && s.trackRecent !== false ? `<div><dt>Открыт</dt><dd>${dateLabel(f.lastOpened, true)}</dd></div>` : ''}<div><dt>Путь</dt><dd>${esc(api.fs.path(f.id).replace('/home/guest', 'K:'))}</dd></div></dl></aside>`;
+  <dl><div><dt>Тип</dt><dd>${esc(typeLabel(f))}</dd></div><div><dt>${folder ? 'Содержит' : 'Размер'}</dt><dd>${folder ? objectsLabel(childCount(api, f.id)) : formatBytes(fileBytes(f))}</dd></div>${f.version ? `<div><dt>Версия KNFS 2</dt><dd>v${f.version}${f.checksum ? ' · #' + esc(f.checksum) : ''}</dd></div>` : ''}${f.tags?.length ? `<div><dt>Теги</dt><dd>${f.tags.map(t => '#' + esc(t)).join(' ')}</dd></div>` : ''}${f.colorTag ? `<div><dt>Метка</dt><dd>${esc(COLOR_TAGS[f.colorTag] || '')}</dd></div>` : ''}${f.readonly ? `<div><dt>Доступ</dt><dd>Только чтение</dd></div>` : ''}<div><dt>Изменён</dt><dd>${dateLabel(stamp(f), true)}</dd></div><div><dt>Создан</dt><dd>${dateLabel(f.created, true)}</dd></div>${f.lastOpened && s.trackRecent !== false ? `<div><dt>Открыт</dt><dd>${dateLabel(f.lastOpened, true)}</dd></div>` : ''}<div><dt>Путь</dt><dd>${esc(api.fs.path(f.id).replace('/home/guest', 'K:'))}</dd></div></dl></aside>`;
 }
 
 // ——— Статус ———

@@ -179,13 +179,16 @@ function openItem(id) {
   openFile(id);
 }
 export function openFile(id) {
-  const f = api.state.files.find(f => f.id === id && !f.deleted);
+  let f = api.state.files.find(f => f.id === id && !f.deleted);
   if (!f) return;
-  if (f.type === 'folder') { navigateFiles(id); return; }
+  if (f.type === 'link') {
+    try { f = api.fs.resolve(f.id); } catch (err) { api.toast(err.message || 'Битая ссылка KNFS 2'); return; }
+  }
+  if (f.type === 'folder') { navigateFiles(f.id); return; }
   if (settings().trackRecent !== false) f.lastOpened = Date.now();
   api.persist(); api.refresh('files');
-  if (f.type === 'image' || f.type === 'art') { api.open('gallery', { index: imageFiles().findIndex(x => x.id === id) }); return; }
-  const note = api.fs.ensureNote(id); api.persist();
+  if (f.type === 'image' || f.type === 'art') { api.open('gallery', { index: imageFiles().findIndex(x => x.id === f.id) }); return; }
+  const note = api.fs.ensureNote(f.id); api.persist();
   api.open('notes', { noteId: note.id });
 }
 
@@ -319,15 +322,20 @@ function showProperties(id, root) {
   const folder = !f || f.type === 'folder', all = folder ? activeFiles().filter(x => f ? isInside(api, f.id, x.id) && x.id !== f.id : true) : [];
   const files = all.filter(x => x.type !== 'folder').length, folders = all.filter(x => x.type === 'folder').length;
   const size = folder ? folderBytes(api, f ? f.id : 'home') : fileBytes(f);
+  const info = f ? (() => { try { return api.fs.stat(f.id); } catch { return null; } })() : null;
+  const revs = f && f.type === 'text' ? (() => { try { return api.fs.history(f.id); } catch { return []; } })() : [];
   const div = document.createElement('div'); div.className = 'ex-dialog-backdrop';
-  div.innerHTML = `<div class="ex-dialog" role="dialog" aria-modal="true" aria-label="Свойства"><header><span>${f ? fileArt(f) : fileArt('folder')}</span><div><h3>Свойства: ${esc(f ? f.name : 'Karrenta (K:)')}</h3><small>${esc(f ? typeLabel(f) : 'Локальный диск KNFS')}</small></div><button class="icon-button" data-action="file-dialog-close" aria-label="Закрыть">${icon('close')}</button></header>
-  <div class="ex-dialog-tabs"><span class="on">Общие</span><span>Подробно</span></div>
-  <dl class="ex-props"><div><dt>Тип</dt><dd>${esc(f ? typeLabel(f) : 'Диск')}</dd></div><div><dt>Расположение</dt><dd>${esc(f ? api.fs.path(f.parent).replace('/home/guest', 'K:') : 'K:')}</dd></div><div><dt>Размер</dt><dd>${formatBytes(size)} (${size.toLocaleString('ru-RU')} байт)</dd></div>${folder ? `<div><dt>Содержит</dt><dd>Файлов: ${files}; папок: ${folders}</dd></div>` : ''}<hr>${f ? `<div><dt>Создан</dt><dd>${dateLabel(f.created, true)}</dd></div><div><dt>Изменён</dt><dd>${dateLabel(stamp(f), true)}</dd></div><div><dt>Открыт</dt><dd>${f.lastOpened ? dateLabel(f.lastOpened, true) : '—'}</dd></div><hr><div><dt>Атрибуты</dt><dd><label class="ex-attr"><input type="checkbox" data-prop-fav="${esc(f.id)}" ${f.favorite ? 'checked' : ''}> Избранное</label><label class="ex-attr"><input type="checkbox" disabled ${fileKind(f) === 'code' ? 'checked' : ''}> Исполняемый код</label></dd></div>${f.type === 'text' ? `<div><dt>Строк</dt><dd>${(f.content || '').split('\n').length}; символов: ${(f.content || '').length}</dd></div>` : ''}` : ''}</dl>
+  div.innerHTML = `<div class="ex-dialog" role="dialog" aria-modal="true" aria-label="Свойства"><header><span>${f ? fileArt(f) : fileArt('folder')}</span><div><h3>Свойства: ${esc(f ? f.name : 'Karrenta (K:)')}</h3><small>${esc(f ? typeLabel(f) : 'Локальный диск KNFS 2')}</small></div><button class="icon-button" data-action="file-dialog-close" aria-label="Закрыть">${icon('close')}</button></header>
+  <div class="ex-dialog-tabs"><span class="on">KNFS 2 · Общие</span>${revs.length ? `<span>Версий: ${revs.length}</span>` : ''}</div>
+  <dl class="ex-props"><div><dt>Тип</dt><dd>${esc(f ? typeLabel(f) : 'Диск KNFS 2')}</dd></div><div><dt>Расположение</dt><dd>${esc(f ? api.fs.path(f.parent).replace('/home/guest', 'K:') : 'K:')}</dd></div><div><dt>Размер</dt><dd>${formatBytes(size)} (${size.toLocaleString('ru-RU')} байт)</dd></div>${folder ? `<div><dt>Содержит</dt><dd>Файлов: ${files}; папок: ${folders}</dd></div>` : ''}${info?.targetPath ? `<div><dt>Цель ссылки</dt><dd>${esc(info.targetPath.replace('/home/guest', 'K:'))}</dd></div>` : ''}${info?.broken ? `<div><dt>Статус ссылки</dt><dd>Цель удалена (битая ссылка)</dd></div>` : ''}${info?.checksum ? `<div><dt>Контрольная сумма</dt><dd><code>${esc(info.checksum)}</code> · v${info.version}</dd></div>` : ''}<hr>${f ? `<div><dt>Создан</dt><dd>${dateLabel(f.created, true)}</dd></div><div><dt>Изменён</dt><dd>${dateLabel(stamp(f), true)}</dd></div><div><dt>Открыт</dt><dd>${f.lastOpened ? dateLabel(f.lastOpened, true) : '—'}</dd></div><hr><div><dt>Теги KNFS 2</dt><dd><input type="text" data-prop-tags="${esc(f.id)}" value="${esc((f.tags || []).join(', '))}" placeholder="работа, важное…" style="width:100%"></dd></div><div><dt>Атрибуты</dt><dd><label class="ex-attr"><input type="checkbox" data-prop-fav="${esc(f.id)}" ${f.favorite ? 'checked' : ''}> Избранное</label><label class="ex-attr"><input type="checkbox" data-prop-ro="${esc(f.id)}" ${f.readonly ? 'checked' : ''}> Только чтение</label><label class="ex-attr"><input type="checkbox" disabled ${fileKind(f) === 'code' ? 'checked' : ''}> Исполняемый код</label></dd></div>${f.type === 'text' ? `<div><dt>Строк</dt><dd>${(f.content || '').split('\n').length}; символов: ${(f.content || '').length}</dd></div>` : ''}${revs.length ? `<div><dt>История</dt><dd>${revs.slice(0, 4).map(r => `<button type="button" class="soft-button" data-prop-revert="${r.index}" style="margin:2px 4px 2px 0;font-size:12px">Откатить к ${dateLabel(r.at)}</button>`).join('')}</dd></div>` : ''}` : ''}</dl>
   <footer><button class="primary-button" data-action="file-dialog-close">ОК</button></footer></div>`;
   root.append(div);
-  div.querySelector('[data-prop-fav]')?.addEventListener('change', e => { f.favorite = e.target.checked; api.persist(); });
+  div.querySelector('[data-prop-fav]')?.addEventListener('change', e => { api.fs.setMeta(f.id, { favorite: e.target.checked }); });
+  div.querySelector('[data-prop-ro]')?.addEventListener('change', e => { api.fs.setMeta(f.id, { readonly: e.target.checked }); api.toast(e.target.checked ? 'Включена защита от записи' : 'Защита от записи снята'); });
+  div.querySelector('[data-prop-tags]')?.addEventListener('change', e => { api.fs.setMeta(f.id, { tags: e.target.value.split(/[,\s]+/).filter(Boolean) }); });
+  div.querySelectorAll('[data-prop-revert]').forEach(btn => btn.addEventListener('click', () => { try { api.fs.revert(f.id, Number(btn.dataset.propRevert)); div.remove(); refreshAll(); api.toast('Версия файла восстановлена'); } catch (err) { api.toast(err.message); } }));
   div.addEventListener('pointerdown', e => { if (e.target === div) { div.remove(); api.refresh('files'); } });
-  div.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); div.remove(); api.refresh('files'); } });
+  div.addEventListener('keydown', e => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.target.matches('input'))) { e.stopPropagation(); div.remove(); api.refresh('files'); } });
   div.querySelector('.primary-button').focus();
 }
 
@@ -390,6 +398,8 @@ function itemMenu(id) {
     mi('file-open', folder ? 'folder' : 'external', 'Открыть', { id, kbd: 'Enter' }),
     ...(folder ? [mi('file-tab-open', 'tabs', 'Открыть в новой вкладке', { id }), mi('file-window', 'external', 'Открыть в новом окне', { id }), mi('file-pin', ex.pinned.includes(id) ? 'unpin' : 'pin', ex.pinned.includes(id) ? 'Открепить от быстрого доступа' : 'Закрепить в быстром доступе', { id })] : []),
     mi('file-favorite', f.favorite ? 'starFill' : 'star', f.favorite ? 'Убрать из избранного' : 'Добавить в избранное', { id }),
+    mi('file-readonly', 'lock', f.readonly ? 'Снять «Только чтение»' : 'Только чтение (KNFS 2)', { id }),
+    mi('file-symlink', 'link', 'Создать ярлык KNFS 2', { id }),
     '-', mi('file-copy-path', 'link', 'Копировать как путь', { kbd: 'Ctrl+Shift+C' }),
     ...(f.id === api.state.desktopFolder ? [] : [{ label: 'Отправить', glyph: 'arrowRight', sub: [mi('file-desktop-copy', 'desktop', 'На рабочий стол (ярлык-копия)', { id }), mi('file-desktop-move', 'desktop', 'Переместить на рабочий стол', { id }), ...(folder ? [] : [mi('file-share', 'download', 'Скачать на компьютер', { id }), mi('file-to-windows', 'windows', 'В Windows через мост', { id })])] }]),
     '-', mi('file-properties', 'properties', 'Свойства', { id, kbd: 'Alt+Enter' })];
@@ -685,6 +695,8 @@ export function filesClick(id, e, root, action, key, file) {
     case 'file-copy-path': copyPath(s.selected.length ? s.selected : [targetFolder() || 'home']); return;
     case 'file-pin': togglePin(key); return;
     case 'file-favorite': if (file) { file.favorite = !file.favorite; api.persist(); api.refresh('files'); } return;
+    case 'file-readonly': if (file) { try { api.fs.setMeta(file.id, { readonly: !file.readonly }); api.refresh('files'); api.toast(file.readonly ? 'Защита от изменений включена' : 'Защита снята'); } catch (err) { api.toast(err.message); } } return;
+    case 'file-symlink': if (file) { try { const linkName = api.fs.uniqueName(file.parent, file.name + ' — ссылка'); api.fs.symlink(file.id, destPath(file.parent, linkName)); api.refresh('files'); api.toast('Ярлык KNFS 2 создан'); } catch (err) { api.toast(err.message); } } return;
     case 'file-properties': showProperties(key, root); return;
     case 'file-dialog-close': root.querySelector('.ex-dialog-backdrop')?.remove(); api.refresh('files'); return;
     case 'file-desktop-copy': case 'file-desktop-move': try { api.fs.toDesktop([key], action === 'file-desktop-move' ? 'move' : 'copy'); api.persist(); refreshAll(); api.toast(action === 'file-desktop-move' ? 'Перемещено на рабочий стол' : 'Скопировано на рабочий стол'); } catch (error) { api.toast(error.message); } return;

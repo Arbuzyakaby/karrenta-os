@@ -24,7 +24,8 @@ import {
   unzip,
   tick,
 } from './tools.js';
-import { shelf, shelfAction, shelfForm, wireShell } from './shell.js';
+import { shelf, shelfAction, shelfForm, setShelfQuery, wireShell } from './shell.js';
+
 const views = {
   museum,
   moments,
@@ -42,6 +43,7 @@ const views = {
 const personal = ['journal', 'moments', 'timeline'],
   desk = ['studio', 'spaces', 'automate'];
 const root = () => document.getElementById('desktop');
+
 export function setupEdition(api) {
   const state = api.state;
   const styles = document.createElement('style');
@@ -77,6 +79,7 @@ export function setupEdition(api) {
     tones: {},
     ...state.anniversary,
   });
+
   api.edition = {
     has: (id) => Object.hasOwn(views, id),
     render: (id) => `<div class="an an-${id}">${views[id]()}</div>`,
@@ -90,7 +93,9 @@ export function setupEdition(api) {
     history: () =>
       release.history.map((r) => r.date + '  ' + r.version + '  ' + r.changes[0].slice(0, 100)).join('\n'),
   };
+
   const error = (e) => api.toast(e.message || 'Не удалось выполнить действие');
+
   function bind(id, el) {
     if (id === 'board') bindBoard(el);
     el.onclick = async (e) => {
@@ -109,13 +114,38 @@ export function setupEdition(api) {
     };
     el.oninput = (e) => {
       if (e.target.closest('.an-compare')) e.target.parentElement.style.setProperty('--pos', e.target.value + '%');
+      if (id === 'shelf' && e.target.matches('[data-shelf-search]')) {
+        setShelfQuery(e.target.value);
+        const pos = e.target.selectionStart;
+        api.refresh('shelf');
+        const next = document.querySelector('.window-shelf [data-shelf-search]');
+        if (next) {
+          next.focus({ preventScroll: true });
+          if (pos != null) next.setSelectionRange(pos, pos);
+        }
+        return;
+      }
       if (id === 'studio') {
-        const preview = el.querySelector('.an-preview span'),
-          v = e.target.value;
-        if (e.target.name === 'accent') preview.style.backgroundColor = v;
-        if (e.target.name === 'rounding') preview.style.borderRadius = v + 'px';
-        if (e.target.name === 'wallpaper' && v.startsWith('orbit'))
-          preview.parentElement.style.backgroundImage = `url("${orbitSrc(+v.slice(5))}")`;
+        const v = e.target.value;
+        const out = el.querySelector(`[data-studio-out="${CSS.escape(e.target.name)}"]`);
+        if (out) out.textContent = v;
+        const badge = el.querySelector('.an-preview-badge');
+        const win = el.querySelector('.an-preview-win');
+        const dockDot = el.querySelector('.an-preview-dock i:nth-child(2)');
+        const preview = el.querySelector('.an-preview');
+        if (e.target.name === 'accent') {
+          if (badge) badge.style.background = v;
+          if (dockDot) dockDot.style.background = v;
+          const code = e.target.parentElement?.querySelector('code');
+          if (code) code.textContent = v;
+        }
+        if (e.target.name === 'rounding' && win) {
+          win.style.borderRadius = v + 'px';
+          if (badge) badge.style.borderRadius = Math.min(24, +v) + 'px';
+        }
+        if (e.target.name === 'wallpaper' && preview && v.startsWith('orbit')) {
+          preview.style.backgroundImage = `url("${orbitSrc(+v.slice(5))}")`;
+        }
       }
     };
     el.onchange = async (e) => {
@@ -141,7 +171,9 @@ export function setupEdition(api) {
       }
     };
   }
+
   wireShell(api);
+
   let idle = Date.now();
   function awake() {
     idle = Date.now();
@@ -149,6 +181,7 @@ export function setupEdition(api) {
   }
   for (const name of ['pointermove', 'pointerdown', 'keydown'])
     document.addEventListener(name, awake, { passive: true });
+
   document.addEventListener('kos-appearance', () => {
     const s = state.settings,
       el = root(),
@@ -164,10 +197,16 @@ export function setupEdition(api) {
       el.style.setProperty('--wallpaper-image', `url("${orbitSrc(+wall.slice(5), d.custom || undefined)}")`);
     el.style.setProperty('--an-saver', `url("${orbitSrc()}")`);
   });
-  document.addEventListener('pointermove', (e) => {
-    if (root().classList.contains('an-live'))
-      root().style.setProperty('--an-drift', (e.clientX / innerWidth - 0.5) * 3 + '%');
-  });
+
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (root().classList.contains('an-live'))
+        root().style.setProperty('--an-drift', (e.clientX / innerWidth - 0.5) * 3 + '%');
+    },
+    { passive: true },
+  );
+
   const first = d.version !== release.version;
   remember();
   api.edition.ready = () => {
@@ -176,32 +215,24 @@ export function setupEdition(api) {
     d.version = release.version;
     api.persist();
   };
+
   setTimeout(() => {
     if (state.settings.lockOnStart || document.querySelector('.lock-screen')) return;
     if (first || d.festive || anniversaryDate()) {
-      const el = document.createElement('button');
-      el.className = 'an-welcome';
-      el.innerHTML = `<strong>KarrentaOS 26.12</strong><span>${anniversaryDate() ? 'С днём рождения, KarrentaOS!' : 'Два месяца. Целая история.'}</span><b>Открыть Музей →</b>`;
-      const dismiss = document.createElement('button');
-      dismiss.type = 'button';
-      dismiss.className = 'an-dismiss';
-      dismiss.setAttribute('aria-label', 'Скрыть приветствие');
-      dismiss.textContent = '×';
-      dismiss.onclick = () => {
-        el.remove();
-        dismiss.remove();
-      };
-      root().append(dismiss);
-      setTimeout(() => dismiss.remove(), 9000);
-      el.onclick = () => {
-        dismiss.remove();
-        el.remove();
+      const wrap = document.createElement('div');
+      wrap.className = 'an-welcome-wrap';
+      wrap.innerHTML = `<button type="button" class="an-welcome"><strong>KarrentaOS 26.12 GA</strong><span>${anniversaryDate() ? 'С днём рождения, KarrentaOS!' : 'Полный выпуск: 12 приложений, KNFS 2 и 168 виджетов.'}</span><b>Открыть Музей →</b></button><button type="button" class="an-dismiss" aria-label="Скрыть приветствие">×</button>`;
+      const close = () => wrap.remove();
+      wrap.querySelector('.an-dismiss').onclick = close;
+      wrap.querySelector('.an-welcome').onclick = () => {
+        close();
         api.open('museum', { page: 'home' });
       };
-      root().append(el);
-      setTimeout(() => el.remove(), 9000);
+      root().append(wrap);
+      setTimeout(close, 9000);
     }
   }, 700);
+
   let seconds = 0;
   setInterval(() => {
     tick();
@@ -225,12 +256,14 @@ export function setupEdition(api) {
         api.persist();
     }
   }, 1000);
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       remember();
       api.persist();
     }
   });
+
   let pending;
   document.addEventListener('input', (e) => {
     if (!e.target.matches('[data-field="note-body"],[data-field="note-title"]')) return;
