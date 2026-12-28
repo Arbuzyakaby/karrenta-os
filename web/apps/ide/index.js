@@ -318,6 +318,11 @@ export function renderIde() {
 
 export function launchIde(params = {}) {
   const state = ensureLocal();
+  if(typeof params.snippet==='string'){
+    const name='snippet-'+Date.now()+'.js';
+    state.tabs.push({path:name,name,lang:detectLang(name),content:params.snippet,savedContent:'',dirty:true});
+    state.active=state.tabs.length-1;
+  }
   if (params.path) {
     openFilePath(params.path, params.line || 0).catch(err => {
       api?.toast?.(err.message || 'Не удалось открыть файл');

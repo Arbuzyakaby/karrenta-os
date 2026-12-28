@@ -114,7 +114,7 @@ export function initTouch(os) {
 
   // 4.1: мгновенный отклик на касание. Браузер включает :active с задержкой (ждёт, не прокрутка ли это),
   // поэтому нажатую кнопку отмечаем сами в тот же кадр, а при сдвиге пальца или отпускании снимаем отметку.
-  const PRESSABLE = 'button:not(:disabled), [role="button"], [role="switch"], a[href], .kd-item, .launcher-app, .desktop-shortcut, .file-main, .kw, label.toggle, .segmented button';
+  const PRESSABLE = 'button:not(:disabled), [role="button"], [role="switch"], a[href], .kd-item, .launcher-app, .desktop-shortcut, .file-main, .nw-tile, label.toggle, .segmented button';
   let pressed = null, px0 = 0, py0 = 0, releaseTimer = 0;
   const release = () => { clearTimeout(releaseTimer); if (pressed) { const el = pressed; pressed = null; releaseTimer = setTimeout(() => el.classList.remove('is-pressed'), 70); } };
   document.addEventListener('pointerdown', e => {

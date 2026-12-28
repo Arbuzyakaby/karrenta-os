@@ -7,8 +7,8 @@ const manifest = JSON.parse(readFileSync(new URL('web/release.json',root)));
 function entry(name, encoding = 'utf8') {
   const path = 'KarrentaOS/' + name;
   return process.platform === 'win32'
-    ? execFileSync('tar.exe',['-xOf',archive,path],{windowsHide:true,encoding})
-    : execFileSync('unzip',['-p',archive,path],{encoding:'utf8'});
+    ? execFileSync('tar.exe',['-xOf',archive,path],{windowsHide:true,encoding,maxBuffer:16000000})
+    : execFileSync('unzip',['-p',archive,path],{encoding,maxBuffer:16000000});
 }
 const packed = JSON.parse(entry('web/release.json'));
 if (packed.version !== manifest.version || packed.build !== manifest.build ||
@@ -16,6 +16,10 @@ if (packed.version !== manifest.version || packed.build !== manifest.build ||
     entry('web/core/release.js').replaceAll('\r\n','\n') !== readFileSync(new URL('web/core/release.js',root),'utf8').replaceAll('\r\n','\n'))
   throw new Error('Windows ZIP version or build ID differs from the web release');
 for (const name of [
+  'web/anniversary/index.js','web/anniversary/edition.css','web/anniversary/widgets.css',
+  'web/anniversary/history.js','web/anniversary/layout.js','web/anniversary/shell.js',
+  'web/anniversary/spaces.js','web/anniversary/common.js','web/anniversary/museum.js','web/anniversary/tools.js',
+  'web/assets/museum/1.html','web/assets/museum/2.html','web/system/widgets.js','web/vendor/zip.js',
   'web/apps/paint/studio.js', 'web/apps/files/catalog.js', 'web/apps/files/mosaic.js',
   'web/apps/notes-modern.js', 'web/apps/notes-engine.js', 'web/apps/tasks-modern.js', 'web/apps/calendar-modern.js',
   'web/apps/focus/modern.js', 'web/apps/calculator-modern.js', 'web/apps/music-modern.js',

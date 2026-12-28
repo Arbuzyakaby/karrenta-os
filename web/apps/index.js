@@ -54,6 +54,7 @@ export function initApps(value) {
   if(api.state.browser.tabs?.length) {local.browser.tabs=api.state.browser.tabs;local.browser.active=Math.min(api.state.browser.active||0,local.browser.tabs.length-1);}
 }
 export function launchApp(id, params) {
+  api.edition?.launch(id,params);
   launchExtra(id,params);
   if (id === 'notes' && params.noteId) local.notes.selected = params.noteId;
   if (id === 'files' && params.folder) { local.files.folder = params.folder; if (params.newWindow) { local.files.history = [params.folder]; local.files.position = 0; local.files.selected = []; } }
@@ -74,9 +75,18 @@ function renderCalendar() {
   return renderCalendarView(local.calendar, api);
 }
 export function renderApp(id) {
+  if(api.edition?.has(id))return api.edition.render(id);
+  if(id==='notes'){
+    const ns=local.notes, active=currentNote()?.id;
+    ns.noteTabs=(Array.isArray(ns.noteTabs)?ns.noteTabs:[]).filter(key=>api.state.notes.some(n=>n.id===key&&!n.deleted));
+    if(active&&!ns.noteTabs.includes(active))ns.noteTabs.push(active);
+    if(ns.noteTabs.length>1&&!ns.zen)return `<div class="an-note-wrap"><div class="an-tabs">${ns.noteTabs.map(key=>`<button class="an-btn" data-action="note-select" data-id="${esc(key)}" aria-pressed="${key===active}">${esc(api.state.notes.find(n=>n.id===key).title)}</button><button aria-label="Закрыть вкладку" data-drop-tab="${esc(key)}">×</button>`).join('')}</div>${renderNotes()}</div>`;
+  }
   return renderExtra(id) ?? ({ files: renderFiles, notes: renderNotes, browser: renderBrowser, gallery: renderGallery, settings: renderSettings, calculator: renderCalculator, calendar: renderCalendar, terminal: renderTerminal, music: renderMusic, trash: renderTrash, about: renderAbout, games: renderGames, ide: renderIde })[id]?.() ?? '';
 }
 async function handleClick(id, e, root) {
+  const tab=e.target.closest('[data-drop-tab]');
+  if(tab){const ns=local.notes;ns.noteTabs=ns.noteTabs.filter(x=>x!==tab.dataset.dropTab);if(ns.selected===tab.dataset.dropTab)ns.selected=ns.noteTabs.at(-1);api.refresh('notes');return;}
   const designChoice = e.target.closest('[data-design-choice]');
   if (designChoice) {
     api.state.settings.design = designChoice.dataset.designChoice;
@@ -104,7 +114,7 @@ async function handleClick(id, e, root) {
   if (terminalClick(action, key, root)) return;
   if(calendarAction(api,local.calendar,action,key))return;
   if(action==='agent-settings-reset'){api.state.agentSettings={};api.persist();api.refresh('settings');api.refresh('agent');return;}
-  if(action==='open-whats-new'){api.open('browser',{url:'karrenta://whats-new'});return;}
+  if(action==='open-whats-new'){api.open('museum',{page:'home'});return;}
   if(action==='agent-history-clear'){if(confirm('Удалить все чаты агента? Файлы и заметки сохранятся.')){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
   const file = api.state.files.find(f => f.id === key);
   await settingsClick(id, e, root, action, key, file);
@@ -153,6 +163,27 @@ addEventListener('change', e => {
 export function bindApp(id, root, winId = id) {
   // Все обработчики сначала делают своё окно текущим: у Блокнота и Файлов состояние у каждого окна своё.
   const here = () => useWindow(winId);
+  if(api.edition?.has(id))return api.edition.bind(id,root);
+  if(id==='notes'){
+    const file=api.state.files.find(f=>f.id===currentNote()?.imageId&&!f.deleted&&f.type==='image');
+    const title=root.querySelector('[data-field="note-title"]');
+    if(file?.src&&title){
+      const image=document.createElement('img');image.className='an-note-photo';image.alt=file.name;image.src=file.src;
+      title.after(image);
+    }
+  }
+  if(id==='browser'){
+    const bar=root.querySelector('[data-form="browser-address"]');
+    if(bar&&!bar.querySelector('[data-image-to-paint]')){
+      const button=document.createElement('button');button.type='button';button.title='Открыть изображение по ссылке в Альбоме';
+      button.setAttribute('aria-label',button.title);button.dataset.imageToPaint='1';button.innerHTML=icon('palette');bar.append(button);
+    }
+  }
+  if(id==='files')for(const el of root.querySelectorAll('[data-file-id]')){
+    const tag=api.state.files.find(f=>f.id===el.dataset.fileId)?.colorTag;
+    el.style.boxShadow=tag?'inset 4px 0 '+['','#df4755','#199967','#427cff'][tag]:'';
+  }
+  for(const el of root.querySelectorAll('[data-action="gallery-select"],[data-action="gallery-pick"],[data-action="calendar-event-edit"]'))el.draggable=true;
   bindExtra(id,root);
   if(id==='browser') {
     root.querySelectorAll('.browser-tab > button:first-child > span').forEach((span,i)=>{const t=local.browser.tabs[i];if(t)span.textContent=t.title||siteLabel(t.url);});
@@ -164,6 +195,8 @@ export function bindApp(id, root, winId = id) {
   // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
   const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
   if(id==='settings') {
+    const avatar=api.state.anniversary?.avatar;
+    if(avatar)root.querySelectorAll('.avatar').forEach(el=>{el.textContent=avatar;el.classList.add('an-avatar')});
     root.querySelectorAll(':is(.settings-page, .settings-page .custom-section) > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
     if (root.querySelector('[data-telemetry-root]')) bindTelemetry(root, api);
   }
@@ -217,4 +250,4 @@ export function bindApp(id, root, winId = id) {
   };
   if (id === 'terminal') { const out = root.querySelector('.terminal-output'); if (out) out.scrollTop = out.scrollHeight; }
 }
-export function cleanupApp(id) { if (id === 'music') stopMusic(); if (id === 'games') cleanupGames(); if (id === 'ide') cleanupIde(); }
+export function cleanupApp(id) { api.edition?.cleanup(id); if (id === 'music') stopMusic(); if (id === 'games') cleanupGames(); if (id === 'ide') cleanupIde(); }

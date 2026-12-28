@@ -41,6 +41,7 @@ export function focusWindow(id) {
   updateDockCover();
 }
 const preferred = {
+  museum:[1040,720], board:[960,660], studio:[860,640], timeline:[910,620],
   files: [900, 620], notes: [860, 600], browser: [1050, 680], gallery: [880, 600],
   settings: [820, 580], music: [880, 580], calendar: [1060, 680], calculator: [380, 640], agent: [900, 680],
   terminal: [720, 460], trash: [720, 520], about: [640, 700],
@@ -319,6 +320,7 @@ export function shakeWindow(id) {
 export function closeWindow(id) {
   const win = windows.get(id);
   if (!win) return;
+  document.dispatchEvent(new CustomEvent('kos-closing',{detail:id}));
   if (windowsOf(win.app, windows.keys()).length === 1) cleanupApp(win.app);
   sizes?.unobserve(win.el);
   win.effect?.cancel(); win.el.classList.add('closing'); win.el.style.pointerEvents = 'none';

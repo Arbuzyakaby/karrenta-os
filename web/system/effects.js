@@ -79,7 +79,9 @@ export function sound(kind = 'drop') {
       noise.connect(filter).connect(gain); noise.start(t); noise.stop(t + .34);
     } else {
       const osc = audio.createOscillator();
-      osc.type = 'sine';
+      const tone=os.scheme?.();
+      osc.type = tone==='pearl'?'triangle':'sine';
+      osc.detune.value=tone==='glass'?500:tone==='pearl'?-600:0;
       const from = kind === 'tick' ? 1400 : 1100, to = kind === 'tick' ? 900 : 320;
       osc.frequency.setValueAtTime(from, t); osc.frequency.exponentialRampToValueAtTime(to, t + (kind === 'tick' ? .04 : .11));
       gain.gain.setValueAtTime(.0001, t); gain.gain.exponentialRampToValueAtTime(volume * (kind === 'tick' ? .45 : 1), t + .008); gain.gain.exponentialRampToValueAtTime(.0001, t + (kind === 'tick' ? .06 : .16));

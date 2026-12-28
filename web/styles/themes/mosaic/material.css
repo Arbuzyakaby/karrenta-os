@@ -118,9 +118,6 @@
   &[data-icon-shape=squircle] .app-icon.as-app { border-radius:50% }
   & .kd-launcher-icon { border-radius:50%; background:var(--kos-accent) }
   & .kd-launcher-icon .icon { color:var(--on-accent) }
-  & .kw { border-radius:24px }
-  & .kwt-date { --kw-base:var(--kos-accent); --ink:var(--on-accent); --muted:var(--on-accent); --kos-accent-ink:var(--on-accent); color:var(--ink) }
-  & .kwt-focus { --kw-base:var(--md-selected); --kos-accent:var(--md-sys-color-primary) }
   & .air-note-item.selected :is(time,span) { color:var(--md-selected-text) }
   & .air-note-item.selected { background:var(--md-selected); border-color:transparent; color:var(--md-selected-text); border-radius:16px }
   & .air-note-item.selected :is(time,span) { color:inherit }
@@ -169,14 +166,14 @@
     & .desktop-signature { border-radius:16px }
     & .signature-mark { border-radius:10px }
     & :is(.primary-button,.soft-button,.air-pill,.text-button,.as-seg,.air-seg,.as-nav-item,.ex-node-row) { border-radius:14px }
-    & :is(.as-home-hero,.as-rows,.as-home-card,.air-card,.air-trash-card,.as-hero-preview,.kw,.launcher-popup,.theme-playground) { border-radius:18px }
+    & :is(.as-home-hero,.as-rows,.as-home-card,.air-card,.air-trash-card,.as-hero-preview,.launcher-popup,.theme-playground) { border-radius:18px }
     & :is(.as-settings-search,.air-notes-search,.launcher-search,.ex-search,.browser-search) { border-radius:16px }
   }
   &[data-kontur-shape=compact] {
     & .desktop-signature { border-radius:10px }
     & .signature-mark { border-radius:6px }
     & :is(.primary-button,.soft-button,.air-pill,.text-button,.as-seg,.air-seg,.as-nav-item,.ex-node-row) { border-radius:8px }
-    & :is(.as-home-hero,.as-rows,.as-home-card,.air-card,.air-trash-card,.as-hero-preview,.kw,.launcher-popup,.theme-playground) { border-radius:12px }
+    & :is(.as-home-hero,.as-rows,.as-home-card,.air-card,.air-trash-card,.as-hero-preview,.launcher-popup,.theme-playground) { border-radius:12px }
     & :is(.as-settings-search,.air-notes-search,.launcher-search,.ex-search,.browser-search) { border-radius:8px }
   }
 

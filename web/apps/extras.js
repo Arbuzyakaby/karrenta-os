@@ -31,11 +31,6 @@ function tick() {
   });
   document.querySelectorAll('[data-focus-progress] circle.bar').forEach(el=>el.style.strokeDasharray=`${((1-remaining()/Math.max(1,f.duration))*100).toFixed(2)} 100`);
 }
-export function renderWidgets() {
-  if(!api?.state.settings.widgets)return '';
-  const task=api.state.tasks.find(t=>!t.done);
-  return `<button class="desktop-widget glass" data-open="focus"><span class="widget-icon">${icon('timer')}</span><span><b>${api.state.focus.endAt?'Сейчас в фокусе':'Время для важного'}</b><small>${api.state.focus.endAt?'<span data-focus-clock>'+clock(remaining())+'</span> до перерыва':Math.round(api.state.focus.duration/60)+' минут без суеты'}</small></span>${icon('chevron')}</button><button class="desktop-widget glass" data-open="tasks"><span class="widget-icon">${icon('checklist')}</span><span><b>${task?esc(task.title):'С чистого листа'}</b><small>${plansLabel(api.state.tasks.filter(t=>!t.done).length)}</small></span>${icon('chevron')}</button>`;
-}
 export function renderExtra(id) {return ({tasks:renderTasks,focus:renderFocus,windows:renderWindows,paint:renderPaint,agent:renderAgent})[id]?.();}
 export async function extraClick(action,key,root) {
   tasksClick(action, key);

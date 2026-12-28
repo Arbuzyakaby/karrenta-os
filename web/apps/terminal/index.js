@@ -348,7 +348,9 @@ export function terminalRun(command) {
   const cmdLine = { text: api.fs.path(s.cwd) + ' ❯ ' + raw, kind: 'command', ts: nowStamp(), exitCode: 0 };
   s.lines.push(cmdLine);
 
-  const result = executePipeline(api.fs, s, raw, buildHostHooks(s));
+  const result = raw === 'anniversary' ? (api.open('museum',{page:'home'}),{output:'KarrentaOS 26.12 · Anniversary Update',exitCode:0})
+    : raw === 'kos --history' ? {output:api.edition.history(),exitCode:0}
+    : executePipeline(api.fs, s, raw, buildHostHooks(s));
   cmdLine.exitCode = result.exitCode;
 
   if (result.asyncPromise) {

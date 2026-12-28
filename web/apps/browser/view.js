@@ -98,6 +98,7 @@ export function renderBrowserView(api, browser) {
     const dial = [
       ['Википедия', 'https://ru.wikipedia.org', 'globe'],
       ['GitHub', 'https://github.com', 'terminal'],
+      ['Музей 26.12', 'karrenta://museum', 'spark'],
       ['Обзор 6.0', 'karrenta://whats-new', 'spark'],
       ['Руководство', 'karrenta://guide', 'note'],
       ['Закладки', 'karrenta://bookmarks', 'star'],

@@ -182,6 +182,20 @@ export const hasIcon = name => Object.hasOwn(paths, name);
 import { materialIcons } from '../vendor/material-icons.js';
 import { BRAND_MARK_PATH } from './brand.js';
 
+export const editionApps = {
+  museum:['Музей','spark','blue','M3 9 12 3 21 9H3ZM6 12v6m6-6v6m6-6v6M3 21h18'],
+  moments:['Моменты','photo','coral','M12 21 3 12C-1 5 8 1 12 7 16 1 25 5 21 12Z'],
+  timeline:['Машина времени','timer','teal','M3 5v6h6M3 11a9 9 0 1 1 2 7m7-11v6l4 2'],
+  spaces:['Пространства','explorer','violet','M3 4h18v16H3ZM11 4v16m0-8h10'],
+  studio:['Студия тем','palette','mauve','M12 3 3 12l9 9 9-9ZM12 3v18M3 12h18'],
+  journal:['Дневник','note','yellow','M5 3h14v18H5ZM9 3v18m3-13h4m-4 4h3'],
+  board:['Доска','palette','sage','M3 3h12v12H3Zm15 6h3v12H9v-3M6 7h6m-6 4h3'],
+  automate:['Автоматизация','code','blue','M14 2 4 14h7l-1 8 10-12h-7Z'],
+  archive:['Архиватор','explorer','tangerine','M2 4h20v5H2Zm2 5v11h16V9m-11 4h6'],
+  capture:['Запись','music','coral','M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M9 9h6v6H9Z'],
+  clocks:['Часы','timer','teal','M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M12 6v6l4 3'],
+  shelf:['Полка','explorer','blue','M3 5h18v14H3ZM3 13h5l2 3h4l2-3h5'],
+};
 export const apps = {
   files: { title: 'Проводник', icon: 'explorer', color: 'blue' },
   browser: { title: 'Браузер', icon: 'globe', color: 'teal' },
@@ -203,6 +217,8 @@ export const apps = {
   ide: { title: 'Студия кода', icon: 'code', color: 'teal' },
 };
 
+for(const [id,[title,icon,color]] of Object.entries(editionApps))apps[id]={title,icon,color};
+const editionGlyph=id=>`<path d="${editionApps[id][3]}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>`;
 // ——— Цветные значки приложений ———
 // Каждый значок — суперэллипс с собственным небесным градиентом, мягким бликом сверху и рисунком.
 let uid = 0;
@@ -229,12 +245,16 @@ const art = {
 };
 const gloss = '<path d="M32 2C14 2 6 6 3.5 20 12 15 50 15 60.5 20 58 6 50 2 32 2Z" fill="#fff" opacity=".22"/><path d="' + SQUIRCLE + '" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.2"/>';
 export function appArt(id) {
+  if(Object.hasOwn(editionApps,id)) {
+    const fill=({coral:'#bf4052',yellow:'#a9650c',blue:'#2856bd',violet:'#694dbc',teal:'#077876',sage:'#31735a',mauve:'#9449a3',tangerine:'#ba541c'})[apps[id].color];
+    return `<svg class="as-art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="${fill}"/><g color="white" transform="translate(9 9) scale(1.9)">${editionGlyph(id)}</g>${gloss}</svg>`;
+  }
   const draw = art[id] || art.files, g = 'as' + (++uid).toString(36);
   return `<svg class="as-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${draw(g)}${gloss}</svg>`;
 }
 export function appIcon(id, cls = '') {
   const a = apps[id] || apps.files;
-  return `<span class="app-icon as-app ${a.color} as-app-${apps[id] ? id : 'files'} ${cls}">${appArt(id)}<svg class="mosaic-art" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${materialIcons[id] || materialIcons.files}</svg></span>`;
+  return `<span class="app-icon as-app ${a.color} as-app-${apps[id] ? id : 'files'} ${cls}">${appArt(id)}<svg class="mosaic-art" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${Object.hasOwn(editionApps,id)?editionGlyph(id):materialIcons[id] || materialIcons.files}</svg></span>`;
 }
 
 // ——— Значки файлов, папок и дисков (Проводник) ———

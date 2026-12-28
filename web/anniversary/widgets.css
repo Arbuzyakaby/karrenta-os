@@ -1,0 +1,763 @@
+#desktop #desktop-widgets {
+  top: calc(var(--work-top, 8px) + 10px);
+  right: calc(var(--work-right, 8px) + 12px);
+  bottom: calc(var(--work-bottom, 90px) + 5px);
+}
+#desktop .nw-tile {
+  --nw-surface: var(--an-pane);
+  --nw-ink: var(--an-fg);
+  --nw-key: var(--an-ac);
+  box-sizing: border-box;
+  position: absolute;
+  isolation: isolate;
+  container-type: size;
+  pointer-events: auto;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.28;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--nw-surface) calc(60% + 40% * var(--widget-alpha, 1)), transparent);
+  color: var(--nw-ink);
+  box-shadow: 0 6px 21px #08245821;
+  border-radius: var(--an-radius);
+  backdrop-filter: blur(19px);
+}
+.nw-inside {
+  position: absolute;
+  inset: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.nw-title,
+.nw-content,
+.nw-meter,
+.nw-date,
+.nw-controls,
+.nw-tools,
+.nw-catalog button,
+.nw-stack {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+#desktop .nw-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--nw-key);
+  max-width: 100%;
+  text-align: left;
+}
+.nw-title .icon,
+.nw-catalog .icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.nw-tile button {
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.nw-title span,
+.nw-content button,
+.nw-content > b,
+.nw-stack > span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#desktop .nw-content {
+  flex: 1;
+  min-height: 0;
+  align-content: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.nw-stack {
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  gap: 6px;
+  overflow: hidden;
+}
+.nw-date {
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  gap: 5px;
+}
+.nw-date b {
+  font-size: clamp(34px, 33cqh, 65px);
+  font-weight: 550;
+  line-height: 1;
+}
+.nw-date span {
+  font-size: 14px;
+}
+.nw-agenda .nw-content {
+  justify-content: space-between !important;
+  gap: 22px;
+}
+.nw-agenda .nw-stack {
+  border-left: 1px solid currentColor;
+  padding-left: 13px;
+}
+.nw-tile button:hover {
+  text-decoration: underline;
+}
+.nw-tile .nw-stack button,
+.nw-list .nw-content button,
+.nw-recent .nw-content button,
+.nw-memory .nw-content button,
+.nw-launch .nw-content button,
+.nw-pinboard .nw-content button {
+  width: 100%;
+  text-align: left;
+  padding-block: 4px;
+}
+.nw-tile .nw-empty {
+  font-weight: 550;
+  white-space: normal;
+  line-height: 1.35;
+}
+.nw-dial .nw-dial {
+  position: relative;
+  width: min(64px, 42cqh);
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: repeating-conic-gradient(currentColor 0deg 1deg, transparent 1deg 30deg);
+}
+.nw-dial .nw-dial:before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--nw-surface);
+}
+.nw-dial i {
+  position: absolute;
+  bottom: 50%;
+  left: 49%;
+  width: 3px;
+  height: 28%;
+  border-radius: 3px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+}
+.nw-dial i + i {
+  height: 40%;
+  background: var(--nw-key);
+}
+.nw-time {
+  font-size: clamp(23px, 20cqh, 40px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+#desktop .nw-play,
+.nw-controls button,
+.nw-tools button {
+  border-radius: var(--an-button);
+  padding: 6px 12px;
+  background: var(--nw-key, var(--an-ac));
+  color: var(--nw-surface, var(--an-bg));
+  font-weight: 600;
+}
+.nw-content progress {
+  width: 100%;
+  height: 6px;
+  accent-color: currentColor;
+}
+.nw-meter {
+  width: 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nw-meter meter {
+  flex: 1;
+  min-width: 12px;
+}
+.nw-meter span {
+  width: 32px;
+}
+#desktop .nw-paper textarea {
+  height: 100%;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  resize: none;
+  padding: 0;
+  line-height: 1.4;
+}
+.nw-disc {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 6%, #ffa65a 7% 22%, transparent 23%),
+    repeating-radial-gradient(circle, #15203d 0 3px, #374363 4px 5px);
+}
+.nw-player .nw-content button {
+  display: inline-block;
+  padding: 6px 9px;
+}
+.nw-roll .nw-content button,
+.nw-roll img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.nw-dna .nw-content {
+  flex-direction: column;
+  align-items: start;
+  gap: 5px;
+}
+.nw-dna b {
+  font-size: clamp(20px, 17cqh, 45px);
+  letter-spacing: -0.04em;
+}
+.nw-dna img {
+  width: 43%;
+  max-height: 68%;
+  object-fit: cover;
+  border-radius: 9px;
+}
+#desktop .nw-more {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  background: var(--nw-surface);
+  border-radius: 50%;
+  font-weight: 700;
+}
+#desktop .nw-tile:hover .nw-more,
+#desktop .nw-more:focus-visible {
+  opacity: 1;
+}
+#desktop .nw-tile[data-size='L'] .nw-content {
+  gap: 16px;
+  font-size: 16px;
+}
+#desktop .nw-tile[data-size='L'] .nw-time {
+  width: 100%;
+  text-align: center;
+  font-size: 59px;
+}
+#desktop .nw-tile[data-size='L'] .nw-date b {
+  font-size: 72px;
+}
+/* Mosaic tiles use edge-to-edge rectangular blocks and corner marks. */
+#desktop .nw-tile[data-group='mosaic'] {
+  border-radius: 5px;
+  box-shadow: none;
+  border: 1px solid #fff3;
+}
+#desktop .nw-agenda[data-group='mosaic'] {
+  --nw-surface: #144bb3;
+  --nw-ink: white;
+  --nw-key: white;
+}
+#desktop .nw-sprint[data-group='mosaic'] {
+  --nw-surface: #c2f3e7;
+  --nw-ink: #063d39;
+  --nw-key: #086457;
+}
+#desktop .nw-tile[data-group='mosaic'] .nw-cut {
+  position: absolute;
+  inset: auto -12px -12px auto;
+  width: 36px;
+  height: 36px;
+  transform: rotate(45deg);
+  background: currentColor;
+  opacity: 0.13;
+  pointer-events: none;
+}
+#desktop .nw-tile[data-group='mosaic'] .nw-date b {
+  font-weight: 350;
+}
+#desktop .nw-tile[data-group='mosaic'] .nw-content {
+  justify-content: flex-start;
+}
+/* Kontur uses tonal shapes, pill headers and centered controls. */
+#desktop .nw-tile[data-group='material'] {
+  --nw-surface: var(--md-sys-color-secondary-container, var(--an-tint));
+  --nw-ink: var(--md-sys-color-on-secondary-container, var(--an-fg));
+  --nw-key: var(--nw-ink);
+  border-radius: 31px;
+  box-shadow: 0 2px 6px #23233416;
+}
+#desktop .nw-tile[data-group='material']:nth-child(even) {
+  border-radius: 34px 14px;
+  --nw-surface: var(--an-pane);
+}
+#desktop .nw-tile[data-group='material'] .nw-pill {
+  align-self: center;
+  max-width: 100%;
+  border-radius: 30px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  padding: 5px 10px;
+}
+#desktop .nw-tile[data-group='material'] .nw-title {
+  font-size: 12px;
+  gap: 4px;
+}
+#desktop .nw-tile[data-group='material'] .nw-date {
+  align-items: center;
+  text-align: center;
+}
+#desktop .nw-tile[data-group='material'] .nw-inside {
+  padding: 10px 14px;
+  gap: 5px;
+}
+#desktop .nw-tile[data-group='material'] .nw-play {
+  border-radius: 30px;
+}
+/* AstraSky floats the content above a bottom caption. */
+#desktop .nw-tile[data-group='astrasky'] {
+  border-radius: 25px;
+  box-shadow:
+    inset 0 1px 1px #fff9,
+    0 12px 30px #152d652b;
+  background-image: linear-gradient(150deg, #ffffff22, transparent 65%);
+}
+#desktop .nw-tile[data-group='astrasky'] .nw-inside > .nw-title {
+  align-self: center;
+}
+#desktop .nw-tile[data-group='astrasky'] .nw-date {
+  flex-direction: row;
+  align-items: center;
+}
+#desktop .nw-tile[data-group='astrasky'] .nw-date span {
+  font-size: 12px;
+}
+#desktop .nw-tile[data-group='astrasky'] .nw-dna .nw-content {
+  align-items: center;
+}
+/* Sand Blasted Glass */
+#desktop .nw-tile[data-group='heritage'] {
+  border: 1px solid #ffffff85;
+  box-shadow:
+    inset 0 1px 0 #ffffff60,
+    0 9px 26px #162c3240;
+  backdrop-filter: blur(30px) saturate(1.12);
+}
+#desktop .nw-tile[data-group='heritage'] .nw-etched {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--an-stroke);
+}
+#desktop .nw-tile[data-group='heritage'] .nw-inside {
+  gap: 4px;
+  padding: 12px;
+}
+#desktop .nw-tile[data-tone='1'] {
+  --nw-surface: #c7ecdf;
+  --nw-ink: #154434;
+  --nw-key: #135544;
+}
+#desktop .nw-tile[data-tone='2'] {
+  --nw-surface: #ffe2ae;
+  --nw-ink: #542a12;
+  --nw-key: #763813;
+}
+#desktop .nw-tile[data-tone='3'] {
+  --nw-surface: #182848;
+  --nw-ink: white;
+  --nw-key: #cde2ff;
+}
+#desktop.nw-edit #desktop-widgets {
+  z-index: 60000;
+}
+#desktop.nw-edit #windows {
+  opacity: 0.15;
+  pointer-events: none;
+}
+#desktop.nw-edit #windows * {
+  pointer-events: none !important;
+}
+.nw-edit #desktop-widgets .nw-tile {
+  touch-action: none;
+  cursor: grab;
+  outline: 2px solid var(--an-ac);
+}
+.nw-edit #desktop-widgets .nw-tile:focus {
+  outline: 4px solid orange;
+}
+.nw-edit #desktop-widgets .nw-inside {
+  opacity: 0.58;
+}
+.nw-controls,
+.nw-tools {
+  position: absolute;
+  z-index: 7;
+  pointer-events: auto;
+  padding: 5px;
+  gap: 4px;
+  border-radius: var(--an-radius);
+  color: var(--an-fg);
+  background: var(--an-bg);
+  box-shadow: 0 5px 16px #0002;
+}
+.nw-controls {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  white-space: nowrap;
+}
+.nw-tools {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.nw-tools button {
+  padding: 5px;
+  width: 30px;
+  min-height: 31px;
+}
+#desktop .nw-modal {
+  width: min(870px, 94%);
+  height: min(675px, 92%);
+  margin: auto;
+  border: 1px solid var(--an-stroke);
+  border-radius: var(--an-radius);
+  box-shadow: 0 22px 100px #08153466;
+}
+.nw-modal::backdrop {
+  background: #0d1e4266;
+  backdrop-filter: blur(6px);
+}
+.nw-browser {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 22px;
+  height: calc(100% - 146px);
+}
+.nw-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+#desktop .nw-catalog button {
+  color: inherit;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: var(--an-button);
+  text-align: left;
+  flex: none;
+}
+#desktop .nw-catalog button[hidden] {
+  display: none;
+}
+#desktop .nw-catalog button:hover,
+#desktop .nw-catalog button[aria-pressed='true'] {
+  color: var(--an-ac);
+  background: var(--an-tint);
+}
+.nw-detail {
+  min-width: 0;
+  overflow: auto;
+}
+.nw-stage {
+  min-height: 340px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: var(--an-saver) center/cover;
+  border-radius: var(--an-radius);
+  padding: 12px;
+}
+#desktop .nw-stage .nw-tile {
+  position: relative;
+  max-width: 100%;
+}
+.nw-detail output {
+  display: block;
+  margin: 10px 0;
+}
+#desktop[data-design='material'] .nw-stage {
+  border-radius: 42px;
+}
+#desktop[data-design='heritage'] .nw-modal {
+  backdrop-filter: blur(32px);
+}
+@container (max-width:620px) {
+  .nw-browser {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .nw-catalog {
+    flex-direction: row;
+    max-width: 100%;
+    overflow: auto;
+  }
+  .nw-catalog input {
+    width: 140px;
+    flex: none;
+  }
+  .nw-stage {
+    min-height: 175px;
+  }
+}
+@container (max-height:145px) {
+  .nw-inside {
+    padding: 8px;
+    gap: 3px;
+  }
+  .nw-inside .nw-title {
+    font-size: 11px;
+  }
+  .nw-inside .nw-date b {
+    font-size: 30px;
+  }
+  .nw-inside .nw-date span {
+    font-size: 12px;
+  }
+  .nw-inside .nw-time {
+    font-size: 19px;
+  }
+  .nw-inside .nw-content {
+    gap: 3px;
+  }
+  .nw-inside .nw-disc {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  #desktop #desktop-widgets.desktop-widgets {
+    top: calc(var(--sb-h, 30px) + 144px);
+    left: 14px;
+    right: 14px;
+    bottom: calc(var(--dock-h, 90px) + 136px);
+    display: block;
+  }
+  #desktop #desktop-widgets.desktop-widgets[hidden] {
+    display: none;
+  }
+  #desktop .nw-more {
+    opacity: 1;
+  }
+}
+
+.nw-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0 18px;
+}
+#desktop .nw-groups button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 600;
+  min-height: 44px;
+  background: var(--an-pane);
+  border: 1px solid var(--an-stroke);
+  border-radius: var(--an-button);
+}
+#desktop .nw-groups button[aria-pressed='true'] {
+  color: var(--an-ac);
+  box-shadow: inset 0 0 0 2px var(--an-ac);
+}
+.nw-sample {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: conic-gradient(#2564c7 25%, #93e4d8 25% 50%, #295aba 50% 75%, #539ae4 75%);
+}
+[data-key='material'] .nw-sample {
+  background: #ccb7e9;
+  box-shadow: inset -6px 6px #8654b7;
+  border-radius: 12px 5px;
+}
+[data-key='astrasky'] .nw-sample {
+  background: linear-gradient(160deg, #4c9ff1, #d0e9ff 60%, #fff);
+  border-radius: 9px;
+  box-shadow: 0 2px 6px #103d7726;
+}
+[data-key='heritage'] .nw-sample {
+  background: url(../assets/museum/1.svg) center/cover;
+}
+#desktop .nw-tile[data-group='mosaic'] {
+  --an-radius: 5px;
+  --an-button: 4px;
+}
+#desktop .nw-tile[data-group='material'] {
+  --an-button: 32px;
+}
+#desktop .nw-tile[data-group='material'][data-tone='0'] {
+  --nw-surface: #e6dcfc;
+  --nw-ink: #291d46;
+  --nw-key: #543684;
+}
+#desktop.dark .nw-tile[data-group='material'][data-tone='0'] {
+  --nw-surface: #47395c;
+  --nw-ink: #f3ebff;
+  --nw-key: #e4caff;
+}
+#desktop .nw-tile[data-group='astrasky'] {
+  --an-button: 40px;
+  backdrop-filter: blur(32px) saturate(1.65);
+  border: 1px solid #ffffff63;
+}
+#desktop .nw-tile[data-group='astrasky'][data-tone='0'] {
+  --nw-surface: #f7fbffdc;
+  --nw-ink: #102942;
+  --nw-key: #145d9b;
+}
+#desktop.dark .nw-tile[data-group='astrasky'][data-tone='0'] {
+  --nw-surface: #0d254bdc;
+  --nw-ink: #fff;
+  --nw-key: #b5dbff;
+}
+#desktop .nw-tile[data-group='heritage'] {
+  border-radius: 15px;
+  --an-button: 7px;
+}
+#desktop .nw-tile[data-group='heritage'] .nw-title {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+#desktop .nw-tile[data-group='heritage'] :is(.nw-time, .nw-date b) {
+  font-weight: 400;
+}
+#desktop .nw-tile[data-group='heritage'][data-tone='0'] {
+  --nw-surface: #edf3e6ee;
+  --nw-key: #37584d;
+  --nw-ink: #233931;
+}
+#desktop.dark .nw-tile[data-group='heritage'][data-tone='0'] {
+  --nw-surface: #172f2deb;
+  --nw-key: #c3dfd8;
+  --nw-ink: #f0f8f2;
+}
+#desktop .nw-modal[data-group='heritage'] .nw-stage {
+  background-image: url(../assets/museum/glass.webp);
+}
+#desktop .nw-modal[data-group='astrasky'] .nw-stage {
+  background-image: url(../assets/wallpapers/astrasky/dawn.svg);
+}
+#desktop .nw-modal[data-group='material'] .nw-stage {
+  background:
+    radial-gradient(circle at 20% 110%, #a793d0 0 32%, transparent 32%),
+    radial-gradient(circle at 95% 0, #e6aebb 0 40%, transparent 40%), #b8cdea;
+}
+#desktop .nw-modal[data-group='mosaic'] .nw-stage {
+  background: linear-gradient(135deg, #102959 25%, #3161c3 25% 50%, #6494ef 50% 75%, #52d3bb 75%);
+}
+#desktop .nw-tools {
+  gap: 2px;
+  padding: 3px;
+}
+#desktop .nw-tools button {
+  width: 26px;
+}
+@container (max-width:600px) {
+  .nw-groups {
+    grid-template-columns: 1fr 1fr;
+  }
+  .nw-browser {
+    height: auto;
+  }
+}
+
+#desktop .nw-tile[data-group='astrasky'][data-size='S'] .nw-date {
+  flex-direction: column;
+  align-items: flex-start;
+}
+#desktop .nw-tile[data-group='astrasky'][data-size='S'] .nw-date b {
+  font-size: min(27cqh, 42px);
+}
+#desktop .nw-tile[data-group='astrasky'][data-size='S'] .nw-date span {
+  font-size: 12px;
+}
+#desktop .nw-tile[data-group='astrasky'] .nw-title {
+  font-size: 12px;
+}
+#desktop .nw-tile[data-group='heritage'] .nw-title {
+  border: 0;
+}
+#desktop[data-solid='true'] .nw-tile {
+  backdrop-filter: none;
+  background: var(--an-bg);
+  color: var(--an-fg);
+  --nw-key: var(--an-ac);
+}
+#desktop .nw-tile .nw-content textarea {
+  box-shadow: none;
+  outline-offset: -2px;
+}
+#desktop .nw-modal .nw-stage {
+  overflow: hidden;
+}
+
+#desktop .nw-controls {
+  bottom: 68px;
+  z-index: 90;
+}
+#desktop .nw-controls button,
+#desktop .nw-tools button {
+  color: var(--an-bg);
+  background: var(--an-ac);
+  font-weight: 650;
+}
+#desktop .nw-controls button:hover,
+#desktop .nw-tools button:hover {
+  filter: brightness(0.88);
+}
+#desktop .nw-controls button {
+  min-height: 36px;
+  padding: 8px 14px;
+}
+#desktop .nw-controls button:focus-visible,
+#desktop .nw-tools button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+#desktop .an-dismiss {
+  position: absolute;
+  top: 44px;
+  right: 30px;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  background: #102353de;
+  color: white;
+  z-index: 5201;
+  font-size: 20px;
+}
+@media (max-width: 700px) {
+  #desktop .an-welcome {
+    top: auto;
+    bottom: 110px;
+    right: 6%;
+    padding: 14px;
+  }
+  #desktop .an-dismiss {
+    top: auto;
+    bottom: 169px;
+    right: calc(6% + 6px);
+  }
+  #desktop .nw-controls {
+    bottom: auto;
+    top: -62px;
+  }
+}

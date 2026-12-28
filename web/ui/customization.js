@@ -10,7 +10,7 @@ import { SCHEMA, DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALL
 import { SCALES, resolveScale, autoScale, maxScale, setScale } from '../system/scale.js';
 
 export const appearanceDefaults = DEFAULTS;
-export const designs = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky' };
+export const designs = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky', heritage: 'Heritage' };
 export function designPicker(s) {
   return looseGroup(release.channel === 'WIP' ? 'Оформление системы · WIP' : 'Оформление системы', '<div class="design-picker">' + Object.entries(designs).map(([id, name]) =>
     `<button data-design-choice="${id}" aria-pressed="${s.design === id}">

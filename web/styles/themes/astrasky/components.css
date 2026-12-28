@@ -96,7 +96,7 @@
 }
 #desktop.tab-hidden :is(.kd, .kos-drop-capsule)::before { animation-play-state: paused; }
 #desktop :is(.kd, .kos-drop-capsule)::before { animation: none !important; }
-#desktop[data-solid="true"] :is(.window, .popup, .toast, .k-select-menu, .kd, .kos-drop-bead, .kos-drop-capsule, .kd-tip, .desktop-widget, .kw) {
+#desktop[data-solid="true"] :is(.window, .popup, .toast, .k-select-menu, .kd, .kos-drop-bead, .kos-drop-capsule, .kd-tip, .nw-tile) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -718,75 +718,6 @@
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 -10px 16px -10px rgb(var(--haze-deep) / .55), var(--float-low);
-}
-#desktop .kw { color: var(--ink); }
-#desktop .kw-eyebrow { color: var(--kos-accent-ink) !important; }
-#desktop .kw-time > span, #desktop .kw-zones b { font-family: 'Onest', var(--user-font); font-weight: 300; letter-spacing: -.03em; }
-#desktop .kw-analog .face { fill: var(--kos-surface-3); stroke: none; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .6)); }
-#desktop .kw-analog .hand { stroke: var(--ink); }
-#desktop .kw-analog .ss, #desktop .kw-analog .pin { stroke: var(--kos-accent); fill: var(--kos-accent); }
-#desktop .kw-agenda li { border-left-color: var(--kos-accent); }
-#desktop .kw-ring { --ring-track: var(--kos-surface-3); }
-#desktop .kw-btn {
-  border: 0;
-  border-radius: 99px;
-  font-weight: 600;
-  color: var(--on-accent, #fff);
-  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--kos-accent) 55%, #fff), var(--kos-accent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 2px 6px -2px color-mix(in srgb, var(--kos-accent) 60%, transparent);
-}
-#desktop .kw-form textarea, #desktop .kw-form label { border-radius: 14px; background: var(--kos-surface-3); box-shadow: var(--well); }
-#desktop .kw-form label input { background: transparent !important; box-shadow: none !important; }
-#desktop .kw-note, #desktop .kw-task { border-radius: 12px; color: var(--ink); }
-#desktop .kw-note:hover, #desktop .kw-task:hover { background: var(--kos-hover); }
-#desktop .kw-note span, #desktop .kw-text small, #desktop .kw-empty { color: var(--muted); }
-#desktop .kw-check { border: 0; background: var(--kos-surface-3); box-shadow: var(--well); }
-#desktop .kw-chips button, #desktop .kw-links button { border: 0; border-radius: 99px; background: var(--kos-surface-3); box-shadow: var(--well); color: var(--ink); }
-#desktop .kw-bar, #desktop .kw-prog { background: var(--kos-surface-3); box-shadow: var(--well); border-radius: 99px; }
-#desktop .kw-bar > i, #desktop .kw-prog > i { background: linear-gradient(90deg, color-mix(in srgb, var(--kos-accent) 70%, #fff), var(--kos-accent)); border-radius: inherit; }
-#desktop .kw-photo { background: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/dawn.svg')) center / cover; border-radius: 18px; box-shadow: var(--well); }
-#desktop[data-wallpaper="sand"] .kw-photo { background-image: var(--wallpaper-image, url('../../../assets/wallpaper.webp')); }
-#desktop .kw-quote { font-family: 'Onest', var(--user-font); font-weight: 400; }
-#desktop .kw-agent .icon { color: var(--kos-accent-ink); }
-#desktop .kw-play {
-  border-radius: 50%;
-  color: var(--on-accent, #fff);
-  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--kos-accent) 55%, #fff), var(--kos-accent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 8px -2px color-mix(in srgb, var(--kos-accent) 60%, transparent);
-}
-#desktop .kw-cover { border-radius: 14px; background: radial-gradient(circle at 30% 25%, #ffd2c4, #e2694f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), var(--float-low); }
-#desktop .kw-editbar, #desktop .kw-sizebar {
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--kos-surface-2) 92%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  box-shadow: var(--float-low), var(--bevel);
-}
-#desktop .kw-sizebar button.on, #desktop .kw-editbar button.on { color: var(--on-accent, #fff); background: var(--kos-accent); }
-#desktop .kw-remove { border-radius: 50%; color: #fff; background: radial-gradient(circle at 35% 30%, #ff9d8c, var(--kos-danger)); box-shadow: 0 2px 5px rgba(150, 30, 20, .4); }
-#desktop .kw-gallery {
-  color: var(--ink);
-  background-color: color-mix(in srgb, var(--kos-surface) 96%, transparent);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
-  box-shadow: var(--float), var(--bevel);
-}
-#desktop .kw-backdrop { background: color-mix(in srgb, var(--kos-deep) 18%, transparent); }
-#desktop .kw-gsearch { border-radius: 16px; background: var(--kos-surface-3); box-shadow: var(--well); }
-#desktop .kw-gsearch input { background: transparent !important; box-shadow: none !important; }
-#desktop .kw-gcats button { border-radius: 99px; color: var(--muted); }
-#desktop .kw-gcats button.on, #desktop .kw-gcats button[aria-pressed="true"] { color: var(--ink); background: var(--kos-surface-2); box-shadow: var(--raise-1), var(--bevel); }
-#desktop .kw-card { color: var(--ink); }
-#desktop .kw-stage { border-radius: 16px; background: var(--kos-surface-3); box-shadow: var(--well); }
-#desktop .kw-add { border-radius: 99px; color: var(--on-accent, #fff); background: var(--kos-accent); }
-#desktop .kw-ring { background: conic-gradient(var(--kos-accent) var(--progress), color-mix(in srgb, var(--ink) 11%, transparent) 0); box-shadow: inset 0 1px 2px rgba(20, 60, 50, .12); }
-#desktop .kw-ring::before { background: color-mix(in srgb, var(--kos-surface-2) 96%, transparent); box-shadow: 0 1px 2px rgba(20, 60, 50, .12), inset 0 1px 0 rgba(255, 255, 255, .6); }
-#desktop.dark .kw-ring::before { background: var(--kos-surface-2); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
-#desktop dialog.kw-gallery-root { border: 0; background: transparent; color: var(--ink); }
-#desktop .kw-close { border-radius: 50%; background: var(--kos-surface-2); color: var(--ink); font-size: 24px; }
-#desktop .kw-gallery :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media(max-width:640px) {
-  #desktop .kw-gcats button { font-size: 12px; }
 }
 #desktop .fx-spark i { border-radius: 50%; }
 #desktop.dark .fx-spark i {

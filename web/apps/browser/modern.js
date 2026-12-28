@@ -5,7 +5,7 @@ import { release } from '../../core/release.js';
 const SPEED_DIAL = [
   { name: 'Википедия', sub: 'Энциклопедия', url: 'https://ru.wikipedia.org', glyph: 'globe', tone: 't0' },
   { name: 'GitHub', sub: 'Репозитории и код', url: 'https://github.com', glyph: 'terminal', tone: 't5' },
-  { name: 'Обзор 6.0', sub: 'Сайт о релизе', url: 'karrenta://whats-new', glyph: 'spark', tone: 't4' },
+  { name: 'Музей 26.12', sub: 'История KarrentaOS', url: 'karrenta://museum', glyph: 'spark', tone: 't4' },
   { name: 'Руководство', sub: 'Справка KarrentaOS', url: 'karrenta://guide', glyph: 'note', tone: 't1' },
   { name: 'Закладки', sub: 'Сохранённые сайты', url: 'karrenta://bookmarks', glyph: 'star', tone: 't3' },
   { name: 'Загрузки', sub: 'Файлы KNFS', url: 'karrenta://downloads', glyph: 'download', tone: 't2' },
@@ -21,6 +21,7 @@ const GUIDE_ITEMS = [
 
 const NAV_ITEMS = [
   ['karrenta://start', 'Обзор', 'home'],
+  ['karrenta://museum', 'Музей 26.12', 'spark'],
   ['karrenta://whats-new', 'Обзор 6.0', 'spark'],
   ['karrenta://bookmarks', 'Закладки', 'star'],
   ['karrenta://history', 'История', 'clock'],

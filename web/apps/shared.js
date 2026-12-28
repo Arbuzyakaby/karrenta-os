@@ -41,7 +41,7 @@ export function forgetWindow(id) {
 export const currentWindow = app => current[app] || app;
 // Что запомнить, чтобы окна открылись на тех же заметках и папках после перезагрузки.
 export function windowSnapshot() {
-  return Object.fromEntries(Object.entries(instances).map(([id, s]) => [id, appOfWindow(id) === 'files' ? { folder: s.folder, view: s.view, sort: s.sort, dir: s.dir, group: s.group, expanded: s.expanded, cols: s.cols, tabFolders: (s.tabs || []).map((t, i) => i === s.tab ? s.folder : t.folder), tab: s.tab } : { selected: s.selected, sidebar: s.sidebar }]));
+  return Object.fromEntries(Object.entries(instances).map(([id, s]) => [id, appOfWindow(id) === 'files' ? { folder: s.folder, view: s.view, sort: s.sort, dir: s.dir, group: s.group, expanded: s.expanded, cols: s.cols, tabFolders: (s.tabs || []).map((t, i) => i === s.tab ? s.folder : t.folder), tab: s.tab } : { selected: s.selected, sidebar: s.sidebar, noteTabs:s.noteTabs?.slice(0,40) }]));
 }
 export function restoreWindowState(id, saved) {
   const app = appOfWindow(id);

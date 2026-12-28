@@ -114,20 +114,22 @@ const desk={focus:focusWindow,minimize:minimizeWindow,snap:snapWindow,bounds:win
   screen:id=>document.querySelector(`.window[data-win="${CSS.escape(id)}"] .app-content`)?.innerText||''};
 const osApi={ state, fs, exportBackup, flushWrites, installBackup, isSaved:()=>!storageWarning, clearAgentHistory(){state.agent={chats:[],active:'',model:''};setPersistedAgent(structuredClone(state.agent));persist();}, persist, toast, open: openApp, refresh, applySettings, applySliderFast, close: id=>{(windows.has(id)?[id]:windowsOf(id,windows.keys())).forEach(closeWindow);}, windowsInfo:()=>[...windows.entries()].map(([id,w])=>({app:appOf(id),window:id,title:windowTitle(id),minimized:w.minimized,maximized:w.maximized,focused:id===focused,bounds:windowBounds(id)})), desk, widgetApi, icon, appIcon, widgets:renderDesktopWidgets, desktop:renderDesktopShortcuts, orb:()=>updateBridgeOrb() };
 initApps(osApi);
+import { setupEdition } from './anniversary/index.js';
+setupEdition(osApi);
 // Расписание агента: напоминание — уведомлением, задача — запуском агента с её текстом.
 const runScheduled=item=>{if(item.action==='agent'){toast('Агент берётся за запланированное: '+item.text.slice(0,60));openApp('agent',{prompt:'Запланированная задача: '+item.text});}else toast('Напоминание: '+item.text);};
 setTimeout(()=>scheduleTick(osApi,runScheduled),3000);setInterval(()=>scheduleTick(osApi,runScheduled),15000);
 document.title = 'KarrentaOS ' + release.label;
-document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.label);
+document.querySelectorAll('[data-release-version]').forEach(el=>el.textContent=release.version==='26.12.0'?'26.12':release.label);
 applySettings();
-initWidgets({state,persist,toast,open:openApp,refresh,fs,bridgeStatus:()=>!isLocal()?'Нужен локальный запуск':ui.windows.reconnecting?'Переподключение':ui.windows.connected?'Подключён':'Отключён'});
+initWidgets({state,persist,toast,open:openApp,refresh,fs,music:osApi.music,bridgeStatus:()=>!isLocal()?'Нужен локальный запуск':ui.windows.reconnecting?'Переподключение':ui.windows.connected?'Подключён':'Отключён'});
 bridgeEvents.addEventListener('change',renderDesktopWidgets);
 initControls(desktop);
 initBridgeOrb({open:()=>openApp('windows')});
 initCornerDrop({ask:askAgent});
 initDockMagnify({dock:$('#dock'),desktop});
 initHotCorners({settings:()=>state.settings,desktop,run:action=>HOT[action]?.()});
-initEffects({desktop,settings:()=>state.settings});
+initEffects({scheme:()=>state.anniversary?.sound,desktop,settings:()=>state.settings});
 osApi.telemetry = initTelemetry(osApi);
 initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
@@ -140,6 +142,7 @@ const previousApps=state.settings.restoreWindows===false?[]:Array.isArray(state.
 state.windowInstances ||= {};
 for(const id of previousApps){restoreWindowState(id,state.windowInstances[id]);openApp(appOf(id),{winId:id});}
 for(const app of state.settings.startupApps||[])if(apps[app]&&!previousApps.some(id=>appOf(id)===app))openApp(app);
+osApi.edition.ready();
 if(state.settings.lockOnStart)setTimeout(()=>lockScreen(),60);
 const rememberWindows=()=>{state.windowInstances=windowSnapshot();persist();};
 addEventListener('pagehide',()=>{rememberWindows();checkpoint();});

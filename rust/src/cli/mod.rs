@@ -297,6 +297,7 @@ pub fn package_windows(root: &Path) -> Result<PathBuf, String> {
         "server",
         "api",
         "server.mjs",
+        "karrenta-server.exe",
         ".env.example",
         "Start-Karrenta.cmd",
         "package.json",

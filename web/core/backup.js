@@ -32,6 +32,43 @@ const safeId = value => typeof value === 'string' && /^[a-zA-Z0-9_~.-]+$/.test(v
 function requireBackup(valid, field) {
   if (!valid) throw new Error('Некорректная резервная копия · ' + field);
 }
+function validateWidgets(widgets) {
+  if(widgets===undefined)return;
+  requireBackup(record(widgets)&&Array.isArray(widgets.items)&&widgets.items.every(w=>
+    safeId(w?.id)&&safeId(w.type)&&['S','M','L'].includes(w.size)&&Number.isFinite(w.x)&&Number.isFinite(w.y)&&
+    (w.tone===undefined||[0,1,2,3].includes(w.tone))&&
+    (w.design===undefined||['auto','mosaic','material','astrasky','heritage'].includes(w.design))&&
+    (w.memo===undefined||typeof w.memo==='string')),'виджеты');
+}
+function validateEdition(d){
+  if(d===undefined)return;
+  requireBackup(record(d)&&record(d.tones??{}),'Anniversary');
+  const ids=a=>Array.isArray(a)&&a.every(safeId);
+  const folders=a=>Array.isArray(a)&&a.every(x=>safeId(x?.id)&&ids(x.apps)&&typeof x.name==='string');
+  for(const key of ['events','points','versions','capsules','journal','cards','folders','spaces','templates','rules','alarms','snooze','shelf']){
+    const list=d[key]??[];
+    requireBackup(Array.isArray(list)&&list.every(x=>record(x)&&safeId(x.id)),key);
+    for(const entry of list){
+      if(entry.layout||key==='points'){
+        const s=entry.layout;
+        requireBackup(record(s)&&record(s.settings)&&record(s.icons)&&ids(s.apps)&&record(s.instances)&&Array.isArray(s.info)&&s.info.every(record)&&folders(s.folders||[]),'стол');
+        requireBackup(!s.orbitalColors||(Array.isArray(s.orbitalColors)&&s.orbitalColors.length===3&&s.orbitalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))),'цвета стола');
+        validateWidgets(s.widgets);
+      }
+      if(key==='points')requireBackup(ids(entry.refs)&&Number.isFinite(entry.at),'снимок');
+      if(key==='versions')requireBackup(validName(entry.name)&&['image','text','art'].includes(entry.type)&&typeof entry.body==='string','версия файла');
+      if(key==='shelf')requireBackup(typeof entry.text==='string','Полка');
+      if(key==='cards')requireBackup(Number.isFinite(entry.x)&&Number.isFinite(entry.y)&&typeof entry.text==='string','Доска');
+      if(key==='rules')requireBackup(ids(entry.apps)&&Number.isFinite(entry.focus)&&entry.focus>=0&&entry.focus<=180,'сценарий');
+      if(['alarms','snooze','events'].includes(key))requireBackup(Number.isFinite(entry.at),'время');
+      if(['journal','capsules'].includes(key))requireBackup(Number.isFinite(entry.date)&&Array.isArray(entry.files)&&entry.files.every(f=>record(f)&&typeof f.name==='string'&&typeof f.data==='string'&&f.data.startsWith('data:')),'вложение');
+    }
+  }
+  requireBackup(!d.custom||(Array.isArray(d.custom)&&d.custom.length===3&&d.custom.every(c=>/^#[0-9a-f]{6}$/i.test(c))),'цвета');
+  requireBackup(folders(d.folders||[])&&ids(d.muted||[])&&record(d.shortcuts||{})&&ids(Object.values(d.shortcuts||{})),'панели');
+  requireBackup(Array.isArray(d.edges||[])&&(d.edges||[]).every(pair=>ids(pair)&&pair.length===2),'связи');
+  requireBackup(Array.isArray(d.days||[])&&(d.days||[]).every(x=>typeof x==='string'),'даты');
+}
 export function prepareRestore(data) {
   requireBackup(record(data) && Array.isArray(data.notes) && Array.isArray(data.files), 'заметки и файлы');
   requireBackup(!(Number(data.schemaVersion) > release.dataSchema), 'версия схемы новее приложения');
@@ -78,7 +115,8 @@ export function prepareRestore(data) {
   for (const e of next.events||[]) requireBackup(typeof e.title === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && (!e.time || /^\d\d:\d\d$/.test(e.time)),'событие');
   for (const s of next.agentSchedule||[]) requireBackup(Number.isFinite(s.at) && typeof s.text === 'string','расписание');
   if (next.agent) requireBackup(Array.isArray(next.agent.chats) && next.agent.chats.every(c=>safeId(c?.id) && Array.isArray(c.log) && Array.isArray(c.history)),'чаты');
-  if (next.widgets) requireBackup(Array.isArray(next.widgets.items) && next.widgets.items.every(w=>safeId(w?.id) && safeId(w.type) && ['S','M','L'].includes(w.size) && Number.isFinite(w.x) && Number.isFinite(w.y)),'виджеты');
+  validateWidgets(next.widgets);
+  validateEdition(next.anniversary);
   for (const list of [next.openApps,next.settings.desktopApps,next.settings.desktopFiles,next.settings.pinnedApps]) {
     if (list !== undefined) requireBackup(Array.isArray(list) && list.every(safeId),'ярлыки');
   }

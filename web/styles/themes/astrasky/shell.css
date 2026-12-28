@@ -170,27 +170,6 @@
 #desktop .overview-window:hover { box-shadow: var(--as-shadow-md), 0 0 0 2px var(--kos-accent); }
 /* Экран блокировки */
 #desktop .lock-clock { font-family: var(--as-display); font-weight: 300; }
-/* ---------- Виджеты: облачные карточки ---------- */
-#desktop .kw { --kw-bg: color-mix(in srgb, var(--as-glass-strong) calc(var(--widget-alpha, .84) * 100%), transparent); }
-#desktop .kw, #desktop .kw-card {
-  background: var(--kw-bg);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 70%);
-  -webkit-backdrop-filter: blur(calc(var(--as-blur) + 4px)) saturate(1.7);
-  backdrop-filter: blur(calc(var(--as-blur) + 4px)) saturate(1.7);
-  box-shadow: var(--as-shadow-md), inset 0 0 0 1px var(--as-rim-soft), inset 0 1px 0 var(--as-rim);
-  border: 0;
-  border-radius: 24px;
-}
-#desktop .kw .kw-body { background: none; box-shadow: none; }
-#desktop .kw.selected { box-shadow: var(--as-shadow-md), 0 0 0 2px var(--kos-accent); }
-#desktop.dark .kw, #desktop.dark .kw-card {
-  background-color: color-mix(in srgb, #10173d calc(var(--widget-alpha, .84) * 100%), transparent);
-  background-image: linear-gradient(180deg, rgba(150, 170, 255, .08), transparent 70%);
-}
-#desktop .kw :is(header b, .kw-eyebrow) { color: var(--kos-accent-ink); }
-#desktop .kw-huge, #desktop .kw-time, #desktop .kw-ring b { font-family: var(--as-display); font-weight: 400; letter-spacing: -.02em; }
-#desktop .kw-ring { --ring: var(--kos-accent); }
-#desktop .kw-gallery { border-radius: 24px; }
 /* Светлые обои: подписи значков тёмные с белым ореолом */
 #desktop[data-wallpaper-tone="light"]:not(.dark) .desktop-shortcut span:last-child { color: var(--as-ink); text-shadow: 0 0 6px rgba(255, 255, 255, .95), 0 0 14px rgba(255, 255, 255, .8); }
 /* Колонка значков прокручивается без видимой полосы */

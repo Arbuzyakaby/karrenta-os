@@ -17,6 +17,8 @@ const range = (key, min, max, def, section, label, extra = {}) => ({ key, type: 
 const text = (key, def, max, section, label, extra = {}) => ({ key, type: 'text', def, max, section, label, agent: true, ...extra });
 
 export const WALLPAPERS = [
+  ['glass26','Матовое стекло','light'],
+  ...['Две орбиты','Север','Янтарь','Жемчуг','Графит','Ирис','Коралл','Малахит','Шёлк','Затмение','Риф','Лёд'].map((name,i)=>['orbit'+i,name,'dark']),
   ['native', 'По оформлению', 'auto'], ['petals', 'Лепестки', 'light'], ['mosaic', 'Мозаика', 'dark'],
   ['dawn', 'Рассвет', 'light'], ['zenith', 'Зенит', 'light'], ['cirrus', 'Перистые облака', 'light'], ['dusk', 'Сумерки', 'dark'],
   ['aurora', 'Северное сияние', 'dark'], ['nebula', 'Туманность', 'dark'], ['daycycle', 'Небо по времени суток', 'auto'],
@@ -28,7 +30,7 @@ export const DEFAULT_GREETING = 'Ясного неба над вашими де�
 
 export const SCHEMA = [
   // ——— Персонализация ———
-  choice('design', ['mosaic', 'material', 'astrasky'], 'mosaic', 'personalization', 'Оформление системы', { words: 'мозаика контур астраскай astrasky metro material дизайн плитки стиль' }),
+  choice('design', ['mosaic', 'material', 'astrasky', 'heritage'], 'mosaic', 'personalization', 'Оформление системы', { words: 'мозаика контур астраскай astrasky metro material дизайн плитки стиль' }),
   choice('theme', ['light', 'dark', 'auto', 'sun'], 'light', 'personalization', 'Тема', { words: 'тёмная светлая ночь день режим', hint: 'Светлая, тёмная или автоматическая' }),
   { key: 'accent', type: 'color', def: '#4c6fff', section: 'personalization', label: 'Цвет акцента', agent: true, words: 'цвет', hint: 'Кнопки, выделение, переключатели' },
   choice('wallpaper', WALLPAPERS.map(([id]) => id), 'dawn', 'personalization', 'Обои', { words: 'фон картинка небо' }),

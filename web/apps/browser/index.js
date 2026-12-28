@@ -202,6 +202,7 @@ installBrowserBridge();
 export function navigateBrowser(value, options = {}) {
   const br = ensureBrowserLocal();
   const raw = String(value || '').trim();
+  if(/^karrenta:\/\/museum\/?$/i.test(raw)){queueMicrotask(()=>api.open('museum'));return;}
   if (!raw) {
     api.toast('Введите адрес сайта или поисковый запрос');
     return;

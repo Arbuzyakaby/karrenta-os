@@ -44,7 +44,7 @@ export function dockApps(settings, running) {
   return { pinned, recent: settings.dockPinned === false || settings.dockRecent !== false ? recent : [] };
 }
 
-export function renderDockBar({ settings: s, windows, focused, unread = 0 }) {
+export function renderDockBar({ settings: s, folders=[], windows, focused, unread = 0 }) {
   // Значок один на приложение, даже если окон несколько: точки под ним показывают, сколько окон открыто.
   const running = [...new Set([...windows.keys()].map(appOf))];
   const { pinned, recent } = dockApps(s, running);
@@ -55,7 +55,8 @@ export function renderDockBar({ settings: s, windows, focused, unread = 0 }) {
   };
   const parts = [
     s.dockLauncher ? `<button class="kd-item kd-launcher" data-shell="launcher" aria-label="Все приложения"><span class="kd-launcher-icon">${icon('brand')}</span><span class="kd-label">Все приложения</span></button>` : '',
-    pinned.map(item).join(''),
+    folders.map(f=>`<button class="kd-item" data-an-folder="${esc(f.id)}" aria-label="${esc(f.name)}">${appIcon('files')}<span class="kd-label">${esc(f.name)}</span></button>`).join(''),
+    pinned.filter(id=>!folders.some(f=>f.apps.includes(id))||running.includes(id)).map(item).join(''),
     recent.map(item).join(''),
     s.dockTrash ? item('trash') : '',
     s.shellMode !== 'corner' ? renderTray(s, unread) : '',

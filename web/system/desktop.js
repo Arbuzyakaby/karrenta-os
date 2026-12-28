@@ -10,12 +10,17 @@ import { renderCornerDrop } from './corner-drop.js';
 import { updateBridgeOrb } from './bridge-orb.js';
 import { setLang, getLang, localeTag, translateTree, installDomI18n } from '../core/i18n.js';
 
+import {sound} from './effects.js';
 let toastTimer;
-export function toast(message) {
-  state.notifications.unshift({message,at:Date.now()});state.notifications=state.notifications.slice(0,30);persist();
+export function toast(message,source) {
+  const app=Object.hasOwn(apps,source)?source:windows.get(focused)?.app||'system';
+  state.notifications.unshift({message,app,at:Date.now()});state.notifications=state.notifications.slice(0,100);persist();
+  const a=state.anniversary,hm=new Date().toTimeString().slice(0,5);
+  if(a?.muted.includes(app)||(a?.from&&a.to&&(a.from<a.to?hm>=a.from&&hm<a.to:hm>=a.from||hm<a.to)))return;
   const el = $('#toast'), s = state.settings;
   renderDock();
   // 5.0: подсказки слушаются раздела «Уведомления»: Не беспокоить и выключенные баннеры только пишут в историю.
+  if(!s.dnd&&(s.notifySound||a?.tones?.[app]))sound(a?.tones?.[app]||'tick');
   if (!el || s.dnd || s.notifyBanners === false) return;
   el.innerHTML = `<span class="as-toast-icon">${icon('spark')}</span><span>${esc(s.hideNotificationText ? 'Новое уведомление' : message)}</span>`;
   el.classList.add('visible');
@@ -111,7 +116,7 @@ export function applySettings() {
   applyAppearance(desktop,state.settings);
   updateWorkArea();
   const { wallpaper, design } = state.settings;
-  desktop.dataset.wallpaper = wallpaper === 'native' ? (({ mosaic: 'mosaic', material: 'petals', astrasky: 'dawn' })[design] || 'mosaic') : wallpaper;
+  desktop.dataset.wallpaper = wallpaper === 'native' ? (({ mosaic: 'mosaic', material: 'petals', astrasky: 'dawn', heritage: 'glass26' })[design] || 'mosaic') : wallpaper;
   if (state.settings.customWallpaper) desktop.style.setProperty('--wallpaper-image', `url("${state.settings.customWallpaper.replace(/["\n\r\\]/g, '')}")`);
   else desktop.style.removeProperty('--wallpaper-image');
   desktop.classList.toggle('dark', state.settings.dark);
@@ -120,6 +125,7 @@ export function applySettings() {
   const bright = Number(state.settings.brightness);
   desktop.style.setProperty('--screen-brightness', Math.max(45, Number.isFinite(bright) ? bright : 100) / 100);
   syncSky({ ...state.settings, wallpaper: desktop.dataset.wallpaper });
+  document.dispatchEvent(new Event('kos-appearance'));
   renderDesktopWidgets();
   renderDesktopShortcuts();renderDock();updateClock();
   const next = JSON.stringify(Object.entries(state.settings).filter(([key]) => key === 'design' || key.startsWith('explorer')));
@@ -201,7 +207,7 @@ export function pinDesktopApp(id) {
 export function renderDesktopWidgets(){scheduleWidgets();}
 // Трей и капля зависят от окон и уведомлений: перерисовываются вместе с Dock.
 export function renderDock() {
-  $('#dock').innerHTML = renderDockBar({settings:state.settings,windows,focused,unread:unreadCount(state)});
+  $('#dock').innerHTML = renderDockBar({settings:state.settings,folders:state.anniversary?.folders,windows,focused,unread:unreadCount(state)});
   renderCornerDrop({settings:state.settings,unread:unreadCount(state),windowCount:windows.size});
   updateBridgeOrb();
   updateClock();

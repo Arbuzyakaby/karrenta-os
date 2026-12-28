@@ -59,7 +59,7 @@
   & .window-app-label { font-weight:600; font-size:13px }
   & .window.active .window-titlebar { box-shadow:inset 0 -1px var(--as-line) }
   &[data-titlebar=clear] .window.active .window-titlebar { background:var(--kos-surface-2) }
-  & :is(.popup,.toast,.file-context,.k-select-menu,.as-menu,.kw-card) { border-radius:12px }
+  & :is(.popup,.toast,.file-context,.k-select-menu,.as-menu) { border-radius:12px }
   & :is(.air-island,.control-tile,.notification-card) { border-radius:12px; box-shadow:none; background-image:none }
   & :is(.desktop-shortcut,.search-result,.kp-tray,.kd-launcher-icon) { border-radius:8px }
   & .avatar { background:var(--kos-accent); color:var(--on-accent); box-shadow:none }
@@ -101,12 +101,7 @@
   &.high-contrast .desktop-signature :is(.signature-version,small) { color:var(--ink) }
   & .desktop-date { font-size:18px; letter-spacing:0 }
   & .desktop-clock { font-weight:300; letter-spacing:-.05em }
-  & :is(.kw,.kw-card) { border-radius:9px; background-image:none; box-shadow:var(--as-shadow-md) }
-  & .kw:not(.kwt-photo) { background-color:color-mix(in srgb,var(--kw-base,var(--kos-surface-2)) calc(70% + 30% * var(--widget-alpha)),transparent) }
-  & .kw.selected { outline:3px solid var(--kos-accent) }
-  & .kwt-date { --kw-base:#164cb4; --ink:white; --muted:white; --kos-accent-ink:white; color:white }
-  & .kwt-focus { --kw-base:color-mix(in srgb,#00ab9c 16%,var(--kos-surface-2)); --kos-accent:#00897e }
-  & .kw-huge { font-weight:300 }
+
   &:not([data-dock-style=minimal]) #dock.kd {
     background:color-mix(in srgb,var(--kos-surface-2) calc(60% + 40% * var(--dock-alpha)),transparent);
     box-shadow:var(--as-shadow-md);

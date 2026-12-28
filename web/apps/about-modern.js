@@ -6,10 +6,10 @@ import { brandLogo } from '../ui/brand.js';
 import { localeTag } from '../core/i18n.js';
 
 const FEATURES = [
-  { ico: 'code', tone: 'blue', title: 'Студия кода на Rust', text: 'Редактор с подсветкой, поиском, форматтером, диагностикой и запуском JS, Python, Rust и HTML.' },
-  { ico: 'language', tone: 'teal', title: 'Русский и English', text: 'Полная английская локализация всей системы, всех 18 приложений, меню, дат и времени.' },
-  { ico: 'gamepad', tone: 'purple', title: 'Игры и Браузер', text: 'Змейка, Тетрис, Сапёр и 2048 плюс встроенный браузер на Rust прямо внутри окна.' },
-  { ico: 'spark', tone: 'amber', title: 'Агент 6.0 и Prism-K', text: 'Новый логотип ОС и агент, который умеет писать, проверять и запускать код в IDE.' },
+  { ico:'spark',tone:'blue',title:'Музей',text:'Запустите первые две версии системы или сравните рабочие столы шести поколений.' },
+  { ico:'palette',tone:'teal',title:'Heritage',text:'Матовое стекло и эмблема первого выпуска. В Студии тем можно создать собственное оформление.' },
+  { ico:'timer',tone:'purple',title:'Машина времени',text:'Верните копию документа из истории или восстановите расположение окон.' },
+  { ico:'layout',tone:'amber',title:'Виджеты',text:'14 виджетов в четырёх стилях. Можно сочетать разные оформления на одном столе.' },
 ];
 
 const DESIGN_LABELS = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky' };
@@ -173,8 +173,8 @@ function renderMosaicAbout(designName, date, telemetry) {
           <span>${esc(release.codename)}</span>
           ${release.channel ? `<em class="mos-about-channel">${esc(release.channel)}</em>` : ''}
         </div>
-        <h1>KarrentaOS <span>${esc(release.version)}</span></h1>
-        <p>Выпуск от ${esc(date)} · три оформления, 18 приложений и Студия кода на Rust</p>
+        <h1>KarrentaOS <span>${esc(release.label.replace(/\.0$/,''))}</span></h1>
+        <p>Выпуск от ${esc(date)} · четыре оформления, Музей и Студия кода на Rust</p>
       </div>
     </header>
     ${telemetry ? `<section class="mos-about-telemetry" aria-label="Состояние локального сервера">
@@ -194,7 +194,7 @@ function renderMosaicAbout(designName, date, telemetry) {
       </div>
     </section>
     <section class="mos-about-actions" aria-label="Быстрый переход">
-      <button class="mos-about-cta tone-amber" data-action="open-whats-new">${icon('spark')}<span>Обзор 6.0</span></button>
+      <button class="mos-about-cta tone-amber" data-action="open-whats-new">${icon('spark')}<span>Обзор 26.12</span></button>
       <button class="mos-about-cta tone-blue" data-open="files">${icon('explorer')}<span>Проводник</span></button>
       <button class="mos-about-cta tone-teal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
       <button class="mos-about-cta tone-purple" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Оформление</span></button>
@@ -228,7 +228,7 @@ function renderKonturAbout(designName, date, telemetry) {
       <div class="knt-about-hero-copy">
         <span class="knt-about-chip">${esc(release.codename)} · ${esc(release.label)}</span>
         <h1>KarrentaOS</h1>
-        <p>Выпуск от ${esc(date)}. Все 18 приложений адаптированы под «Мозаику» и «Контур».</p>
+        <p>Выпуск от ${esc(date)}. Добавлены Музей, Архиватор и Студия тем.</p>
       </div>
     </header>
     ${telemetry ? `<section class="knt-about-telemetry" aria-label="Телеметрия ядра">
@@ -247,7 +247,7 @@ function renderKonturAbout(designName, date, telemetry) {
     </section>
     <footer class="knt-about-foot">
       <div class="knt-about-ctas">
-        <button class="knt-about-pill is-primary" data-action="open-whats-new">${icon('spark')}<span>Обзор 6.0</span></button>
+        <button class="knt-about-pill is-primary" data-action="open-whats-new">${icon('spark')}<span>Обзор 26.12</span></button>
         <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Мозаика и Контур</span></button>
         <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
         <button class="knt-about-pill is-outlined" data-open="files">${icon('explorer')}<span>Проводник</span></button>

@@ -65,8 +65,10 @@ function transact(transform, key = STORAGE) {
 }
 function initialize(data) {
   if (!data) try { data = JSON.parse(storage.getItem(STORAGE)); } catch {}
+  const previous=data?.appVersion;
   const next = migrateState(data?.notes && data?.files ? data : structuredClone(initial));
   next.settings = { ...initial.settings, ...next.settings };
+  if(previous&&previous!==next.appVersion)next.previousRelease=previous;
   next.windowLayout ||= {};
   next.notifications ||= [];
   next.revision ||= 0;
