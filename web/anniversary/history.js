@@ -1,5 +1,6 @@
 import { api, download } from '../apps/shared.js';
 import { release } from '../core/release.js';
+import { formatDateLocale, translateText } from '../core/i18n.js';
 import { esc, apps, icon } from '../ui/icons.js';
 import { styleSnapshot, importStyle, designs } from '../ui/customization.js';
 import {
@@ -239,7 +240,7 @@ export function moments() {
 export function journal() {
   const list = db().journal;
   const filtered = moodFilter === 'all' ? list : list.filter((x) => x.mood === moodFilter);
-  const todayLabel = new Date().toLocaleDateString('ru-RU', {
+  const todayLabel = formatDateLocale(new Date(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -373,7 +374,7 @@ export function historyAction(id, action, v) {
     checkpoint('Вручную');
     point = null;
   }
-  if (action === 'erase' && confirm('Удалить все снимки?')) {
+  if (action === 'erase' && confirm(translateText('Удалить все снимки?'))) {
     d.points = [];
     d.versions = [];
     point = null;
@@ -384,7 +385,7 @@ export function historyAction(id, action, v) {
   if (
     action === 'layout' &&
     p &&
-    confirm('Восстановить окна и оформление выбранного стола? Текущая раскладка сохранится в истории.')
+    confirm(translateText('Восстановить окна и оформление выбранного стола? Текущая раскладка сохранится в истории.'))
   ) {
     checkpoint('Перед восстановлением');
     restoreLayout(p.layout);
@@ -408,7 +409,7 @@ export function historyAction(id, action, v) {
     remember();
   }
   if (action === 'read') opened = opened === v ? '' : v;
-  if (action === 'delete' && confirm('Удалить запись?')) {
+  if (action === 'delete' && confirm(translateText('Удалить запись?'))) {
     const idx = list.findIndex((x) => x.id === v);
     if (idx >= 0) list.splice(idx, 1);
   }
@@ -422,7 +423,7 @@ export function historyAction(id, action, v) {
       );
     }
   }
-  if (action === 'capsuleLayout' && entry?.layout && confirm('Вернуть стол из капсулы?')) {
+  if (action === 'capsuleLayout' && entry?.layout && confirm(translateText('Вернуть стол из капсулы?'))) {
     checkpoint('Перед открытием капсулы');
     restoreLayout(entry.layout);
   }

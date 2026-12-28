@@ -1,5 +1,6 @@
 // KarrentaOS 6.0 — «Мозаика» (mos-gallery) и «Контур» (knt-gallery) для Галереи.
 // Состояние и обработчики остаются в gallery.js.
+import { formatDateLocale } from '../core/i18n.js';
 
 function fileActions(file, prefix, icon) {
   const edit = file.type === 'image'
@@ -28,7 +29,7 @@ function emptyState(prefix, icon) {
 function detailsPanel(file, prefix, esc, api) {
   const kb = Math.max(1, Math.round((file.src || '').length * 0.75 / 1024));
   const created = file.created
-    ? `<div><dt>Добавлено</dt><dd>${esc(new Date(file.created).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }))}</dd></div>`
+    ? `<div><dt>Добавлено</dt><dd>${esc(formatDateLocale(new Date(file.created), { day: 'numeric', month: 'long', year: 'numeric' }))}</dd></div>`
     : '';
   const path = api.fs.path(file.id).replace('/home/guest', 'K:');
   return `<aside class="${prefix}-info" aria-label="Сведения об изображении">

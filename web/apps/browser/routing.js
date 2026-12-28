@@ -1,6 +1,6 @@
 const INTERNAL_PAGES = {
   start: 'Новая вкладка',
-  'whats-new': 'Обзор 6.0',
+  'whats-new': 'Обзор 6.2',
   museum: 'Музей KarrentaOS',
   guide: 'Руководство',
   discover: 'Karrenta',

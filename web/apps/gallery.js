@@ -1,5 +1,6 @@
 import { activeFiles, local, api } from './shared.js';
 import { icon, esc } from '../ui/icons.js';
+import { formatDateLocale } from '../core/i18n.js';
 import { art } from './files/index.js';
 import { skyEmpty } from '../ui/empty.js';
 import { renderGalleryModern } from './gallery-modern.js';
@@ -24,7 +25,7 @@ export function renderGallery() {
   const zoom = g.zoom || 1;
   return `<div class="air-gallery viewer ${g.info ? 'with-info' : ''}">
     <div class="air-gallery-body"><div class="air-gallery-stage gallery-stage"><button class="air-gallery-arrow left" data-action="gallery-prev" aria-label="Предыдущее">${icon('back')}</button><div class="air-gallery-photo" style="--zoom:${zoom};--rot:${g.rotate || 0}deg">${art(file)}</div><button class="air-gallery-arrow right" data-action="gallery-next" aria-label="Следующее">${icon('chevron')}</button></div>
-    ${g.info ? `<aside class="air-gallery-info"><h3>Сведения</h3><dl><div><dt>Имя</dt><dd>${esc(file.name)}</dd></div><div><dt>Тип</dt><dd>${file.type === 'art' ? 'Встроенный рисунок' : 'Изображение'}</dd></div><div><dt>Размер</dt><dd>${Math.max(1, Math.round((file.src || '').length * .75 / 1024))} КБ</dd></div>${file.created ? `<div><dt>Добавлено</dt><dd>${new Date(file.created).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>` : ''}<div><dt>Путь</dt><dd>${esc(api.fs.path(file.id).replace('/home/guest', 'K:'))}</dd></div></dl></aside>` : ''}</div>
+    ${g.info ? `<aside class="air-gallery-info"><h3>Сведения</h3><dl><div><dt>Имя</dt><dd>${esc(file.name)}</dd></div><div><dt>Тип</dt><dd>${file.type === 'art' ? 'Встроенный рисунок' : 'Изображение'}</dd></div><div><dt>Размер</dt><dd>${Math.max(1, Math.round((file.src || '').length * .75 / 1024))} КБ</dd></div>${file.created ? `<div><dt>Добавлено</dt><dd>${formatDateLocale(new Date(file.created), { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>` : ''}<div><dt>Путь</dt><dd>${esc(api.fs.path(file.id).replace('/home/guest', 'K:'))}</dd></div></dl></aside>` : ''}</div>
     <header class="air-gallery-bar" role="toolbar" aria-label="Просмотр"><div class="air-island"><button class="icon-button" data-action="gallery-grid" aria-label="Все изображения" title="Все изображения">${icon('grid')}</button><div class="air-gallery-title"><b>${esc(file.name)}</b><small>${local.gallery.index + 1} из ${images.length}</small></div></div>
       <div class="air-island"><button class="icon-button" data-action="gallery-zoom" data-id="-1" aria-label="Уменьшить">${icon('minus')}</button><span class="air-zoom">${Math.round(zoom * 100)} %</span><button class="icon-button" data-action="gallery-zoom" data-id="1" aria-label="Увеличить">${icon('plus')}</button><button class="icon-button" data-action="gallery-rotate" aria-label="Повернуть" title="Повернуть">${icon('rotateRight')}</button></div>
       <div class="air-island">${actions}<button class="icon-button" data-action="gallery-info" aria-label="Сведения" title="Сведения" aria-pressed="${Boolean(g.info)}">${icon('info')}</button></div></header>

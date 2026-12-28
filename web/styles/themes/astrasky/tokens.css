@@ -2,7 +2,7 @@
    Днём — прозрачная лазурь и белые облака, ночью — глубокая синева со звёздами и полярным сиянием.
    Материал «эфир»: светлое матовое стекло с тонкой светящейся кромкой и мягкой тенью от неба.
    Общие токены --kos-* читает основа (styles/base/): другая тема задаёт их по-своему. */
-:root { font-family: var(--user-font, 'Manrope', 'Segoe UI Variable', 'Segoe UI', sans-serif); }
+:root { font-family: var(--user-font, 'Manrope', 'Onest', 'Roboto', 'Segoe UI Variable', 'Segoe UI', sans-serif); }
 #desktop {
   /* Палитра AstraSky */
   --as-sky-1: #dbe7ff;
@@ -39,7 +39,7 @@
   --as-shadow-md: 0 2px 6px -1px rgba(22, 32, 90, .08), 0 12px 28px -8px rgba(22, 32, 90, .16);
   --as-shadow-lg: 0 24px 64px -18px rgba(22, 34, 110, calc(.16 + var(--window-shadow, .6) * .26)), 0 8px 22px -10px rgba(22, 34, 110, calc(.08 + var(--window-shadow, .6) * .14));
   --as-blur: var(--glass-blur, 26px);
-  --as-display: 'Unbounded', 'Manrope', 'Segoe UI Variable Display', sans-serif;
+  --as-display: 'Unbounded', 'Onest', 'Roboto', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
   --as-r-xs: 7px;
   --as-r-sm: 10px;
   --as-r-md: 14px;
@@ -208,3 +208,5 @@
 #desktop[data-font-weight="bold"] { font-weight: 550; }
 #desktop[data-letter="wide"] { letter-spacing: .012em; }
 #desktop[data-text-rendering="crisp"] { -webkit-font-smoothing: antialiased; }
+/* Татарский язык (ӘәӨөҮүҖҗҢңҺһ): Unbounded не содержит расширенную кириллицу — переключаем display-гарнитуру на Onest/Roboto. */
+html[lang="tt"] #desktop { --as-display: 'Onest', 'Roboto', 'Segoe UI Variable Display', 'Segoe UI', sans-serif; }

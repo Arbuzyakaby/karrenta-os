@@ -1,5 +1,15 @@
 import { release } from '../core/release.js';
-import { age, day, anniversaryDate, orbitSrc, palettes } from './common.js';
+import {
+  age,
+  day,
+  anniversaryDate,
+  orbitSrc,
+  orbitBitmapKey,
+  pinOrbitBitmapKey,
+  getCachedOrbitBitmap,
+  rasterizeOrbit,
+  palettes,
+} from './common.js';
 import { museum, museumAction, museumPage, museumChange } from './museum.js';
 import {
   moments,
@@ -99,7 +109,8 @@ export function setupEdition(api) {
   function bind(id, el) {
     if (id === 'board') bindBoard(el);
     el.onclick = async (e) => {
-      const b = e.target.closest('[data-an]');
+      const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+      const b = target?.closest('[data-an]');
       if (!b) return;
       const { an: a, value: v } = b.dataset;
       try {
@@ -113,6 +124,7 @@ export function setupEdition(api) {
       }
     };
     el.oninput = (e) => {
+      if (!(e.target instanceof Element)) return;
       if (e.target.closest('.an-compare')) e.target.parentElement.style.setProperty('--pos', e.target.value + '%');
       if (id === 'shelf' && e.target.matches('[data-shelf-search]')) {
         setShelfQuery(e.target.value);
@@ -174,38 +186,165 @@ export function setupEdition(api) {
 
   wireShell(api);
 
-  let idle = Date.now();
+  let idle = Date.now(),
+    asleep = false;
   function awake() {
     idle = Date.now();
-    root().classList.remove('an-asleep');
+    if (asleep) {
+      asleep = false;
+      root()?.classList.remove('an-asleep');
+    }
   }
   for (const name of ['pointermove', 'pointerdown', 'keydown'])
     document.addEventListener(name, awake, { passive: true });
 
+  // Isolated GPU-composited leaf layer for orbital wallpapers (pre-rasterized bitmap, zero SVG re-rasterization
+  // and zero style invalidation on #desktop descendants during pointer drift).
+  let orbitLayer = null,
+    orbitDrift = null,
+    orbitScene = null,
+    orbitLive = false,
+    orbitToken = 0,
+    lastOrbitKey = '',
+    activeOrbitIdx = 0,
+    activeOrbitPalette = null,
+    saverSet = false,
+    driftFrame = 0,
+    driftClientX = 0,
+    lastDriftPx = null,
+    resizeTimer = 0;
+
+  function ensureOrbitLayer(desktopEl) {
+    if (orbitLayer && orbitLayer.isConnected && desktopEl.contains(orbitLayer)) return orbitLayer;
+    orbitLayer = document.createElement('div');
+    orbitLayer.className = 'an-orbit-layer';
+    orbitLayer.setAttribute('aria-hidden', 'true');
+    orbitLayer.hidden = true;
+    orbitDrift = document.createElement('div');
+    orbitDrift.className = 'an-orbit-drift';
+    orbitScene = document.createElement('div');
+    orbitScene.className = 'an-orbit-scene';
+    orbitDrift.append(orbitScene);
+    orbitLayer.append(orbitDrift);
+    desktopEl.prepend(orbitLayer);
+    return orbitLayer;
+  }
+
+  function resetOrbitDrift() {
+    if (driftFrame) {
+      cancelAnimationFrame(driftFrame);
+      driftFrame = 0;
+    }
+    lastDriftPx = null;
+    if (orbitDrift) orbitDrift.style.transform = '';
+  }
+
+  function syncOrbitBitmap(desktopEl, idx, customPalette) {
+    const palette = customPalette || palettes[idx] || palettes[0];
+    activeOrbitIdx = idx;
+    activeOrbitPalette = palette;
+    const key = orbitBitmapKey(idx, palette);
+    pinOrbitBitmapKey(key);
+    const cached = getCachedOrbitBitmap(idx, palette);
+    if (key === lastOrbitKey && orbitLayer?.dataset.raster === 'true' && cached) return;
+    lastOrbitKey = key;
+    const token = ++orbitToken;
+    if (cached) {
+      orbitScene.style.backgroundImage = `url("${cached}")`;
+      orbitLayer.dataset.raster = 'true';
+      return;
+    }
+    orbitScene.style.backgroundImage = `url("${orbitSrc(idx, palette)}")`;
+    orbitLayer.dataset.raster = 'false';
+    rasterizeOrbit(idx, palette).then((blobUrl) => {
+      if (token !== orbitToken || desktopEl.dataset.orbitLayer !== 'true' || !orbitLayer || !orbitScene) return;
+      if (blobUrl) {
+        orbitScene.style.backgroundImage = `url("${blobUrl}")`;
+        orbitLayer.dataset.raster = 'true';
+      }
+    });
+  }
+
   document.addEventListener('kos-appearance', () => {
     const s = state.settings,
       el = root(),
-      wall = el.dataset.wallpaper;
+      wall = el?.dataset.wallpaper || '';
+    if (!el) return;
     const favicon = document.querySelector('link[rel=icon]');
     const path = s.design === 'heritage' ? './assets/museum/1.svg' : './favicon.svg';
     if (favicon?.getAttribute('href') !== path) favicon?.setAttribute('href', path);
-    const motion = s.motion && s.powerMode !== 'saver' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = s.motion && s.powerMode !== 'saver' && !reduced;
+    const isOrbit = !s.customWallpaper && wall.startsWith('orbit');
+    const live = Boolean(motion && d.live && isOrbit);
     el.classList.toggle('an-festive', !!d.festive || anniversaryDate());
     el.classList.toggle('an-classic', !!d.classic && s.design === 'heritage');
-    el.classList.toggle('an-live', motion && d.live && wall.startsWith('orbit'));
-    if (!s.customWallpaper && wall.startsWith('orbit'))
-      el.style.setProperty('--wallpaper-image', `url("${orbitSrc(+wall.slice(5), d.custom || undefined)}")`);
-    el.style.setProperty('--an-saver', `url("${orbitSrc()}")`);
+    el.classList.toggle('an-live', live);
+    orbitLive = live;
+    if (!live) resetOrbitDrift();
+    if (isOrbit) {
+      ensureOrbitLayer(el);
+      el.dataset.orbitLayer = 'true';
+      orbitLayer.hidden = false;
+      syncOrbitBitmap(el, +wall.slice(5) || 0, d.custom || undefined);
+    } else {
+      pinOrbitBitmapKey(null);
+      delete el.dataset.orbitLayer;
+      if (orbitLayer) {
+        orbitLayer.hidden = true;
+        orbitLayer.dataset.raster = 'false';
+      }
+      lastOrbitKey = '';
+      orbitToken++;
+    }
+    if (!saverSet) {
+      el.style.setProperty('--an-saver', `url("${orbitSrc()}")`);
+      saverSet = true;
+    }
   });
 
   document.addEventListener(
     'pointermove',
     (e) => {
-      if (root().classList.contains('an-live'))
-        root().style.setProperty('--an-drift', (e.clientX / innerWidth - 0.5) * 3 + '%');
+      if (!orbitLive || !orbitDrift || document.hidden) return;
+      const el = root();
+      if (!el || el.classList.contains('is-dragging') || el.classList.contains('is-resizing')) return;
+      driftClientX = e.clientX;
+      if (driftFrame) return;
+      driftFrame = requestAnimationFrame(() => {
+        driftFrame = 0;
+        if (!orbitLive || !orbitDrift || document.hidden) return;
+        const desktopEl = root();
+        if (!desktopEl || desktopEl.classList.contains('is-dragging') || desktopEl.classList.contains('is-resizing'))
+          return;
+        const w = innerWidth || 1;
+        const px = Math.round(((driftClientX / w - 0.5) * 0.03 * w) * 2) / 2;
+        if (px === lastDriftPx) return;
+        lastDriftPx = px;
+        orbitDrift.style.transform = `translate3d(${px}px, 0, 0)`;
+      });
     },
     { passive: true },
   );
+
+  if (typeof addEventListener === 'function') {
+    addEventListener(
+      'resize',
+      () => {
+        const el = root();
+        if (!el || el.dataset.orbitLayer !== 'true') return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const cur = root();
+          if (cur?.dataset.orbitLayer === 'true' && activeOrbitPalette) {
+            syncOrbitBitmap(cur, activeOrbitIdx, activeOrbitPalette);
+          }
+        }, 250);
+      },
+      { passive: true },
+    );
+  }
 
   const first = d.version !== release.version;
   remember();
@@ -221,7 +360,7 @@ export function setupEdition(api) {
     if (first || d.festive || anniversaryDate()) {
       const wrap = document.createElement('div');
       wrap.className = 'an-welcome-wrap';
-      wrap.innerHTML = `<button type="button" class="an-welcome"><strong>KarrentaOS 26.12 GA</strong><span>${anniversaryDate() ? 'С днём рождения, KarrentaOS!' : 'Полный выпуск: 12 приложений, KNFS 2 и 168 виджетов.'}</span><b>Открыть Музей →</b></button><button type="button" class="an-dismiss" aria-label="Скрыть приветствие">×</button>`;
+      wrap.innerHTML = `<button type="button" class="an-welcome"><strong>KarrentaOS 6.2 «International»</strong><span>${anniversaryDate() ? 'С днём рождения, KarrentaOS!' : 'Международное обновление: 6 языков системы, обновлённая шапка Настроек и 60 FPS для обоев с орбитами.'}</span><b>Открыть Музей →</b></button><button type="button" class="an-dismiss" aria-label="Скрыть приветствие">×</button>`;
       const close = () => wrap.remove();
       wrap.querySelector('.an-dismiss').onclick = close;
       wrap.querySelector('.an-welcome').onclick = () => {
@@ -244,7 +383,10 @@ export function setupEdition(api) {
         x.last = day();
         runRule(x);
       }
-    if (d.idle && Date.now() - idle > d.idle * 60000) root().classList.add('an-asleep');
+    if (d.idle && Date.now() - idle > d.idle * 60000) {
+      asleep = true;
+      root().classList.add('an-asleep');
+    }
     if (d.track && document.visibilityState === 'visible' && document.querySelector('.window-ide.active'))
       d.ideSeconds++;
     document.querySelectorAll('[data-age]').forEach((t) => (t.textContent = age()));
@@ -259,6 +401,10 @@ export function setupEdition(api) {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      if (driftFrame) {
+        cancelAnimationFrame(driftFrame);
+        driftFrame = 0;
+      }
       remember();
       api.persist();
     }
@@ -266,7 +412,7 @@ export function setupEdition(api) {
 
   let pending;
   document.addEventListener('input', (e) => {
-    if (!e.target.matches('[data-field="note-body"],[data-field="note-title"]')) return;
+    if (!(e.target instanceof Element) || !e.target.matches('[data-field="note-body"],[data-field="note-title"]')) return;
     clearTimeout(pending);
     pending = setTimeout(() => {
       remember();

@@ -3,16 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="KarrentaOS 6.0 — полный обзор: 18 приложений с нуля, ядро на Rust, Студия кода (IDE), встроенный браузер, Игры, живая телеметрия, 3 языка дизайна, новые Dock-панели, Агент 6.0 и полная локализация RU/EN.">
-  <title>KarrentaOS 6.0 — Обзор релиза</title>
+  <meta name="description" content="KarrentaOS 6.2 International — 6 языков (русский, английский, белорусский, украинский, испанский, татарский), исправленная шапка Настроек, 60 FPS для обоев с орбитами, KNFS 2, 168 виджетов и ядро на Rust.">
+  <title>KarrentaOS 6.2 «International» — Обзор релиза</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <style>
+    @font-face {
+      font-family: "RobotoLocal";
+      src: url("./assets/roboto/cyrillic-ext.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+    }
     @font-face {
       font-family: "RobotoLocal";
       src: url("./assets/roboto/cyrillic.woff2") format("woff2");
       font-weight: 100 900;
       font-display: swap;
       unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    }
+    @font-face {
+      font-family: "RobotoLocal";
+      src: url("./assets/roboto/latin-ext.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
     }
     @font-face {
       font-family: "RobotoLocal";
@@ -82,6 +96,32 @@
       --backdrop: blur(22px) saturate(1.6);
     }
 
+    html[data-design="heritage"] {
+      --accent: #1f5c54;
+      --accent-2: #2f8578;
+      --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+      --accent-strong: #15453f;
+      --accent-text: #ffffff;
+      --bg: #e2edea;
+      --bg-2: #d3e4df;
+      --surface: rgba(246, 251, 250, 0.76);
+      --surface-2: rgba(232, 243, 240, 0.62);
+      --text: #162e2c;
+      --muted: #3f5e5a;
+      --line: rgba(31, 92, 84, 0.18);
+      --shadow: 0 8px 28px rgba(17, 52, 48, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      --shadow-lg: 0 24px 58px rgba(17, 52, 48, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --radius: 14px;
+      --radius-lg: 18px;
+      --pill: 10px;
+      --nav-bg: rgba(226, 237, 234, 0.78);
+      --backdrop: blur(20px) saturate(1.45);
+    }
+
+    html[data-lang="tt"] {
+      --font: "RobotoLocal", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
     html[data-dark="1"] {
       --bg: #0d1117;
       --bg-2: #141a24;
@@ -112,6 +152,23 @@
       --shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255,255,255,0.12);
       --nav-bg: rgba(9, 19, 38, 0.68);
     }
+    html[data-design="heritage"][data-dark="1"] {
+      --accent: #8fe0cf;
+      --accent-2: #4cc2ad;
+      --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+      --accent-strong: #a7ebdd;
+      --accent-text: #0c1f1d;
+      --bg: #112220;
+      --bg-2: #172e2b;
+      --surface: rgba(23, 46, 43, 0.72);
+      --surface-2: rgba(30, 58, 54, 0.56);
+      --text: #ebf7f4;
+      --muted: #a1c4bd;
+      --line: rgba(143, 224, 207, 0.22);
+      --shadow: 0 10px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(235, 247, 244, 0.10);
+      --shadow-lg: 0 26px 62px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(235, 247, 244, 0.12);
+      --nav-bg: rgba(17, 34, 32, 0.78);
+    }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -137,6 +194,22 @@
         radial-gradient(900px 520px at 18% -4%, rgba(37, 99, 235, 0.34), transparent 65%),
         radial-gradient(760px 460px at 86% 6%, rgba(124, 58, 237, 0.28), transparent 62%),
         radial-gradient(700px 500px at 50% 98%, rgba(6, 182, 212, 0.18), transparent 64%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+    html[data-design="heritage"] body {
+      background:
+        radial-gradient(860px 500px at 14% -4%, rgba(47, 133, 120, 0.20), transparent 64%),
+        radial-gradient(760px 460px at 88% 8%, rgba(31, 92, 84, 0.14), transparent 62%),
+        radial-gradient(700px 480px at 50% 96%, rgba(143, 224, 207, 0.24), transparent 64%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+    html[data-design="heritage"][data-dark="1"] body {
+      background:
+        radial-gradient(860px 500px at 16% -4%, rgba(31, 92, 84, 0.34), transparent 64%),
+        radial-gradient(760px 460px at 86% 6%, rgba(143, 224, 207, 0.14), transparent 62%),
+        radial-gradient(700px 480px at 50% 96%, rgba(20, 72, 66, 0.28), transparent 64%),
         var(--bg);
       background-attachment: fixed;
     }
@@ -444,10 +517,10 @@
       font-size: 15px;
     }
 
-    /* 3 Design Languages + Docks */
+    /* 4 Design Languages + Docks */
     .themes-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
     }
     .theme-card {
@@ -486,6 +559,7 @@
     .dp-mosaic { background: linear-gradient(135deg, #1b3f86, #0d224f); }
     .dp-material { background: linear-gradient(135deg, #e7ecfb, #d6e4ff); }
     .dp-astrasky { background: linear-gradient(135deg, #3b82f6, #0ea5e9 55%, #6366f1); }
+    .dp-heritage { background: linear-gradient(135deg, #1f5c54, #2f8578 58%, #8fe0cf); }
 
     .mini-dock {
       display: flex;
@@ -531,6 +605,20 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.18);
     }
     .mini-dock.air i { border-radius: 9px; background: rgba(255,255,255,0.35); border: 1px solid rgba(255,255,255,0.5); }
+    .mini-dock.her {
+      width: 100%;
+      justify-content: space-between;
+      background: rgba(226, 237, 234, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.80);
+      backdrop-filter: blur(14px);
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(17, 52, 48, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .mini-dock.her i {
+      border-radius: 7px;
+      color: #ebf7f4;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
 
     /* M3 Expressive Interactive Playground */
     .playground {
@@ -641,7 +729,7 @@
       padding: 3px 9px;
       border-radius: 999px;
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
       font-size: 12px;
       font-weight: 700;
     }
@@ -774,7 +862,7 @@
     }
     .filter-btn.active {
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
       border-color: var(--accent);
     }
     .apps-grid {
@@ -903,6 +991,9 @@
       margin-top: 6px;
     }
 
+    @media (max-width: 1080px) {
+      .themes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 960px) {
       .hero-card { grid-template-columns: 1fr; }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -936,7 +1027,7 @@
           <path d="M49.5 8.2Q50.4 14.1 56.3 15Q50.4 15.9 49.5 21.8Q48.6 15.9 42.7 15Q48.6 14.1 49.5 8.2Z" fill="#fff"/>
         </svg>
         <span>Karrenta<b>OS</b></span>
-        <span class="brand-ver">6.0.0</span>
+        <span class="brand-ver">6.2.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Разделы">
@@ -952,11 +1043,16 @@
           <button type="button" data-set-design="mosaic" data-i18n="theme_mosaic">Мозаика</button>
           <button type="button" data-set-design="material" data-i18n="theme_kontur">Контур</button>
           <button type="button" data-set-design="astrasky">AstraSky</button>
+          <button type="button" data-set-design="heritage">Heritage</button>
         </div>
         <button type="button" class="icon-toggle" id="darkToggle" title="Light / Dark" aria-label="Toggle dark mode">☾</button>
         <div class="seg" role="group" aria-label="Language">
           <button type="button" data-set-lang="ru">RU</button>
           <button type="button" data-set-lang="en">EN</button>
+          <button type="button" data-set-lang="be">BE</button>
+          <button type="button" data-set-lang="uk">UK</button>
+          <button type="button" data-set-lang="es">ES</button>
+          <button type="button" data-set-lang="tt">TT</button>
         </div>
         <a class="btn btn-primary btn-sm external-only" href="./index.html" data-i18n="cta_launch_sm">Запустить ОС</a>
       </div>
@@ -967,13 +1063,13 @@
     <section class="hero">
       <div class="hero-card">
         <div>
-          <span class="hero-kicker" data-i18n="hero_kicker">Стабильный релиз · 27 декабря 2026</span>
-          <h1 data-i18n-html="hero_title">KarrentaOS <span>6.0</span> — всё с нуля и на Rust.</h1>
+          <span class="hero-kicker" data-i18n="hero_kicker">Стабильный релиз · 29 декабря 2026 · 6.2 International</span>
+          <h1 data-i18n-html="hero_title">KarrentaOS <span>6.2</span> «International» — на шести языках.</h1>
           <p class="hero-lead" data-i18n="hero_lead">
-            Все 18 приложений переписаны с нуля под «Мозаику» и «Контур», добавлены Студия кода (IDE), встроенный браузер и Игры, полностью переделаны три Dock-панели, запущена живая телеметрия с точным учётом ядер и потоков, встроен ИИ-агент 6.0 и полная английская локализация.
+            Возвращение к нумерации 6.x с полной локализацией на 6 языков (русский, английский, белорусский, украинский, испанский и татарский), исправленной шапкой Настроек во всех четырёх оформлениях и плавными 60 FPS на обоях с орбитами.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary external-only" href="./index.html" data-ripple data-i18n="hero_open">Открыть KarrentaOS 6.0</a>
+            <a class="btn btn-primary external-only" href="./index.html" data-ripple data-i18n="hero_open">Открыть KarrentaOS 6.2</a>
             <a class="btn btn-soft external-only" href="./downloads/karrenta-windows.zip" download data-ripple data-i18n="hero_download">Скачать для Windows (.zip)</a>
             <a class="btn btn-soft" href="#features" data-ripple data-i18n="hero_explore">Что нового ↓</a>
           </div>
@@ -1007,16 +1103,16 @@
             <span class="chip">Prism-K Logo</span>
             <span class="chip">Rust Core</span>
             <span class="chip">M3 Expressive</span>
-            <span class="chip">RU / EN</span>
+            <span class="chip">RU · EN · BE · UK · ES · TT</span>
           </div>
         </div>
       </div>
 
       <div class="metrics">
         <div class="metric"><b>18</b><span data-i18n="m_apps">приложений с нуля</span></div>
-        <div class="metric"><b>3</b><span data-i18n="m_designs">языка дизайна и дока</span></div>
-        <div class="metric"><b>~10 МБ</b><span data-i18n="m_ram">ОЗУ сервера на Rust</span></div>
-        <div class="metric"><b>1 020+</b><span data-i18n="m_i18n">ключей RU / EN</span></div>
+        <div class="metric"><b>4</b><span data-i18n="m_designs">языка дизайна и дока</span></div>
+        <div class="metric"><b>~10 MB</b><span data-i18n="m_ram">ОЗУ сервера на Rust</span></div>
+        <div class="metric"><b>1 764+</b><span data-i18n="m_i18n">ключей · 6 языков</span></div>
         <div class="metric"><b>0</b><span data-i18n="m_crates">новых Cargo-зависимостей</span></div>
       </div>
     </section>
@@ -1025,8 +1121,8 @@
       <div class="sec-head">
         <div>
           <p class="sec-eyebrow" data-i18n="ds_eye">Дизайн-системы и Dock</p>
-          <h2 data-i18n="ds_title">Три характера. Три новых дока.</h2>
-          <p data-i18n="ds_sub">Нажмите на любую карточку — весь этот сайт мгновенно переключится в выбранный язык дизайна, как сама KarrentaOS 6.0.</p>
+          <h2 data-i18n="ds_title">Четыре характера. Новые доки.</h2>
+          <p data-i18n="ds_sub">Нажмите на любую карточку — весь этот сайт мгновенно переключится в Мозаику, Контур, AstraSky или Heritage, как сама KarrentaOS 6.2.</p>
         </div>
       </div>
       <div class="themes-grid">
@@ -1077,6 +1173,24 @@
           <div>
             <h3>AstraSky</h3>
             <p data-i18n="t_air_p">Живое небо и Liquid Celestial Glass Dock: светящаяся кромка, стеклянная глубина и плавный параллакс в дневном и ночном режимах.</p>
+          </div>
+        </button>
+
+        <button type="button" class="theme-card" data-set-design="heritage">
+          <div class="dock-preview dp-heritage">
+            <div class="mini-dock her">
+              <div style="display:flex;gap:6px">
+                <i style="background:#162e2c">K</i>
+                <i style="background:#1f5c54">F</i>
+                <i style="background:#2f8578">B</i>
+                <i style="background:#0f766e">I</i>
+              </div>
+              <span style="font:600 10px var(--mono);color:#162e2c">16:00</span>
+            </div>
+          </div>
+          <div>
+            <h3>Heritage</h3>
+            <p data-i18n="t_her_p">Минеральное матовое бирюзовое стекло: спокойный Aero-ренессанс с тактильной окантовкой, мягкой глубиной и классической панелью задач.</p>
           </div>
         </button>
       </div>
@@ -1131,7 +1245,7 @@
     <section class="block" id="features">
       <div class="sec-head">
         <div>
-          <p class="sec-eyebrow" data-i18n="ft_eye">Флагманы KarrentaOS 6.0</p>
+          <p class="sec-eyebrow" data-i18n="ft_eye">Флагманы KarrentaOS 6.2</p>
           <h2 data-i18n="ft_title">Большое обновление системы</h2>
         </div>
       </div>
@@ -1141,9 +1255,9 @@
           <h3 data-i18n="f_ide_h">Студия кода (IDE) на Rust</h3>
           <p data-i18n="f_ide_p">Полноценная среда разработки прямо внутри ОС: дерево проектов, стартовые шаблоны (JS, Python, Rust, HTML), подсветка синтаксиса, номера строк, оглавление символов, глобальный поиск, форматтер, диагностика и реальный запуск кода через Rust-сервер с живым HTML-предпросмотром.</p>
           <pre class="code-sample"><span class="kw">fn</span> main() {
-    <span class="kw">let</span> os = <span class="st">"KarrentaOS 6.0"</span>;
-    <span class="cm">// Запуск прямо из окна Студии кода или Агентом</span>
-    println!(<span class="st">"Привет из {os}!"</span>);
+    <span class="kw">let</span> os = <span class="st">"KarrentaOS 6.2"</span>;
+    <span class="cm" data-i18n="code_cm">// Запуск прямо из окна Студии кода или Агентом</span>
+    println!(<span class="st" data-i18n="code_hi">"Привет из {os}!"</span>);
 }</pre>
           <div class="bento-tags">
             <span class="tag">/ide/run</span>
@@ -1176,7 +1290,7 @@
 
         <article class="bento-card span-4">
           <span class="b-ico t-amber">⚡</span>
-          <h3 data-i18n="f_ag_h">ИИ-агент 6.0</h3>
+          <h3 data-i18n="f_ag_h">ИИ-агент 6.2</h3>
           <p data-i18n="f_ag_p">12 новых инструментов: пишет, ищет, проверяет и запускает код в Студии кода, ищет и читает статьи в Браузере, открывает Игры, снимает живую телеметрию, закрепляет заметки по шаблонам и управляет языком и темами.</p>
           <div class="bento-tags">
             <span class="tag">ide_run</span><span class="tag">browser_read</span><span class="tag">telemetry_snapshot</span>
@@ -1261,7 +1375,7 @@
             <div class="perf-bar"><i style="width:82%"></i></div>
           </div>
           <div class="perf-row">
-            <div class="perf-head"><span data-i18n="rs_lang">Полнота английской локализации</span><span>100%</span></div>
+            <div class="perf-head"><span data-i18n="rs_lang">Полнота 6-язычной локализации</span><span>100%</span></div>
             <div class="perf-bar"><i style="width:100%"></i></div>
           </div>
         </div>
@@ -1272,7 +1386,7 @@
       <div class="sec-head">
         <div>
           <p class="sec-eyebrow" data-i18n="cl_eye">Журнал изменений</p>
-          <h2 data-i18n="cl_title">Что вошло в KarrentaOS 6.0.0</h2>
+          <h2 data-i18n="cl_title">Что вошло в KarrentaOS 6.2.0 «International»</h2>
         </div>
       </div>
       <div class="changelog">
@@ -1284,11 +1398,11 @@
   <footer class="container site-foot">
     <div class="foot-card">
       <div>
-        <strong style="font-size:18px" data-i18n="ft_cta_h">Попробуйте KarrentaOS 6.0 прямо сейчас</strong>
-        <div class="foot-meta" data-i18n="ft_cta_p">© 2026 Karrenta · Все данные хранятся локально в KNFS на вашем устройстве.</div>
+        <strong style="font-size:18px" data-i18n="ft_cta_h">Попробуйте KarrentaOS 6.2 прямо сейчас</strong>
+        <div class="foot-meta" data-i18n="ft_cta_p">© 2026 Karrenta · Все данные хранятся локально в KNFS 2 на вашем устройстве.</div>
       </div>
       <div class="hero-actions">
-        <a class="btn btn-primary external-only" href="./index.html" data-ripple data-i18n="hero_open">Открыть KarrentaOS 6.0</a>
+        <a class="btn btn-primary external-only" href="./index.html" data-ripple data-i18n="hero_open">Открыть KarrentaOS 6.2</a>
         <a class="btn btn-soft external-only" href="./downloads/karrenta-windows.zip" download data-ripple data-i18n="hero_download">Скачать для Windows (.zip)</a>
       </div>
     </div>
@@ -1296,54 +1410,201 @@
 
   <script>
     const APPS = [
-      { id: 'files', cat: 'work', c: '#2563eb', g: 'F', ru: ['Проводник', 'Вкладки, 8 видов, диск Karrenta (K:), диски Windows и перетаскивание.'], en: ['Files', 'Tabs, 8 views, Karrenta (K:) drive, Windows drives, and drag-and-drop.'] },
-      { id: 'notes', cat: 'work', c: '#d97706', g: 'N', ru: ['Блокнот 2.0', 'Markdown Сплит, 5 шаблонов, #теги, чек-листы, поиск/замена и экспорт.'], en: ['Notes 2.0', 'Markdown Split, 5 templates, #tags, checklists, find/replace, and export.'] },
-      { id: 'tasks', cat: 'work', c: '#0f766e', g: '✓', ru: ['Мои планы', 'Кольцо прогресса, списки Сегодня / Позже / Когда-нибудь.'], en: ['My Plans', 'Progress ring with Today, Later, and Someday lists.'] },
-      { id: 'calendar', cat: 'work', c: '#e11d48', g: 'C', ru: ['Календарь', 'Месяц, неделя и день с цветными метками и редактированием событий.'], en: ['Calendar', 'Month, week, and day views with colored event markers.'] },
-      { id: 'focus', cat: 'work', c: '#7c3aed', g: '◎', ru: ['Фокус', 'Таймер Помодоро с кольцом прогресса, статистикой и исправленным учётом.'], en: ['Focus', 'Pomodoro timer with progress ring, stats, and accurate long sessions.'] },
-      { id: 'calc', cat: 'work', c: '#334155', g: '=', ru: ['Калькулятор 2.0', 'Обычный, научный, программист 64-бит и конвертер на движке Rust.'], en: ['Calculator 2.0', 'Standard, scientific, 64-bit programmer, and converter powered by Rust.'] },
+      {
+        id: 'files', cat: 'work', c: '#2563eb', g: 'F',
+        ru: ['Проводник', 'Вкладки, 8 видов, диск Karrenta (K:), диски Windows и перетаскивание.'],
+        en: ['Files', 'Tabs, 8 views, Karrenta (K:) drive, Windows drives, and drag-and-drop.'],
+        be: ['Праваднік', 'Укладкі, 8 відаў, дыск Karrenta (K:), дыскі Windows і перацягванне.'],
+        uk: ['Провідник', 'Вкладки, 8 виглядів, диск Karrenta (K:), диски Windows і перетягування.'],
+        es: ['Archivos', 'Pestañas, 8 vistas, unidad Karrenta (K:), discos de Windows y arrastrar y soltar.'],
+        tt: ['Файллар', 'Кушымча битләр, 8 күренеш, Karrenta (K:) дискы, Windows дисклары һәм сөйрәп күчерү.'],
+      },
+      {
+        id: 'notes', cat: 'work', c: '#d97706', g: 'N',
+        ru: ['Блокнот 2.0', 'Markdown Сплит, 5 шаблонов, #теги, чек-листы, поиск/замена и экспорт.'],
+        en: ['Notes 2.0', 'Markdown Split, 5 templates, #tags, checklists, find/replace, and export.'],
+        be: ['Нататнік 2.0', 'Markdown Спліт, 5 шаблонаў, #тэгі, чэк-лісты, пошук/замена і экспарт.'],
+        uk: ['Нотатник 2.0', 'Markdown Спліт, 5 шаблонів, #теги, чек-листи, пошук/заміна та експорт.'],
+        es: ['Notas 2.0', 'Markdown dividido, 5 plantillas, #etiquetas, listas, buscar/reemplazar y exportar.'],
+        tt: ['Язмалар 2.0', 'Markdown бүленеше, 5 үрнәк, #теглар, чек-листлар, эзләү/алыштыру һәм экспорт.'],
+      },
+      {
+        id: 'tasks', cat: 'work', c: '#0f766e', g: '✓',
+        ru: ['Мои планы', 'Кольцо прогресса, списки Сегодня / Позже / Когда-нибудь.'],
+        en: ['My Plans', 'Progress ring with Today, Later, and Someday lists.'],
+        be: ['Мае планы', 'Кальцо прагрэсу, спісы Сёння / Пазней / Калі-небудзь.'],
+        uk: ['Мої плани', 'Кільце прогресу, списки Сьогодні / Пізніше / Колись.'],
+        es: ['Mis planes', 'Anillo de progreso con listas Hoy, Más tarde y Algún día.'],
+        tt: ['Планнарым', 'Прогресс боҗрасы, Бүген / Соңрак / Кайчан да булса исемлекләре.'],
+      },
+      {
+        id: 'calendar', cat: 'work', c: '#e11d48', g: 'C',
+        ru: ['Календарь', 'Месяц, неделя и день с цветными метками и редактированием событий.'],
+        en: ['Calendar', 'Month, week, and day views with colored event markers.'],
+        be: ['Каляндар', 'Месяц, тыдзень і дзень з каляровымі пазнакамі і рэдагаваннем падзей.'],
+        uk: ['Календар', 'Місяць, тиждень і день із кольоровими мітками та редагуванням подій.'],
+        es: ['Calendario', 'Vistas de mes, semana y día con marcadores de color y edición de eventos.'],
+        tt: ['Календарь', 'Ай, атна һәм көн күренешләре, төсле билгеләр һәм вакыйгаларны төзәтү.'],
+      },
+      {
+        id: 'focus', cat: 'work', c: '#7c3aed', g: '◎',
+        ru: ['Фокус', 'Таймер Помодоро с кольцом прогресса, статистикой и исправленным учётом.'],
+        en: ['Focus', 'Pomodoro timer with progress ring, stats, and accurate long sessions.'],
+        be: ['Фокус', 'Таймер Памадора з кальцом прагрэсу, статыстыкай і дакладным улікам сесій.'],
+        uk: ['Фокус', 'Таймер Помодоро з кільцем прогресу, статистикою та точним обліком сесій.'],
+        es: ['Enfoque', 'Temporizador Pomodoro con anillo de progreso, estadísticas y sesiones precisas.'],
+        tt: ['Фокус', 'Прогресс боҗрасы, статистика һәм төгәл исәпле Помодоро таймеры.'],
+      },
+      {
+        id: 'calc', cat: 'work', c: '#334155', g: '=',
+        ru: ['Калькулятор 2.0', 'Обычный, научный, программист 64-бит и конвертер на движке Rust.'],
+        en: ['Calculator 2.0', 'Standard, scientific, 64-bit programmer, and converter powered by Rust.'],
+        be: ['Калькулятар 2.0', 'Звычайны, навуковы, праграміст 64-біт і канвертар на рухавіку Rust.'],
+        uk: ['Калькулятор 2.0', 'Звичайний, науковий, програміст 64-біт і конвертер на рушії Rust.'],
+        es: ['Calculadora 2.0', 'Estándar, científica, programador de 64 bits y conversor con motor Rust.'],
+        tt: ['Калькулятор 2.0', 'Гади, фәнни, 64-битлы программачы режимы һәм Rust нигезендә конвертер.'],
+      },
 
-      { id: 'ide', cat: 'dev', c: '#1d4ed8', g: '{ }', ru: ['Студия кода', 'Новая IDE на Rust: подсветка, символы, диагностика, форматтер и запуск.'], en: ['Code Studio', 'New Rust IDE: syntax highlight, symbols, diagnostics, formatter & runner.'] },
-      { id: 'browser', cat: 'dev', c: '#0284c7', g: 'B', ru: ['Браузер', 'Встроенный движок Rust, поиск, Reader Mode и мягкий дизайн Chrome в «Контуре».'], en: ['Browser', 'Built-in Rust engine, search, Reader Mode, and soft Chrome-style Kontur UI.'] },
-      { id: 'terminal', cat: 'dev', c: '#0f172a', g: '>_', ru: ['Терминал 2.0', 'Вкладки, пайпы, цепочки, переменные, 14+ новых команд и 4 схемы.'], en: ['Terminal 2.0', 'Tabs, pipes, chains, env vars, 14+ new commands, and 4 color schemes.'] },
-      { id: 'agent', cat: 'dev', c: '#4f46e5', g: '✦', ru: ['Агент 6.0', 'Потоковый ИИ-ассистент с 12 новыми инструментами для IDE, браузера и ОС.'], en: ['Agent 6.0', 'Streaming AI assistant with 12 new tools for IDE, browser, and OS.'] },
+      {
+        id: 'ide', cat: 'dev', c: '#1d4ed8', g: '{ }',
+        ru: ['Студия кода', 'Новая IDE на Rust: подсветка, символы, диагностика, форматтер и запуск.'],
+        en: ['Code Studio', 'New Rust IDE: syntax highlight, symbols, diagnostics, formatter & runner.'],
+        be: ['Студыя кода', 'Новая IDE на Rust: падсветка, сімвалы, дыягностыка, фарматэр і запуск.'],
+        uk: ['Студія коду', 'Нова IDE на Rust: підсвітка, символи, діагностика, форматер і запуск.'],
+        es: ['Estudio de Código', 'Nuevo IDE en Rust: resaltado, símbolos, diagnóstico, formateador y ejecución.'],
+        tt: ['Код студиясе', 'Rust нигезендәге яңа IDE: синтаксис яктырту, символлар, диагностика, форматлау һәм эшләтеп җибәрү.'],
+      },
+      {
+        id: 'browser', cat: 'dev', c: '#0284c7', g: 'B',
+        ru: ['Браузер', 'Встроенный движок Rust, поиск, Reader Mode и мягкий дизайн Chrome в «Контуре».'],
+        en: ['Browser', 'Built-in Rust engine, search, Reader Mode, and soft Chrome-style Kontur UI.'],
+        be: ['Браўзер', 'Убудаваны рухавік Rust, пошук, Reader Mode і мяккі дызайн Chrome у «Контуры».'],
+        uk: ['Браузер', 'Вбудований рушій Rust, пошук, Reader Mode і м’який дизайн Chrome у «Контурі».'],
+        es: ['Navegador', 'Motor Rust integrado, búsqueda, Modo Lectura y diseño Chrome suave en Kontur.'],
+        tt: ['Браузер', 'Урнаштырылган Rust движогы, эзләү, Reader Mode һәм «Контур»да йомшак Chrome дизайны.'],
+      },
+      {
+        id: 'terminal', cat: 'dev', c: '#0f172a', g: '>_',
+        ru: ['Терминал 2.0', 'Вкладки, пайпы, цепочки, переменные, 14+ новых команд и 4 схемы.'],
+        en: ['Terminal 2.0', 'Tabs, pipes, chains, env vars, 14+ new commands, and 4 color schemes.'],
+        be: ['Тэрмінал 2.0', 'Укладкі, пайпы, ланцужкі, зменныя, 14+ новых каманд і 4 каляровыя схемы.'],
+        uk: ['Термінал 2.0', 'Вкладки, пайпи, ланцюжки, змінні, 14+ нових команд і 4 колірні схеми.'],
+        es: ['Terminal 2.0', 'Pestañas, tuberías, cadenas, variables, 14+ comandos nuevos y 4 esquemas de color.'],
+        tt: ['Терминал 2.0', 'Кушымча битләр, пайплар, чылбырлар, үзгәрүчәннәр, 14+ яңа команда һәм 4 төс схемасы.'],
+      },
+      {
+        id: 'agent', cat: 'dev', c: '#4f46e5', g: '✦',
+        ru: ['Агент 6.2', 'Потоковый ИИ-ассистент с 12 новыми инструментами для IDE, браузера и ОС.'],
+        en: ['Agent 6.2', 'Streaming AI assistant with 12 new tools for IDE, browser, and OS.'],
+        be: ['Агент 6.2', 'Патокавы ШІ-асістэнт з 12 новымі інструментамі для IDE, браўзера і АС.'],
+        uk: ['Агент 6.2', 'Потоковий ШІ-асистент із 12 новими інструментами для IDE, браузера та ОС.'],
+        es: ['Agente 6.2', 'Asistente IA en streaming con 12 nuevas herramientas para IDE, navegador y SO.'],
+        tt: ['Агент 6.2', 'IDE, браузер һәм ОС өчен 12 яңа кораллы агымлы ЯИ-ярдәмче.'],
+      },
 
-      { id: 'games', cat: 'media', c: '#9333ea', g: 'G', ru: ['Игры', 'Новое приложение впервые с 2.2: Змейка, Тетрис, Сапёр и 2048.'], en: ['Games', 'First new app since 2.2: Snake, Tetris, Minesweeper, and 2048.'] },
-      { id: 'paint', cat: 'media', c: '#ec4899', g: 'P', ru: ['Альбом 2.0', 'Слои, режимы наложения, 14 инструментов, эффекты и история на 50 шагов.'], en: ['Studio Paint', 'Layers, blend modes, 14 tools, effects, and 50-step undo history.'] },
-      { id: 'music', cat: 'media', c: '#db2777', g: '♪', ru: ['Музыка', 'Процедурный синтезатор с аккордами, обложками и сиянием под трек.'], en: ['Music', 'Procedural synthesizer with chord progressions and reactive glow.'] },
-      { id: 'gallery', cat: 'media', c: '#059669', g: '▣', ru: ['Галерея', 'Сетка снимков, масштаб, поворот, метаданные и правка в Альбоме.'], en: ['Gallery', 'Photo grid, zoom, rotation, metadata, and Studio Paint editing.'] },
+      {
+        id: 'games', cat: 'media', c: '#9333ea', g: 'G',
+        ru: ['Игры', 'Новое приложение впервые с 2.2: Змейка, Тетрис, Сапёр и 2048.'],
+        en: ['Games', 'First new app since 2.2: Snake, Tetris, Minesweeper, and 2048.'],
+        be: ['Гульні', 'Новая праграма ўпершыню з 2.2: Змейка, Тэтрыс, Сапёр і 2048.'],
+        uk: ['Ігри', 'Нова програма вперше з 2.2: Змійка, Тетріс, Сапер і 2048.'],
+        es: ['Juegos', 'Primera app nueva desde 2.2: Snake, Tetris, Buscaminas y 2048.'],
+        tt: ['Уеннар', '2.2 версиясеннән бирле беренче яңа кушымта: Елан, Тетрис, Сапёр һәм 2048.'],
+      },
+      {
+        id: 'paint', cat: 'media', c: '#ec4899', g: 'P',
+        ru: ['Альбом 2.0', 'Слои, режимы наложения, 14 инструментов, эффекты и история на 50 шагов.'],
+        en: ['Studio Paint', 'Layers, blend modes, 14 tools, effects, and 50-step undo history.'],
+        be: ['Альбом 2.0', 'Слаі, рэжымы накладання, 14 інструментаў, эфекты і гісторыя на 50 крокаў.'],
+        uk: ['Альбом 2.0', 'Шари, режими накладання, 14 інструментів, ефекти та історія на 50 кроків.'],
+        es: ['Estudio Paint', 'Capas, modos de fusión, 14 herramientas, efectos e historial de 50 pasos.'],
+        tt: ['Альбом 2.0', 'Катламнар, кушылу режимнары, 14 корал, эффектлар һәм 50 адымлык тарих.'],
+      },
+      {
+        id: 'music', cat: 'media', c: '#db2777', g: '♪',
+        ru: ['Музыка', 'Процедурный синтезатор с аккордами, обложками и сиянием под трек.'],
+        en: ['Music', 'Procedural synthesizer with chord progressions and reactive glow.'],
+        be: ['Музыка', 'Працэдурны сінтэзатар з акордамі, вокладкамі і ззяннем пад трэк.'],
+        uk: ['Музика', 'Процедурний синтезатор з акордами, обкладинками та сяйвом під трек.'],
+        es: ['Música', 'Sintetizador procedimental con progresiones de acordes y brillo reactivo.'],
+        tt: ['Музыка', 'Аккордлар, тышлыклар һәм трекка җавап бирүче яктылык белән процедур синтезатор.'],
+      },
+      {
+        id: 'gallery', cat: 'media', c: '#059669', g: '▣',
+        ru: ['Галерея', 'Сетка снимков, масштаб, поворот, метаданные и правка в Альбоме.'],
+        en: ['Gallery', 'Photo grid, zoom, rotation, metadata, and Studio Paint editing.'],
+        be: ['Галерэя', 'Сетка здымкаў, маштаб, паварот, метаданыя і праўка ў Альбоме.'],
+        uk: ['Галерея', 'Сітка знімків, масштаб, поворот, метадані та редагування в Альбомі.'],
+        es: ['Galería', 'Cuadrícula de fotos, zoom, rotación, metadatos y edición en Estudio Paint.'],
+        tt: ['Галерея', 'Фотолар челтәре, масштаб, борылыш, метаданнар һәм Альбомда төзәтү.'],
+      },
 
-      { id: 'windows', cat: 'sys', c: '#0369a1', g: 'W', ru: ['Мост Windows', 'Общая папка, буфер обмена и съёмные диски через нативный Win32.'], en: ['Windows Bridge', 'Shared folder, clipboard, and removable drives via native Win32.'] },
-      { id: 'settings', cat: 'sys', c: '#475569', g: '⚙', ru: ['Настройки', 'Разделы «Мозаика и Контур», «Телеметрия», язык RU/EN и 140+ опций.'], en: ['Settings', 'Mosaic & Kontur, Telemetry, RU/EN language, and 140+ options.'] },
-      { id: 'trash', cat: 'sys', c: '#64748b', g: '⌫', ru: ['Корзина', 'Карточки удалённых файлов с исходным путём и «Вернуть всё».'], en: ['Trash', 'Card grid of deleted items with original path and Restore All.'] },
-      { id: 'about', cat: 'sys', c: '#2563eb', g: 'i', ru: ['О системе', 'Логотип Prism-K, живая телеметрия Rust-сервера и кнопка «Обзор 6.0».'], en: ['About OS', 'Prism-K logo, live Rust telemetry summary, and 6.0 Showcase link.'] },
+      {
+        id: 'windows', cat: 'sys', c: '#0369a1', g: 'W',
+        ru: ['Мост Windows', 'Общая папка, буфер обмена и съёмные диски через нативный Win32.'],
+        en: ['Windows Bridge', 'Shared folder, clipboard, and removable drives via native Win32.'],
+        be: ['Мост Windows', 'Агульная папка, буфер абмену і здымныя дыскі праз натыўны Win32.'],
+        uk: ['Міст Windows', 'Спільна папка, буфер обміну та знімні диски через нативний Win32.'],
+        es: ['Puente Windows', 'Carpeta compartida, portapapeles y discos extraíbles vía Win32 nativo.'],
+        tt: ['Windows күпере', 'Натив Win32 аша уртак папка, алмашу буферы һәм алынма дисклар.'],
+      },
+      {
+        id: 'settings', cat: 'sys', c: '#475569', g: '⚙',
+        ru: ['Настройки', 'Разделы «Мозаика и Контур», «Телеметрия», 6 языков (RU/EN/BE/UK/ES/TT) и 200+ опций.'],
+        en: ['Settings', 'Mosaic & Kontur, Telemetry, 6 languages (RU/EN/BE/UK/ES/TT), and 200+ options.'],
+        be: ['Налады', 'Раздзелы «Мазаіка і Контур», «Тэлеметрыя», 6 моў (RU/EN/BE/UK/ES/TT) і 200+ опцый.'],
+        uk: ['Налаштування', 'Розділи «Мозаїка і Контур», «Телеметрія», 6 мов (RU/EN/BE/UK/ES/TT) і 200+ опцій.'],
+        es: ['Ajustes', 'Mosaico y Kontur, Telemetría, 6 idiomas (RU/EN/BE/UK/ES/TT) y más de 200 opciones.'],
+        tt: ['Көйләүләр', '«Мозаика һәм Контур», «Телеметрия», 6 тел (RU/EN/BE/UK/ES/TT) һәм 200+ көйләнеш.'],
+      },
+      {
+        id: 'trash', cat: 'sys', c: '#64748b', g: '⌫',
+        ru: ['Корзина', 'Карточки удалённых файлов с исходным путём и «Вернуть всё».'],
+        en: ['Trash', 'Card grid of deleted items with original path and Restore All.'],
+        be: ['Кошык', 'Карткі выдаленых файлаў з зыходным шляхам і «Аднавіць усё».'],
+        uk: ['Кошик', 'Картки видалених файлів із вихідним шляхом і «Відновити все».'],
+        es: ['Papelera', 'Tarjetas de elementos eliminados con ruta original y Restaurar todo.'],
+        tt: ['Кәрзин', 'Башлангыч юлы күрсәтелгән бетерелгән файл карточкалары һәм «Барысын кайтару».'],
+      },
+      {
+        id: 'about', cat: 'sys', c: '#2563eb', g: 'i',
+        ru: ['О системе', 'Логотип Prism-K, живая телеметрия Rust-сервера и кнопка «Обзор 6.2».'],
+        en: ['About OS', 'Prism-K logo, live Rust telemetry summary, and 6.2 Showcase link.'],
+        be: ['Пра сістэму', 'Лагатып Prism-K, жывая тэлеметрыя Rust-сервера і кнопка «Агляд 6.2».'],
+        uk: ['Про систему', 'Логотип Prism-K, жива телеметрія Rust-сервера та кнопка «Огляд 6.2».'],
+        es: ['Acerca de', 'Logotipo Prism-K, telemetría en vivo del servidor Rust y acceso a Novedades 6.2.'],
+        tt: ['Система турында', 'Prism-K логотибы, Rust-серверның тере телеметриясе һәм «6.2 күзәтүе» төймәсе.'],
+      },
     ];
 
     const I18N = {
       ru: {
-        title: 'KarrentaOS 6.0 — Обзор релиза',
+        title: 'KarrentaOS 6.2 «International» — Обзор релиза',
         nav_designs: 'Дизайн', nav_features: 'Флагманы', nav_apps: 'Приложения', nav_rust: 'Ядро Rust', nav_changelog: 'История',
         theme_mosaic: 'Мозаика', theme_kontur: 'Контур', cta_launch_sm: 'Запустить ОС',
-        hero_kicker: 'Стабильный релиз · 27 декабря 2026',
-        hero_title: 'KarrentaOS <span>6.0</span> — всё с нуля и на Rust.',
-        hero_lead: 'Все 18 приложений переписаны с нуля под «Мозаику» и «Контур», добавлены Студия кода (IDE), встроенный браузер и Игры, полностью переделаны три Dock-панели, запущена живая телеметрия с точным учётом ядер и потоков, встроен ИИ-агент 6.0 и полная английская локализация.',
-        hero_open: 'Открыть KarrentaOS 6.0', hero_download: 'Скачать для Windows (.zip)', hero_explore: 'Что нового ↓',
-        m_apps: 'приложений с нуля', m_designs: 'языка дизайна и дока', m_ram: 'ОЗУ сервера на Rust', m_i18n: 'ключей RU / EN', m_crates: 'новых Cargo-зависимостей',
-        ds_eye: 'Дизайн-системы и Dock', ds_title: 'Три характера. Три новых дока.', ds_sub: 'Нажмите на любую карточку — весь этот сайт мгновенно переключится в выбранный язык дизайна, как сама KarrentaOS 6.0.',
+        hero_kicker: 'Стабильный релиз · 29 декабря 2026 · 6.2 International',
+        hero_title: 'KarrentaOS <span>6.2</span> «International» — на шести языках.',
+        hero_lead: 'Возвращение к нумерации 6.x с полной локализацией на 6 языков (русский, английский, белорусский, украинский, испанский и татарский), исправленной шапкой Настроек во всех четырёх оформлениях и плавными 60 FPS на обоях с орбитами.',
+        hero_open: 'Открыть KarrentaOS 6.2', hero_download: 'Скачать для Windows (.zip)', hero_explore: 'Что нового ↓',
+        m_apps: 'приложений с нуля', m_designs: 'языка дизайна и дока', m_ram: 'ОЗУ сервера на Rust', m_i18n: 'ключей · 6 языков', m_crates: 'новых Cargo-зависимостей',
+        ds_eye: 'Дизайн-системы и Dock', ds_title: 'Четыре характера. Новые доки.', ds_sub: 'Нажмите на любую карточку — весь этот сайт мгновенно переключится в Мозаику, Контур, AstraSky или Heritage, как сама KarrentaOS 6.2.',
         t_mos_h: 'Мозаика', t_mos_p: 'Архитектурный Fluent/Metro: живые плитки, чёткие пивоты, меню «Пуск» 4×6 без висящих элементов и строгий Dock с акцентной полосой.',
         t_knt_h: 'Контур', t_knt_p: 'Google Material 3 Expressive: динамические HCT-палитры, мягкий Chrome-браузер, парящий pill-Dock с круглым FAB Prism-K и системным треем.',
         t_air_p: 'Живое небо и Liquid Celestial Glass Dock: светящаяся кромка, стеклянная глубина и плавный параллакс в дневном и ночном режимах.',
+        t_her_p: 'Минеральное матовое бирюзовое стекло: спокойный Aero-ренессанс с тактильной окантовкой, мягкой глубиной и классической панелью задач.',
         pg_eye: 'Material 3 Expressive', pg_title: 'Живая физика элементов прямо здесь', pg_sub: 'В «Контуре» кнопки меняют форму при нажатии с Ink Ripple, переключатели вытягивают бегунок с галочкой, а ползунки реагируют пружинно.',
         pg_btns: 'Кнопки и Ripple', pg_press: 'Нажми меня', pg_check: 'Проверить', pg_sw: 'Выразительный переключатель',
         pg_slider: 'Тактильный ползунок', pg_energy: 'Интенсивность пружины', pg_accent: 'Живой акцент (HCT / Плитки)',
-        ft_eye: 'Флагманы KarrentaOS 6.0', ft_title: 'Большое обновление системы',
+        ft_eye: 'Флагманы KarrentaOS 6.2', ft_title: 'Большое обновление системы',
         f_ide_h: 'Студия кода (IDE) на Rust',
         f_ide_p: 'Полноценная среда разработки прямо внутри ОС: дерево проектов, стартовые шаблоны (JS, Python, Rust, HTML), подсветка синтаксиса, номера строк, оглавление символов, глобальный поиск, форматтер, диагностика и реальный запуск кода через Rust-сервер с живым HTML-предпросмотром.',
+        code_cm: '// Запуск прямо из окна Студии кода или Агентом',
+        code_hi: '"Привет из {os}!"',
         f_br_h: 'Встроенный браузер на Rust',
         f_br_p: 'Сайты открываются прямо внутри окна KarrentaOS через SSRF-защищённый прокси — больше не перебрасывает наружу. Встроенный поиск DuckDuckGo и Википедии, чистый режим чтения и мягкий редизайн в «Контуре» в стиле Google Chrome / Material You.',
         f_gm_h: 'Игры (впервые с 2.2)',
         f_gm_p: 'Новое встроенное приложение с четырьмя классическими играми: Змейка, Тетрис, Сапёр и 2048. Рекорды сохраняются, есть клавиатурное управление и аккуратный сенсорный SVG D-pad.',
-        f_ag_h: 'ИИ-агент 6.0',
+        f_ag_h: 'ИИ-агент 6.2',
         f_ag_p: '12 новых инструментов: пишет, ищет, проверяет и запускает код в Студии кода, ищет и читает статьи в Браузере, открывает Игры, снимает живую телеметрию, закрепляет заметки по шаблонам и управляет языком и темами.',
         f_tel_h: 'Телеметрия Rust (ядра и потоки)',
         f_tel_p: '1-секундный сборщик на sysinfo с SSE-потоком: CPU, RAM, RSS, графики за 60 секунд, HTTP-подсистемы, FPS/Heap, журнал событий, экспорт JSON и точное разделение физических ядер и логических потоков (например, «6 ядер · 12 потоков»).',
@@ -1359,46 +1620,44 @@
         rm_ide: 'Проекты, диагностика и запуск', rm_br: 'SSRF-прокси, поиск и Reader', rm_sys: 'Телеметрия, SSE, ядра/потоки',
         rm_ag: 'Стриминг, квоты, доступ, промпт', rm_ws: 'KNFS, снимки, backup, reconcile', rm_ca: 'Движок Калькулятора 2.0',
         rm_bg: 'Нативный Win32, диски, буфер', rm_cr: 'Чистый SHA-256 без OpenSSL', rm_cl: 'build-release, package, doctor',
-        rs_cold: 'Ускорение холодного старта', rs_lang: 'Полнота английской локализации',
-        cl_eye: 'Журнал изменений', cl_title: 'Что вошло в KarrentaOS 6.0.0',
-        ft_cta_h: 'Попробуйте KarrentaOS 6.0 прямо сейчас', ft_cta_p: '© 2026 Karrenta · Все данные хранятся локально в KNFS на вашем устройстве.',
+        rs_cold: 'Ускорение холодного старта', rs_lang: 'Полнота 6-язычной локализации',
+        cl_eye: 'Журнал изменений', cl_title: 'Что вошло в KarrentaOS 6.2.0 «International»',
+        ft_cta_h: 'Попробуйте KarrentaOS 6.2 прямо сейчас', ft_cta_p: '© 2026 Karrenta · Все данные хранятся локально в KNFS 2 на вашем устройстве.',
         changelog: [
-          'Все 18 приложений переписаны с нуля под «Мозаику» (меню «Пуск» 4×6) и «Контур» (Material 3 Expressive). AstraSky сохранён.',
-          'Студия кода (IDE) на Rust: дерево проектов, шаблоны JS/PY/RS/HTML, подсветка, символы, поиск, форматтер, диагностика и реальный запуск.',
-          'Встроенный браузер на Rust: SSRF-защищённый прокси прямо в окне, поиск DuckDuckGo/Википедии, режим чтения и мягкий Chrome-редизайн в «Контуре».',
-          'Новое приложение «Игры»: Змейка, Тетрис, Сапёр и 2048 с сохранением рекордов и сенсорным SVG D-pad.',
-          'Три полностью переработанные Dock-панели под «Мозаику», «Контур» и AstraSky с новым логотипом Prism-K.',
-          'Полная английская локализация (RU / EN) для всей системы, всех 18 приложений, меню, дат и времени.',
-          'ИИ-агент 6.0: 12 новых инструментов для IDE, браузера, игр, телеметрии, заметок и настроек языка/тем.',
-          'Точная телеметрия CPU с разделением физических ядер и логических потоков, SSE 1с, HTTP-подсистемы и экспорт JSON.',
-          'Блокнот 2.0 (Markdown Сплит, шаблоны, теги, чек-листы) и Терминал 2.0 (вкладки, пайпы, цепочки, 14+ новых команд).',
-          'Презентационный сайт KarrentaOS 6.0 (web/whats-new.html), встроенный прямо в ОС по адресу karrenta://whats-new.',
+          'Возвращение от нумерации 26.12 к классической линейке KarrentaOS 6.2 «International».',
+          'Полная локализация всей системы на 6 языков: Русский, English, Беларуская, Українська, Español и Татарча (1 764 ключа, 164 шаблона фраз, даты, виджеты и поиск в Википедии).',
+          'Полностью исправлена шапка Настроек во всех 4 оформлениях (Мозаика, Контур, AstraSky, Heritage): фиксированная высота без скачков, сохранение состояния прокрутки при morph-обновлениях, единый брейкпоинт 720 px и чистые хлебные крошки.',
+          'Устранено падение кадров на обоях со спиралями/орбитами (orbit0–orbit11): предрастеризация SVG в кэшированную текстуру, изолированный GPU-слой с rAF-параллаксом, отключение нейтрального CSS-фильтра и скрытие .as-sky.',
+          'Вся экосистема KarrentaOS 6: 30 приложений, KNFS 2, 168 виджетов, Музей, Студия кода и Браузер на Rust.',
         ],
       },
       en: {
-        title: 'KarrentaOS 6.0 — Release Showcase',
+        title: 'KarrentaOS 6.2 “International” — Release Showcase',
         nav_designs: 'Design', nav_features: 'Highlights', nav_apps: 'Apps', nav_rust: 'Rust Core', nav_changelog: 'Changelog',
         theme_mosaic: 'Mosaic', theme_kontur: 'Kontur', cta_launch_sm: 'Launch OS',
-        hero_kicker: 'Stable Release · December 27, 2026',
-        hero_title: 'KarrentaOS <span>6.0</span> — rebuilt from scratch on Rust.',
-        hero_lead: 'All 18 apps rewritten from scratch for Mosaic and Kontur, featuring a Rust Code Studio IDE, built-in Rust Browser, Games, 3 redesigned Docks, live CPU telemetry with physical cores & logical threads, AI Agent 6.0, and complete RU/EN localization.',
-        hero_open: 'Open KarrentaOS 6.0', hero_download: 'Download for Windows (.zip)', hero_explore: 'Explore 6.0 ↓',
-        m_apps: 'apps rebuilt from scratch', m_designs: 'design languages & docks', m_ram: 'Rust server RAM', m_i18n: 'RU / EN keys', m_crates: 'new Cargo dependencies',
-        ds_eye: 'Design Languages & Dock', ds_title: 'Three personalities. Three new docks.', ds_sub: 'Click any card to switch this entire showcase site live — just like switching themes inside KarrentaOS 6.0.',
+        hero_kicker: 'Stable Release · December 29, 2026 · 6.2 International',
+        hero_title: 'KarrentaOS <span>6.2</span> “International” — now in 6 languages.',
+        hero_lead: 'Returning to 6.x numbering with full localization in 6 languages (Russian, English, Belarusian, Ukrainian, Spanish, and Tatar), a permanently fixed Settings header across all four designs, and silky 60 FPS spiral/orbit wallpapers.',
+        hero_open: 'Open KarrentaOS 6.2', hero_download: 'Download for Windows (.zip)', hero_explore: 'Explore 6.2 ↓',
+        m_apps: 'apps rebuilt from scratch', m_designs: 'design languages & docks', m_ram: 'Rust server RAM', m_i18n: 'keys · 6 languages', m_crates: 'new Cargo dependencies',
+        ds_eye: 'Design Languages & Dock', ds_title: 'Four personalities. New docks.', ds_sub: 'Click any card to switch this entire showcase live between Mosaic, Kontur, AstraSky, and Heritage — just like KarrentaOS 6.2.',
         t_mos_h: 'Mosaic', t_mos_p: 'Architectural Fluent/Metro: crisp tiles, pivots, exact 4×6 Start grid with zero orphan tiles, and a flat dock with active bar.',
         t_knt_h: 'Kontur', t_knt_p: 'Google Material 3 Expressive: dynamic HCT palettes, soft Chrome-style browser, floating pill dock with circular Prism-K FAB & tray.',
         t_air_p: 'Live sky & Liquid Celestial Glass Dock: specular rim, translucent depth, and soft parallax in day and night modes.',
+        t_her_p: 'Mineral frosted teal glass: calm Aero renaissance with tactile bevels, serene depth, and a classic taskbar dock.',
         pg_eye: 'Material 3 Expressive', pg_title: 'Living physics right on this page', pg_sub: 'In Kontur, buttons morph on press with Ink Ripple, switches stretch with a checkmark handle, and sliders respond on springs.',
         pg_btns: 'Buttons & Ripple', pg_press: 'Press me', pg_check: 'Check', pg_sw: 'Expressive toggle switch',
         pg_slider: 'Tactile slider', pg_energy: 'Spring intensity', pg_accent: 'Live accent (HCT / Tiles)',
-        ft_eye: 'KarrentaOS 6.0 Flagships', ft_title: 'A massive platform release',
+        ft_eye: 'KarrentaOS 6.2 Flagships', ft_title: 'A massive platform release',
         f_ide_h: 'Rust Code Studio (IDE)',
         f_ide_p: 'Full code editor inside the OS: project tree, JS/Python/Rust/HTML templates, syntax highlighting, line numbers, symbol outline, global search, formatter, diagnostics, and real execution via Rust server with live HTML preview.',
+        code_cm: '// Run directly inside Code Studio or via AI Agent',
+        code_hi: '"Hello from {os}!"',
         f_br_h: 'Built-in Rust Browser',
         f_br_p: 'Renders real websites inside KarrentaOS windows via an SSRF-safe proxy — no external handoff required. Built-in DuckDuckGo & Wikipedia search, Reader Mode, and soft Google Chrome / Material You Kontur redesign.',
         f_gm_h: 'Games (first new app since 2.2)',
         f_gm_p: 'Four classic built-in games: Snake, Tetris, Minesweeper, and 2048. Persisted high scores, keyboard controls, and touch-friendly SVG D-pad.',
-        f_ag_h: 'AI Agent 6.0',
+        f_ag_h: 'AI Agent 6.2',
         f_ag_p: '12 new tools: reads, writes, searches, diagnoses, and runs code in Code Studio, searches & reads web pages, launches Games, reads live telemetry, manages Note templates & pinning, and switches OS themes/languages.',
         f_tel_h: 'Rust Telemetry (cores & threads)',
         f_tel_p: '1-second sysinfo collector with SSE streaming: CPU, RAM, RSS, 60s charts, HTTP subsystem counters, FPS/Heap, event log, JSON export, and accurate physical cores vs. logical threads reporting (e.g. “6 cores · 12 threads”).',
@@ -1414,20 +1673,227 @@
         rm_ide: 'Projects, diagnostics & runner', rm_br: 'SSRF proxy, search & Reader', rm_sys: 'Telemetry, SSE, cores/threads',
         rm_ag: 'Streaming, quotas, access, prompt', rm_ws: 'KNFS, snapshots, backup, reconcile', rm_ca: 'Calculator 2.0 engine',
         rm_bg: 'Native Win32, drives, clipboard', rm_cr: 'Pure SHA-256 without OpenSSL', rm_cl: 'build-release, package, doctor',
-        rs_cold: 'Cold startup speedup', rs_lang: 'English localization coverage',
-        cl_eye: 'Release Notes', cl_title: 'Everything inside KarrentaOS 6.0.0',
-        ft_cta_h: 'Try KarrentaOS 6.0 right now', ft_cta_p: '© 2026 Karrenta · All data stays locally in KNFS on your device.',
+        rs_cold: 'Cold startup speedup', rs_lang: '6-language localization coverage',
+        cl_eye: 'Release Notes', cl_title: 'Everything inside KarrentaOS 6.2.0 “International”',
+        ft_cta_h: 'Try KarrentaOS 6.2 right now', ft_cta_p: '© 2026 Karrenta · All data stays locally in KNFS 2 on your device.',
         changelog: [
-          'All 18 apps rewritten from scratch for Mosaic (4×6 Start grid) and Kontur (Material 3 Expressive). AstraSky preserved.',
-          'Rust Code Studio (IDE): project tree, JS/PY/RS/HTML templates, highlighting, symbols, search, formatter, diagnostics, and real runner.',
-          'Built-in Rust Browser: SSRF-safe reverse proxy inside OS windows, DuckDuckGo/Wikipedia search, Reader Mode, and soft Chrome-style Kontur UI.',
-          'New Games app: Snake, Tetris, Minesweeper, and 2048 with high scores and touch SVG D-pad.',
-          'Three redesigned Docks for Mosaic, Kontur, and AstraSky featuring the new Prism-K logo.',
-          'Full English localization (RU / EN) across the OS, all 18 apps, menus, dates, and clocks.',
-          'AI Agent 6.0: 12 new tools covering IDE, Browser, Games, Telemetry, Notes 2.0, and language/theme settings.',
-          'Accurate CPU telemetry distinguishing physical cores and logical threads, 1s SSE stream, HTTP subsystems & JSON export.',
-          'Notes 2.0 (Markdown Split, templates, tags, checklists) and Terminal 2.0 (tabs, pipes, chains, 14+ new commands).',
-          'Interactive KarrentaOS 6.0 showcase site (web/whats-new.html), also embedded inside the OS at karrenta://whats-new.',
+          'Returning from 26.12 numbering back to the classic KarrentaOS 6.2 “International” release line.',
+          'Full 6-language localization: Russian, English, Belarusian, Ukrainian, Spanish, and Tatar (1,764 exact keys, 164 phrase templates, localized dates, widgets, and Wikipedia search).',
+          'Permanently fixed the Settings header across all 4 designs (Mosaic, Kontur, AstraSky, Heritage): steady height with zero scroll bounce, preserved scroll state across morph refreshes, unified 720px breakpoint, and crisp breadcrumbs.',
+          'Eliminated FPS drops on spiral/orbit wallpapers (orbit0–orbit11): pre-rasterized SVG textures on an isolated GPU layer with rAF parallax, neutral CSS filter bypass, and hidden .as-sky layer.',
+          'Full KarrentaOS 6 ecosystem: 30 apps, KNFS 2, 168 widgets, Museum, Rust Code Studio IDE, and built-in Rust Browser.',
+        ],
+      },
+      be: {
+        title: 'KarrentaOS 6.2 «International» — Агляд рэлізу',
+        nav_designs: 'Дызайн', nav_features: 'Флагманы', nav_apps: 'Праграмы', nav_rust: 'Ядро Rust', nav_changelog: 'Гісторыя',
+        theme_mosaic: 'Мазаіка', theme_kontur: 'Контур', cta_launch_sm: 'Запусціць АС',
+        hero_kicker: 'Стабільны рэліз · 29 снежня 2026 · 6.2 International',
+        hero_title: 'KarrentaOS <span>6.2</span> «International» — на шасці мовах.',
+        hero_lead: 'Вяртанне да нумарацыі 6.x з поўнай лакалізацыяй на 6 моў (руская, англійская, беларуская, украінская, іспанская і татарская), выпраўленай шапкай Налад ва ўсіх чатырох афармленнях і плаўнымі 60 FPS на шпалерах з арбітамі.',
+        hero_open: 'Адкрыць KarrentaOS 6.2', hero_download: 'Спампаваць для Windows (.zip)', hero_explore: 'Што новага ↓',
+        m_apps: 'праграм з нуля', m_designs: 'мовы дызайну і дока', m_ram: 'АЗП сервера на Rust', m_i18n: 'ключоў · 6 моў', m_crates: 'новых Cargo-залежнасцей',
+        ds_eye: 'Дызайн-сістэмы і Dock', ds_title: 'Чатыры характары. Новыя докі.', ds_sub: 'Націсніце на любую картку — увесь гэты сайт імгненна пераключыцца ў Мазаіку, Контур, AstraSky або Heritage, як сама KarrentaOS 6.2.',
+        t_mos_h: 'Мазаіка', t_mos_p: 'Архітэктурны Fluent/Metro: жывыя пліткі, выразныя півоты, меню «Пуск» 4×6 без лішніх элементаў і строгі Dock з акцэнтнай паласой.',
+        t_knt_h: 'Контур', t_knt_p: 'Google Material 3 Expressive: дынамічныя HCT-палітры, мяккі Chrome-браўзер, лунаючы pill-Dock з круглым FAB Prism-K і сістэмным трэем.',
+        t_air_p: 'Жывое неба і Liquid Celestial Glass Dock: зіхоткая аблямоўка, шкляная глыбіня і плаўны паралакс у дзённым і начным рэжымах.',
+        t_her_p: 'Мінеральнае матавае бірузовае шкло: спакойны Aero-рэнесанс з тактыльнай акантоўкай, мяккай глыбінёй і класічнай панэллю задач.',
+        pg_eye: 'Material 3 Expressive', pg_title: 'Жывая фізіка элементаў прама тут', pg_sub: 'У «Контуры» кнопкі змяняюць форму пры націску з Ink Ripple, пераключальнікі выцягваюць паўзунок з галачкай, а паўзункі рэагуюць спружынна.',
+        pg_btns: 'Кнопкі і Ripple', pg_press: 'Націсні мяне', pg_check: 'Праверыць', pg_sw: 'Выразны пераключальнік',
+        pg_slider: 'Тактыльны паўзунок', pg_energy: 'Інтэнсіўнасць спружыны', pg_accent: 'Жывы акцэнт (HCT / Пліткі)',
+        ft_eye: 'Флагманы KarrentaOS 6.2', ft_title: 'Вялікае абнаўленне сістэмы',
+        f_ide_h: 'Студыя кода (IDE) на Rust',
+        f_ide_p: 'Паўнавартаснае асяроддзе распрацоўкі прама ўнутры АС: дрэва праектаў, стартавыя шаблоны (JS, Python, Rust, HTML), падсветка сінтаксісу, нумары радкоў, змест сімвалаў, глабальны пошук, фарматэр, дыягностыка і рэальны запуск кода праз Rust-сервер з жывым HTML-перадпраглядам.',
+        code_cm: '// Запуск прама з акна Студыі кода або Агентам',
+        code_hi: '"Прывітанне з {os}!"',
+        f_br_h: 'Убудаваны браўзер на Rust',
+        f_br_p: 'Сайты адкрываюцца прама ўнутры акна KarrentaOS праз SSRF-абаронены проксі — больш не перанакіроўвае вонкі. Убудаваны пошук DuckDuckGo і Вікіпедыі, чысты рэжым чытання і мяккі рэдызайн у «Контуры» ў стылі Google Chrome / Material You.',
+        f_gm_h: 'Гульні (упершыню з 2.2)',
+        f_gm_p: 'Новая ўбудаваная праграма з чатырма класічнымі гульнямі: Змейка, Тэтрыс, Сапёр і 2048. Рэкорды захоўваюцца, ёсць клавіятурнае кіраванне і акуратны сэнсарны SVG D-pad.',
+        f_ag_h: 'ШІ-агент 6.2',
+        f_ag_p: '12 новых інструментаў: піша, шукае, правярае і запускае код у Студыі кода, шукае і чытае артыкулы ў Браўзеры, адкрывае Гульні, здымае жывую тэлеметрыю, замацоўвае нататкі па шаблонах і кіруе мовай і тэмамі.',
+        f_tel_h: 'Тэлеметрыя Rust (ядры і патокі)',
+        f_tel_p: '1-секундны зборшчык на sysinfo з SSE-патокам: CPU, RAM, RSS, графікі за 60 секунд, HTTP-падсістэмы, FPS/Heap, журнал падзей, экспарт JSON і дакладнае раздзяленне фізічных ядраў і лагічных патокаў (напрыклад, «6 ядраў · 12 патокаў»).',
+        f_nt_h: 'Нататнік 2.0',
+        f_nt_p: '5 гатовых шаблонаў, #тэгі, змест па загалоўках, жывы Markdown-перадпрагляд і рэжым Спліт, інтэрактыўныя чэк-лісты з прагрэсам, пошук і замена, замацаванне, дубляванне і экспарт у .md / .txt / .html.',
+        f_tr_h: 'Тэрмінал 2.0',
+        f_tr_p: 'Незалежныя ўкладкі, пайпы (|), ланцужкі (&&, ||, ;), перанакіраванні, зменныя асяроддзя ($VAR, $?), аліясы, Tab-аўтадапаўненне, пошук па вывадзе, 4 каляровыя схемы і 14+ новых каманд (tree, find, tail, sort, json, stat, du, neofetch, sysinfo).',
+        ap_eye: 'Экасістэма', ap_title: 'Усе 18 праграм перапісаны з нуля',
+        fl_all: 'Усе (18)', fl_work: 'Праца', fl_dev: 'Распрацоўка і сетка', fl_media: 'Творчасць і адпачынак', fl_sys: 'Сістэма',
+        rs_eye: 'Натыўны падмурак', rs_title: 'Ядро на Rust — без адзінай лішняй залежнасці',
+        rs_mods: 'Модулі karrenta-server.exe', rs_perf: 'Эканомія і хуткасць',
+        rs_perf_p: 'Перанос ключавых падсістэм на Rust і натыўны Win32 API рэзка знізіў нагрузку і паскорыў старт.',
+        rm_ide: 'Праекты, дыягностыка і запуск', rm_br: 'SSRF-проксі, пошук і Reader', rm_sys: 'Тэлеметрыя, SSE, ядры/патокі',
+        rm_ag: 'Стрымінг, квоты, доступ, промпт', rm_ws: 'KNFS, здымкі, backup, reconcile', rm_ca: 'Рухавік Калькулятара 2.0',
+        rm_bg: 'Натыўны Win32, дыскі, буфер', rm_cr: 'Чысты SHA-256 без OpenSSL', rm_cl: 'build-release, package, doctor',
+        rs_cold: 'Паскарэнне халоднага старту', rs_lang: 'Паўната 6-моўнай лакалізацыі',
+        cl_eye: 'Журнал змен', cl_title: 'Што ўвайшло ў KarrentaOS 6.2.0 «International»',
+        ft_cta_h: 'Паспрабуйце KarrentaOS 6.2 прама зараз', ft_cta_p: '© 2026 Karrenta · Усе даныя захоўваюцца лакальна ў KNFS 2 на вашай прыладзе.',
+        changelog: [
+          'Вяртанне ад нумарацыі 26.12 да класічнай лінейкі KarrentaOS 6.2 «International».',
+          'Поўная лакалізацыя ўсёй сістэмы на 6 моў: Руская, English, Беларуская, Українська, Español і Татарча (1 764 ключы, 164 шаблоны фраз, даты, віджэты і пошук у Вікіпедыі).',
+          'Цалкам выпраўлена шапка Налад ва ўсіх 4 афармленнях (Мазаіка, Контур, AstraSky, Heritage): фіксаваная вышыня без скачкоў, захаванне стану прагорткі пры morph-абнаўленнях, адзіны брэйкпоінт 720 px і выразныя хлебныя крошкі.',
+          'Ухілена падзенне кадраў на шпалерах са спіралямі/арбітамі (orbit0–orbit11): папярэдняя растэрызацыя SVG у кэшаваную тэкстуру, ізаляваны GPU-слой з rAF-паралаксам, адключэнне нейтральнага CSS-фільтра і схаванне .as-sky.',
+          'Уся экасістэма KarrentaOS 6: 30 праграм, KNFS 2, 168 віджэтаў, Музей, Студыя кода і Браўзер на Rust.',
+        ],
+      },
+      uk: {
+        title: 'KarrentaOS 6.2 «International» — Огляд релізу',
+        nav_designs: 'Дизайн', nav_features: 'Флагмани', nav_apps: 'Програми', nav_rust: 'Ядро Rust', nav_changelog: 'Історія',
+        theme_mosaic: 'Мозаїка', theme_kontur: 'Контур', cta_launch_sm: 'Запустити ОС',
+        hero_kicker: 'Стабільний реліз · 29 грудня 2026 · 6.2 International',
+        hero_title: 'KarrentaOS <span>6.2</span> «International» — шістьма мовами.',
+        hero_lead: 'Повернення до нумерації 6.x із повною локалізацією на 6 мов (російська, англійська, білоруська, українська, іспанська та татарська), виправленою шапкою Налаштувань у всіх чотирьох оформленнях і плавними 60 FPS на шпалерах з орбітами.',
+        hero_open: 'Відкрити KarrentaOS 6.2', hero_download: 'Завантажити для Windows (.zip)', hero_explore: 'Що нового ↓',
+        m_apps: 'програм з нуля', m_designs: 'мови дизайну й дока', m_ram: 'ОЗП сервера на Rust', m_i18n: 'ключів · 6 мов', m_crates: 'нових Cargo-залежностей',
+        ds_eye: 'Дизайн-системи та Dock', ds_title: 'Чотири характери. Нові доки.', ds_sub: 'Натисніть на будь-яку картку — увесь цей сайт миттєво перемкнеться в Мозаїку, Контур, AstraSky або Heritage, як сама KarrentaOS 6.2.',
+        t_mos_h: 'Мозаїка', t_mos_p: 'Архітектурний Fluent/Metro: живі плитки, чіткі півоти, меню «Пуск» 4×6 без зайвих елементів і строгий Dock з акцентною смугою.',
+        t_knt_h: 'Контур', t_knt_p: 'Google Material 3 Expressive: динамічні HCT-палітри, м’який Chrome-браузер, плаваючий pill-Dock із круглим FAB Prism-K і системним треєм.',
+        t_air_p: 'Живе небо й Liquid Celestial Glass Dock: світна кромка, скляна глибина та плавний паралакс у денному й нічному режимах.',
+        t_her_p: 'Мінеральне матове бірюзове скло: спокійний Aero-ренесанс із тактильною окантовкою, м’якою глибиною та класичною панеллю завдань.',
+        pg_eye: 'Material 3 Expressive', pg_title: 'Жива фізика елементів просто тут', pg_sub: 'У «Контурі» кнопки змінюють форму при натисканні з Ink Ripple, перемикачі витягують повзунок із галочкою, а повзунки реагують пружинно.',
+        pg_btns: 'Кнопки та Ripple', pg_press: 'Натисни мене', pg_check: 'Перевірити', pg_sw: 'Виразний перемикач',
+        pg_slider: 'Тактильний повзунок', pg_energy: 'Інтенсивність пружини', pg_accent: 'Живий акцент (HCT / Плитки)',
+        ft_eye: 'Флагмани KarrentaOS 6.2', ft_title: 'Велике оновлення системи',
+        f_ide_h: 'Студія коду (IDE) на Rust',
+        f_ide_p: 'Повноцінне середовище розробки просто всередині ОС: дерево проєктів, стартові шаблони (JS, Python, Rust, HTML), підсвітка синтаксису, номери рядків, зміст символів, глобальний пошук, форматер, діагностика й реальний запуск коду через Rust-сервер із живим HTML-переглядом.',
+        code_cm: '// Запуск просто з вікна Студії коду або Агентом',
+        code_hi: '"Привіт із {os}!"',
+        f_br_h: 'Вбудований браузер на Rust',
+        f_br_p: 'Сайти відкриваються просто всередині вікна KarrentaOS через SSRF-захищений проксі — більше не перекидає назовні. Вбудований пошук DuckDuckGo і Вікіпедії, чистий режим читання та м’який редизайн у «Контурі» в стилі Google Chrome / Material You.',
+        f_gm_h: 'Ігри (вперше з 2.2)',
+        f_gm_p: 'Нова вбудована програма з чотирма класичними іграми: Змійка, Тетріс, Сапер і 2048. Рекорди зберігаються, є клавіатурне керування й акуратний сенсорний SVG D-pad.',
+        f_ag_h: 'ШІ-агент 6.2',
+        f_ag_p: '12 нових інструментів: пише, шукає, перевіряє та запускає код у Студії коду, шукає й читає статті в Браузері, відкриває Ігри, знімає живу телеметрію, закріплює нотатки за шаблонами та керує мовою і темами.',
+        f_tel_h: 'Телеметрія Rust (ядра і потоки)',
+        f_tel_p: '1-секундний збирач на sysinfo з SSE-потоком: CPU, RAM, RSS, графіки за 60 секунд, HTTP-підсистеми, FPS/Heap, журнал подій, експорт JSON і точний поділ фізичних ядер і логічних потоків (наприклад, «6 ядер · 12 потоків»).',
+        f_nt_h: 'Нотатник 2.0',
+        f_nt_p: '5 готових шаблонів, #теги, зміст за заголовками, живий Markdown-перегляд і режим Спліт, інтерактивні чек-листи з прогресом, пошук і заміна, закріплення, дублювання та експорт у .md / .txt / .html.',
+        f_tr_h: 'Термінал 2.0',
+        f_tr_p: 'Незалежні вкладки, пайпи (|), ланцюжки (&&, ||, ;), редиректи, змінні середовища ($VAR, $?), аліаси, Tab-автодоповнення, пошук по виводу, 4 колірні схеми й 14+ нових команд (tree, find, tail, sort, json, stat, du, neofetch, sysinfo).',
+        ap_eye: 'Екосистема', ap_title: 'Усі 18 програм переписано з нуля',
+        fl_all: 'Усі (18)', fl_work: 'Робота', fl_dev: 'Розробка і мережа', fl_media: 'Творчість і відпочинок', fl_sys: 'Система',
+        rs_eye: 'Нативний фундамент', rs_title: 'Ядро на Rust — без жодної зайвої залежності',
+        rs_mods: 'Модулі karrenta-server.exe', rs_perf: 'Економія та швидкість',
+        rs_perf_p: 'Перенесення ключових підсистем на Rust і нативний Win32 API різко знизило навантаження й прискорило запуск.',
+        rm_ide: 'Проєкти, діагностика та запуск', rm_br: 'SSRF-проксі, пошук і Reader', rm_sys: 'Телеметрія, SSE, ядра/потоки',
+        rm_ag: 'Стримінг, квоти, доступ, промпт', rm_ws: 'KNFS, знімки, backup, reconcile', rm_ca: 'Рушій Калькулятора 2.0',
+        rm_bg: 'Нативний Win32, диски, буфер', rm_cr: 'Чистий SHA-256 без OpenSSL', rm_cl: 'build-release, package, doctor',
+        rs_cold: 'Прискорення холодного старту', rs_lang: 'Повнота 6-мовної локалізації',
+        cl_eye: 'Журнал змін', cl_title: 'Що увійшло в KarrentaOS 6.2.0 «International»',
+        ft_cta_h: 'Спробуйте KarrentaOS 6.2 просто зараз', ft_cta_p: '© 2026 Karrenta · Усі дані зберігаються локально в KNFS 2 на вашому пристрої.',
+        changelog: [
+          'Повернення від нумерації 26.12 до класичної лінійки KarrentaOS 6.2 «International».',
+          'Повна локалізація всієї системи на 6 мов: Російська, English, Беларуская, Українська, Español і Татарча (1 764 ключі, 164 шаблони фраз, дати, віджети та пошук у Вікіпедії).',
+          'Повністю виправлено шапку Налаштувань у всіх 4 оформленнях (Мозаїка, Контур, AstraSky, Heritage): фіксована висота без стрибків, збереження стану прокрутки при morph-оновленнях, єдиний брейкпоінт 720 px і чіткі хлібні крихти.',
+          'Усунено падіння кадрів на шпалерах зі спіралями/орбітами (orbit0–orbit11): попередня растеризація SVG у кешовану текстуру, ізольований GPU-шар із rAF-паралаксом, вимкнення нейтрального CSS-фільтра та приховування .as-sky.',
+          'Уся екосистема KarrentaOS 6: 30 програм, KNFS 2, 168 віджетів, Музей, Студія коду та Браузер на Rust.',
+        ],
+      },
+      es: {
+        title: 'KarrentaOS 6.2 “International” — Novedades',
+        nav_designs: 'Diseño', nav_features: 'Destacados', nav_apps: 'Apps', nav_rust: 'Núcleo Rust', nav_changelog: 'Historial',
+        theme_mosaic: 'Mosaico', theme_kontur: 'Kontur', cta_launch_sm: 'Abrir SO',
+        hero_kicker: 'Versión estable · 29 de diciembre de 2026 · 6.2 International',
+        hero_title: 'KarrentaOS <span>6.2</span> “International” — ahora en 6 idiomas.',
+        hero_lead: 'Regreso a la numeración 6.x con localización completa en 6 idiomas (ruso, inglés, bielorruso, ucraniano, español y tártaro), cabecera de Ajustes corregida en los cuatro diseños y fondos de órbitas fluidos a 60 FPS.',
+        hero_open: 'Abrir KarrentaOS 6.2', hero_download: 'Descargar para Windows (.zip)', hero_explore: 'Novedades ↓',
+        m_apps: 'apps rehechas desde cero', m_designs: 'lenguajes de diseño y docks', m_ram: 'RAM del servidor Rust', m_i18n: 'claves · 6 idiomas', m_crates: 'nuevas dependencias Cargo',
+        ds_eye: 'Lenguajes de diseño y Dock', ds_title: 'Cuatro personalidades. Nuevos docks.', ds_sub: 'Pulsa cualquier tarjeta para cambiar este sitio en vivo entre Mosaico, Kontur, AstraSky y Heritage, igual que en KarrentaOS 6.2.',
+        t_mos_h: 'Mosaico', t_mos_p: 'Fluent/Metro arquitectónico: mosaicos nítidos, pivotes claros, cuadrícula de Inicio 4×6 sin huecos y un Dock plano con barra activa.',
+        t_knt_h: 'Kontur', t_knt_p: 'Google Material 3 Expressive: paletas HCT dinámicas, navegador estilo Chrome suave, Dock flotante en píldora con FAB Prism-K y bandeja.',
+        t_air_p: 'Cielo vivo y Liquid Celestial Glass Dock: borde luminoso, profundidad de cristal y paralaje suave en modo día y noche.',
+        t_her_p: 'Cristal mineral turquesa esmerilado: sereno renacimiento Aero con biseles táctiles, profundidad suave y barra de tareas clásica.',
+        pg_eye: 'Material 3 Expressive', pg_title: 'Física viva aquí mismo', pg_sub: 'En Kontur los botones cambian de forma al pulsar con Ink Ripple, los interruptores se estiran con marca de verificación y los deslizadores responden con resorte.',
+        pg_btns: 'Botones y Ripple', pg_press: 'Púlsame', pg_check: 'Probar', pg_sw: 'Interruptor expresivo',
+        pg_slider: 'Deslizador táctil', pg_energy: 'Intensidad del resorte', pg_accent: 'Acento en vivo (HCT / Mosaicos)',
+        ft_eye: 'Destacados de KarrentaOS 6.2', ft_title: 'Una gran actualización del sistema',
+        f_ide_h: 'Estudio de Código (IDE) en Rust',
+        f_ide_p: 'Entorno de desarrollo completo dentro del SO: árbol de proyectos, plantillas iniciales (JS, Python, Rust, HTML), resaltado de sintaxis, números de línea, esquema de símbolos, búsqueda global, formateador, diagnóstico y ejecución real vía servidor Rust con vista previa HTML en vivo.',
+        code_cm: '// Ejecútalo directo desde Estudio de Código o con el Agente IA',
+        code_hi: '"¡Hola desde {os}!"',
+        f_br_h: 'Navegador integrado en Rust',
+        f_br_p: 'Las webs se abren dentro de KarrentaOS mediante un proxy seguro contra SSRF, sin salir al navegador externo. Búsqueda integrada de DuckDuckGo y Wikipedia, Modo Lectura y rediseño suave en Kontur al estilo Google Chrome / Material You.',
+        f_gm_h: 'Juegos (primera app nueva desde 2.2)',
+        f_gm_p: 'Nueva app integrada con cuatro clásicos: Snake, Tetris, Buscaminas y 2048. Récords persistentes, control por teclado y D-pad táctil SVG.',
+        f_ag_h: 'Agente IA 6.2',
+        f_ag_p: '12 nuevas herramientas: escribe, busca, diagnostica y ejecuta código en Estudio de Código, busca y lee artículos en el Navegador, abre Juegos, captura telemetría en vivo, fija notas con plantillas y cambia idioma y temas.',
+        f_tel_h: 'Telemetría Rust (núcleos e hilos)',
+        f_tel_p: 'Recolector cada segundo sobre sysinfo con flujo SSE: CPU, RAM, RSS, gráficas de 60 s, contadores HTTP, FPS/Heap, registro de eventos, exportación JSON y desglose exacto de núcleos físicos e hilos lógicos (p. ej., «6 núcleos · 12 hilos»).',
+        f_nt_h: 'Notas 2.0',
+        f_nt_p: '5 plantillas listas, #etiquetas, índice por encabezados, vista previa Markdown en vivo y modo Dividido, listas interactivas con progreso, buscar y reemplazar, fijar, duplicar y exportar a .md / .txt / .html.',
+        f_tr_h: 'Terminal 2.0',
+        f_tr_p: 'Pestañas independientes, tuberías (|), cadenas (&&, ||, ;), redirecciones, variables de entorno ($VAR, $?), alias, autocompletado con Tab, búsqueda en la salida, 4 esquemas de color y 14+ comandos nuevos (tree, find, tail, sort, json, stat, du, neofetch, sysinfo).',
+        ap_eye: 'Ecosistema', ap_title: 'Las 18 apps reescritas desde cero',
+        fl_all: 'Todas (18)', fl_work: 'Trabajo', fl_dev: 'Desarrollo y web', fl_media: 'Creatividad y ocio', fl_sys: 'Sistema',
+        rs_eye: 'Base nativa', rs_title: 'Núcleo Rust — cero dependencias extra',
+        rs_mods: 'Módulos de karrenta-server.exe', rs_perf: 'Eficiencia y velocidad',
+        rs_perf_p: 'Migrar los subsistemas clave a Rust y a la API nativa Win32 redujo drásticamente el consumo y aceleró el arranque.',
+        rm_ide: 'Proyectos, diagnóstico y ejecución', rm_br: 'Proxy SSRF, búsqueda y Reader', rm_sys: 'Telemetría, SSE, núcleos/hilos',
+        rm_ag: 'Streaming, cuotas, acceso, prompt', rm_ws: 'KNFS, instantáneas, backup, reconcile', rm_ca: 'Motor de Calculadora 2.0',
+        rm_bg: 'Win32 nativo, discos, portapapeles', rm_cr: 'SHA-256 puro sin OpenSSL', rm_cl: 'build-release, package, doctor',
+        rs_cold: 'Aceleración del arranque en frío', rs_lang: 'Cobertura de localización en 6 idiomas',
+        cl_eye: 'Notas de la versión', cl_title: 'Qué incluye KarrentaOS 6.2.0 “International”',
+        ft_cta_h: 'Prueba KarrentaOS 6.2 ahora mismo', ft_cta_p: '© 2026 Karrenta · Todos los datos se guardan localmente en KNFS 2 en tu dispositivo.',
+        changelog: [
+          'Regreso desde la numeración 26.12 a la serie clásica KarrentaOS 6.2 “International”.',
+          'Localización completa en 6 idiomas: ruso, inglés, bielorruso, ucraniano, español y tártaro (1.764 claves exactas, 164 plantillas de frases, fechas, widgets y búsqueda en Wikipedia).',
+          'Cabecera de Ajustes corregida en los 4 diseños (Mosaico, Kontur, AstraSky, Heritage): altura estable sin saltos de scroll, estado preservado en actualizaciones morph, punto de ruptura único de 720 px y migas de pan nítidas.',
+          'Caídas de FPS eliminadas en los fondos de espirales/órbitas (orbit0–orbit11): texturas SVG prerasterizadas en una capa GPU aislada con paralaje rAF, omisión de filtros CSS neutros y capa .as-sky oculta.',
+          'Todo el ecosistema KarrentaOS 6: 30 aplicaciones, KNFS 2, 168 widgets, Museo, Estudio de Código y Navegador en Rust.',
+        ],
+      },
+      tt: {
+        title: 'KarrentaOS 6.2 «International» — Релиз күзәтүе',
+        nav_designs: 'Дизайн', nav_features: 'Төп яңалыклар', nav_apps: 'Кушымталар', nav_rust: 'Rust төше', nav_changelog: 'Тарих',
+        theme_mosaic: 'Мозаика', theme_kontur: 'Контур', cta_launch_sm: 'ОС ачу',
+        hero_kicker: 'Тотрыклы релиз · 29 декабрь 2026 · 6.2 International',
+        hero_title: 'KarrentaOS <span>6.2</span> «International» — 6 телдә.',
+        hero_lead: '6.x нумерациясенә кайту: 6 телдә тулы локализация (рус, инглиз, белорус, украин, испан һәм татар телләре), барлык дүрт бизәлештә төзәтелгән Көйләүләр башлыгы һәм орбиталы обойларда тотрыклы 60 FPS.',
+        hero_open: 'KarrentaOS 6.2 ачу', hero_download: 'Windows өчен йөкләү (.zip)', hero_explore: 'Яңалыклар ↓',
+        m_apps: 'кушымта яңадан язылды', m_designs: 'дизайн теле һәм док', m_ram: 'Rust серверы ХӘТ', m_i18n: 'ачкыч · 6 тел', m_crates: 'яңа Cargo бәйлелеге',
+        ds_eye: 'Дизайн системалары һәм Dock', ds_title: 'Дүрт холык. Яңа доклар.', ds_sub: 'Теләсә кайсы карточкага басыгыз — бөтен сайт шунда ук Мозаика, Контур, AstraSky яки Heritage бизәлешенә күчәчәк, нәкъ KarrentaOS 6.2 кебек.',
+        t_mos_h: 'Мозаика', t_mos_p: 'Архитектур Fluent/Metro: тере плитәләр, төгәл пивотлар, артык элементсыз 4×6 «Пуск» менюсы һәм акцент сызыклы катгый Dock.',
+        t_knt_h: 'Контур', t_knt_p: 'Google Material 3 Expressive: динамик HCT палитралары, йомшак Chrome браузеры, түгәрәк Prism-K FAB һәм система трее белән очучы pill-Dock.',
+        t_air_p: 'Тере күк һәм Liquid Celestial Glass Dock: ялтыравыклы чит, пыяла тирәнлек һәм көндезге-төнге режимнарда йомшак параллакс.',
+        t_her_p: 'Минераль тонык фирузә пыяла: тактиль читләр, тыныч тирәнлек һәм классик бурычлар панеле белән Aero-ренессанс.',
+        pg_eye: 'Material 3 Expressive', pg_title: 'Элементларның тере физикасы монда ук', pg_sub: '«Контур»да төймәләр басканда Ink Ripple белән формасын үзгәртә, күчергечләр тамга белән сузыла, ә шудыргычлар пружина кебек җавап бирә.',
+        pg_btns: 'Төймәләр һәм Ripple', pg_press: 'Миңа бас', pg_check: 'Тикшерергә', pg_sw: 'Тәэсирле күчергеч',
+        pg_slider: 'Тактиль шудыргыч', pg_energy: 'Пружина көче', pg_accent: 'Тере акцент (HCT / Плитәләр)',
+        ft_eye: 'KarrentaOS 6.2 төп яңалыклары', ft_title: 'Системаның зур яңартуы',
+        f_ide_h: 'Rust нигезендә Код студиясе (IDE)',
+        f_ide_p: 'ОС эчендә тулы эшкәртү мохите: проектлар агачы, старт үрнәкләре (JS, Python, Rust, HTML), синтаксис яктырту, юл саннары, символлар эчтәлеге, глобаль эзләү, форматлау, диагностика һәм тере HTML-күрсәтү белән Rust-сервер аша чын эшләтеп җибәрү.',
+        code_cm: '// Код студиясеннән яки Агент аша турыдан-туры эшләтү',
+        code_hi: '"{os} системасыннан сәлам!"',
+        f_br_h: 'Rust нигезендә урнаштырылган браузер',
+        f_br_p: 'Сайтлар SSRF-саклаулы прокси аша турыдан-туры KarrentaOS тәрәзәсендә ачыла — тышкы браузерга күчерми. Урнаштырылган DuckDuckGo һәм Википедия эзләве, чиста уку режимы һәм «Контур»да Google Chrome / Material You стилендә йомшак дизайн.',
+        f_gm_h: 'Уеннар (2.2 версиясеннән бирле беренче тапкыр)',
+        f_gm_p: 'Дүрт классик уенлы яңа урнаштырылган кушымта: Елан, Тетрис, Сапёр һәм 2048. Рекордлар саклана, клавиатура идарәсе һәм пөхтә сенсорлы SVG D-pad бар.',
+        f_ag_h: 'ЯИ-агент 6.2',
+        f_ag_p: '12 яңа корал: Код студиясендә код яза, эзли, тикшерә һәм эшләтеп җибәрә, Браузерда мәкаләләр эзли һәм укый, Уеннарны ача, тере телеметрияне укый, үрнәкләр буенча язмалар беркетә, тел һәм темалар белән идарә итә.',
+        f_tel_h: 'Rust телеметриясе (төшләр һәм агымнар)',
+        f_tel_p: 'SSE агымлы 1 секундлы sysinfo җыючысы: CPU, RAM, RSS, 60 секундлык графиклар, HTTP-ассистемалар, FPS/Heap, вакыйгалар журналы, JSON экспорты һәм физик төшләр белән логик агымнарның төгәл бүленеше (мәсәлән, «6 төш · 12 агым»).',
+        f_nt_h: 'Язмалар 2.0',
+        f_nt_p: '5 әзер үрнәк, #теглар, башлыклар буенча эчтәлек, тере Markdown күрсәтү һәм Сплит режимы, прогресслы интерактив чек-листлар, эзләү һәм алыштыру, беркетү, күчермә ясау һәм .md / .txt / .html экспорты.',
+        f_tr_h: 'Терминал 2.0',
+        f_tr_p: 'Бәйсез кушымча битләр, пайплар (|), чылбырлар (&&, ||, ;), юнәлтүләр, мохит үзгәрүчәннәре ($VAR, $?), алиаслар, Tab-автотутыру, чыгарылышта эзләү, 4 төс схемасы һәм 14+ яңа команда (tree, find, tail, sort, json, stat, du, neofetch, sysinfo).',
+        ap_eye: 'Экосистема', ap_title: 'Барлык 18 кушымта яңадан язылды',
+        fl_all: 'Барысы (18)', fl_work: 'Эш', fl_dev: 'Эшкәртү һәм челтәр', fl_media: 'Иҗат һәм ял', fl_sys: 'Система',
+        rs_eye: 'Натив нигез', rs_title: 'Rust төше — бер генә дә артык бәйлелексез',
+        rs_mods: 'karrenta-server.exe модульләре', rs_perf: 'Экономия һәм тизлек',
+        rs_perf_p: 'Төп ассистемаларны Rust һәм натив Win32 API-га күчерү йөкләнешне киметте һәм стартны тизләтте.',
+        rm_ide: 'Проектлар, диагностика һәм эшләтү', rm_br: 'SSRF-прокси, эзләү һәм Reader', rm_sys: 'Телеметрия, SSE, төшләр/агымнар',
+        rm_ag: 'Стриминг, квоталар, рөхсәт, промпт', rm_ws: 'KNFS, төшермәләр, backup, reconcile', rm_ca: 'Калькулятор 2.0 движогы',
+        rm_bg: 'Натив Win32, дисклар, буфер', rm_cr: 'OpenSSL-сыз чиста SHA-256', rm_cl: 'build-release, package, doctor',
+        rs_cold: 'Салкын старт тизләнеше', rs_lang: '6 телле локализация тулылыгы',
+        cl_eye: 'Үзгәрешләр журналы', cl_title: 'KarrentaOS 6.2.0 «International» яңалыклары',
+        ft_cta_h: 'KarrentaOS 6.2 системасын хәзер үк сынап карагыз', ft_cta_p: '© 2026 Karrenta · Барлык мәгълүматлар җайланмагыздагы KNFS 2 эчендә саклана.',
+        changelog: [
+          '26.12 нумерациясеннән классик KarrentaOS 6.2 «International» сызыгына кайту.',
+          'Бөтен системаны 6 телгә тулы тәрҗемә: Русский, English, Беларуская, Українська, Español һәм Татарча (1 764 ачкыч, 164 гыйбарә үрнәге, даталар, виджетлар һәм Википедиядә эзләү).',
+          'Барлык 4 бизәлештә (Мозаика, Контур, AstraSky, Heritage) Көйләүләр башлыгы тулысынча төзәтелде: тотрыклы биеклек, morph-яңартуларда прокрутка халәтен саклау, бердәм 720 px брейкпоинт һәм ачык икмәк валчыклары.',
+          'Спираль/орбиталы обойларда (orbit0–orbit11) кадрлар төшүе бетерелде: SVG алдан кэшланган текстурага растеризацияләнә, rAF-параллакслы аерым GPU катламы кулланыла, нейтраль CSS-фильтр сүндерелә һәм .as-sky яшерелә.',
+          'Бөтен KarrentaOS 6 экосистемасы: 30 кушымта, KNFS 2, 168 виджет, Музей, Код студиясе һәм Rust нигезендә Браузер.',
         ],
       },
     };
@@ -1437,16 +1903,15 @@
 
     // Read query parameters when embedded inside KarrentaOS Browser or linked directly
     const params = new URLSearchParams(location.search);
-    if (['mosaic', 'material', 'astrasky'].includes(params.get('design'))) state.design = params.get('design');
+    if (['mosaic', 'material', 'astrasky', 'heritage'].includes(params.get('design'))) state.design = params.get('design');
     if (params.get('dark') === '1' || params.get('dark') === 'true') state.dark = true;
-    if (params.get('lang') === 'en' || params.get('lang') === 'ru') state.lang = params.get('lang');
+    if (['ru', 'en', 'be', 'uk', 'es', 'tt'].includes(params.get('lang'))) state.lang = params.get('lang');
     if (params.get('embedded') === '1') html.dataset.embedded = '1';
 
     function renderApps() {
       const grid = document.getElementById('appsGrid');
-      const lang = state.lang;
       grid.innerHTML = APPS.map(a => {
-        const [name, desc] = a[lang];
+        const [name, desc] = a[state.lang] || a.en;
         const hidden = state.filter !== 'all' && a.cat !== state.filter ? 'hidden' : '';
         return `<article class="app-card" data-cat="${a.cat}" ${hidden}><span class="app-dot" style="background:${a.c}">${a.g}</span><div><h4>${name}</h4><p>${desc}</p></div></article>`;
       }).join('');
@@ -1458,7 +1923,7 @@
       html.dataset.lang = state.lang;
       html.lang = state.lang;
 
-      const dict = I18N[state.lang];
+      const dict = I18N[state.lang] || I18N.en;
       document.title = dict.title;
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.dataset.i18n;

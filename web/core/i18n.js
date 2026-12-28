@@ -1,12 +1,37 @@
-// KarrentaOS 6.0 — Localization engine (Russian / English) with exact dictionary,
-// dynamic regex patterns, safe DOM tree translation, and MutationObserver wiring.
+// KarrentaOS 6.2 «International» — Localization engine (RU / EN / BE / UK / ES / TT)
+// with exact dictionaries, parameterized dynamic regex patterns, lossless multi-language
+// DOM tree translation, and MutationObserver wiring.
 
-export const SUPPORTED_LANGS = ['ru', 'en'];
+import * as packEn from './i18n/en.js';
+import * as packBe from './i18n/be.js';
+import * as packUk from './i18n/uk.js';
+import * as packEs from './i18n/es.js';
+import * as packTt from './i18n/tt.js';
+
+export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'uk', 'es', 'tt'];
+
+export const LANG_META = Object.freeze({
+  ru: { name: 'Русский', short: 'RU', locale: 'ru-RU' },
+  en: { name: 'English', short: 'EN', locale: 'en-US' },
+  be: { name: 'Беларуская', short: 'BE', locale: 'be-BY' },
+  uk: { name: 'Українська', short: 'UK', locale: 'uk-UA' },
+  es: { name: 'Español', short: 'ES', locale: 'es-ES' },
+  tt: { name: 'Татарча', short: 'TT', locale: 'tt-RU' },
+});
+
+const PACKS = {
+  en: packEn,
+  be: packBe,
+  uk: packUk,
+  es: packEs,
+  tt: packTt,
+};
 
 let currentLang = 'ru';
+let hasTranslatedDom = false;
 
 export function setLang(lang) {
-  currentLang = lang === 'en' ? 'en' : 'ru';
+  currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'ru';
   return currentLang;
 }
 
@@ -15,1157 +40,442 @@ export function getLang() {
 }
 
 export function localeTag(lang = getLang()) {
-  return lang === 'en' ? 'en-US' : 'ru-RU';
+  return LANG_META[lang]?.locale || 'ru-RU';
 }
 
-export function t(ru, en) {
-  return getLang() === 'en' ? en : ru;
+// Built-in calendar data for locales absent from Chromium/Edge ICU (be-BY, tt-RU).
+const BUILTIN_CALENDAR = Object.freeze({
+  be: Object.freeze({
+    monthsNom: ['студзень', 'люты', 'сакавік', 'красавік', 'май', 'чэрвень', 'ліпень', 'жнівень', 'верасень', 'кастрычнік', 'лістапад', 'снежань'],
+    monthsGen: ['студзеня', 'лютага', 'сакавіка', 'красавіка', 'мая', 'чэрвеня', 'ліпеня', 'жніўня', 'верасня', 'кастрычніка', 'лістапада', 'снежня'],
+    monthsShort: ['студз', 'лют', 'сак', 'крас', 'май', 'чэрв', 'ліп', 'жн', 'вер', 'каст', 'ліст', 'снеж'],
+    weekdaysLong: ['нядзеля', 'панядзелак', 'аўторак', 'серада', 'чацвер', 'пятніца', 'субота'],
+    weekdaysShort: ['нд', 'пн', 'аў', 'ср', 'чц', 'пт', 'сб'],
+    weekdaysNarrow: ['Н', 'П', 'А', 'С', 'Ч', 'П', 'С'],
+  }),
+  tt: Object.freeze({
+    monthsNom: ['гыйнвар', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+    monthsGen: ['гыйнвар', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+    monthsShort: ['гыйн', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+    weekdaysLong: ['якшәмбе', 'дүшәмбе', 'сишәмбе', 'чәршәмбе', 'пәнҗешәмбе', 'җомга', 'шимбә'],
+    weekdaysShort: ['яш', 'дш', 'сш', 'чш', 'пш', 'җм', 'шб'],
+    weekdaysNarrow: ['Я', 'Д', 'С', 'Ч', 'П', 'Җ', 'Ш'],
+  }),
+});
+
+const EN_WEEKDAY_IDX = Object.freeze({ Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 });
+
+function extractDateParts(d, timeZone) {
+  const base = {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  };
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat('en-US', timeZone ? { ...base, timeZone } : base).formatToParts(d);
+  } catch {
+    parts = new Intl.DateTimeFormat('en-US', base).formatToParts(d);
+  }
+  const map = Object.create(null);
+  for (let i = 0; i < parts.length; i++) map[parts[i].type] = parts[i].value;
+  return {
+    year: Number(map.year),
+    month: Number(map.month),
+    day: Number(map.day),
+    weekday: EN_WEEKDAY_IDX[map.weekday] ?? d.getDay(),
+    hour: Number(map.hour) % 24,
+    minute: Number(map.minute),
+    second: Number(map.second),
+  };
 }
 
-// ——— Exact Russian → English dictionary ———
-const DICT_EXACT = {
-  // 18 Application Titles
-  'Проводник': 'Files',
-  'Браузер': 'Browser',
-  'Блокнот': 'Notes',
-  'Галерея': 'Gallery',
-  'Музыка': 'Music',
-  'Календарь': 'Calendar',
-  'Калькулятор': 'Calculator',
-  'Терминал': 'Terminal',
-  'Настройки': 'Settings',
-  'Корзина': 'Trash',
-  'О KarrentaOS': 'About KarrentaOS',
-  'Мои планы': 'My Plans',
-  'Фокус': 'Focus',
-  'Альбом': 'Studio Paint',
-  'Мост Windows': 'Windows Bridge',
-  'Агент': 'Agent',
-  'Игры': 'Games',
-  'Студия кода': 'Code Studio',
+function formatBuiltinDate(d, opts, cal, includeTimeDefault) {
+  const o = { ...(opts || {}) };
+  if (o.dateStyle) {
+    if (o.dateStyle === 'full') Object.assign(o, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    else if (o.dateStyle === 'long') Object.assign(o, { day: 'numeric', month: 'long', year: 'numeric' });
+    else if (o.dateStyle === 'medium') Object.assign(o, { day: 'numeric', month: 'short', year: 'numeric' });
+    else Object.assign(o, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+  if (o.timeStyle) {
+    if (o.timeStyle === 'short') Object.assign(o, { hour: '2-digit', minute: '2-digit' });
+    else Object.assign(o, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  const hasDateField = Boolean(o.year || o.month || o.day || o.weekday);
+  const hasTimeField = Boolean(o.hour || o.minute || o.second);
+  if (!hasDateField && !hasTimeField) {
+    Object.assign(o, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (includeTimeDefault) Object.assign(o, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
 
-  // Designs & Themes
-  'Мозаика': 'Mosaic',
-  'Контур': 'Kontur',
-  'AstraSky': 'AstraSky',
-  'Мозаика и Контур': 'Mosaic & Kontur',
-  'Цветные плитки': 'Color tiles',
-  'Мягкие оттенки': 'Soft tonal shades',
-  'Небо и стекло': 'Sky & glass',
-  'Светлая': 'Light',
-  'Тёмная': 'Dark',
-  'Как в системе': 'System',
-  'По солнцу': 'By sunset',
-  'тёмная тема': 'dark theme',
-  'светлая тема': 'light theme',
-  'Светлый фон окон': 'Light window surfaces',
-  'Тёмный фон окон': 'Dark window surfaces',
-  'Следует за устройством': 'Follows your device',
-  'Светлая днём, тёмная с 20:00': 'Light by day, dark from 20:00',
+  const p = extractDateParts(d, o.timeZone);
+  const pad2 = n => String(n).padStart(2, '0');
+  const hasDay = Boolean(o.day);
+  const hasMonth = Boolean(o.month);
+  const hasYear = Boolean(o.year);
+  const hasWeekday = Boolean(o.weekday);
+  const hasTime = Boolean(o.hour || o.minute || o.second);
 
-  // Shell, Dock, Launcher, Control Center, Lock Screen, Window Menus
-  'Ясного неба над вашими делами.': 'Clear skies over your work.',
-  'Ваше пространство': 'Your space',
-  'Приложения, заметки, файлы…': 'Apps, notes, files…',
-  'Поиск по KarrentaOS': 'Search KarrentaOS',
-  'Личная учётная запись': 'Personal account',
-  'Гость': 'Guest',
-  'Центр управления': 'Control Center',
-  'Не беспокоить': 'Do Not Disturb',
-  'Ночной свет': 'Night Light',
-  'Звездопад': 'Meteors',
-  'Яркость': 'Brightness',
-  'Громкость': 'Volume',
-  'Питание подключено': 'Power connected',
-  'Блокировка': 'Lock',
-  'Заблокировать': 'Lock',
-  'Перезапуск': 'Restart',
-  'Перезагрузить': 'Restart',
-  'Выключить': 'Shut down',
-  'Питание': 'Power',
-  'Гостевой сеанс': 'Guest session',
-  'Открытые окна': 'Open windows',
-  'Пока нет открытых окон': 'No open windows yet',
-  'Показать рабочий стол': 'Show desktop',
-  'Обзор окон': 'Window overview',
-  'Расположение': 'Snap layout',
-  'Левая половина': 'Left half',
-  'Правая половина': 'Right half',
-  'На весь экран': 'Maximize',
-  'Левая верхняя четверть': 'Top-left quarter',
-  'Правая верхняя четверть': 'Top-right quarter',
-  'Левая нижняя четверть': 'Bottom-left quarter',
-  'Правая нижняя четверть': 'Bottom-right quarter',
-  'Закрыть': 'Close',
-  'Свернуть': 'Minimize',
-  'Свернуть все': 'Minimize all',
-  'Развернуть': 'Maximize',
-  'Обычный размер': 'Restore',
-  'Новое окно': 'New window',
-  'Показать окно': 'Show window',
-  'Закрыть окно': 'Close window',
-  'Закрыть все окна': 'Close all windows',
-  'Свернуть остальные': 'Minimize others',
-  'Встряска': 'Shake',
-  'На рабочий стол': 'Pin to desktop',
-  'Спросить агента': 'Ask Agent',
-  'Все приложения': 'All apps',
-  'Убрать из Dock': 'Remove from Dock',
-  'Оставить в Dock': 'Keep in Dock',
-  'Настроить Dock…': 'Customize Dock…',
-  'Трей и уголок…': 'Tray & corner…',
-  'Перетащите Dock к другому краю': 'Drag the Dock to another edge',
-  'Переместить Dock: стрелки или перетаскивание': 'Move Dock: arrow keys or drag',
-  'Край экрана': 'Screen edge',
-  'Слева': 'Left',
-  'Сверху': 'Top',
-  'Снизу': 'Bottom',
-  'Справа': 'Right',
-  'Вид': 'Style',
-  'Парящий': 'Floating',
-  'Полоса': 'Bar',
-  'Без фона': 'Minimal',
-  'Часы и статус': 'Clock & status',
-  'В трее': 'In tray',
-  'В углу': 'In corner',
-  'Прятать': 'Auto-hide',
-  'Нет': 'Off',
-  'Умно': 'Smart',
-  'Всегда': 'Always',
-  'Подписи под значками': 'Show labels',
-  'Увеличение под курсором': 'Magnify on hover',
-  'Закрепить на месте': 'Lock position',
-  'Трей': 'Tray',
-  'Дата и время': 'Date & time',
-  'Свёрнуто': 'Minimized',
-  'Открыто': 'Open',
-  'Окна': 'Windows',
-  'До скорого.': 'See you soon.',
-  'Ваше пространство будет ждать.': 'Your space will be waiting.',
-  'Включить KarrentaOS': 'Power on KarrentaOS',
-  'Вернуться в пространство': 'Return to your space',
-  'Нажмите Enter, чтобы продолжить': 'Press Enter to continue',
-  'Небо': 'Sky',
-  'Ночное': 'Night',
-  'Дневное': 'Day',
-  'Тёплый экран': 'Warm screen',
-  'Включено': 'On',
-  'Выключено': 'Off',
-  'Включён': 'On',
-  'Выключен': 'Off',
-  'ВКЛ': 'ON',
-  'ВЫКЛ': 'OFF',
-  'Ничего не найдено. Попробуйте другое слово.': 'No results found. Try another word.',
+  let dateStr = '';
+  const numericMonth = o.month === 'numeric' || o.month === '2-digit';
+  if (numericMonth && (hasDay || hasYear)) {
+    const segs = [];
+    if (hasDay) segs.push(o.day === '2-digit' ? pad2(p.day) : String(p.day));
+    if (hasMonth) segs.push(o.month === '2-digit' ? pad2(p.month) : String(p.month));
+    if (hasYear) segs.push(o.year === '2-digit' ? pad2(p.year % 100) : String(p.year));
+    dateStr = segs.join('.');
+  } else if (hasDay || hasMonth || hasYear) {
+    const segs = [];
+    if (hasDay) segs.push(o.day === '2-digit' ? pad2(p.day) : String(p.day));
+    if (hasMonth) {
+      const idx = Math.max(0, Math.min(11, p.month - 1));
+      if (o.month === 'long') segs.push(hasDay ? cal.monthsGen[idx] : cal.monthsNom[idx]);
+      else if (o.month === 'short') segs.push(cal.monthsShort[idx]);
+      else if (o.month === 'narrow') segs.push(cal.monthsNom[idx].charAt(0).toUpperCase());
+      else if (o.month === '2-digit') segs.push(pad2(p.month));
+      else segs.push(String(p.month));
+    }
+    if (hasYear) segs.push(o.year === '2-digit' ? pad2(p.year % 100) : String(p.year));
+    dateStr = segs.join(' ');
+  }
 
-  // Common UI Actions & Statuses
-  'Главная': 'Home',
-  'Обзор': 'Overview',
-  'Поиск': 'Search',
-  'Искать': 'Search',
-  'Найти': 'Find',
-  'Создать': 'Create',
-  'Добавить': 'Add',
-  'Вырезать': 'Cut',
-  'Копировать': 'Copy',
-  'Скопировать': 'Copy',
-  'Вставить': 'Paste',
-  'Переименовать': 'Rename',
-  'Поделиться': 'Share',
-  'Удалить': 'Delete',
-  'Убрать': 'Remove',
-  'Сортировать': 'Sort',
-  'Просмотреть': 'View',
-  'Просмотр': 'Preview',
-  'Фильтр': 'Filter',
-  'Свойства': 'Properties',
-  'Открыть': 'Open',
-  'Сохранить': 'Save',
-  'Скачать': 'Download',
-  'Загрузить': 'Upload',
-  'Импорт': 'Import',
-  'Экспорт': 'Export',
-  'Выбрать': 'Choose',
-  'Отмена': 'Cancel',
-  'Готово': 'Done',
-  'Применить': 'Apply',
-  'Сброс': 'Reset',
-  'Сбросить': 'Reset',
-  'Обновить': 'Refresh',
-  'Повторить': 'Retry',
-  'Назад': 'Back',
-  'Вперёд': 'Forward',
-  'Вверх': 'Up',
-  'Вниз': 'Down',
-  'Влево': 'Left',
-  'Вправо': 'Right',
-  'Далее': 'Next',
-  'Продолжить': 'Continue',
-  'Пауза': 'Pause',
-  'Старт': 'Start',
-  'Начать': 'Start',
-  'Стоп': 'Stop',
-  'Заново': 'Restart',
-  'Показать': 'Show',
-  'Скрыть': 'Hide',
-  'Изменить': 'Edit',
-  'Восстановить': 'Restore',
-  'Восстановить…': 'Restore…',
-  'Восстановить всё': 'Restore all',
-  'Очистить': 'Clear',
-  'Проверить': 'Check',
-  'Проверка…': 'Checking…',
-  'Загрузка…': 'Loading…',
-  'Дублировать': 'Duplicate',
-  'Закрепить': 'Pin',
-  'Открепить': 'Unpin',
-  'Подключить': 'Connect',
-  'Подключение…': 'Connecting…',
-  'Отключить': 'Disconnect',
-  'Отправить': 'Send',
-  'Перейти': 'Go',
-  'Все': 'All',
-  'Вся': 'All',
-  'Всё': 'All',
-  'Выкл': 'Off',
-  'Вкл': 'On',
-  'Да': 'Yes',
-  'Сегодня': 'Today',
-  'Вчера': 'Yesterday',
-  'Завтра': 'Tomorrow',
-  'Давно': 'Earlier',
-  'Без даты': 'No date',
-  'Без названия': 'Untitled',
-  'Пока пусто': 'Nothing here yet',
-  'Ничего не найдено': 'Nothing found',
-  'Уровень': 'Level',
-  'Статус': 'Status',
-  'Имя': 'Name',
-  'Тип': 'Type',
-  'Размер': 'Size',
-  'Дата': 'Date',
-  'Время': 'Time',
-  'Путь': 'Path',
-  'Срок': 'Due',
-  'Сведения': 'Details',
-  'Инструменты': 'Tools',
-  'Разделы': 'Sections',
-  'Действия': 'Actions',
-  'Справка': 'Help',
-  'Папки': 'Folders',
-  'Файлы': 'Files',
-  'Документы': 'Documents',
-  'Изображения': 'Pictures',
-  'Загрузки': 'Downloads',
-  'Рабочий стол': 'Desktop',
-  'Проекты': 'Projects',
-  'Избранное': 'Favorites',
-  'Недавние': 'Recent',
-  'Закладки': 'Bookmarks',
-  'История': 'History',
-  'Закреплено': 'Pinned',
-  'Настройки системы': 'System settings',
-  'Быстрая тема': 'Quick theme',
-  'Рекомендуемые настройки': 'Recommended settings',
-  'Быстрые переключатели': 'Quick toggles',
-  'Живые плитки': 'Live tiles',
-  'Профиль': 'Profile',
-  'Панель управления': 'Control Panel',
-  'Сочетания клавиш': 'Keyboard shortcuts',
-  'Клавиатура': 'Keyboard',
-  'Сборка': 'Build',
-  'Версия': 'Version',
-  'Канал': 'Channel',
-  'Выпуск': 'Release',
-  'Данные': 'Data',
-  'Хранение': 'Storage',
-  'Память': 'Storage',
-  'Среда': 'Environment',
-  'Веб-браузер': 'Web browser',
-  'Оформление': 'Appearance',
-  'Кодовое имя': 'Codename',
+  let weekdayStr = '';
+  if (hasWeekday) {
+    const w = Math.max(0, Math.min(6, p.weekday));
+    if (o.weekday === 'narrow') weekdayStr = cal.weekdaysNarrow[w];
+    else if (o.weekday === 'short') weekdayStr = cal.weekdaysShort[w];
+    else weekdayStr = cal.weekdaysLong[w];
+  }
 
-  // Settings Sections & Navigation Groups
-  'Система': 'System',
-  'Персонализация': 'Personalization',
-  'Небо и материал': 'Sky & Material',
-  'Трей и уголок': 'Tray & Corner',
-  'Dock': 'Dock',
-  'Окна и многозадачность': 'Windows & Multitasking',
-  'Уведомления': 'Notifications',
-  'Экран': 'Display',
-  'Звук': 'Sound',
-  'Анимации': 'Motion',
-  'Специальные возможности': 'Accessibility',
-  'Время и язык': 'Time & Language',
-  'Язык системы': 'System language',
-  'Конфиденциальность': 'Privacy',
-  'Приложения': 'Apps',
-  'Телеметрия': 'Telemetry',
-  'Для разработчиков': 'Developers',
-  'Сеть и устройства': 'Network & Devices',
-  'Удобство': 'Ease of Access',
-  'Учётная запись и система': 'Account & System',
-  'Личное пространство': 'Personal Space',
-  'Обновления': 'Updates',
-  'О системе': 'About',
-  'Найти параметр': 'Find a setting',
-  'Поиск настроек': 'Search settings',
-  'Разделы настроек': 'Settings sections',
-  'Все разделы': 'All sections',
-  'Сбросить раздел': 'Reset section',
-  'Яркость, ночной свет, масштаб': 'Brightness, night light, scale',
-  'Громкость, звуки, вибрация': 'Volume, sounds, haptics',
-  'Не беспокоить, подсказки': 'Do not disturb, banners',
-  'Экономия и плавность': 'Power saving & smoothness',
-  'Место, корзина, очистка': 'Usage, trash, cleanup',
-  'Wi-Fi, Bluetooth, мост Windows': 'Wi-Fi, Bluetooth, Windows Bridge',
-  'CPU, RAM, FPS, сервер Rust и графики': 'CPU, RAM, FPS, Rust server & charts',
-  'Тема, обои, акцент, шрифт': 'Theme, wallpaper, accent, font',
-  'Палитры плиток, Material 3 Expressive, ползунки': 'Tile palettes, Material 3 Expressive, sliders',
-  'Облака, звёзды, прозрачность': 'Clouds, stars, transparency',
-  'Часы, значки, виджеты': 'Clock, icons, widgets',
-  'Часы, статус, горячие углы': 'Clock, status, hot corners',
-  'Значки, край, поведение': 'Icons, edge, behavior',
-  'Кнопки, привязка, встряска': 'Buttons, snapping, shake',
-  'Вид, области, вкладки': 'View, panes, tabs',
-  'Автозапуск, окна': 'Startup, windows',
-  'Модель, доступ, история': 'Model, access, history',
-  'Контраст, фокус, сенсор': 'Contrast, focus, touch',
-  'Скорость, пружины': 'Speed, springs',
-  'Часовой пояс, формат даты': 'Time zone, date format',
-  'Блокировка, история': 'Auto-lock, history',
-  'Имя, резервные копии': 'Name, backups',
-  'Версия, история выпусков': 'Version, release history',
-  'Отладка интерфейса': 'UI debugging',
-  'Сборка и характеристики': 'Build & specifications',
-  'Обои и тема': 'Wallpaper & theme',
-  'Вид Проводника': 'Files view',
-  'Живое небо': 'Living sky',
-  'Телеметрия системы': 'System telemetry',
+  const fullDate = weekdayStr && dateStr ? `${weekdayStr}, ${dateStr}` : (weekdayStr || dateStr);
 
-  // Settings Rows & Labels
-  'Оформление системы': 'System design',
-  'Оформление системы · WIP': 'System design · WIP',
-  'Тема': 'Theme',
-  'Цвет акцента': 'Accent color',
-  'Обои': 'Wallpaper',
-  'Шрифт интерфейса': 'Interface font',
-  'Насыщенность текста': 'Text weight',
-  'Скругление окон': 'Window corner radius',
-  'Плотность интерфейса': 'UI density',
-  'Форма значков': 'Icon shape',
-  'Цвет значков': 'Icon style',
-  'Толщина линий значков': 'Icon stroke weight',
-  'Заголовки окон': 'Window titlebars',
-  'Палитра плиток': 'Tile palette',
-  'Скругление плиток': 'Tile corner radius',
-  'Зазор между плитками': 'Tile spacing',
-  'Геометрический узор плиток': 'Geometric tile motifs',
-  'Живые данные на плитках': 'Live tile data',
-  'Заголовки окон в Мозаике': 'Mosaic window headers',
-  'Цветовая схема Контура': 'Kontur color scheme',
-  'Контрастность палитры': 'Palette contrast',
-  'Живые кнопки и ползунки': 'Expressive buttons & sliders',
-  'Форма элементов Контура': 'Kontur element shape',
-  'Тон поверхностей': 'Surface tone',
-  'Волна при нажатии (Ink Ripple)': 'Ink ripple on press',
-  'Звёзды': 'Stars',
-  'Звёзды и днём': 'Daytime stars',
-  'Облака': 'Clouds',
-  'Падающие звёзды': 'Shooting stars',
-  'Частота падающих звёзд': 'Meteor frequency',
-  'Полярное сияние': 'Aurora',
-  'Плотность окон': 'Window opacity',
-  'Размытие под окнами': 'Window backdrop blur',
-  'Плотность виджетов': 'Widget opacity',
-  'Плотность меню': 'Menu opacity',
-  'Без прозрачности': 'Reduce transparency',
-  'Искра при нажатии': 'Press spark ripple',
-  'Мягкость обоев': 'Wallpaper blur',
-  'Яркость обоев': 'Wallpaper brightness',
-  'Насыщенность обоев': 'Wallpaper saturation',
-  'Параллакс обоев': 'Wallpaper parallax',
-  'Заполнение обоев': 'Wallpaper fit',
-  'Положение обоев': 'Wallpaper position',
-  'Часы на рабочем столе': 'Desktop clock',
-  'Циферблат': 'Clock style',
-  'Приветствие под часами': 'Greeting below clock',
-  'Текст приветствия': 'Greeting text',
-  'Подпись KarrentaOS в углу': 'KarrentaOS corner signature',
-  'Виджеты рабочего стола': 'Desktop widgets',
-  'Подписи значков': 'Icon labels',
-  'Размер значков': 'Icon size',
-  'Расположение значков': 'Icon layout',
-  'Значки на рабочем столе': 'Desktop icons',
-  'Где часы и статус': 'Clock & status placement',
-  'Угол звезды': 'Corner star position',
-  'Звезда раскрывается': 'Corner star opens on',
-  'Часы': 'Clock',
-  'Секунды': 'Seconds',
-  'Статус и Центр управления': 'Status & Control Center',
-  'Быстрый вопрос агенту': 'Quick Ask Agent',
-  'Левый верхний угол': 'Top-left hot corner',
-  'Правый верхний угол': 'Top-right hot corner',
-  'Левый нижний угол': 'Bottom-left hot corner',
-  'Правый нижний угол': 'Bottom-right hot corner',
-  'Вид Dock': 'Dock style',
-  'Место вдоль края': 'Dock alignment',
-  'Отступ от края': 'Edge margin',
-  'Расстояние между значками': 'Icon spacing',
-  'Сила увеличения': 'Magnification strength',
-  'Подсказки с названиями': 'Name tooltips',
-  'Подпрыгивание при запуске': 'Bounce on launch',
-  'Отметка открытых приложений': 'Running indicator',
-  'Кнопка всех приложений': 'App launcher button',
-  'Закреплённые приложения': 'Pinned apps',
-  'Разделители': 'Separators',
-  'Сияние кромки': 'Edge glow',
-  'Плотность Dock': 'Dock opacity',
-  'Скругление Dock': 'Dock corner radius',
-  'Размытие под Dock': 'Dock backdrop blur',
-  'Тень Dock': 'Dock shadow',
-  'Задержка перед скрытием': 'Auto-hide delay',
-  'Нажатие на открытое приложение': 'Click on running app',
-  'Кнопки окна': 'Window buttons',
-  'Сторона кнопок': 'Window buttons side',
-  'Название окна': 'Window title alignment',
-  'Кромка активного окна': 'Active window border',
-  'Двойной щелчок по заголовку': 'Titlebar double-click',
-  'Встряхнуть, чтобы свернуть остальные': 'Shake to minimize others',
-  'Чувствительность встряски': 'Shake sensitivity',
-  'Появление окна': 'Window open animation',
-  'Глубина тени': 'Shadow depth',
-  'Привязка к четвертям': 'Snap to quarters',
-  'Приглушать неактивные окна': 'Dim inactive windows',
-  'Открывать окна после перезагрузки': 'Restore windows on reload',
-  'Открывать Проводник в': 'Open Files to',
-  'Вид папок по умолчанию': 'Default folder view',
-  'Группировка по умолчанию': 'Default grouping',
-  'Открывать папки': 'Open folders',
-  'Открывать одним щелчком': 'Single-click to open',
-  'Расширения имён файлов': 'Show file extensions',
-  'Флажки элементов': 'Item checkboxes',
-  'Папки перед файлами': 'Folders first',
-  'Область навигации': 'Navigation pane',
-  'Область сведений': 'Details pane',
-  'Область просмотра': 'Preview pane',
-  'Строка состояния': 'Status bar',
-  'Вкладки': 'Tabs',
-  'Компактный вид': 'Compact view',
-  'Недавние файлы на Главной': 'Recent files on Home',
-  'Избранное на Главной': 'Favorites on Home',
-  'Диски в области навигации': 'Drives in navigation pane',
-  'Полный путь в заголовке': 'Full path in header',
-  'Спрашивать перед удалением': 'Confirm before deleting',
-  'Всплывающие подсказки': 'Toast banners',
-  'Где появляются подсказки': 'Banner position',
-  'Сколько держится подсказка': 'Banner duration',
-  'Счётчики на значках': 'Icon badges',
-  'Звук уведомления': 'Notification sound',
-  'Сила ночного света': 'Night light strength',
-  'Расписание ночного света': 'Night light schedule',
-  'Цветовой фильтр': 'Color filter',
-  'Масштаб интерфейса': 'UI scale',
-  'Размер текста': 'Text size',
-  'Громкость музыки': 'Music volume',
-  'Звуки интерфейса': 'UI sounds',
-  'Громкость звуков': 'Sound effects volume',
-  'Вибрация': 'Haptics',
-  'Скорость анимаций': 'Animation speed',
-  'Упругость': 'Springiness',
-  'Подъём карточек при наведении': 'Card hover lift',
-  'Сенсорный режим': 'Touch mode',
-  'Повышенный контраст': 'High contrast',
-  'Рамка фокуса': 'Focus ring',
-  'Полосы прокрутки': 'Scrollbars',
-  'Межбуквенный интервал': 'Letter spacing',
-  'Подчёркивать ссылки': 'Underline links',
-  'Формат времени': 'Time format',
-  'Часовой пояс': 'Time zone',
-  'Формат даты': 'Date format',
-  'Первый день недели': 'First day of week',
-  'Запоминать недавние файлы': 'Track recent files',
-  'Блокировать без действий': 'Auto-lock after idle',
-  'Экран блокировки при запуске': 'Lock screen on startup',
-  'Скрывать текст уведомлений': 'Hide notification content',
-  'Автозапуск': 'Startup apps',
-  'Открывать окна развёрнутыми': 'Open windows maximized',
-  'Режим питания': 'Power mode',
-  'Локальная телеметрия и мониторинг': 'Local telemetry & monitoring',
-  'Интервал обновления': 'Refresh interval',
-  'Контуры элементов': 'Element outlines',
-  'Счётчик кадров': 'FPS counter',
-  'Номер сборки на рабочем столе': 'Build number on desktop',
+  let timeStr = '';
+  if (hasTime) {
+    const is12 = o.hour12 === true;
+    const tSegs = [];
+    let suffix = '';
+    if (o.hour) {
+      let hVal = p.hour;
+      if (is12) {
+        suffix = hVal >= 12 ? ' PM' : ' AM';
+        hVal = hVal % 12 || 12;
+      }
+      tSegs.push(o.hour === '2-digit' ? pad2(hVal) : String(hVal));
+    }
+    if (o.minute) tSegs.push(pad2(p.minute));
+    if (o.second) tSegs.push(pad2(p.second));
+    timeStr = tSegs.join(':') + suffix;
+  }
 
-  // Settings Options & Descriptions
-  'По оформлению': 'Match design',
-  'Лепестки': 'Petals',
-  'Рассвет': 'Dawn',
-  'Зенит': 'Zenith',
-  'Перистые облака': 'Cirrus',
-  'Сумерки': 'Dusk',
-  'Северное сияние': 'Aurora',
-  'Туманность': 'Nebula',
-  'Небо по времени суток': 'Sky by time of day',
-  'Тихая форма': 'Quiet Form',
-  'Высота': 'Altitude',
-  'Классическая': 'Classic',
-  'Яркая': 'Vivid',
-  'Тёплая': 'Warm',
-  'Северная': 'Nordic',
-  'Монохромная': 'Monochrome',
-  'Плотный': 'Tight',
-  'Обычный': 'Normal',
-  'Свободный': 'Airy',
-  'Компактно': 'Compact',
-  'Обычно': 'Normal',
-  'Просторно': 'Spacious',
-  'Суперэллипс': 'Squircle',
-  'Круг': 'Circle',
-  'Квадрат': 'Square',
-  'Цветные': 'Color',
-  'В оттенке акцента': 'Tinted',
-  'Монохромные': 'Mono',
-  'Прозрачные': 'Clear',
-  'Акцентные': 'Accent',
-  'Небесные': 'Sky',
-  'Тональная': 'Tonal',
-  'Выразительная (Expressive)': 'Expressive',
-  'Насыщенная (Vibrant)': 'Vibrant',
-  'Нейтральная': 'Neutral',
-  'Стандартная': 'Standard',
-  'Повышенная': 'Medium',
-  'Высокая': 'High',
-  'Капсулы (Pill)': 'Pill',
-  'Скруглённая': 'Rounded',
-  'Компактная': 'Compact',
-  'Мягкий': 'Soft',
-  'С оттенком акцента': 'Tinted',
-  'Чистый': 'Clean',
-  'В тон окна': 'Surface',
-  'Акцентный': 'Accent',
-  'Живое': 'Living',
-  'Неподвижное': 'Still',
-  'Редко': 'Rare',
-  'Иногда': 'Normal',
-  'Часто': 'Often',
-  'Заполнить экран': 'Cover',
-  'Показать целиком': 'Contain',
-  'По центру': 'Center',
-  'Тонкий': 'Thin',
-  'Тонкие': 'Light',
-  'Обычные': 'Regular',
-  'Жирные': 'Bold',
-  'Звёздный': 'Starlight',
-  'Классический': 'Classic',
-  'Цифровой': 'Digital',
-  'Мелкие': 'Small',
-  'Средние': 'Medium',
-  'Крупные': 'Large',
-  'Вдоль края': 'Edge column',
-  'Компактная сетка': 'Compact grid',
-  'Трей в Dock': 'Tray in Dock',
-  'Звезда в углу': 'Corner star',
-  'Слева сверху': 'Top-left',
-  'Справа сверху': 'Top-right',
-  'Слева снизу': 'Bottom-left',
-  'Справа снизу': 'Bottom-right',
-  'По нажатию': 'Click',
-  'При наведении': 'Hover',
-  'Только время': 'Time only',
-  'Не показывать': 'Hidden',
-  'День недели, дата и время': 'Weekday, date & time',
-  'В начале': 'Start',
-  'В конце': 'End',
-  'Звёздочка': 'Star',
-  'Черта': 'Line',
-  'Без отметки': 'None',
-  'Никогда': 'Never',
-  'Когда мешает окну': 'Smart',
-  'Свернуть окно': 'Minimize window',
-  'Оставить окно впереди': 'Bring to front',
-  'Астра — как в Windows': 'Astra (Windows style)',
-  'Орбиты — цветные круги': 'Orbs (color circles)',
-  'Строгие': 'Minimal',
-  'Тонкая': 'Subtle',
-  'Сияние акцента': 'Accent glow',
-  'Без кромки': 'None',
-  'Низкая': 'Low',
-  'Обычная': 'Normal',
-  'Из звезды': 'Star drop',
-  'Всплытие': 'Rise',
-  'Сразу': 'Instant',
-  'Сбалансированный': 'Balanced',
-  'Экономия энергии': 'Power Saver',
-  'Максимальная плавность': 'Performance',
-  'Автоматически': 'Automatic',
-  'Широкие': 'Wide',
-  'Скрытые': 'Hidden',
-  'Увеличенный': 'Wide',
-  '24 часа': '24-hour',
-  '12 часов': '12-hour',
-  'Понедельник': 'Monday',
-  'Воскресенье': 'Sunday',
-  'Как на устройстве': 'Device local',
-  'Вручную': 'Manual',
-  'Без фильтра': 'None',
-  'Оттенки серого': 'Grayscale',
-  'Инверсия': 'Invert',
-  'Сепия': 'Sepia',
-  'У вас актуальная версия': 'You are up to date',
-  'Доступно обновление': 'Update available',
-  'Последняя проверка — при запуске': 'Last checked at startup',
-  'История выпусков': 'Release history',
-  'Сбор метрик': 'Metrics collection',
-  'Что занимает место': 'Storage usage',
-  'Управление': 'Manage',
-  'Открыть Проводник': 'Open Files',
-  'Скачать резервную копию': 'Download backup',
-  'Резервная копия': 'Backup',
-  'Скачать копию': 'Download backup',
-  'Объединить с копией': 'Merge backup',
-  'Восстановить пространство': 'Restore workspace',
-  'Как к вам обращаться?': 'What should we call you?',
-  'Ваше имя': 'Your name',
-  'Заметки': 'Notes',
-  'Сохраняются автоматически': 'Saved automatically',
-  'В локальном хранилище браузера': 'Stored locally in your browser',
-  'Подключения': 'Connections',
-  'Устройство': 'Device',
-  'Подключено к Karrenta Network': 'Connected to Karrenta Network',
-  'Видимо для устройств рядом': 'Visible to nearby devices',
-  'Кнопки, выделение, переключатели': 'Buttons, highlights, toggles',
-  'Гарнитура всех окон и меню': 'Font family for windows and menus',
-  'Тоньше или плотнее': 'Lighter or bolder text',
-  'Высота строк, кнопок и заголовков': 'Row, button, and header density',
-  'Контур цветных значков приложений': 'Shape of app icons',
-  'Цветные, в оттенке акцента или монохромные': 'Full color, tinted, or monochrome',
-  'Прозрачные, с оттенком акцента или небесным градиентом': 'Clear, tinted, or sky gradient',
-  'Светлая, тёмная или автоматическая': 'Light, dark, or automatic',
-  'Сплошные поверхности без размытия': 'Solid surfaces without blur',
-  'Звёзды мерцают, облака плывут': 'Twinkling stars and drifting clouds',
-  'Тёплые оттенки, меньше синего': 'Warmer colors, less blue light',
-  'Тихие звуки нажатий и сворачивания': 'Subtle click and minimize sounds',
-  'Сбор метрик производительности локально на этом устройстве': 'Collect performance metrics locally on this device',
-  'Экономия выключает живое небо и размытие': 'Power saver disables live sky and blur',
-  'Попробуйте другое слово: «обои», «звёзды», «Dock», «расширения».': 'Try another keyword: “wallpaper”, “stars”, “Dock”, “extensions”.',
-  'Параметры': 'Settings',
-  'Огромные значки': 'Extra large icons',
-  'Крупные значки': 'Large icons',
-  'Обычные значки': 'Medium icons',
-  'Мелкие значки': 'Small icons',
-  'Список': 'List',
-  'Таблица': 'Details',
-  'Плитка': 'Tiles',
-  'Содержимое': 'Content',
-  'Без группировки': 'None',
-  'По типу': 'Type',
-  'По дате изменения': 'Date modified',
-  'По размеру': 'Size',
-  'В том же окне': 'Same window',
-  'В новой вкладке': 'New tab',
-  'В новом окне': 'New window',
-  'Новые': 'Newest',
+  if (fullDate && timeStr) return `${fullDate}, ${timeStr}`;
+  return fullDate || timeStr;
+}
 
-  // Files Explorer
-  'Этот компьютер': 'This PC',
-  'Новая папка': 'New folder',
-  'Новый файл': 'New file',
-  'Создать папку': 'Create folder',
-  'Мои файлы': 'My files',
-  'Все папки': 'All folders',
-  'Быстрый доступ': 'Quick access',
-  'Под рукой': 'Pinned & recent',
-  'Устройства и диски': 'Devices & drives',
-  'Сетевые расположения': 'Network locations',
-  'Диски': 'Drives',
-  'Папка пуста': 'This folder is empty',
-  'Здесь пока нет файлов': 'No files here yet',
-  'Поиск файлов': 'Search files',
-  'Поиск по имени и тексту': 'Search by name or text',
-  'Сбросить поиск': 'Clear search',
-  'Уровнем выше': 'Up one level',
-  'Новая вкладка': 'New tab',
-  'Соседние папки': 'Sibling folders',
-  'Дата изменения': 'Date modified',
-  'Дата открытия': 'Date opened',
-  'Новое имя': 'New name',
-  'В избранном': 'In favorites',
-  'Папка с файлами': 'File folder',
-  'Текстовый документ': 'Text document',
-  'Документ Markdown': 'Markdown document',
-  'Исходный код': 'Source code',
-  'Файл данных': 'Data file',
-  'Изображение': 'Image',
-  'Рисунок': 'Drawing',
-  'Файл': 'File',
-  'Папка': 'Folder',
-  'На этой неделе': 'This week',
-  'В этом месяце': 'This month',
-  'Хранилище': 'Storage',
-  'В галерее пока пусто': 'Gallery is empty',
-  'Загрузите изображения или нарисуйте что-нибудь в Альбоме.': 'Upload images or draw something in Studio Paint.',
-  'Не подключён · откройте, чтобы связать с ПК': 'Disconnected · open to link with PC',
-  'Подключён · общая папка Karrenta Shared': 'Connected · Karrenta Shared folder',
+export function formatDateLocale(date, opts = {}, lang = getLang()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const resolved = SUPPORTED_LANGS.includes(lang) ? lang : getLang();
+  const cal = BUILTIN_CALENDAR[resolved];
+  if (cal) return formatBuiltinDate(d, opts, cal, false);
+  const tag = localeTag(resolved);
+  try {
+    return new Intl.DateTimeFormat(tag, opts).format(d);
+  } catch {
+    const { timeZone: _tz, ...rest } = opts || {};
+    return new Intl.DateTimeFormat(tag, rest).format(d);
+  }
+}
 
-  // Browser
-  'Недавно открывали': 'Recently visited',
-  'Поиск в сети или введите адрес': 'Search the web or enter address',
-  'Поиск или адрес сайта': 'Search or website address',
-  'Поисковый запрос': 'Search query',
-  'Адрес страницы': 'Page address',
-  'Поисковая система': 'Search engine',
-  'Источник поиска': 'Search source',
-  'Встроенный движок Karrenta · сайты открываются прямо в окне': 'Built-in Karrenta engine · sites open right in the window',
-  'Режим чтения': 'Reader mode',
-  'Полная страница': 'Full page',
-  'Внешний браузер': 'External browser',
-  'Открыть во внешнем браузере': 'Open in external browser',
-  'Открыть в системном браузере': 'Open in system browser',
-  'Веб': 'Web',
-  'Википедия': 'Wikipedia',
-  'Руководство': 'Guide',
-  'Быстрый старт': 'Quick start',
-  'За следующей идеей.': 'Toward your next idea.',
-  'Энциклопедия': 'Encyclopedia',
-  'Репозитории и код': 'Repositories & code',
-  'Тестовая страница': 'Test page',
-  'Справка KarrentaOS': 'KarrentaOS Guide',
-  'Сохранённые сайты': 'Saved sites',
-  'Файлы KNFS': 'KNFS files',
-  'Сохраните страницу звёздочкой у адресной строки.': 'Star a page from the address bar to save it.',
-  'Сохраните страницу звёздочкой в адресной строке.': 'Star a page from the address bar to save it.',
-  'Здесь появятся ваши последние маршруты.': 'Your recent visits will appear here.',
-  'Маршруты, к которым можно вернуться.': 'Pages you can return to.',
-  'Ваши сохранённые места.': 'Your saved places.',
-  'Откройте сайт или добавьте первую закладку.': 'Open a site or add your first bookmark.',
-  'Файлы KNFS, доступные всем приложениям.': 'KNFS files shared across all apps.',
-  'Нет загрузок': 'No downloads',
-  'Выберите сохранённый на компьютере файл для импорта.': 'Choose a file from your computer to import.',
-  'Одна система. Ваш порядок.': 'One system. Your flow.',
-  'Встроенный движок недоступен': 'Built-in engine unavailable',
-  'Встроенный поиск требует локальный сервер Rust': 'Built-in search requires the local Rust server',
-  'Запустите KarrentaOS через локальный Rust-сервер или откройте запрос во внешнем браузере.': 'Start KarrentaOS with the local Rust server or open the query in your external browser.',
-  'Ошибка поиска': 'Search error',
-  'Попробуйте изменить запрос или переключить источник поиска.': 'Try changing your query or switching the search source.',
-  'Загружаем статью…': 'Loading article…',
-  'Не удалось открыть режим чтения': 'Could not open reader mode',
-  'Текст статьи не найден.': 'Article text not found.',
-  'Добавить закладку': 'Add bookmark',
-  'Убрать закладку': 'Remove bookmark',
-  'Сохранить закладку': 'Save bookmark',
-  'Боковая панель': 'Sidebar',
-  'Разделы браузера': 'Browser sections',
-  'Сохраните любимые сайты': 'Save your favorite sites',
-  'Веб-поиск DuckDuckGo': 'DuckDuckGo web search',
+export function formatDateTimeLocale(date, opts = {}, lang = getLang()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const resolved = SUPPORTED_LANGS.includes(lang) ? lang : getLang();
+  const cal = BUILTIN_CALENDAR[resolved];
+  if (cal) return formatBuiltinDate(d, opts, cal, true);
+  const tag = localeTag(resolved);
+  const hasExplicit = Boolean(opts && (opts.dateStyle || opts.timeStyle || opts.year || opts.month || opts.day || opts.weekday || opts.hour || opts.minute || opts.second));
+  try {
+    if (!hasExplicit) return d.toLocaleString(tag, opts?.timeZone ? { timeZone: opts.timeZone } : undefined);
+    return new Intl.DateTimeFormat(tag, opts).format(d);
+  } catch {
+    const { timeZone: _tz, ...rest } = opts || {};
+    if (!hasExplicit) return d.toLocaleString(tag);
+    return new Intl.DateTimeFormat(tag, rest).format(d);
+  }
+}
 
-  // Games
-  'Змейка': 'Snake',
-  'Тетрис': 'Tetris',
-  'Сапёр': 'Minesweeper',
-  '2048': '2048',
-  'Новичок': 'Easy',
-  'Любитель': 'Medium',
-  'Профи': 'Expert',
-  'Рекорд': 'Best',
-  'Лучшее время': 'Best time',
-  'Нет рекорда': 'No record yet',
-  'Без побед': 'No wins yet',
-  'Счёт': 'Score',
-  'В игре': 'Playing',
-  'Победа!': 'Victory!',
-  'Победа': 'Victory',
-  'Игра окончена': 'Game over',
-  'Стакан заполнен': 'Board full',
-  'Ходов нет': 'No moves left',
-  'Ходов больше нет': 'No more moves',
-  'Вы собрали 2048!': 'You reached 2048!',
-  'Идеальная победа!': 'Perfect victory!',
-  'Первый ход': 'First move',
-  'Поиск мин': 'Scanning',
-  'Мина!': 'Boom!',
-  'Линии': 'Lines',
-  'Флаг': 'Flag',
-  'Флаг (F)': 'Flag (F)',
-  'Режим флагов: вкл': 'Flag mode: on',
-  'Новая партия': 'New game',
-  'Новая игра': 'New game',
-  'Сыграть снова': 'Play again',
-  'Все игры': 'All games',
-  'Поворот': 'Rotate',
-  'Повернуть': 'Rotate',
-  'Сложность': 'Difficulty',
-  'Каталог игр': 'Games catalog',
-  'Выбор игры': 'Select game',
-  'Классика на скорость': 'Fast-paced classic',
-  'Собирайте линии': 'Clear the lines',
-  'Логика без спешки': 'Relaxed logic',
-  'Сложите 2048': 'Reach 2048',
-  'Классическая аркада · ускорение за каждые 20 очков': 'Classic arcade · speeds up every 20 points',
-  'Фигуры 7-bag · тень приземления · уровни': '7-bag pieces · ghost drop · levels',
-  'Безопасный первый ход · 3 уровня сложности': 'Safe first click · 3 difficulty levels',
-  'Объединяйте плитки · отмена хода · свайпы': 'Merge tiles · undo · swipe support',
-  'Нажмите стрелку, WASD или «Начать»': 'Press an arrow key, WASD, or Start',
-  'Пробел или P — продолжить': 'Space or P to resume',
-  'Соберите как можно больше линий': 'Clear as many lines as you can',
-  'Стрелки / WASD — поворот · Пробел — пауза': 'Arrows / WASD to steer · Space to pause',
-  '← → шаг · ↑ поворот · ↓ вниз · Пробел сброс': '← → move · ↑ rotate · ↓ drop · Space hard drop',
-  'ЛКМ открыть · ПКМ флаг · F режим флагов': 'LMB reveal · RMB flag · F flag mode',
-  'Стрелки / WASD / свайп · Z — отмена хода': 'Arrows / WASD / swipe · Z to undo',
+export function t(ru, enOrMap) {
+  const lang = getLang();
+  if (lang === 'ru') return ru;
+  if (enOrMap && typeof enOrMap === 'object') {
+    return enOrMap[lang] ?? translateText(ru, lang);
+  }
+  if (lang === 'en' && enOrMap !== undefined) return enOrMap;
+  return translateText(ru, lang);
+}
 
-  // Code Studio IDE
-  'Структура': 'Outline',
-  'Вывод': 'Output',
-  'Проблемы': 'Problems',
-  'Превью': 'Preview',
-  'Запустить': 'Run',
-  'Форматировать': 'Format',
-  'Нет проблем': 'No problems',
-  'Готов к запуску': 'Ready to run',
-  'Выполнить': 'Run',
-  'Консоль': 'Console',
-  'Терминал и вывод': 'Terminal & output',
-  'Код': 'Code',
-  'Синтаксис': 'Syntax',
-  'Перенос строк': 'Word wrap',
-  'Автосохранение': 'Auto-save',
-  'Открыть файл': 'Open file',
-  'Сохранить файл': 'Save file',
-  'Сохранено': 'Saved',
-  'Не сохранено': 'Unsaved',
-  'Предпросмотр': 'Preview',
-  'Перезагрузить превью': 'Reload preview',
-  'Файлы проекта': 'Project files',
-  'Без ошибок': 'No errors',
-  'Предупреждения': 'Warnings',
-  'Ошибки': 'Errors',
+function fmt(tpl, ...args) {
+  if (!tpl) return '';
+  return tpl.replace(/\{(\d+)\}/g, (_, i) => args[Number(i)] ?? '');
+}
 
-  // Notes 2.0
-  'Редактор': 'Editor',
-  'Сплит': 'Split',
-  'Закреплённые': 'Pinned',
-  'Задачи': 'Tasks',
-  'Содержание': 'Outline',
-  'Поиск и замена': 'Find & replace',
-  'Найти в заметке…': 'Find in note…',
-  'Заменить на…': 'Replace with…',
-  'Заменить': 'Replace',
-  'Учитывать регистр': 'Match case',
-  'Предыдущее совпадение': 'Previous match',
-  'Следующее совпадение': 'Next match',
-  'Поиск по заметкам': 'Search notes',
-  'Новая': 'New',
-  'Новая заметка': 'New note',
-  'Пустая заметка': 'Empty note',
-  'Список заметок': 'Notes list',
-  'Шаблоны заметок': 'Note templates',
-  'Шаблоны': 'Templates',
-  'Экспорт заметки': 'Export note',
-  'Чистый лист': 'Focus mode',
-  'Режим чистого листа': 'Zen focus mode',
-  'Выйти из режима чистого листа': 'Exit zen mode',
-  'С чего начнём? Поддерживается Markdown и #теги…': 'Start writing… Markdown and #tags supported',
-  'Добавьте заголовки # ## ### для структуры.': 'Add # ## ### headings to build an outline.',
-  'А–Я': 'A–Z',
-  'Текст': 'Text',
-  'Страница': 'Web page',
-  'Заголовок H2': 'Heading H2',
-  'Жирный (Ctrl+B)': 'Bold (Ctrl+B)',
-  'Курсив (Ctrl+I)': 'Italic (Ctrl+I)',
-  'Зачёркнутый': 'Strikethrough',
-  'Встроенный код (Ctrl+E)': 'Inline code (Ctrl+E)',
-  'Чек-лист': 'Checklist',
-  'Маркированный список': 'Bulleted list',
-  'Нумерованный список': 'Numbered list',
-  'Цитата': 'Quote',
-  'Блок кода': 'Code block',
-  'Разделитель': 'Divider',
-  'Закреплена': 'Pinned',
-  'Открыть в новом окне': 'Open in new window',
-  'Отправить в Windows': 'Send to Windows',
-  'В корзину': 'Move to Trash',
+function formatUptimeLocalized(up, p) {
+  const unitOf = (tpl, fallback) => {
+    const m = tpl?.match(/^\{0\}(.+)$/);
+    return m ? m[1] : fallback;
+  };
+  return up
+    .replace(/\s*с(?=$|\s)/g, unitOf(p.n_s, ' s'))
+    .replace(/\s*мин(?=$|\s)/g, unitOf(p.n_min, ' min'))
+    .replace(/\s*ч(?=$|\s)/g, unitOf(p.n_h, ' h'))
+    .replace(/\s*д(?=$|\s)/g, unitOf(p.n_d, ' d'));
+}
 
-  // Terminal 2.0
-  'Ночь': 'Night',
-  'Матрица': 'Emerald',
-  'Янтарь': 'Amber',
-  'Бумага': 'Paper',
-  'Поиск по выводу…': 'Search output…',
-  'Поиск по выводу терминала': 'Search terminal output',
-  'Введите команду… (Tab — дополнение)': 'Enter command… (Tab to complete)',
-  'Команда терминала': 'Terminal command',
-  'Вкладки терминала': 'Terminal tabs',
-  'Быстрые команды': 'Quick commands',
-  'Инструменты терминала': 'Terminal tools',
-  'Уменьшить шрифт': 'Decrease font size',
-  'Увеличить шрифт': 'Increase font size',
-  'Сменить цветовую схему': 'Cycle color scheme',
-  'Цветовая схема': 'Color scheme',
-  'Копировать вывод': 'Copy output',
-  'Закрыть поиск': 'Close search',
-  'Варианты автодополнения': 'Autocomplete suggestions',
-
-  // Telemetry & About
-  'Процессор': 'Processor',
-  'Память (RAM)': 'Memory (RAM)',
-  'Сервер Rust': 'Rust Server',
-  'Интерфейс': 'Interface',
-  'Офлайн': 'Offline',
-  'Статический режим': 'Static mode',
-  'Подключение не обнаружено': 'Not connected',
-  'Нет Rust-сервера': 'No Rust server',
-  'Локальный браузер': 'Local browser',
-  'Экспорт JSON': 'Export JSON',
-  'Нагрузка по ядрам CPU': 'CPU Core Load',
-  'HTTP-подсистемы': 'HTTP Subsystems',
-  'Хранилище и статус': 'Storage & Status',
-  'Журнал событий': 'Event Log',
-  'Общая папка': 'Shared folder',
-  'Съёмные диски': 'Removable drives',
-  'Снимки (snapshots)': 'Snapshots',
-  'KNFS локально': 'KNFS local',
-  'Ошибки HTTP / UI': 'HTTP / UI errors',
-  'Локальный сервер': 'Local server',
-  'Нативный движок': 'Native engine',
-  'Ядро': 'Engine',
-  'ОС': 'OS',
-  '16 приложений с нуля': '16 rebuilt apps',
-  'Плитки «Мозаики»': 'Mosaic live tiles',
-  'Цвета «Контура»': 'Kontur tonal colors',
-  'Нативное ядро Rust': 'Native Rust engine',
-  '© 2026 Karrenta · Выдуманная операционная система в вашем браузере': '© 2026 Karrenta · A fictional OS crafted in your browser',
-  '© 2026 Karrenta. Выдуманная система, настоящее настроение.': '© 2026 Karrenta. Fictional OS, real craft.',
-
-  // Agent
-  'Ручной': 'Manual',
-  'Авто': 'Auto',
-  'Полный Доступ': 'Full Access',
-  'Режим доступа': 'Access mode',
-  'Модель и ответы': 'Model & responses',
-  'Модель по умолчанию': 'Default model',
-  'Вариативность ответа': 'Temperature',
-  'Максимум токенов ответа': 'Max output tokens',
-  'Ваши инструкции': 'Custom instructions',
-  'Работа и контекст': 'Execution & context',
-  'Шагов подряд': 'Max consecutive steps',
-  'Действий за шаг': 'Max tool calls per step',
-  'Сообщений в контексте': 'Context messages',
-  'Символов за чтение': 'Read chunk size',
-  'Вложений в сообщении': 'Attachments per message',
-  'Сохранённых чатов': 'Saved chats',
-  'Доступные инструменты': 'Available tools',
-  'Чаты и интерфейс': 'Chats & interface',
-  'Сбросить настройки агента': 'Reset agent settings',
-  'Очистить историю чатов': 'Clear chat history',
-  'Сохранять переписку': 'Save chat history',
-  'Показывать журнал действий': 'Show action log',
-  'Открывать приложения при работе': 'Auto-open apps during tasks',
-  'Продолжать длинные задачи': 'Auto-continue long tasks',
-  'Следовать за ответом': 'Auto-scroll replies',
-  'Отправлять по Enter': 'Send with Enter',
-  'Расписание': 'Schedules',
-
-  // Tasks, Focus, Calendar, Music, Gallery, Paint, Calculator, Bridge, Trash
-  'Важное': 'Important',
-  'Новая задача — нажмите Enter': 'New task — press Enter',
-  'Что дальше? Нажмите Enter': 'What’s next? Press Enter',
-  'Добавить задачу': 'Add task',
-  'Всё сделано': 'All done',
-  'Отличный повод для короткой прогулки.': 'Great excuse for a short walk.',
-  'Немного свободного места': 'A little breathing room',
-  'Запишите одну задачу. Дальше будет легче.': 'Add one task to get started.',
-  'прогресс дня': 'daily progress',
-  'осталось на сегодня': 'left today',
-  'просрочено задач': 'overdue tasks',
-  'важных задач': 'important tasks',
-  'Глубокая работа': 'Deep work',
-  'Перерыв': 'Break',
-  'Время отдохнуть': 'Time to recharge',
-  'Фокус-сессия': 'Focus session',
-  'Одна задача за раз': 'One task at a time',
-  'Идёт, даже если свернуть окно': 'Keeps running when minimized',
-  'Сессия завершена': 'Session complete',
-  'Ещё одна сессия': 'Another session',
-  'Планы': 'Plans',
-  'сессий завершено': 'sessions completed',
-  'сессий': 'sessions',
-  'часов в фокусе': 'hours focused',
-  'часов фокуса': 'hours focused',
-  'минут в сессии': 'min per session',
-  'Месяц': 'Month',
-  'Неделя': 'Week',
-  'День': 'Day',
-  'Новое событие': 'New event',
-  'Изменить событие': 'Edit event',
-  'Событие': 'Event',
-  'весь день': 'all day',
-  'День свободен': 'Free day',
-  'На этот день планов нет.': 'Nothing scheduled for this day.',
-  'Ближайшее': 'Upcoming',
-  'Что запланировать': 'What’s planned',
-  'Без времени — событие на весь день.': 'Leave time blank for an all-day event.',
-  'Пн': 'Mon', 'Вт': 'Tue', 'Ср': 'Wed', 'Чт': 'Thu', 'Пт': 'Fri', 'Сб': 'Sat', 'Вс': 'Sun',
-  'Плейлист': 'Playlist',
-  'Сейчас играет': 'Now playing',
-  'На паузе': 'Paused',
-  'Эмбиент-коллекция': 'Ambient collection',
-  'Мажор': 'Major',
-  'Минор': 'Minor',
-  'Дорийский': 'Dorian',
-  'Любимое': 'Favorite',
-  'Предыдущая': 'Previous',
-  'Следующая': 'Next',
-  'Воспроизвести': 'Play',
-  'Ваша галерея': 'Your gallery',
-  'Снимки и рисунки': 'Photos & artwork',
-  'Изменить в Альбоме': 'Edit in Studio Paint',
-  'В избранное': 'Favorite',
-  'Сделать обоями': 'Set as wallpaper',
-  'Все изображения': 'All images',
-  'Уменьшить': 'Zoom out',
-  'Увеличить': 'Zoom in',
-  'Предыдущее': 'Previous',
-  'Следующее': 'Next',
-  'Добавлено': 'Added',
-  'Встроенный рисунок': 'Built-in artwork',
-  'Новый': 'New',
-  'Холст': 'Canvas',
-  'Эффекты': 'Effects',
-  'Слои': 'Layers',
-  'Цвет': 'Color',
-  'Палитра': 'Palette',
-  'Сетка': 'Grid',
-  'Тушь': 'Ink',
-  'Акварель': 'Watercolor',
-  'Непрозрачность': 'Opacity',
-  'Наложение': 'Blend mode',
-  'Копия': 'Duplicate',
-  'Выше': 'Move up',
-  'Ниже': 'Move down',
-  'Объединить с нижним': 'Merge down',
-  'Отменить': 'Undo',
-  'Вернуть': 'Restore',
-  'По размеру окна': 'Fit window',
-  'Здесь появится журнал': 'History will appear here',
-  'Память пуста': 'Memory empty',
-  'Поменять местами': 'Swap units',
-  'Из': 'From',
-  'В': 'To',
-  'Не подключён': 'Disconnected',
-  'Переподключение…': 'Reconnecting…',
-  'С компьютера': 'From PC',
-  'Из KNFS': 'From KNFS',
-  'Буфер': 'Clipboard',
-  'Буфер обмена Windows': 'Windows Clipboard',
-  'Взять из Windows': 'Paste from Windows',
-  'Передачи': 'Transfers',
-  'Скачать для Windows': 'Download for Windows',
-  'Открыть локальную': 'Open local',
-  'Корзина пуста': 'Trash is empty',
-  'Пусто — удалённых объектов нет': 'Empty — no deleted items',
-  'Ничего лишнего — корзина свободна': 'All clear — trash is empty',
-  'Вернуть всё': 'Restore all',
-  'Обзор 6.0': "What's New in 6.0",
-  'Сайт о 6.0': '6.0 Showcase',
-  'Сайт о релизе': 'Release website',
-  'Открыть обзор 6.0': 'Open 6.0 Showcase',
-  'Подробный сайт о KarrentaOS 6.0': 'Detailed KarrentaOS 6.0 showcase site',
-  'Новый логотип и Агент 6.0': 'New Logo & Agent 6.0',
-  'Нагрузка по потокам CPU': 'Per-Thread CPU Load',
-};
-
-// ——— Dynamic regex templates (order matters: more specific first) ———
+// ——— Parameterized dynamic regex templates (order matters: more specific first) ———
 const DICT_PATTERNS = [
-  [/^Здравствуйте,\s+(.+)$/, (_, name) => `Hello, ${name.trim() === 'Гость' ? 'Guest' : name}`],
-  [/^Светлая тема$/, () => 'Light theme'],
-  [/^Тёмная тема$/, () => 'Dark theme'],
-  [/^Студия\s*·\s*(.+)$/, (_, ver) => `Studio · ${ver}`],
-  [/^Студия$/, () => 'Studio'],
-  [/^Студия кода на Rust$/, () => 'Rust Code Studio'],
-  [/^Редактор с подсветкой, поиском, форматтером, диагностикой и запуском JS, Python, Rust и HTML\.$/, () => 'Editor with syntax highlighting, search, formatter, diagnostics, and JS/Python/Rust/HTML runner.'],
-  [/^Русский и English$/, () => 'Russian & English'],
-  [/^Полная английская локализация всей системы, всех 18 приложений, меню, дат и времени\.$/, () => 'Full English localization across the OS, all 18 apps, menus, dates, and time.'],
-  [/^Игры и Браузер$/, () => 'Games & Browser'],
-  [/^Змейка, Тетрис, Сапёр и 2048 плюс встроенный браузер на Rust прямо внутри окна\.$/, () => 'Snake, Tetris, Minesweeper & 2048 plus a built-in Rust browser right inside the window.'],
-  [/^Агент 6\.0 и Prism-K$/, () => 'Agent 6.0 & Prism-K'],
-  [/^Новый логотип ОС и агент, который умеет писать, проверять и запускать код в IDE\.$/, () => 'New OS logo and an AI agent that writes, checks, and runs code in the IDE.'],
-  [/^Свободный день$/, () => 'Free day'],
-  [/^минут$/, () => 'min'],
-  [/^4 игры · сыграйте партию$/, () => '4 games · play a round'],
-  [/^Rust IDE · (\d+) файлов$/, (_, n) => `Rust IDE · ${n} files`],
-  [/^KarrentaOS\s+(.+?)\s*·\s*Контур\s*·\s*светлая тема$/, (_, ver) => `KarrentaOS ${ver} · Kontur · light theme`],
-  [/^KarrentaOS\s+(.+?)\s*·\s*Контур\s*·\s*тёмная тема$/, (_, ver) => `KarrentaOS ${ver} · Kontur · dark theme`],
-  [/^KarrentaOS\s+(.+?)\s*·\s*Мозаика\s*·\s*светлая тема$/, (_, ver) => `KarrentaOS ${ver} · Mosaic · light theme`],
-  [/^KarrentaOS\s+(.+?)\s*·\s*Мозаика\s*·\s*тёмная тема$/, (_, ver) => `KarrentaOS ${ver} · Mosaic · dark theme`],
-  [/^Выпуск от (.+?)\.\s*Все 18 приложений адаптированы под «Мозаику» и «Контур»\.$/, (_, d) => `Released ${d}. All 18 apps redesigned for Mosaic & Kontur.`],
-  [/^Выпуск от (.+?)\s*·\s*три оформления, 18 приложений и Студия кода на Rust$/, (_, d) => `Released ${d} · three themes, 18 apps, and Rust Code Studio`],
-  [/^Rust\s*·\s*CPU\s+([0-9.]+%)\s*·\s*(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.\s*·\s*RAM\s+([0-9.]+)\s*ГБ\s*\/\s*([0-9.]+)\s*ГБ\s*·\s*Uptime\s+(.+)$/, (_, cpu, cores, threads, u, tot, up) => `Rust · CPU ${cpu} · ${cores}C/${threads}T · RAM ${u} GB / ${tot} GB · Uptime ${up.replace(/\s*с(?=$|\s)/g, ' s').replace(/\s*мин(?=$|\s)/g, ' min').replace(/\s*ч(?=$|\s)/g, ' h').replace(/\s*д(?=$|\s)/g, ' d')}`],
-  [/^Rust\s*·\s*CPU\s+([0-9.]+%)\s*·\s*(\d+)\s*яд\.\s*·\s*RAM\s+([0-9.]+)\s*ГБ\s*\/\s*([0-9.]+)\s*ГБ\s*·\s*Uptime\s+(.+)$/, (_, cpu, cores, u, tot, up) => `Rust · CPU ${cpu} · ${cores} cores · RAM ${u} GB / ${tot} GB · Uptime ${up.replace(/\s*с(?=$|\s)/g, ' s').replace(/\s*мин(?=$|\s)/g, ' min').replace(/\s*ч(?=$|\s)/g, ' h').replace(/\s*д(?=$|\s)/g, ' d')}`],
-  [/^Открыть\s+(.+)$/, (_, target) => `Open ${DICT_EXACT[target.trim()] || target}`],
-  [/^Действия с\s+(.+)$/, (_, target) => `Actions for ${target}`],
-  [/^Закрыть вкладку\s+(.+)$/, (_, title) => `Close tab ${title}`],
-  [/^Добавить ярлык\s+(.+?)\s+на рабочий стол$/, (_, app) => `Add ${DICT_EXACT[app.trim()] || app} shortcut to desktop`],
-  [/^Записей\s*·\s*(\d+)$/, (_, n) => `Notes · ${n}`],
-  [/^Осталось\s*·\s*(\d+)$/, (_, n) => `Left · ${n}`],
-  [/^Поиск:\s*(.+)$/, (_, q) => `Search: ${q}`],
-  [/^Найдено:\s*(\d+)$/, (_, n) => `Found: ${n}`],
-  [/^Ищем «(.+)»…$/, (_, q) => `Searching “${q}”…`],
-  [/^Рекорд\s+(\d+)$/, (_, n) => `Best ${n}`],
-  [/^Лучшее\s+(.+)$/, (_, v) => `Best ${v}`],
-  [/^4 встроенные игры · партий:\s*(\d+)$/, (_, n) => `4 built-in games · played: ${n}`],
-  [/^(\d+)\s*партий$/, (_, n) => `${n} games`],
-  [/^(\d+)\s*мин$/, (_, n) => `${n} min`],
-  [/^(\d+)\s*с$/, (_, n) => `${n} s`],
-  [/^(\d+)\s*шт\.$/, (_, n) => `${n} items`],
-  [/^(\d+)\s*из\s*(\d+)$/, (_, a, b) => `${a} of ${b}`],
-  [/^(\d+)\s*объектов в KNFS · (\d+)\s*заметок$/, (_, a, b) => `${a} KNFS items · ${b} notes`],
-  [/^По запросу «(.+)» ничего не нашлось\.$/, (_, q) => `No results found for “${q}”.`],
-  [/^Установлена актуальная версия\s+(.+)\.$/, (_, v) => `You are running the latest version (${v}).`],
-  [/^(\d+)\s*файлов$/, (_, n) => `${n} files`],
-  [/^(\d+)\s*строк$/, (_, n) => `${n} lines`],
-  [/^(\d+)\s*слов$/, (_, n) => `${n} words`],
-  [/^Браузер\s*·\s*(.+)$/, (_, rest) => `Browser · ${rest}`],
-  [/^KarrentaOS\s+(.+?)\s*·\s*Мозаика$/, (_, ver) => `KarrentaOS ${ver} · Mosaic`],
-  [/^KarrentaOS\s+(.+?)\s*·\s*Контур$/, (_, ver) => `KarrentaOS ${ver} · Kontur`],
-  [/^(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.$/, (_, c, t) => `${c}C/${t}T`],
-  [/^(\d+)\s*яд\.$/, (_, n) => `${n} cores`],
-  [/^(\d+)\s+(?:ядро|ядра|ядер)\s*·\s*(\d+)\s+(?:поток|потока|потоков)$/, (_, c, t) => `${c} cores · ${t} threads`],
-  [/^(\d+)\s+(?:ядро|ядра|ядер)$/, (_, n) => `${n} cores`],
-  [/^(\d+)\s+(?:поток|потока|потоков)$/, (_, n) => `${n} threads`],
-  [/^Поток\s+(\d+)$/, (_, n) => `Thread ${n}`],
-  [/^([0-9.,]+)\s*ТБ$/, (_, n) => `${n} TB`],
-  [/^([0-9.,]+)\s*ГБ$/, (_, n) => `${n} GB`],
-  [/^([0-9.,]+)\s*МБ$/, (_, n) => `${n} MB`],
-  [/^([0-9.,]+)\s*КБ$/, (_, n) => `${n} KB`],
-  [/^([0-9.,]+)\s*Б$/, (_, n) => `${n} B`],
-  [/^(\d+)\s*совп\.$/, (_, n) => `${n} matches`],
-  [/^(\d+)\s*запросов$/, (_, n) => `${n} requests`],
-  [/^(\d+)\s*потоков$/, (_, n) => `${n} threads`],
-  [/^(\d+)\s*ядер$/, (_, n) => `${n} cores`],
-  [/^Последние\s+(\d+)$/, (_, n) => `Last ${n}`],
-  [/^Счёт:\s*(\d+)$/, (_, n) => `Score: ${n}`],
-  [/^Вернуть\s+(.+)$/, (_, target) => `Restore ${target}`],
-  [/^Удалить\s+(.+)$/, (_, target) => `Delete ${target}`],
-  [/^Выполнить\s+(.+)$/, (_, cmd) => `Run ${cmd}`],
-  [/^Свободно\s+(.+)$/, (_, amount) => `Free ${amount}`],
-  [/^Код завершения:\s*(-?\d+)$/, (_, code) => `Exit code: ${code}`],
-  [/^Цвет\s+(.+)$/, (_, c) => `Color ${c}`],
-  [/^(\d+)\s*объект(?:а|ов)?\s+в\s+корзине$/, (_, n) => `${n} ${n === '1' ? 'item' : 'items'} in Trash`],
-  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s+занято$/, (_, sz) => `${sz} used`],
+  [/^Здравствуйте,\s+(.+)$/, (m, d, p) => fmt(p.hello, m[1].trim() === 'Гость' ? (d['Гость'] || m[1]) : m[1])],
+  [/^Светлая тема$/, (_m, _d, p) => p.light_theme],
+  [/^Тёмная тема$/, (_m, _d, p) => p.dark_theme],
+  [/^Студия\s*·\s*(.+)$/, (m, _d, p) => fmt(p.studio_ver, m[1])],
+  [/^Студия$/, (_m, _d, p) => p.studio],
+  [/^Студия кода на Rust$/, (_m, _d, p) => p.rust_code_studio],
+  [/^Редактор с подсветкой, поиском, форматтером, диагностикой и запуском JS, Python, Rust и HTML\.$/, (_m, _d, p) => p.ide_desc],
+  [/^Русский и English$/, (_m, _d, p) => p.ru_and_en],
+  [/^Полная английская локализация всей системы, всех 18 приложений, меню, дат и времени\.$/, (_m, _d, p) => p.ru_and_en_desc],
+  [/^Игры и Браузер$/, (_m, _d, p) => p.games_and_browser],
+  [/^Змейка, Тетрис, Сапёр и 2048 плюс встроенный браузер на Rust прямо внутри окна\.$/, (_m, _d, p) => p.games_and_browser_desc],
+  [/^Агент 6\.0 и Prism-K$/, (_m, _d, p) => p.agent_and_prism],
+  [/^Новый логотип ОС и агент, который умеет писать, проверять и запускать код в IDE\.$/, (_m, _d, p) => p.agent_and_prism_desc],
+  [/^Свободный день$/, (_m, _d, p) => p.free_day],
+  [/^минут$/, (_m, _d, p) => p.minutes_word],
+  [/^4 игры · сыграйте партию$/, (_m, _d, p) => p.four_games_play],
+  [/^Rust IDE · (\d+) файлов$/, (m, _d, p) => fmt(p.rust_ide_files, m[1])],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.kos_design_theme_mod, m[1], d[m[2]] || m[2], d[m[3]] || m[3], m[4])],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)$/, (m, d, p) => fmt(p.kos_design_theme, m[1], d[m[2]] || m[2], d[m[3]] || m[3])],
+  [/^(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.design_theme_mod, d[m[1]] || m[1], d[m[2]] || m[2], m[3])],
+  [/^(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
+  [/^Панель управления\s*·\s*KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.control_panel_kos, m[1])],
+  [/^Выпуск от (.+?)\.\s*Все 18 приложений адаптированы под «Мозаику» и «Контур»\.$/, (m, _d, p) => fmt(p.release_from_18, m[1])],
+  [/^Выпуск от (.+?)\s*·\s*три оформления, 18 приложений и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_3, m[1])],
+  [/^Выпуск от (.+?)\s*·\s*четыре оформления, Музей и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_4_museum, m[1])],
+  [/^Выпуск от (.+?)\.\s*Добавлены Музей, Архиватор и Студия тем\.$/, (m, _d, p) => fmt(p.release_from_museum_arch, m[1])],
+  [/^Выпуск от (.+?)\s*·\s*6 языков, 4 оформления, Музей и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_intl, m[1])],
+  [/^Выпуск от (.+?)\.\s*6 языков системы, обновлённая шапка Настроек и 60 FPS для обоев с орбитами\.$/, (m, _d, p) => fmt(p.release_from_intl_short, m[1])],
+  [/^Rust\s*·\s*CPU\s+([0-9.]+%)\s*·\s*(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.\s*·\s*RAM\s+([0-9.]+)\s*ГБ\s*\/\s*([0-9.]+)\s*ГБ\s*·\s*Uptime\s+(.+)$/, (m, _d, p) => fmt(p.rust_telemetry_ct, m[1], m[2], m[3], m[4], m[5], formatUptimeLocalized(m[6], p))],
+  [/^Rust\s*·\s*CPU\s+([0-9.]+%)\s*·\s*(\d+)\s*яд\.\s*·\s*RAM\s+([0-9.]+)\s*ГБ\s*\/\s*([0-9.]+)\s*ГБ\s*·\s*Uptime\s+(.+)$/, (m, _d, p) => fmt(p.rust_telemetry_c, m[1], m[2], m[3], m[4], formatUptimeLocalized(m[5], p))],
+  [/^Язык переключён на\s+(.+)$/, (m, _d, p) => fmt(p.lang_switched_to, m[1])],
+  [/^Закрыть вкладку\s+(.+)$/, (m, d, p) => fmt(p.close_tab, d[m[1].trim()] || m[1])],
+  [/^Добавить ярлык\s+(.+?)\s+на рабочий стол$/, (m, d, p) => fmt(p.add_shortcut, d[m[1].trim()] || m[1])],
+  [/^Записей\s*·\s*(\d+)$/, (m, _d, p) => fmt(p.notes_count, m[1])],
+  [/^Осталось\s*·\s*(\d+)$/, (m, _d, p) => fmt(p.left_count, m[1])],
+  [/^Поиск:\s*(.+)$/, (m, _d, p) => fmt(p.search_query, m[1])],
+  [/^Найдено:\s*(\d+)$/, (m, _d, p) => fmt(p.found_count, m[1])],
+  [/^Ищем «(.+)»…$/, (m, _d, p) => fmt(p.searching_q, m[1])],
+  [/^Рекорд\s+(\d+)$/, (m, _d, p) => fmt(p.best_num, m[1])],
+  [/^Лучшее\s+(.+)$/, (m, _d, p) => fmt(p.best_val, m[1])],
+  [/^4 встроенные игры · партий:\s*(\d+)$/, (m, _d, p) => fmt(p.four_games_played, m[1])],
+  [/^(\d+)\s*партий$/, (m, _d, p) => fmt(p.n_games, m[1])],
+  [/^(\d+)\s*д\s+(\d+)\s*ч$/, (m, _d, p) => fmt(p.uptime_dh, m[1], m[2])],
+  [/^(\d+)\s*ч\s+(\d+)\s*мин$/, (m, _d, p) => fmt(p.uptime_hm, m[1], m[2])],
+  [/^(\d+)\s*мин\s+(\d+)\s*с$/, (m, _d, p) => fmt(p.uptime_ms, m[1], m[2])],
+  [/^(\d+)\s*дн\.\s+(\d{2}:\d{2}:\d{2})$/, (m, _d, p) => fmt(p.days_hms, m[1], m[2])],
+  [/^(\d+)\s*мин\.?$/, (m, _d, p) => fmt(p.n_min, m[1])],
+  [/^(\d+)\s*с$/, (m, _d, p) => fmt(p.n_s, m[1])],
+  [/^(\d+)\s*дн\.$/, (m, _d, p) => fmt(p.n_d, m[1])],
+  [/^(\d+)\s*шт\.\s*·\s*всё можно вернуть на место$/, (m, _d, p) => fmt(p.trash_count_restorable, m[1])],
+  [/^(\d+)\s*шт\.\s*·\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, p, lang) => fmt(p.items_dot_size, m[1], translateText(m[2], lang))],
+  [/^(\d+)\s*шт\.$/, (m, _d, p) => fmt(p.n_items, m[1])],
+  [/^(\d+)\s*из\s*(\d+)$/, (m, _d, p) => fmt(p.a_of_b, m[1], m[2])],
+  [/^(\d+)\s*объектов в KNFS · (\d+)\s*заметок$/, (m, _d, p) => fmt(p.knfs_notes_summary, m[1], m[2])],
+  [/^(\d+)\s*объектов\s*·\s*(\d+)\s*заметок$/, (m, _d, p) => fmt(p.knfs_notes_short, m[1], m[2])],
+  [/^По запросу «(.+)» ничего не нашлось\.$/, (m, _d, p) => fmt(p.no_results_for, m[1])],
+  [/^Установлена актуальная версия\s+(.+)\.$/, (m, _d, p) => fmt(p.latest_version, m[1])],
+  [/^Доступна версия\s+(.+?)\.\s*Ваши данные сохранятся\.$/, (m, _d, p) => fmt(p.update_avail_ver, m[1])],
+  [/^(\d+)\s*файлов$/, (m, _d, p) => fmt(p.n_files, m[1])],
+  [/^(\d+)\s*строк$/, (m, _d, p) => fmt(p.n_lines, m[1])],
+  [/^(\d+)\s*слов$/, (m, _d, p) => fmt(p.n_words, m[1])],
+  [/^Браузер\s*·\s*(.+)$/, (m, _d, p) => fmt(p.browser_ver, m[1])],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика|Контур|AstraSky|Heritage)$/, (m, d, p) => fmt(p.kos_design, m[1], d[m[2]] || m[2])],
+  [/^(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(Светлая|Тёмная|Как в системе|По солнцу)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
+  // Telemetry live patterns
+  [/^(\d+(?:\.\d+)?)%\s*·\s*(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.$/, (m, _d, p) => fmt(p.cpu_pct_ct, m[1], m[2], m[3])],
+  [/^(\d+(?:\.\d+)?)%\s*·\s*(\d+)\s*яд\.$/, (m, _d, p) => fmt(p.cpu_pct_c, m[1], m[2])],
+  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*\/\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, _p, lang) => `${translateText(m[1], lang)} / ${translateText(m[2], lang)}`],
+  [/^KNFS 2\s*·\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*\/\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, _p, lang) => `KNFS 2 · ${translateText(m[1], lang)} / ${translateText(m[2], lang)}`],
+  [/^RSS\s+([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*·\s*([0-9.,]+)\s*мс$/, (m, _d, p, lang) => fmt(p.rss_ms, translateText(m[1], lang), m[2])],
+  [/^Uptime\s+(.+?)\s*·\s*(\d+)\s*запр\.$/, (m, _d, p) => fmt(p.uptime_req, formatUptimeLocalized(m[1], p), m[2])],
+  [/^(\d+)\s*окон\s*·\s*(\d+)\s*KNFS\s*·\s*(\d+)\s*ош\.$/, (m, _d, p) => fmt(p.ui_win_knfs_err, m[1], m[2], m[3])],
+  [/^UI\s+(\d+)\s*FPS\s*·\s*(\d+)\s*окон$/, (m, _d, p) => fmt(p.ui_fps_windows, m[1], m[2])],
+  [/^(CPU|RAM)\s*·\s*(\d+)с$/, (m, _d, p) => fmt(p.metric_sec, m[1], m[2])],
+  [/^FPS\s*\/\s*задержка\s*·\s*(\d+)с$/, (m, _d, p) => fmt(p.fps_latency_sec, m[1])],
+  [/^(\d+)\s*FPS\s*·\s*([0-9.,]+)\s*мс$/, (m, _d, p) => fmt(p.fps_dot_ms, m[1], m[2])],
+  [/^([0-9.,]+)\s*мс\s*·\s*Heap\s+(.+)$/, (m, _d, p, lang) => fmt(p.ms_dot_heap, m[1], translateText(m[2], lang))],
+  [/^([0-9.,]+)\s*мс$/, (m, _d, p) => fmt(p.n_ms, m[1])],
+  [/^Rust SSE\s*·\s*(\d+)с$/, (m, _d, p) => fmt(p.rust_sse_sec, m[1])],
+  [/^(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.$/, (m, _d, p) => fmt(p.cores_threads_short, m[1], m[2])],
+  [/^(\d+)\s*яд\.$/, (m, _d, p) => fmt(p.n_cores, m[1])],
+  [/^(\d+)\s*пот\.$/, (m, _d, p) => fmt(p.n_threads, m[1])],
+  [/^(\d+)\s+(?:ядро|ядра|ядер)\s*·\s*(\d+)\s+(?:поток|потока|потоков)$/, (m, _d, p) => fmt(p.cores_and_threads, m[1], m[2])],
+  [/^(\d+)\s*(?:ядро|ядра|ядер)$/, (m, _d, p) => fmt(p.n_cores, m[1])],
+  [/^(\d+)\s*(?:поток|потока|потоков)$/, (m, _d, p) => fmt(p.n_threads, m[1])],
+  [/^Поток\s+(\d+)$/, (m, _d, p) => fmt(p.thread_n, m[1])],
+  [/^Ядро\s+(\d+)$/, (m, _d, p) => fmt(p.core_n, m[1])],
+  [/^([0-9.,]+)\s*ТБ$/, (m, _d, p) => fmt(p.size_tb, m[1])],
+  [/^([0-9.,]+)\s*ГБ$/, (m, _d, p) => fmt(p.size_gb, m[1])],
+  [/^([0-9.,]+)\s*МБ$/, (m, _d, p) => fmt(p.size_mb, m[1])],
+  [/^([0-9.,]+)\s*КБ$/, (m, _d, p) => fmt(p.size_kb, m[1])],
+  [/^([0-9.,]+)\s*Б$/, (m, _d, p) => fmt(p.size_b, m[1])],
+  [/^(\d+)\s*совп\.$/, (m, _d, p) => fmt(p.n_matches, m[1])],
+  [/^(\d+)\s*запросов$/, (m, _d, p) => fmt(p.n_requests, m[1])],
+  [/^Последние\s+(\d+)$/, (m, _d, p) => fmt(p.last_n, m[1])],
+  [/^Счёт:\s*(\d+)$/, (m, _d, p) => fmt(p.score_n, m[1])],
+  [/^Выполнить\s+(.+)$/, (m, _d, p) => fmt(p.run_cmd, m[1])],
+  [/^Свободно\s+(.+)$/, (m, _d, p, lang) => fmt(p.free_amount, translateText(m[1], lang))],
+  [/^Код завершения:\s*(-?\d+)$/, (m, _d, p) => fmt(p.exit_code, m[1])],
+  [/^Цвет\s+(.+)$/, (m, _d, p) => fmt(p.color_val, m[1])],
+  [/^(\d+)\s*объект(?:а|ов)?\s+в\s+корзине$/, (m, _d, p) => fmt(m[1] === '1' ? p.trash_items_one : p.trash_items_many, m[1])],
+  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s+занято$/, (m, _d, p, lang) => fmt(p.size_used, translateText(m[1], lang))],
+
+  // Calendar, Files, Notes, Window Chrome & Dock dynamic patterns
+  [/^(.+?)\s*·\s*сегодня$/, (m, _d, p) => fmt(p.dot_today, m[1])],
+  [/^на\s+(.+)$/, (m, _d, p) => fmt(p.on_date, m[1])],
+  [/^(.+?),\s*событий:\s*(\d+)$/, (m, _d, p) => fmt(p.date_events_n, m[1], m[2])],
+  [/^ещё\s+(\d+)$/, (m, _d, p) => fmt(p.more_n, m[1])],
+  [/^Удалить событие\s+(.+)$/, (m, _d, p) => fmt(p.delete_event_named, m[1])],
+  [/^Удалить чат\s+(.+)$/, (m, _d, p) => fmt(p.delete_chat_named, m[1])],
+  [/^Удалить задачу\s+(.+)$/, (m, _d, p) => fmt(p.delete_task_named, m[1])],
+  [/^Karrenta \(K:\)\s*·\s*(\d+)\s*объект(?:а|ов)?$/, (m, _d, p) => `Karrenta (K:) · ${fmt(m[1] === '1' ? p.objects_one : p.objects_many, m[1])}`],
+  [/^(\d+)\s*объект(?:а|ов)?$/, (m, _d, p) => fmt(m[1] === '1' ? p.objects_one : p.objects_many, m[1])],
+  [/^Выбрано:\s*(\d+)\s*элемент(?:а|ов)?$/, (m, _d, p) => fmt(p.selected_elements, fmt(m[1] === '1' ? p.elements_one : p.elements_many, m[1]))],
+  [/^В буфере:\s*(\d+)\s*элемент(?:а|ов)?$/, (m, _d, p) => fmt(p.in_clipboard_elements, fmt(m[1] === '1' ? p.elements_one : p.elements_many, m[1]))],
+  [/^(\d+)\s*элемент(?:а|ов)?$/, (m, _d, p) => fmt(m[1] === '1' ? p.elements_one : p.elements_many, m[1])],
+  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s+из\s+([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, p, lang) => fmt(p.size_of_size, translateText(m[1], lang), translateText(m[2], lang))],
+  [/^Действия с\s+«(.+)»$/, (m, _d, p) => fmt(p.actions_for_quoted, m[1])],
+  [/^(\d+)\s*сл\.\s*·\s*(\d+)\s*симв\.\s*·\s*(\d+)\s*мин чтения$/, (m, _d, p) => fmt(p.note_stats, m[1], m[2], m[3])],
+  [/^Меню окна\s+«(.+)»$/, (m, d, p) => fmt(p.window_menu_of, d[m[1].trim()] || m[1])],
+  [/^(.+?),\s*открыто$/, (m, d, p) => fmt(p.app_open, d[m[1].trim()] || m[1])],
+  [/^(.+?),\s*окон:\s*(\d+)$/, (m, d, p) => fmt(p.app_windows_n, d[m[1].trim()] || m[1], m[2])],
+  [/^Уведомления,\s*новых:\s*(\d+)$/, (m, _d, p) => fmt(p.notifications_new_n, m[1])],
+  [/^Убрать\s+(.+?)\s+из Dock$/, (m, d, p) => fmt(p.remove_from_dock, d[m[1].trim()] || m[1])],
+  [/^Оформление, светлый и тёмный режимы, обои, шрифты и акценты\.\s*Изменено:\s*(\d+)\.$/, (m, _d, p) => fmt(p.personalization_intro_mod, m[1])],
+  [/^Просрочено\s*·\s*(.+)$/, (m, _d, p) => fmt(p.overdue_dot, m[1])],
+  [/^(\d+)\s*изображ\.\s*·\s*(\d+)\s*в избранном$/, (m, _d, p) => fmt(p.images_favs, m[1], m[2])],
+  [/^(\d+)\s*изображ\.$/, (m, _d, p) => fmt(p.n_images, m[1])],
+
+  // Settings 6.1 & 6.2 dynamic strings
+  [/^изменено:\s*(\d+)$/, (m, _d, p) => fmt(p.modified_n, m[1])],
+  [/^Изменено параметров:\s*(\d+)$/, (m, _d, p) => fmt(p.modified_params_n, m[1])],
+  [/^Отличается от стандарта:\s*(\d+)\s+из\s+(\d+)\s+параметров\.$/, (m, _d, p) => fmt(p.differs_from_default, m[1], m[2])],
+  [/^изменено из\s+(\d+)$/, (m, _d, p) => fmt(p.modified_of_n, m[1])],
+  [/^Все\s+(\d+)\s+параметров KarrentaOS используют исходные значения\. Попробуйте выбрать быстрый профиль или изменить тему\.$/, (m, _d, p) => fmt(p.all_defaults_msg, m[1])],
+  [/^Скопировать все\s+(\d+)\s+параметров в буфер обмена$/, (m, _d, p) => fmt(p.copy_all_n_settings, m[1])],
+  [/^из ~5 МБ localStorage\s*\(([0-9.,]+%)\)\s*·\s*(\d+)\s*ключей$/, (m, _d, p) => fmt(p.ls_quota_summary, m[1], m[2])],
+  [/^Сброшено:\s*(.+)$/, (m, d, p) => fmt(p.reset_item, d[m[1].trim()] || m[1])],
+  [/^Профиль «(.+)» применён$/, (m, d, p) => fmt(p.preset_applied, d[m[1].trim()] || m[1])],
+  [/^Стиль «(.+)» применён$/, (m, d, p) => fmt(p.style_applied, d[m[1].trim()] || m[1])],
+  [/^Импортировано настроек:\s*(\d+)$/, (m, _d, p) => fmt(p.imported_n_settings, m[1])],
+  [/^Скругление\s+(\d+)\s*px$/, (m, _d, p) => fmt(p.rounding_px, m[1])],
+  [/^Стекло\s+(\d+)\s*%$/, (m, _d, p) => fmt(p.glass_pct, m[1])],
+  [/^Текст\s+(\d+)\s*%$/, (m, _d, p) => fmt(p.text_pct, m[1])],
+  [/^Плотность:\s*(.+?)\s*·\s*(#[0-9A-Fa-f]{6})$/, (m, d, p) => fmt(p.density_hex, d[m[1].trim()] || m[1], m[2])],
+  [/^Сейчас\s+(\d+)\s*%\s*·\s*экран\s+(\d+)\s*×\s*(\d+)$/, (m, _d, p) => fmt(p.scale_now, m[1], m[2], m[3])],
+  [/^Авто\s*\((\d+)\s*%\)$/, (m, _d, p) => fmt(p.scale_auto, m[1])],
+  [/^(\d+)\s*%\s*—\s*без масштаба$/, (m, _d, p) => fmt(p.scale_none, m[1])],
+  [/^(\d+)\s*%\s*—\s*не помещается$/, (m, _d, p) => fmt(p.scale_nofit, m[1])],
+  [/^(\d+)\s*команд$/, (m, _d, p) => fmt(p.n_commands, m[1])],
+  [/^(\d+)\s*эл\.$/, (m, _d, p) => fmt(p.n_elements, m[1])],
+  [/^(\d+)\s*записей$/, (m, _d, p) => fmt(p.n_entries, m[1])],
+  [/^Акцент\s+(#[0-9a-fA-F]{6})$/, (m, _d, p) => fmt(p.accent_hex, m[1])],
+  [/^Обзор\s+([0-9.]+(?:\s+GA)?)$/, (m, _d, p) => fmt(p.whats_new_ver, m[1])],
+  [/^Обзор KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.overview_kos_ver, m[1])],
+  [/^(.+?)\s*·\s*KNFS 2, 168 виджетов и 4 дизайн-языка\.$/, (m, _d, p) => fmt(p.about_summary_knfs, m[1])],
+
+  // Widgets & Anniversary apps
+  [/^Выполнено\s+(\d+)\s+из\s+(\d+)$/, (m, _d, p) => fmt(p.done_a_of_b, m[1], m[2])],
+  [/^(\d+)%\s+завершено$/, (m, _d, p) => fmt(p.pct_done, m[1])],
+  [/^(\d+)\s*симв\.$/, (m, _d, p) => fmt(p.n_chars, m[1])],
+  [/^Поколение\s+(\d+\.\d+)$/, (m, _d, p) => fmt(p.generation_n, m[1])],
+  [/^Эпоха\s+(\d+\.\d+)\s*·\s*(.+)$/, (m, d, p) => fmt(p.era_n, m[1], d[m[2].trim()] || m[2])],
+  [/^Далее:\s*(.+)$/, (m, _d, p) => fmt(p.next_label, m[1])],
+  [/^◐\s*Тон\s+(\d+)\/(\d+)$/, (m, _d, p) => fmt(p.tone_a_b, m[1], m[2])],
+  [/^Полная хронология всех\s+(\d+)\s+релизов — от 1\.0\.0 до (.+)$/, (m, _d, p) => fmt(p.museum_chronology, m[1], m[2])],
+  [/^Выпуск\s+(.+)$/, (m, _d, p) => fmt(p.release_v, m[1])],
+  [/^выпусков:\s*(\d+)$/, (m, _d, p) => fmt(p.releases_n, m[1])],
+  [/^Запустить\s+([0-9.]+)$/, (m, _d, p) => fmt(p.launch_v, m[1])],
+  [/^Применить\s+([0-9.]+)$/, (m, _d, p) => fmt(p.apply_v, m[1])],
+  [/^Плитка\s+(\d+)$/, (m, _d, p) => fmt(p.tile_n, m[1])],
+  [/^Ходов:\s*(\d+)$/, (m, _d, p) => fmt(p.moves_n, m[1])],
+  [/^Демонстрация KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.demo_kos, m[1])],
+  [/^Снимков:\s*(\d+)\s*\/\s*(\d+)$/, (m, _d, p) => fmt(p.snapshots_a_b, m[1], m[2])],
+  [/^Версий файлов:\s*(\d+)$/, (m, _d, p) => fmt(p.file_versions_n, m[1])],
+  [/^Документы в снимке\s*\((\d+)\)$/, (m, _d, p) => fmt(p.docs_in_snapshot, m[1])],
+  [/^За\s+месяц$/, (_m, _d, p) => p.for_month],
+  [/^За\s+год$/, (_m, _d, p) => p.for_year],
+  [/^готово:\s*(\d+)$/, (m, _d, p) => fmt(p.ready_n, m[1])],
+  [/^Капсулы времени\s*\((\d+)\)$/, (m, _d, p) => fmt(p.capsules_n, m[1])],
+  [/^Записей:\s*(\d+)$/, (m, _d, p) => fmt(p.entries_n, m[1])],
+  [/^Запечатана до\s+(.+)$/, (m, _d, p) => fmt(p.sealed_until, m[1])],
+  [/^Файлов:\s*(\d+);\s*папок:\s*(\d+)$/, (m, _d, p) => fmt(p.files_folders_n, m[1], m[2])],
+  [/^Файлов:\s*(\d+)$/, (m, _d, p) => fmt(p.files_colon_n, m[1])],
+  [/^Установлена KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.installed_kos, m[1])],
+  [/^Столов:\s*(\d+)$/, (m, _d, p) => fmt(p.spaces_n, m[1])],
+  [/^Шаблонов:\s*(\d+)$/, (m, _d, p) => fmt(p.templates_n, m[1])],
+  [/^(.+?)\s*·\s*окон:\s*(\d+)$/, (m, d, p) => fmt(p.windows_n_pair, d[m[1].trim()] || m[1], m[2])],
+  [/^Папки Dock\s*\((\d+)\)$/, (m, _d, p) => fmt(p.dock_folders_n, m[1])],
+  [/^Сценариев:\s*(\d+)$/, (m, _d, p) => fmt(p.routines_n, m[1])],
+  [/^Каждый день\s+(\d{2}:\d{2})$/, (m, _d, p) => fmt(p.daily_at, m[1])],
+  [/^Фокус\s+(\d+)\s*мин$/, (m, _d, p) => fmt(p.focus_n_min, m[1])],
+  [/^Запущен сценарий «(.+)»$/, (m, _d, p) => fmt(p.routine_ran, m[1])],
+  [/^Орбита\s+(\d+)$/, (m, _d, p) => fmt(p.orbit_n, m[1])],
+  [/^Пространство\s*·\s*(.+)$/, (m, d, p) => fmt(p.space_dot, d[m[1].trim()] || m[1])],
+  [/^Оформление\s*·\s*(.+)$/, (m, d, p) => fmt(p.design_dot, d[m[1].trim()] || m[1])],
+  [/^Круг\s*#(\d+)$/, (m, _d, p) => fmt(p.lap_n, m[1])],
+  [/^\+(\d+)\s*мин$/, (m, _d, p) => fmt(p.plus_n_min, m[1])],
+  [/^Таймер\s*·\s*(\d+)\s*мин$/, (m, _d, p) => fmt(p.timer_n_min, m[1])],
+  [/^Таймер на\s+(\d+)\s*мин запущен$/, (m, _d, p) => fmt(p.timer_started, m[1])],
+  [/^Пора открыть капсулу «(.+)»$/, (m, _d, p) => fmt(p.capsule_ready_msg, m[1])],
+  [/^Документы KNFS 2\s*\((\d+)\)$/, (m, _d, p) => fmt(p.knfs_docs_n, m[1])],
+  [/^«(.+)» импортирован в Загрузки KNFS 2$/, (m, _d, p) => fmt(p.imported_to_downloads, m[1])],
+  [/^(\d+)\s*·\s*связей:\s*(\d+)$/, (m, _d, p) => fmt(p.nodes_edges, m[1], m[2])],
+  [/^Все\s*\((\d+)\)$/, (m, _d, p) => fmt(p.all_n, m[1])],
+  [/^Новых\s*·\s*(\d+)$/, (m, _d, p) => fmt(p.new_n, m[1])],
+  [/^Свойства:\s*(.+)$/, (m, _d, p) => fmt(p.properties_of, m[1])],
+  [/^Версий:\s*(\d+)$/, (m, _d, p) => fmt(p.versions_n, m[1])],
+  [/^(\d+);\s*символов:\s*(\d+)$/, (m, _d, p) => fmt(p.lines_chars_n, m[1], m[2])],
+  [/^Откатить к\s+(.+)$/, (m, _d, p) => fmt(p.revert_to, m[1])],
+  [/^([0-9.,\s]+(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s*свободно из\s*(.+)$/, (m, _d, p, lang) => fmt(p.free_of_total, translateText(m[1].trim(), lang), translateText(m[2].trim(), lang))],
+  [/^(.+?)\s*\(([0-9\s.,]+)\s*байт\)$/, (m, _d, p, lang) => fmt(p.bytes_paren, translateText(m[1].trim(), lang), m[2])],
+  [/^Отменено:\s*(.+)$/, (m, _d, p) => fmt(p.undone_action, m[1])],
+  // Fallback action target patterns (checked AFTER exact dictionary and specific patterns)
+  [/^Открыть\s+(.+)$/, (m, d, p) => fmt(p.open_target, d[m[1].trim()] || m[1])],
+  [/^Действия с\s+(.+)$/, (m, _d, p) => fmt(p.actions_for, m[1])],
+  [/^Вернуть\s+(.+)$/, (m, d, p) => fmt(p.restore_target, d[m[1].trim()] || m[1])],
+  [/^Удалить\s+(.+)$/, (m, d, p) => fmt(p.delete_target, d[m[1].trim()] || m[1])],
+  [/^Сбросить\s+(.+)$/, (m, d, p) => fmt(p.reset_target, d[m[1].trim()] || m[1])],
+  // Generic section header with count: e.g. "Персонализация (3)"
+  [/^(.+?)\s*\((\d+)\)$/, (m, d) => (d[m[1].trim()] ? `${d[m[1].trim()]} (${m[2]})` : m[0])],
 ];
 
 export function translateText(text, lang = getLang()) {
-  if (lang !== 'en' || typeof text !== 'string' || !text) return text;
+  if (lang === 'ru' || typeof text !== 'string' || !text) return text;
+  const pack = PACKS[lang];
+  if (!pack) return text;
   const trimmed = text.trim();
   if (!trimmed) return text;
 
-  const exact = DICT_EXACT[trimmed];
-  let out = exact;
+  let out = pack.exact[trimmed];
   if (out === undefined) {
     for (let i = 0; i < DICT_PATTERNS.length; i++) {
       const [re, repl] = DICT_PATTERNS[i];
-      if (re.test(trimmed)) {
-        out = trimmed.replace(re, repl);
+      const match = re.exec(trimmed);
+      if (match) {
+        out = repl(match, pack.exact, pack.phrases, lang);
         break;
       }
     }
@@ -1177,64 +487,110 @@ export function translateText(text, lang = getLang()) {
   return text.slice(0, start) + out + text.slice(end);
 }
 
-// ——— Safe DOM translation ———
-const SKIP_SELECTOR =
+// ——— Safe, lossless multi-language DOM translation ———
+const SKIP_TEXT_SELECTOR =
   'script, style, textarea, code, pre, [data-no-i18n], .terminal-output, .ide-code-layer, .ide-highlight, .note-body, .br-frame';
+const SKIP_ATTR_SELECTOR =
+  'script, style, code, pre, [data-no-i18n], .terminal-output, .ide-code-layer, .ide-highlight, .br-frame';
 const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label'];
 const observers = new WeakMap();
+const originalText = new WeakMap();
+const lastTranslatedText = new WeakMap();
+const originalAttrs = new WeakMap();
+const lastTranslatedAttrs = new WeakMap();
 
-function shouldSkipElement(el) {
+function shouldSkipText(el) {
   if (!el || el.nodeType !== 1) return false;
-  if (typeof el.matches === 'function' && el.matches(SKIP_SELECTOR)) return true;
-  if (typeof el.closest === 'function' && el.closest(SKIP_SELECTOR)) return true;
+  if (typeof el.matches === 'function' && el.matches(SKIP_TEXT_SELECTOR)) return true;
+  if (typeof el.closest === 'function' && el.closest(SKIP_TEXT_SELECTOR)) return true;
   return false;
 }
 
-function translateElementAttrs(el) {
-  if (!el || el.nodeType !== 1 || shouldSkipElement(el)) return;
+function shouldSkipAttrs(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (typeof el.matches === 'function' && el.matches(SKIP_ATTR_SELECTOR)) return true;
+  if (typeof el.closest === 'function' && el.closest(SKIP_ATTR_SELECTOR)) return true;
+  return false;
+}
+
+function translateElementAttrs(el, lang = getLang()) {
+  if (!el || el.nodeType !== 1 || shouldSkipAttrs(el)) return;
+  let origMap = originalAttrs.get(el);
+  let lastMap = lastTranslatedAttrs.get(el);
   for (let i = 0; i < TRANSLATED_ATTRS.length; i++) {
     const attr = TRANSLATED_ATTRS[i];
     const val = el.getAttribute?.(attr);
     if (!val) continue;
-    const next = translateText(val, 'en');
+    let source;
+    if (origMap && origMap.has(attr) && lastMap && lastMap.get(attr) === val) {
+      source = origMap.get(attr);
+    } else {
+      source = val;
+      if (!origMap) {
+        origMap = new Map();
+        originalAttrs.set(el, origMap);
+      }
+      origMap.set(attr, source);
+    }
+    const next = lang === 'ru' ? source : translateText(source, lang);
     if (next !== val) el.setAttribute(attr, next);
+    if (!lastMap) {
+      lastMap = new Map();
+      lastTranslatedAttrs.set(el, lastMap);
+    }
+    lastMap.set(attr, next);
   }
 }
 
-function translateTextNode(node) {
+function translateTextNode(node, lang = getLang()) {
   if (!node || node.nodeType !== 3) return;
-  if (shouldSkipElement(node.parentElement)) return;
+  if (shouldSkipText(node.parentElement)) return;
   const val = node.nodeValue;
   if (!val || !val.trim()) return;
-  const next = translateText(val, 'en');
+  let source;
+  if (originalText.has(node) && lastTranslatedText.get(node) === val) {
+    source = originalText.get(node);
+  } else {
+    source = val;
+    originalText.set(node, source);
+  }
+  const next = lang === 'ru' ? source : translateText(source, lang);
   if (next !== val) node.nodeValue = next;
+  lastTranslatedText.set(node, next);
 }
 
 export function translateTree(root) {
-  if (!root || getLang() !== 'en') return;
+  const lang = getLang();
+  if (!root) return;
+  if (lang === 'ru' && !hasTranslatedDom) return;
+  if (lang !== 'ru') hasTranslatedDom = true;
 
   if (root.nodeType === 3) {
-    translateTextNode(root);
+    translateTextNode(root, lang);
     return;
   }
   if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
   if (root.nodeType === 1) {
-    if (shouldSkipElement(root)) return;
-    translateElementAttrs(root);
+    if (!shouldSkipAttrs(root)) translateElementAttrs(root, lang);
+    if (shouldSkipText(root)) return;
   }
 
   const doc = root.ownerDocument || (typeof document === 'object' ? document : null);
   if (doc && typeof doc.createTreeWalker === 'function') {
     const walker = doc.createTreeWalker(root, 5 /* SHOW_ELEMENT | SHOW_TEXT */, {
       acceptNode(node) {
-        if (node.nodeType === 1 && shouldSkipElement(node)) return 2 /* FILTER_REJECT */;
+        if (node.nodeType === 1) {
+          if (shouldSkipAttrs(node) && shouldSkipText(node)) return 2 /* FILTER_REJECT */;
+          return 1 /* FILTER_ACCEPT */;
+        }
+        if (node.nodeType === 3 && shouldSkipText(node.parentElement)) return 2 /* FILTER_REJECT */;
         return 1 /* FILTER_ACCEPT */;
       },
     });
     let current = walker.nextNode();
     while (current) {
-      if (current.nodeType === 1) translateElementAttrs(current);
-      else if (current.nodeType === 3) translateTextNode(current);
+      if (current.nodeType === 1) translateElementAttrs(current, lang);
+      else if (current.nodeType === 3) translateTextNode(current, lang);
       current = walker.nextNode();
     }
     return;
@@ -1257,7 +613,8 @@ export function installDomI18n(root) {
 
   const flush = () => {
     scheduled = false;
-    if (getLang() !== 'en') {
+    const lang = getLang();
+    if (lang === 'ru') {
       pendingNodes.clear();
       pendingAttrs.clear();
       return;
@@ -1266,7 +623,7 @@ export function installDomI18n(root) {
     const nodes = [...pendingNodes];
     pendingAttrs.clear();
     pendingNodes.clear();
-    for (let i = 0; i < attrs.length; i++) translateElementAttrs(attrs[i]);
+    for (let i = 0; i < attrs.length; i++) translateElementAttrs(attrs[i], lang);
     for (let i = 0; i < nodes.length; i++) translateTree(nodes[i]);
   };
 
@@ -1277,7 +634,7 @@ export function installDomI18n(root) {
   };
 
   const observer = new MutationObserver(mutations => {
-    if (getLang() !== 'en') return;
+    if (getLang() === 'ru') return;
     for (let i = 0; i < mutations.length; i++) {
       const m = mutations[i];
       if (m.type === 'characterData') {
@@ -1302,6 +659,6 @@ export function installDomI18n(root) {
   });
 
   observers.set(target, observer);
-  if (getLang() === 'en') translateTree(target);
+  if (getLang() !== 'ru') translateTree(target);
   return observer;
 }

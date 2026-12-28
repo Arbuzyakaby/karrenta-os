@@ -16,6 +16,22 @@ test('update checks compare semantic versions numerically and reject downgrades'
   assert.equal(updateAvailable({version:'2.1.0',build:'a'},{version:'2.1.1',build:'b'}),true);
   assert.throws(()=>compareVersions('2.01.0','2.1.0'));
 });
+test('update checks recognize 26.12.x -> 6.2.0+ migration and block downgrade back to 26.12.x',()=>{
+  assert.equal(updateAvailable({version:'26.12.1',build:'a'},{version:'6.2.0',build:'b'}),true);
+  assert.equal(updateAvailable({version:'26.12.0',build:'a'},{version:'6.2.0',build:'b'}),true);
+  assert.equal(updateAvailable({version:'26.12.1',build:'a'},{version:'6.3.0',build:'b'}),true);
+  assert.equal(updateAvailable({version:'6.2.0',build:'b'},{version:'26.12.1',build:'a'}),false);
+  assert.equal(updateAvailable({version:'26.12.1',build:'a'},{version:'6.1.0',build:'b'}),false);
+  assert.equal(updateAvailable({version:'26.12.0',build:'a'},{version:'26.12.1',build:'b'}),true);
+  assert.equal(updateAvailable({version:'26.12.1',build:'a'},{version:'26.12.0',build:'b'}),false);
+  assert.equal(
+    updateAvailable(
+      {version:'26.12.1',build:'a'},
+      {version:'6.2.0',build:'b',history:[{version:'6.2.0'},{version:'26.12.1'}]},
+    ),
+    true,
+  );
+});
 test('legacy data migrates without replacing notes, files or personal preferences',()=>{
   const state={notes:[{title:'Keep',body:'Original'}],files:[{id:'a',name:'Mine'}],settings:{accent:'#9b6249',name:'Personal'}};
   const oldNotes=state.notes,oldFiles=state.files,oldSettings=state.settings;migrateState(state);

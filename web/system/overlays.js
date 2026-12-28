@@ -13,7 +13,7 @@ import { release } from '../core/release.js';
 import { gamesSummary } from '../apps/games/index.js';
 import { ideSummary } from '../apps/ide/index.js';
 import { brandLogo } from '../ui/brand.js';
-import { localeTag } from '../core/i18n.js';
+import { formatDateLocale, formatDateTimeLocale, translateText } from '../core/i18n.js';
 
 export let overlay = null;
 export function setOverlay(value) { overlay = value; }
@@ -137,7 +137,7 @@ function tileDetail(id) {
   if (state.settings.design !== 'mosaic') return '';
   const zone = state.settings.clockZone;
   const details = {
-    calendar: () => new Date().toLocaleDateString(localeTag(state.settings.language), { day: 'numeric', month: 'long', timeZone: zone === 'local' ? undefined : zone }),
+    calendar: () => formatDateLocale(new Date(), { day: 'numeric', month: 'long', timeZone: zone === 'local' ? undefined : zone }, state.settings.language),
     notes: () => 'Записей · ' + state.notes.filter(n => !n.deleted).length,
     tasks: () => 'Осталось · ' + state.tasks.filter(t => !t.done).length,
     games: () => gamesSummary(),
@@ -161,7 +161,9 @@ function launcher(search = '') {
 }
 export function showLauncher(searchMode = false) {
   const userName = state.settings.name || 'Гость';
-  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">${brandLogo(28, 'color')}</span><h2>Ваше пространство</h2></div><button class="version-badge" data-open="museum">26.12 · Музей</button></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Поиск, команды, вычисления…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar ${state.anniversary?.avatar?'an-avatar':''}">${esc(state.anniversary?.avatar||userName[0] || 'Г')}</span><span>${esc(userName)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
+  const avatarInitial = (userName === 'Гость' ? translateText('Гость') : userName)[0] || 'Г';
+  const verShort = release.version.split('.').slice(0, 2).join('.');
+  showOverlay('launcher', `<div class="launcher-heading"><div><span class="brand-symbol">${brandLogo(28, 'color')}</span><h2>Ваше пространство</h2></div><button class="version-badge" data-open="museum">${esc(verShort)} · Музей</button></div><div class="launcher-search">${icon('search')}<input id="launcher-search" placeholder="Поиск, команды, вычисления…" aria-label="Поиск по KarrentaOS"><kbd>Esc</kbd></div><div id="launcher-grid" class="launcher-grid">${launcher()}</div><div class="launcher-footer"><div class="user-info"><span class="avatar ${state.anniversary?.avatar?'an-avatar':''}">${esc(state.anniversary?.avatar||avatarInitial)}</span><span>${esc(userName)}<small>Личная учётная запись</small></span></div><div><button data-shell="lock" aria-label="Заблокировать">${icon('lock')}</button><button data-shell="power" aria-label="Питание">${icon('power')}</button></div></div>`, 'launcher-popup');
   autoFocus($('#launcher-search'));
   $('#launcher-search')?.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing || !e.target.value.trim()) return;
@@ -182,7 +184,8 @@ export function lockScreen(power = false) {
   const el = document.createElement('div');
   el.className = 'lock-screen';
   const userName = state.settings.name || 'Гость';
-  el.innerHTML = power ? `<span class="lock-brand">${brandLogo(56, 'color')}</span><h1>До скорого.</h1><p>Ваше пространство будет ждать.</p><button class="primary-button" data-unlock>${icon('power')} Включить KarrentaOS</button>` : `<div class="lock-date">${esc($('#desktop-date')?.textContent || '')}</div><div class="lock-clock">${esc($('#desktop-clock')?.textContent || '')}</div><div class="lock-user"><span class="avatar ${state.anniversary?.avatar?'an-avatar':''}">${esc(state.anniversary?.avatar||userName[0] || 'Г')}</span><b>${esc(userName)}</b></div><button class="primary-button" data-unlock>${icon('lock')} Вернуться в пространство</button><p>Нажмите Enter, чтобы продолжить</p>`;
+  const avatarInitial = (userName === 'Гость' ? translateText('Гость') : userName)[0] || 'Г';
+  el.innerHTML = power ? `<span class="lock-brand">${brandLogo(56, 'color')}</span><h1>До скорого.</h1><p>Ваше пространство будет ждать.</p><button class="primary-button" data-unlock>${icon('power')} Включить KarrentaOS</button>` : `<div class="lock-date">${esc($('#desktop-date')?.textContent || '')}</div><div class="lock-clock">${esc($('#desktop-clock')?.textContent || '')}</div><div class="lock-user"><span class="avatar ${state.anniversary?.avatar?'an-avatar':''}">${esc(state.anniversary?.avatar||avatarInitial)}</span><b>${esc(userName)}</b></div><button class="primary-button" data-unlock>${icon('lock')} Вернуться в пространство</button><p>Нажмите Enter, чтобы продолжить</p>`;
   desktop.append(el);
   shuttingDown = true;
   const unlock = () => { el.remove(); shuttingDown = false; };
@@ -191,9 +194,7 @@ export function lockScreen(power = false) {
 }
 export function showCalendarPopup() {
   const zone = state.settings.clockZone === 'local' ? undefined : (state.settings.clockZone || 'Europe/Minsk');
-  const loc = localeTag(state.settings.language);
-  let todayText = '';
-  try { todayText = new Date().toLocaleDateString(loc, { day: 'numeric', month: 'long', weekday: 'long', timeZone: zone }); } catch { todayText = new Date().toLocaleDateString(loc, { day: 'numeric', month: 'long', weekday: 'long' }); }
+  const todayText = formatDateLocale(new Date(), { day: 'numeric', month: 'long', weekday: 'long', timeZone: zone }, state.settings.language);
   showOverlay('calendar', `<div class="popup-title"><h2>Сегодня</h2><button data-open="calendar" aria-label="Открыть календарь" title="Открыть календарь">${icon('external')}</button></div><div class="today-date">${esc(todayText)}</div><p class="quiet-message">Хороший день, чтобы начать что-то своё.</p><button class="soft-button" data-open="calendar">Открыть календарь ${icon('chevron')}</button>`, 'calendar-popup');
 }
 export function showNotifications() {
@@ -202,7 +203,7 @@ export function showNotifications() {
   const grouped=items.reduce((groups,n)=>{(groups[n.app||'system']??=[]).push(n);return groups},Object.create(null));
   const tools=`<div class="an-notify"><small>Новых · ${unseen} &nbsp; Не беспокоить</small><input type="time" aria-label="С" data-dnd="from" value="${esc(d.from)}"> – <input type="time" aria-label="До" data-dnd="to" value="${esc(d.to)}"></div>`;
   state.notificationsSeen = Date.now(); persist(); renderDockSoon();
-  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления${items.length?`<small>${items.length}</small>`:''}</h2><button data-panel="settings:notifications" aria-label="Настройки уведомлений" title="Настройки уведомлений">${icon('settings')}</button></div>${tools}<div class="notification-history">${items.length?Object.entries(grouped).map(([id,rows])=>`<div class="an-notify"><b>${esc(apps[id]?.title||'Система')}</b><button title="Звук приложения" data-note-tone="${esc(id)}">${({tick:'Щелчок',drop:'Капля',whoosh:'Ветер'})[d.tones[id]]||'По умолчанию'}</button><button data-mute="${esc(id)}">${d.muted.includes(id)?'Включить':'Без баннеров'}</button></div>`+rows.map(n=>`<article class="notification-card"><div><p>${esc(n.message)}</p><small>${new Date(n.at).toLocaleTimeString('ru-RU')}</small><button data-snooze="${Number(n.at)}">Через 10 мин</button>${apps[id]?`<button data-open="${esc(id)}">Открыть</button>`:''}</div></article>`).join('')).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
+  showOverlay('notifications', `<div class="popup-title"><h2>Уведомления${items.length?`<small>${items.length}</small>`:''}</h2><button data-panel="settings:notifications" aria-label="Настройки уведомлений" title="Настройки уведомлений">${icon('settings')}</button></div>${tools}<div class="notification-history">${items.length?Object.entries(grouped).map(([id,rows])=>`<div class="an-notify"><b>${esc(apps[id]?.title||'Система')}</b><button title="Звук приложения" data-note-tone="${esc(id)}">${({tick:'Щелчок',drop:'Капля',whoosh:'Ветер'})[d.tones[id]]||'По умолчанию'}</button><button data-mute="${esc(id)}">${d.muted.includes(id)?'Включить':'Без баннеров'}</button></div>`+rows.map(n=>`<article class="notification-card"><div><p>${esc(n.message)}</p><small>${formatDateTimeLocale(new Date(n.at), { hour: '2-digit', minute: '2-digit', second: '2-digit' }, state.settings.language)}</small><button data-snooze="${Number(n.at)}">Через 10 мин</button>${apps[id]?`<button data-open="${esc(id)}">Открыть</button>`:''}</div></article>`).join('')).join(''):'<div class="app-empty">'+icon('bell')+'<h2>Всё спокойно</h2><p>Здесь появятся события KarrentaOS.</p></div>'}</div>`, 'notifications-popup');
 }
 export function contextMenu(event) {
   const panel=event.target.closest('#dock, #corner-drop'),dockApp=event.target.closest('[data-dock-app]')?.dataset.dockApp;

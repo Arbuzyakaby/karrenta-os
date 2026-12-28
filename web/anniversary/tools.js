@@ -1,5 +1,6 @@
 import { api, download } from '../apps/shared.js';
 import { esc, icon } from '../ui/icons.js';
+import { localeTag } from '../core/i18n.js';
 import {
   db,
   btn,
@@ -42,7 +43,7 @@ const STICK_COLORS = [
 const elapsed = () => Math.floor((watch + (started ? Date.now() - started : 0)) / 1000);
 const duration = (t) =>
   [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':');
-const time = (tz, now = new Date()) => now.toLocaleTimeString('ru-RU', { timeZone: tz, hour12: false });
+const time = (tz, now = new Date()) => now.toLocaleTimeString(localeTag(), { timeZone: tz, hour12: false });
 const isDayInZone = (tz, now = new Date()) => {
   const h = Number(now.toLocaleTimeString('en-US', { timeZone: tz, hour12: false, hour: '2-digit' }));
   return h >= 6 && h < 20;

@@ -270,7 +270,7 @@ test('renderBrowserView (astrasky): renders embedded iframe and search results s
 test('karrenta://whats-new resolves and renders embedded showcase iframe across all designs', () => {
   assert.equal(resolveAddress('karrenta://whats-new'), 'karrenta://whats-new');
   assert.equal(isLikelyUrl('karrenta://whats-new'), true);
-  assert.equal(siteLabel('karrenta://whats-new'), 'Обзор 6.0');
+  assert.equal(siteLabel('karrenta://whats-new'), 'Обзор 6.2');
 
   for (const design of ['mosaic', 'material', 'astrasky']) {
     const html = renderBrowserView(

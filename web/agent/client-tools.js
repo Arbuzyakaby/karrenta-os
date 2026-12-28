@@ -6,6 +6,7 @@ import { agentChat, agentOpen, agentText } from './chat.js';
 import { apps } from '../ui/icons.js';
 import { todayIso, eventsBetween, addEvent } from '../apps/calendar.js';
 import { release } from '../core/release.js';
+import { formatDateTimeLocale } from '../core/i18n.js';
 import { NOTE_TEMPLATES } from '../apps/notes-engine.js';
 
 const agentApps=['files','browser','notes','gallery','music','calendar','calculator','terminal','settings','trash','tasks','focus','paint','windows','about','games','ide'];
@@ -199,7 +200,7 @@ export async function agentTool(name,args) {
   }
   if(name==='system_status'){
     const today=todayIso(api.state.settings.clockZone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:api.state.settings.clockZone||'Europe/Minsk');
-    return {label:'данные',result:{now:new Date().toLocaleString('ru-RU'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,version:release.version,notes:api.state.notes.length,openTasks:api.state.tasks.filter(t=>!t.done).length,eventsToday:eventsBetween(api,today,today).length}};
+    return {label:'данные',result:{now:formatDateTimeLocale(new Date(), {}, api.state.settings.language),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,version:release.version,notes:api.state.notes.length,openTasks:api.state.tasks.filter(t=>!t.done).length,eventsToday:eventsBetween(api,today,today).length}};
   }
   if(name==='terminal_run'){
     const command=agentText(args.command,300).trim();

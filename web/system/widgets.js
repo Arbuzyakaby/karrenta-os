@@ -1,4 +1,5 @@
 import { esc, icon } from '../ui/icons.js';
+import { formatDateLocale, formatDateTimeLocale, translateText } from '../core/i18n.js';
 import { release } from '../core/release.js';
 import { local } from '../apps/shared.js';
 import { tracks } from '../apps/music.js';
@@ -93,7 +94,7 @@ function geometry() {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const timeIn = (tz) => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+const timeIn = (tz) => formatDateTimeLocale(new Date(), { hour: '2-digit', minute: '2-digit', timeZone: tz });
 const isDayIn = (tz) => {
   const h = Number(new Date().toLocaleTimeString('en-US', { hour: '2-digit', hour12: false, timeZone: tz }));
   return h >= 6 && h < 20;
@@ -138,7 +139,10 @@ function miniCalendar(now) {
   const cells = [];
   for (let i = 0; i < first; i++) cells.push('<i></i>');
   for (let d = 1; d <= days; d++) cells.push(`<span class="${d === today ? 'today' : ''}">${d}</span>`);
-  return `<div class="nw-minical">${['П', 'В', 'С', 'Ч', 'П', 'С', 'В'].map((w) => `<b>${w}</b>`).join('')}${cells.join('')}</div>`;
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    formatDateLocale(new Date(Date.UTC(2021, 0, 4 + i)), { weekday: 'narrow', timeZone: 'UTC' }).toUpperCase(),
+  );
+  return `<div class="nw-minical">${weekdays.map((w) => `<b>${esc(w)}</b>`).join('')}${cells.join('')}</div>`;
 }
 
 function body(type, sz, id) {
@@ -152,8 +156,8 @@ function body(type, sz, id) {
       const events = s.events
         .filter((e) => e.date >= day())
         .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-      const monthName = now.toLocaleDateString('ru-RU', { month: 'long', day: 'numeric' }).split(' ')[1];
-      const weekday = now.toLocaleDateString('ru-RU', { weekday: sz === 'S' ? 'short' : 'long' });
+      const monthName = formatDateLocale(now, { month: 'long' });
+      const weekday = formatDateLocale(now, { weekday: sz === 'S' ? 'short' : 'long' });
       const datePoster = `<div class="nw-date-hero"><span class="nw-wd">${esc(weekday)}</span><b>${now.getDate()}</b><span class="nw-mo">${esc(monthName)}</span></div>`;
       if (sz === 'S') {
         const next = events[0];
@@ -178,7 +182,7 @@ function body(type, sz, id) {
     case 'dial': {
       const zone = s.settings.clockZone,
         localTime = timeIn(zone === 'local' ? undefined : zone);
-      const [h, m] = localTime.split(':').map(Number);
+      const [h = 0, m = 0] = (localTime.match(/\d+/g) || []).map(Number);
       const cities = [
         ['Лондон', 'Europe/London'],
         ['Токио', 'Asia/Tokyo'],
@@ -197,7 +201,7 @@ function body(type, sz, id) {
           )
           .join('')}</div></div></div>`;
       }
-      return `<div class="nw-dial-l"><div class="nw-dial-hero">${analogClockSvg(h, m)}<div><b class="nw-time-lg">${localTime}</b><small>${now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div></div><div class="nw-cities-grid">${cities
+      return `<div class="nw-dial-l"><div class="nw-dial-hero">${analogClockSvg(h, m)}<div><b class="nw-time-lg">${localTime}</b><small>${formatDateLocale(now, { weekday: 'long', day: 'numeric', month: 'long' })}</small></div></div><div class="nw-cities-grid">${cities
         .map(
           ([n, z]) =>
             `<div class="nw-city-card">${icon(isDayIn(z) ? 'sun' : 'moon')}<span>${n}</span><b>${timeIn(z)}</b></div>`,
@@ -310,7 +314,7 @@ function body(type, sz, id) {
       const daysCount = age().split(' ')[0];
       const relDate = release.history.find((x) => x.version === i + '.0.0')?.date || '2026';
       if (sz === 'S') {
-        return `<div class="nw-dna-s"><b class="nw-big-num">${daysCount}</b><span>дней с 1.0</span><small>26.12 GA</small></div>`;
+        return `<div class="nw-dna-s"><b class="nw-big-num">${daysCount}</b><span>дней с 1.0</span><small>${esc(release.label.replace(/\.0$/, ''))}</small></div>`;
       }
       if (sz === 'M') {
         return `<div class="nw-split"><div class="nw-dna-col"><b class="nw-big-num">${daysCount} дн.</b><small>С 28.10.2026</small><span class="nw-badge-line">Поколение ${i}.0</span></div><img class="nw-dna-img" src="${imageUrl(i)}" alt="KarrentaOS ${i}.0"></div>`;
@@ -342,7 +346,7 @@ function body(type, sz, id) {
       if (sz === 'S') {
         return `<div class="nw-dna-s"><b class="nw-big-num">${daysLeft}</b><span>дней до открытия</span><small>${esc(item.title)}</small></div>`;
       }
-      return `<div class="nw-mail-body"><div class="nw-mail-hero"><span class="nw-mail-days"><b>${daysLeft}</b><small>дн.</small></span><div class="nw-track-meta"><b>${esc(item.title)}</b><small>${new Date(item.date).toLocaleDateString('ru-RU')}</small></div></div>${sz === 'L' && upcoming.length > 1 ? `<div class="nw-list-col">${upcoming.slice(1, 4).map((c) => button('open', `${icon('lock')}<span class="nw-item-t">${esc(c.title)}</span>`, 'moments', 'class="nw-item-row"')).join('')}</div>` : ''}</div>`;
+      return `<div class="nw-mail-body"><div class="nw-mail-hero"><span class="nw-mail-days"><b>${daysLeft}</b><small>дн.</small></span><div class="nw-track-meta"><b>${esc(item.title)}</b><small>${formatDateLocale(new Date(item.date))}</small></div></div>${sz === 'L' && upcoming.length > 1 ? `<div class="nw-list-col">${upcoming.slice(1, 4).map((c) => button('open', `${icon('lock')}<span class="nw-item-t">${esc(c.title)}</span>`, 'moments', 'class="nw-item-row"')).join('')}</div>` : ''}</div>`;
     }
 
     case 'pinboard': {
@@ -628,7 +632,7 @@ async function handle(a, k) {
       editing(true);
       break;
     case 'reset':
-      if (confirm('Вернуть исходные виджеты? Текущие листки будут удалены.')) {
+      if (confirm(translateText('Вернуть исходные виджеты? Текущие листки будут удалены.'))) {
         delete s.widgets;
         ensure();
         s.settings.widgets = true;
@@ -650,7 +654,7 @@ async function handle(a, k) {
       widgetApi.update(k, { tone: (it.tone + 1) % 4 });
       break;
     case 'remove':
-      if (!it.memo || confirm('Удалить листок вместе с текстом?')) widgetApi.remove(k);
+      if (!it.memo || confirm(translateText('Удалить листок вместе с текстом?'))) widgetApi.remove(k);
       break;
     case 'open':
       api.open(k, k === 'settings' ? { section: 'telemetry' } : {});
@@ -696,6 +700,7 @@ export function initWidgets(value) {
     else api.toast(e.message);
   };
   document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
     const b = e.target.closest('[data-nw],[data-w-action]');
     if (!b) return;
     handle(b.dataset.nw || b.dataset.wAction, b.dataset.key).catch(fail);
@@ -708,6 +713,7 @@ export function initWidgets(value) {
     }
     if (!edit || dialog?.open) return;
     if (e.key === 'Escape') editing(false);
+    if (!(e.target instanceof Element)) return;
     const el = e.target.closest('[data-wid]'),
       step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [1, 0], ArrowRight: [-1, 0] }[e.key];
     if (!step || !el) return;

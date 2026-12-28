@@ -32,12 +32,12 @@ for (const name of [
   'web/system/telemetry.js', 'web/apps/telemetry-view.js',
   'web/apps/games/engine.js', 'web/apps/games/index.js', 'web/apps/games/modern.js',
   'web/apps/ide/engine.js', 'web/apps/ide/index.js', 'web/apps/ide/modern.js',
-  'web/core/i18n.js', 'web/ui/brand.js',
+  'web/core/i18n.js', 'web/core/i18n/en.js', 'web/core/i18n/be.js', 'web/core/i18n/uk.js', 'web/core/i18n/es.js', 'web/core/i18n/tt.js', 'web/ui/brand.js',
   'web/styles/themes/mosaic/games.css', 'web/styles/themes/mosaic/ide.css',
   'web/styles/themes/mosaic/dock.css',
   'web/whats-new.html',
   'web/vendor/thesvg.svg', 'web/vendor/material-colors.js', 'web/vendor/material-icons.js',
-  'web/assets/roboto/cyrillic.woff2', 'web/assets/roboto/latin.woff2'
+  'web/assets/roboto/cyrillic-ext.woff2', 'web/assets/roboto/cyrillic.woff2', 'web/assets/roboto/latin-ext.woff2', 'web/assets/roboto/latin.woff2'
 ]) {
   const packedBytes = entry(name, null);
   const local = readFileSync(new URL(name,root));

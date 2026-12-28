@@ -1,8 +1,18 @@
 // One index per refresh. Folder counts, breadcrumbs, search and both layouts see the same snapshot.
 import { fileKind } from '../../ui/icons.js';
+import { localeTag, formatDateLocale } from '../../core/i18n.js';
 import { fileBytes, stamp, typeLabel, isVirtual, PLACES, VIEWS } from './view.js';
 
-const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
+let cachedLocale = '';
+let cachedCollator = null;
+function getCollator() {
+  const loc = localeTag();
+  if (!cachedCollator || cachedLocale !== loc) {
+    cachedLocale = loc;
+    cachedCollator = new Intl.Collator(loc, { numeric: true, sensitivity: 'base' });
+  }
+  return cachedCollator;
+}
 const fold = value => String(value || '').toLowerCase().replaceAll('ё', 'е');
 const filters = {
   folders: f => f.type === 'folder',
@@ -52,7 +62,7 @@ export function fileCatalog(files) {
 function groupName(f, key, catalog) {
   if (key === 'type') return typeLabel(f);
   if (key === 'date' || key === 'modified') return stamp(f)
-    ? new Date(stamp(f)).toLocaleDateString('ru-RU', { month:'long', year:'numeric' }) : 'Без даты';
+    ? formatDateLocale(new Date(stamp(f)), { month:'long', year:'numeric' }) : 'Без даты';
   if (key === 'size') return f.type === 'folder' ? 'Папки' : catalog.size(f) < 1024 ? 'До 1 КБ' : catalog.size(f) < 1048576 ? 'До 1 МБ' : 'От 1 МБ';
   return '';
 }
@@ -63,6 +73,7 @@ export function collections(catalog, view, settings, pinned) {
   const all = [...catalog.byId.values()];
   const recent = () => all.filter(f => f.lastOpened && f.type !== 'folder').sort((a,b) => b.lastOpened - a.lastOpened).slice(0,24);
   const favorites = () => all.filter(f => f.favorite);
+  const collator = getCollator();
   const compare = (a,b) => {
     if (settings.explorerFoldersFirst !== false && (a.type === 'folder') !== (b.type === 'folder')) return a.type === 'folder' ? -1 : 1;
     const diff = sort === 'size' ? catalog.size(a) - catalog.size(b) :

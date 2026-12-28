@@ -31,29 +31,210 @@
 #desktop .tone-sun { --tile: linear-gradient(135deg, #ffd66e, #f59f17); --tile-c: #f59f17; }
 #desktop .tone-sky { --tile: linear-gradient(160deg, #9fd2ff, #5d8bff 70%, #b88bff); --tile-c: #5d8bff; }
 #desktop .tone-aurora { --tile: linear-gradient(135deg, #6c8bff, #a86bff 55%, #ff7ab6); --tile-c: #a86bff; }
-/* Шапка раздела: прозрачная над страницей, эфирное стекло с тонкой линией — когда под ней прокручено содержимое */
+/* Шапка раздела: бесшовная вверху (над 8px отступом страницы) и плотное матовое стекло с линией при прокрутке.
+   Высота и кегль фиксированы — никаких скачков раскладки и просвечивания содержимого. */
 #desktop .as-page-bar {
+  background-color: transparent;
   border-bottom: 1px solid transparent;
-  transition: background-color calc(200ms * var(--motion-scale)) var(--ease), border-color calc(200ms * var(--motion-scale)) var(--ease);
+  box-shadow: none;
+  transition:
+    background-color calc(180ms * var(--motion-scale)) var(--ease),
+    border-color calc(180ms * var(--motion-scale)) var(--ease),
+    box-shadow calc(180ms * var(--motion-scale)) var(--ease);
 }
 #desktop .as-settings-main.is-scrolled .as-page-bar {
-  background: var(--as-glass-strong); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
+  background-color: color-mix(in srgb, var(--kos-surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  backdrop-filter: blur(24px) saturate(1.35);
   border-bottom-color: var(--as-line);
+  box-shadow: 0 4px 18px -10px rgba(16, 24, 58, .18);
 }
-#desktop .as-back { border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
+#desktop.dark .as-settings-main.is-scrolled .as-page-bar {
+  background-color: color-mix(in srgb, var(--kos-surface) 94%, transparent);
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .52);
+}
+#desktop:is([data-solid="true"], [data-eco-blur="true"], .high-contrast) .as-settings-main.is-scrolled .as-page-bar {
+  background-color: var(--kos-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#desktop .as-back {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
 #desktop .as-back:hover { background: var(--as-hover); }
-#desktop .as-trail h1, #desktop .as-trail-root {
-  font-family: var(--as-display); font-size: 26px; letter-spacing: -.02em; line-height: 1.2;
-  transition: font-size calc(200ms * var(--motion-scale)) var(--ease), color calc(130ms * var(--motion-scale)), background-color calc(130ms * var(--motion-scale));
+#desktop .as-back:active { background: var(--as-press); }
+#desktop .as-trail h1 {
+  font-family: var(--as-display);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+  color: var(--ink);
 }
-#desktop .as-trail h1 { font-weight: 500; color: var(--ink); }
-#desktop .as-trail-root { border: 0; border-radius: 10px; background: transparent; font-weight: 400; color: var(--muted); }
+#desktop .as-trail-root {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-family: var(--user-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+  transition: color var(--t-fast), background-color var(--t-fast);
+}
 #desktop .as-trail-root:hover { color: var(--ink); background: var(--as-hover); }
 #desktop .as-trail-root:active { background: var(--as-press); }
 #desktop .as-trail > .icon { color: var(--faint); }
-#desktop .as-settings-main.is-scrolled :is(.as-trail h1, .as-trail-root) { font-family: var(--user-font); font-size: 15px; letter-spacing: 0; }
-#desktop .as-settings-main.is-scrolled .as-trail h1 { font-weight: 700; }
-#desktop .as-settings-main.is-scrolled .as-trail-root { font-weight: 600; }
+
+/* Heritage (Sand Blasted Glass 1.0) — минеральное матовое стекло, палитра тела и шапки */
+#desktop[data-design="heritage"] .as-settings {
+  --as-card: var(--an-pane, rgba(255, 255, 255, .72));
+  --as-card-solid: var(--an-pane-strong, rgba(255, 255, 255, .88));
+  --as-well: color-mix(in srgb, var(--an-bg, #e2edea) 78%, transparent);
+  --as-line: var(--an-stroke, rgba(22, 56, 50, .15));
+  --as-line-strong: var(--an-stroke-strong, rgba(22, 56, 50, .28));
+  --ink: var(--an-fg, #162e2c);
+  --muted: var(--an-muted, #466360);
+  --faint: color-mix(in srgb, var(--an-muted, #466360) 75%, transparent);
+  --as-hover: color-mix(in srgb, var(--an-ac, #1f5c54) 9%, transparent);
+  --as-press: color-mix(in srgb, var(--an-ac, #1f5c54) 15%, transparent);
+  --as-select: color-mix(in srgb, var(--an-ac, #1f5c54) 14%, transparent);
+  --as-select-line: color-mix(in srgb, var(--an-ac, #1f5c54) 38%, transparent);
+  color: var(--an-fg, #162e2c);
+}
+#desktop[data-design="heritage"] .as-settings-side {
+  border-right-color: var(--an-stroke, rgba(22, 56, 50, .15));
+  background: color-mix(in srgb, var(--an-pane, rgba(255, 255, 255, .72)) 58%, var(--an-bg, #e2edea));
+}
+#desktop.dark[data-design="heritage"] .as-settings {
+  --as-card: var(--an-pane, rgba(34, 56, 53, .74));
+  --as-card-solid: var(--an-pane-strong, #223835);
+  --as-well: color-mix(in srgb, #0e1d1b 72%, transparent);
+  --as-line: var(--an-stroke, rgba(185, 238, 226, .16));
+  --as-line-strong: var(--an-stroke-strong, rgba(185, 238, 226, .3));
+  --ink: var(--an-fg, #ebf7f4);
+  --muted: var(--an-muted, #9fc4bc);
+  --faint: color-mix(in srgb, var(--an-muted, #9fc4bc) 75%, transparent);
+  --as-hover: color-mix(in srgb, var(--an-ac, #8fe0cf) 12%, transparent);
+  --as-press: color-mix(in srgb, var(--an-ac, #8fe0cf) 20%, transparent);
+  --as-select: color-mix(in srgb, var(--an-ac, #8fe0cf) 18%, transparent);
+  --as-select-line: color-mix(in srgb, var(--an-ac, #8fe0cf) 46%, transparent);
+  color: var(--an-fg, #ebf7f4);
+}
+#desktop.dark[data-design="heritage"] .as-settings-side {
+  border-right-color: var(--an-stroke, rgba(185, 238, 226, .16));
+  background: color-mix(in srgb, #0f201e 68%, transparent);
+}
+#desktop[data-design="heritage"] .as-page-bar {
+  background-color: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+#desktop[data-design="heritage"] .as-settings-main.is-scrolled .as-page-bar {
+  background-color: color-mix(in srgb, #f4faf8 94%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
+  backdrop-filter: blur(22px) saturate(1.1);
+  border-bottom-color: var(--an-stroke, rgba(22, 56, 50, .15));
+  box-shadow: 0 4px 16px -8px rgba(16, 44, 40, .18);
+}
+#desktop.dark[data-design="heritage"] .as-settings-main.is-scrolled .as-page-bar {
+  background-color: color-mix(in srgb, #1a302d 94%, transparent);
+  border-bottom-color: var(--an-stroke, rgba(185, 238, 226, .16));
+  box-shadow: 0 6px 20px -8px rgba(0, 12, 10, .48);
+}
+#desktop[data-design="heritage"]:is([data-solid="true"], [data-eco-blur="true"], .high-contrast) .as-settings-main.is-scrolled .as-page-bar {
+  background-color: #e2edea;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#desktop.dark[data-design="heritage"]:is([data-solid="true"], [data-eco-blur="true"], .high-contrast) .as-settings-main.is-scrolled .as-page-bar {
+  background-color: #142826;
+}
+#desktop[data-design="heritage"] .as-trail h1 { color: var(--an-fg, #162e2c); }
+#desktop[data-design="heritage"] .as-trail-root {
+  color: var(--an-muted, #466360);
+  border-radius: var(--an-button, 10px);
+}
+#desktop[data-design="heritage"] .as-trail-root:hover {
+  color: var(--an-fg, #162e2c);
+  background: color-mix(in srgb, var(--an-fg, #162e2c) 8%, transparent);
+}
+#desktop[data-design="heritage"] .as-trail > .icon { color: var(--an-muted, #466360); }
+#desktop[data-design="heritage"] .as-back {
+  color: var(--an-fg, #162e2c);
+  border-radius: var(--an-button, 10px);
+}
+#desktop[data-design="heritage"] .as-back:hover {
+  background: color-mix(in srgb, var(--an-fg, #162e2c) 9%, transparent);
+}
+#desktop[data-design="heritage"] .as-bar-mod-btn {
+  border-radius: var(--an-button, 10px);
+  background: var(--an-pane, rgba(255, 255, 255, .72));
+  border-color: var(--an-stroke, rgba(22, 56, 50, .15));
+  color: var(--an-ac, #1f5c54);
+}
+#desktop[data-design="heritage"] .as-bar-mod-btn:hover {
+  background: var(--an-tint, #cbe7df);
+}
+/* Heritage High-Contrast Mode */
+#desktop.high-contrast[data-design="heritage"] .as-settings {
+  --as-card: #ffffff;
+  --as-card-solid: #ffffff;
+  --as-line: rgba(5, 28, 24, .45);
+  --as-line-strong: rgba(5, 28, 24, .65);
+  --ink: #000000;
+  --muted: #16302c;
+}
+#desktop.high-contrast[data-design="heritage"] .as-page-bar,
+#desktop.high-contrast[data-design="heritage"] .as-settings-main.is-scrolled .as-page-bar {
+  background-color: #f4faf8;
+  border-bottom: 1.5px solid rgba(5, 28, 24, .45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+#desktop.high-contrast[data-design="heritage"] .as-trail h1,
+#desktop.high-contrast[data-design="heritage"] .as-trail-root,
+#desktop.high-contrast[data-design="heritage"] .as-trail > .icon,
+#desktop.high-contrast[data-design="heritage"] .as-back {
+  color: #000000;
+}
+#desktop.high-contrast[data-design="heritage"] .as-bar-mod-btn {
+  background: #ffffff;
+  border: 1.5px solid rgba(5, 28, 24, .45);
+  color: #000000;
+}
+#desktop.dark.high-contrast[data-design="heritage"] .as-settings {
+  --as-card: #122422;
+  --as-card-solid: #162c29;
+  --as-line: rgba(210, 255, 245, .45);
+  --as-line-strong: rgba(210, 255, 245, .65);
+  --ink: #ffffff;
+  --muted: #dffaf4;
+}
+#desktop.dark.high-contrast[data-design="heritage"] .as-page-bar,
+#desktop.dark.high-contrast[data-design="heritage"] .as-settings-main.is-scrolled .as-page-bar {
+  background-color: #0e1d1b;
+  border-bottom: 1.5px solid rgba(210, 255, 245, .45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+#desktop.dark.high-contrast[data-design="heritage"] .as-trail h1,
+#desktop.dark.high-contrast[data-design="heritage"] .as-trail-root,
+#desktop.dark.high-contrast[data-design="heritage"] .as-trail > .icon,
+#desktop.dark.high-contrast[data-design="heritage"] .as-back {
+  color: #ffffff;
+}
+#desktop.dark.high-contrast[data-design="heritage"] .as-bar-mod-btn {
+  background: #142826;
+  border: 1.5px solid rgba(210, 255, 245, .45);
+  color: #ffffff;
+}
 #desktop .as-page-head p { color: var(--muted); font-size: 13.5px; }
 #desktop .as-group > h2 { font-size: 13px; font-weight: 750; color: var(--ink); }
 #desktop .as-rows { border-radius: 16px; background: var(--as-card); box-shadow: var(--as-shadow-xs), inset 0 0 0 1px var(--as-line); }
@@ -259,13 +440,11 @@
 #desktop .as-spec .as-row-control span { color: var(--muted); font-weight: 600; font-size: 13px; }
 /* Узкое окно: список разделов и страница по очереди, как в iOS */
 @container app-window (max-width: 720px) {
-  #desktop .as-settings-side { border-right: 0; background: transparent; }
+  #desktop .as-settings-side,
+  #desktop[data-design="heritage"] .as-settings-side { border-right: 0; background: transparent; }
   #desktop .as-nav-item { font-size: 14px; }
   #desktop .as-nav-tile { border-radius: 9px; }
-}
-@container app-window (max-width: 720px) {
-  #desktop .as-trail h1 { font-size: 22px; }
-  #desktop .as-settings-main.is-scrolled .as-trail h1 { font-size: 15px; }
+  #desktop .as-trail h1 { font-size: 16.5px; }
 }
 
 /* ==================== KOS 6.1: Расширенные настройки и современный дизайн ==================== */
@@ -350,15 +529,17 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 32px;
-  padding: 0 11px;
+  height: 30px;
+  padding: 0 10px;
   border-radius: 99px;
   border: 1px solid var(--as-line);
   background: var(--as-card);
   color: var(--kos-accent-ink);
   font: 700 12px/1 var(--user-font);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
 }
 #desktop .as-bar-mod-btn .icon { flex: none; width: 14px; height: 14px; color: currentColor; }
 #desktop .as-bar-mod-btn:hover { background: var(--as-select); }

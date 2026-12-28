@@ -1,6 +1,7 @@
 // KarrentaOS 6.0 — Клиентский сборщик телеметрии (FPS, JS Heap, ошибки, KNFS + Rust SSE/Poll).
 // Безопасен для импорта в Node/SSR: все обращения к браузерным API защищены проверками.
 import { esc } from '../ui/icons.js';
+import { localeTag } from '../core/i18n.js';
 
 const HISTORY_CAP = 60;
 const EVENTS_CAP = 60;
@@ -159,7 +160,7 @@ export function formatUptime(rawSeconds) {
 function formatClock(ts) {
   try {
     const d = new Date(Number(ts) || Date.now());
-    return d.toLocaleTimeString('ru-RU', { hour12: false });
+    return d.toLocaleTimeString(localeTag(), { hour12: false });
   } catch {
     return '--:--:--';
   }

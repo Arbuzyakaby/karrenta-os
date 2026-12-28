@@ -24,7 +24,7 @@
   .knt-tm-quick,
   .knt-mu-play,
   [class*="knt-"] button:not(:disabled)
-):not(.toggle):not(.as-wall-choice):not(.knt-cal-cell):not([role="switch"]) {
+):not(.toggle):not(.as-wall-choice):not(.knt-cal-cell):not([role="switch"]):not(.as-trail-root):not(.as-back):not(.as-bar-mod-btn) {
   transition:
     border-radius calc(320ms * var(--motion-scale, 1)) var(--md-spring-fast-spatial),
     transform calc(260ms * var(--motion-scale, 1)) var(--md-spring-fast-spatial),
@@ -62,7 +62,7 @@
   .knt-tm-quick,
   .knt-mu-play,
   [class*="knt-"] button:not(:disabled)
-):not(.toggle):not(.as-wall-choice):not(.knt-cal-cell):not([role="switch"]):hover:not(:disabled) {
+):not(.toggle):not(.as-wall-choice):not(.knt-cal-cell):not([role="switch"]):not(.as-trail-root):not(.as-back):not(.as-bar-mod-btn):hover:not(:disabled) {
   background-image: linear-gradient(color-mix(in srgb, currentColor 8%, transparent) 0 0);
 }
 
@@ -132,7 +132,7 @@
 }
 
 /* Generic Kontur buttons gently compress on press */
-#desktop[data-design=material][data-kontur-expressive=true] [class*="knt-"] button:not(:disabled):not(.toggle):not(.as-wall-choice):not(.knt-cal-cell):not([role="switch"]):active {
+#desktop[data-design=material][data-kontur-expressive=true] [class*="knt-"] button:not(:disabled):not(.toggle):not(.as-wall-choice):not(.knt-cal-cell):not([role="switch"]):not(.as-trail-root):not(.as-back):not(.as-bar-mod-btn):active {
   transform: scale(0.95);
 }
 

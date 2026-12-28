@@ -3,7 +3,7 @@
 /* Повышенный контраст */
 #desktop[data-scrollbars="hidden"] ::-webkit-scrollbar { width: 0; height: 0; }
 #desktop[data-scrollbars="wide"] ::-webkit-scrollbar { width: 14px; height: 14px; }
-#desktop::before { content: ''; position: absolute; inset: calc(var(--wallpaper-blur, 0px) * -2); z-index: -3; pointer-events: none; }
+#desktop::before { content: ''; position: absolute; inset: calc(var(--wallpaper-blur, 0px) * -2); z-index: -3; pointer-events: none; contain: strict; }
 #desktop::after { content: none !important; }
 /* «Обои по времени суток»: рассвет, день, сумерки, ночь */
 /* Тёмная тема на светлых обоях: небо темнеет к вечеру, но узнаётся */
@@ -25,7 +25,7 @@
 /* Ночной свет: тёплый фильтр поверх всего экрана */
 .as-nightlight { position: fixed; inset: 0; z-index: 8999; pointer-events: none; }
 /* Параллакс: небо смещается за указателем */
-#desktop[data-parallax="true"]::before { transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.04); }
+#desktop[data-parallax="true"]:not([data-orbit-layer="true"])::before { transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.04); will-change: transform; }
 /* Экономия энергии: без движения неба и тяжёлого размытия */
 /* Для разработчиков */
 .as-fps { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 3px 10px; pointer-events: none; }

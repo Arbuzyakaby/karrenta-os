@@ -1,5 +1,6 @@
 import { api, local, formatDate, download } from './shared.js';
 import { esc, icon } from '../ui/icons.js';
+import { formatDateLocale, formatDateTimeLocale, getLang } from '../core/i18n.js';
 import { skyEmpty } from '../ui/empty.js';
 import { renderNotesModern, renderOutlineItems } from './notes-modern.js';
 import {
@@ -47,7 +48,7 @@ const noteShort = ts => {
   const d = new Date(ts || Date.now());
   const now = new Date();
   const diff = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  return diff === 0 ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : diff === 1 ? 'Вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  return diff === 0 ? formatDateTimeLocale(d, { hour: '2-digit', minute: '2-digit' }) : diff === 1 ? 'Вчера' : formatDateLocale(d, { day: 'numeric', month: 'short' });
 };
 
 function collectAllTags(notes) {
@@ -57,7 +58,7 @@ function collectAllTags(notes) {
       counts.set(tag, (counts.get(tag) || 0) + 1);
     }
   }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru')).map(([t]) => t);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], getLang())).map(([t]) => t);
 }
 
 function safeFileName(title) {

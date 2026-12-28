@@ -171,6 +171,43 @@
   filter: none;
   animation: none;
 }
+#desktop[data-design="heritage"] .desktop-signature {
+  background: var(--an-pane);
+  color: var(--an-fg);
+  border: 1px solid var(--an-stroke-strong);
+  border-color: var(--an-stroke-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
+  backdrop-filter: blur(22px) saturate(1.1);
+  box-shadow: var(--an-shadow);
+}
+#desktop[data-design="heritage"] .desktop-signature :is(.signature-version, small) {
+  color: var(--an-muted);
+  opacity: 1;
+}
+#desktop[data-design="heritage"][data-solid="true"] .desktop-signature {
+  background: var(--an-pane-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#desktop.high-contrast[data-design="heritage"] .desktop-signature {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--an-shadow);
+}
+#desktop.high-contrast[data-design="heritage"] .desktop-signature :is(.signature-version, small) {
+  color: #000000;
+}
+#desktop.dark.high-contrast[data-design="heritage"] .desktop-signature {
+  background: #0e1d1b;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+#desktop.dark.high-contrast[data-design="heritage"] .desktop-signature :is(.signature-version, small) {
+  color: #ffffff;
+}
 #desktop[data-design='heritage']:not(.no-grain) :is(.window, .popup, #dock, .nw-tile)::after {
   content: '';
   position: absolute;
@@ -195,25 +232,78 @@
 }
 
 /* ——— Wallpapers, Live Orbits, Screensaver, Loupe, Pinned ——— */
-#desktop[data-wallpaper='glass26']::before,
 .as-wall-glass26,
 .preview-heritage {
+  background-image: url(../assets/museum/glass.webp) !important;
+  background-size: cover;
+}
+#desktop[data-wallpaper='glass26']::before {
   background-image: var(--wallpaper-image, url(../assets/museum/glass.webp)) !important;
-  background-size: cover;
+  background-size: var(--wallpaper-fit, cover);
+  background-position: var(--wallpaper-position, center);
 }
-#desktop[data-wallpaper^='orbit']::before {
+#desktop[data-wallpaper^='orbit']:not([data-orbit-layer='true'])::before {
   background-image: var(--wallpaper-image) !important;
-  background-size: cover;
-  background-position: center;
+  background-size: var(--wallpaper-fit, cover);
+  background-position: var(--wallpaper-position, center);
 }
-#desktop.an-live::before {
+#desktop[data-orbit-layer='true']:not([style*='--wallpaper-image'])::before {
+  content: none !important;
+}
+#desktop[style*='--wallpaper-image'] .an-orbit-layer {
+  display: none;
+}
+#desktop:is([data-wallpaper^='orbit'], [data-wallpaper='glass26']):not([style*='--wallpaper-image']) .as-sky {
+  display: none;
+}
+#desktop .an-orbit-layer {
+  position: absolute;
+  inset: calc(var(--wallpaper-blur, 0px) * -2);
+  z-index: -3;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background-color: var(--kos-bg);
+}
+#desktop .an-orbit-layer[hidden] {
+  display: none;
+}
+#desktop[data-wall-filter='true'] .an-orbit-layer {
+  filter: blur(var(--wallpaper-blur, 0px)) brightness(var(--wall-bright, 1)) saturate(var(--wall-sat, 1));
+}
+#desktop .an-orbit-drift,
+#desktop .an-orbit-scene {
+  position: absolute;
+  inset: 0;
+  contain: strict;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+#desktop .an-orbit-drift {
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#desktop .an-orbit-scene {
+  background-position: var(--wallpaper-position, center);
+  background-size: var(--wallpaper-fit, cover);
+  background-repeat: no-repeat;
+}
+#desktop.an-live .an-orbit-layer[data-raster='true'] .an-orbit-drift {
+  will-change: transform;
+}
+#desktop.an-live .an-orbit-layer[data-raster='true'] .an-orbit-scene {
+  will-change: transform;
   animation: an-drift 32s ease-in-out infinite alternate;
-  translate: var(--an-drift, 0) 0;
-  transition: translate 1.4s ease-out;
+}
+#desktop:is(.no-motion, .tab-hidden, .is-dragging, .is-resizing, [data-power='saver']) .an-orbit-scene {
+  animation-play-state: paused !important;
+}
+#desktop[data-wallpaper-fit='contain'] .an-orbit-scene {
+  animation: none !important;
+  transform: none !important;
 }
 @keyframes an-drift {
-  from { transform: scale(1.09) rotate(-2deg); }
-  to { transform: scale(1.22) rotate(5deg); }
+  from { transform: translate3d(0, 0, 0) scale(1.09) rotate(-2deg); }
+  to { transform: translate3d(0, 0, 0) scale(1.22) rotate(5deg); }
 }
 #desktop.an-festive:not([data-design='heritage']) .signature-mark {
   filter: hue-rotate(184deg) saturate(1.4);
@@ -236,6 +326,12 @@
 #desktop .an-pinned { z-index: 50000 !important; }
 #desktop .desktop-signature [data-release-version] { pointer-events: auto; cursor: pointer; }
 #desktop .design-picker { grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); }
+#desktop .design-picker button { min-width: 0; overflow: hidden; }
+#desktop .design-picker button > span + span { min-width: 0; overflow: hidden; }
+#desktop .design-picker button :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container app-window (width < 400px) {
+  #desktop .design-picker { grid-template-columns: 1fr; }
+}
 
 /* ——— App Canvas Base ——— */
 #desktop .an {
@@ -1277,7 +1373,7 @@
   background: var(--an-pane-strong);
 }
 @media (prefers-reduced-motion: reduce) {
-  .an-avatar, #desktop .an-welcome-wrap, #desktop.an-festive .signature-mark, .an-rec-dot { animation: none !important; }
+  .an-avatar, #desktop .an-welcome-wrap, #desktop.an-festive .signature-mark, .an-rec-dot, #desktop .an-orbit-scene { animation: none !important; }
 }
 @media (forced-colors: active) {
   #desktop .an :is(.an-box, form, .an-btn, .an-chip, .an-shelf-card) { border: 1px solid ButtonText; }

@@ -3,6 +3,7 @@
 // Модуль только рисует: состояние окна (view) и действия — в files/index.js.
 import { icon, esc, fileArt, driveArt, fileKind } from '../../ui/icons.js';
 import { KNFS_QUOTA, COLOR_TAGS } from '../../core/knfs.js';
+import { formatDateLocale, formatDateTimeLocale, getLang } from '../../core/i18n.js';
 
 export const FILE_SORTS = [['name', 'Имя'], ['modified', 'Дата изменения'], ['type', 'Тип'], ['size', 'Размер']];
 export const VIEWS = [['xl', 'Огромные значки', 'gridLarge'], ['large', 'Крупные значки', 'gridLarge'], ['medium', 'Обычные значки', 'grid'], ['small', 'Мелкие значки', 'gridSmall'], ['list', 'Список', 'list'], ['details', 'Таблица', 'table'], ['tiles', 'Плитка', 'tiles'], ['content', 'Содержимое', 'content']];
@@ -35,7 +36,7 @@ export function typeLabel(file) {
   return kind === 'code' || kind === 'data' ? `${TYPE_NAMES[kind]} ${ext}`.trim() : TYPE_NAMES[kind] || 'Файл';
 }
 export const stamp = file => file.updated || file.created || 0;
-export const dateLabel = (time, full = false) => time ? new Date(time).toLocaleString('ru-RU', full ? { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+export const dateLabel = (time, full = false) => time ? formatDateTimeLocale(new Date(time), full ? { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 export const displayName = (file, settings) => !settings.explorerExtensions && file.type !== 'folder' && /\.[^./]+$/.test(file.name) && file.name.lastIndexOf('.') > 0 ? file.name.slice(0, file.name.lastIndexOf('.')) : file.name;
 export const childCount = (api, id) => active(api).filter(item => item.parent === id).length;
 export const folderBytes = (api, id) => { let sum = 0; const walk = pid => { for (const f of active(api)) if (f.parent === pid) { sum += fileBytes(f); if (f.type === 'folder') walk(f.id); } }; walk(id); return sum; };
@@ -72,10 +73,11 @@ export function isInside(api, folderId, targetId) {
 export const isVirtual = folder => Object.hasOwn(PLACES, folder);
 
 function sortItems(items, key, dir) {
-  const byName = (a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true });
+  const lang = getLang();
+  const byName = (a, b) => a.name.localeCompare(b.name, lang, { numeric: true });
   const sorters = {
     name: byName,
-    type: (a, b) => typeLabel(a).localeCompare(typeLabel(b), 'ru') || byName(a, b),
+    type: (a, b) => typeLabel(a).localeCompare(typeLabel(b), lang) || byName(a, b),
     size: (a, b) => fileBytes(a) - fileBytes(b) || byName(a, b),
     modified: (a, b) => stamp(a) - stamp(b) || byName(a, b),
     opened: (a, b) => (a.lastOpened || 0) - (b.lastOpened || 0) || byName(a, b),
@@ -188,14 +190,14 @@ function pcView(api, view, ctx) {
 function galleryView(api, view, items, ctx, helpers) {
   if (!items.length) return emptyState('photo', 'В галерее пока пусто', 'Загрузите изображения или нарисуйте что-нибудь в Альбоме.');
   const months = new Map();
-  for (const f of items) { const key = stamp(f) ? new Date(stamp(f)).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }) : 'Без даты'; if (!months.has(key)) months.set(key, []); months.get(key).push(f); }
+  for (const f of items) { const key = stamp(f) ? formatDateLocale(new Date(stamp(f)), { month: 'long', year: 'numeric' }) : 'Без даты'; if (!months.has(key)) months.set(key, []); months.get(key).push(f); }
   return `<div class="ex-gallery">${[...months].map(([month, list]) => `<section class="ex-section"><h2>${esc(month)}</h2><div class="ex-gallery-grid">${list.map(f => `<div ${itemAttrs(f, ctx.selected.has(f.id), ctx.cut.has(f.id))} data-action="file-select" data-id="${esc(f.id)}">${checkbox(ctx.selected.has(f.id))}<span class="ex-thumb">${helpers.art(f)}</span></div>`).join('')}</div></section>`).join('')}</div>`;
 }
 function emptyState(glyph, title, text, actions = '') { return `<div class="ex-empty">${icon(glyph)}<h2>${title}</h2><p>${text}</p>${actions}</div>`; }
 
 // ——— Дерево области навигации ———
 function treeNode(api, view, id, name, glyph, depth, ctx, opts = {}) {
-  const children = opts.virtual ? [] : active(api).filter(f => f.parent === id && f.type === 'folder').sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  const children = opts.virtual ? [] : active(api).filter(f => f.parent === id && f.type === 'folder').sort((a, b) => a.name.localeCompare(b.name, getLang()));
   const expandable = opts.expandable ?? children.length > 0, open = expandable && ctx.expanded.has(id);
   const current = view.folder === id && !view.query;
   return `<div class="ex-node" role="treeitem" aria-expanded="${expandable ? open : ''}" aria-selected="${current}"><div class="ex-node-row ${current ? 'current' : ''}" style="--depth:${depth}" data-action="file-nav" data-id="${esc(id)}" ${opts.virtual && id !== '::pc' ? '' : `data-drop-folder="${esc(id === '::pc' ? 'home' : id)}"`}>${expandable ? `<button class="ex-twisty ${open ? 'open' : ''}" data-action="file-tree" data-id="${esc(id)}" aria-label="${open ? 'Свернуть' : 'Развернуть'}">${icon('chevron')}</button>` : '<span class="ex-twisty-space"></span>'}<span class="ex-node-icon">${glyph}</span><span class="ex-node-name">${esc(name)}</span>${opts.pin ? `<span class="ex-node-pin">${icon('pin')}</span>` : ''}</div>${open ? `<div role="group">${opts.childrenHtml ?? children.map(f => treeNode(api, view, f.id, f.id === api.state.desktopFolder ? 'Рабочий стол' : f.name, fileArt('folder'), depth + 1, ctx)).join('')}</div>` : ''}</div>`;

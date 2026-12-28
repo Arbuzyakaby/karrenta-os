@@ -3,13 +3,13 @@
 import { release } from '../core/release.js';
 import { icon, esc } from '../ui/icons.js';
 import { brandLogo } from '../ui/brand.js';
-import { localeTag } from '../core/i18n.js';
+import { formatDateLocale } from '../core/i18n.js';
 
 const FEATURES = [
-  { ico:'spark',tone:'blue',title:'26.12 GA · 12 приложений',text:'Все новые приложения, Полка и 168 виджетов полностью переработаны во всех четырёх дизайн-языках.' },
+  { ico:'language',tone:'blue',title:'6 языков системы',text:'Русский, English, Беларуская, Українська, Español и Татарча — мгновенный перевод всей ОС, дат и приложений.' },
+  { ico:'sliders',tone:'purple',title:'Стабильная шапка Настроек',text:'Единая высота без скачков прокрутки, чёткий контраст во всех 4 оформлениях и сохранение состояния при обновлении.' },
+  { ico:'zap',tone:'amber',title:'Плавные обои с орбитами',text:'Растеризация SVG-орбит в текстуру и изолированный GPU-слой: стабильные 60 FPS без пересчёта стилей.' },
   { ico:'data',tone:'teal',title:'KNFS 2',text:'Индексированное дерево, теги, 5 цветовых меток, ссылки, история версий файлов, квота 10 МБ и fsck.' },
-  { ico:'palette',tone:'purple',title:'Heritage и Студия тем',text:'Четыре полноценных оформления (Мозаика, Контур, AstraSky, Heritage) и обмен файлами .kostheme.' },
-  { ico:'zap',tone:'amber',title:'Плавность на GPU',text:'Перетаскивание окон на translate3d без пересчёта раскладки и чистые переходы без синих квадратов.' },
 ];
 
 const DESIGN_LABELS = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky', heritage: 'Heritage' };
@@ -141,7 +141,7 @@ export function formatSystemTelemetry(info) {
 
 function formatReleaseDate(lang) {
   try {
-    return new Date(release.releasedAt + 'T12:00:00').toLocaleDateString(localeTag(lang), { day: 'numeric', month: 'long', year: 'numeric' });
+    return formatDateLocale(new Date(release.releasedAt + 'T12:00:00'), { day: 'numeric', month: 'long', year: 'numeric' }, lang);
   } catch {
     return release.releasedAt;
   }
@@ -174,7 +174,7 @@ function renderMosaicAbout(designName, date, telemetry) {
           ${release.channel ? `<em class="mos-about-channel">${esc(release.channel)}</em>` : ''}
         </div>
         <h1>KarrentaOS <span>${esc(release.label.replace(/\.0$/,''))}</span></h1>
-        <p>Выпуск от ${esc(date)} · четыре оформления, Музей и Студия кода на Rust</p>
+        <p>Выпуск от ${esc(date)} · 6 языков, 4 оформления, Музей и Студия кода на Rust</p>
       </div>
     </header>
     ${telemetry ? `<section class="mos-about-telemetry" aria-label="Состояние локального сервера">
@@ -194,7 +194,7 @@ function renderMosaicAbout(designName, date, telemetry) {
       </div>
     </section>
     <section class="mos-about-actions" aria-label="Быстрый переход">
-      <button class="mos-about-cta tone-amber" data-action="open-whats-new">${icon('spark')}<span>Обзор 26.12</span></button>
+      <button class="mos-about-cta tone-amber" data-action="open-whats-new">${icon('spark')}<span>Обзор 6.2</span></button>
       <button class="mos-about-cta tone-blue" data-open="files">${icon('explorer')}<span>Проводник</span></button>
       <button class="mos-about-cta tone-teal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
       <button class="mos-about-cta tone-purple" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Оформление</span></button>
@@ -228,7 +228,7 @@ function renderKonturAbout(designName, date, telemetry) {
       <div class="knt-about-hero-copy">
         <span class="knt-about-chip">${esc(release.codename)} · ${esc(release.label)}</span>
         <h1>KarrentaOS</h1>
-        <p>Выпуск от ${esc(date)}. Добавлены Музей, Архиватор и Студия тем.</p>
+        <p>Выпуск от ${esc(date)}. 6 языков системы, обновлённая шапка Настроек и 60 FPS для обоев с орбитами.</p>
       </div>
     </header>
     ${telemetry ? `<section class="knt-about-telemetry" aria-label="Телеметрия ядра">
@@ -247,7 +247,7 @@ function renderKonturAbout(designName, date, telemetry) {
     </section>
     <footer class="knt-about-foot">
       <div class="knt-about-ctas">
-        <button class="knt-about-pill is-primary" data-action="open-whats-new">${icon('spark')}<span>Обзор 26.12</span></button>
+        <button class="knt-about-pill is-primary" data-action="open-whats-new">${icon('spark')}<span>Обзор 6.2</span></button>
         <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Мозаика и Контур</span></button>
         <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
         <button class="knt-about-pill is-outlined" data-open="files">${icon('explorer')}<span>Проводник</span></button>

@@ -414,6 +414,11 @@ pub fn check_package(root: &Path) -> Result<String, String> {
         "web/apps/ide/index.js",
         "web/apps/ide/modern.js",
         "web/core/i18n.js",
+        "web/core/i18n/en.js",
+        "web/core/i18n/be.js",
+        "web/core/i18n/uk.js",
+        "web/core/i18n/es.js",
+        "web/core/i18n/tt.js",
         "web/ui/brand.js",
         "web/styles/themes/mosaic/games.css",
         "web/styles/themes/mosaic/ide.css",
@@ -424,8 +429,17 @@ pub fn check_package(root: &Path) -> Result<String, String> {
         "web/vendor/thesvg.svg",
         "web/vendor/material-colors.js",
         "web/vendor/material-icons.js",
+        "web/assets/roboto/cyrillic-ext.woff2",
         "web/assets/roboto/cyrillic.woff2",
+        "web/assets/roboto/latin-ext.woff2",
         "web/assets/roboto/latin.woff2",
+        "web/system/sky.js",
+        "web/system/desktop.js",
+        "web/apps/settings.js",
+        "web/apps/settings-modern.js",
+        "web/anniversary/common.js",
+        "web/anniversary/index.js",
+        "web/anniversary/edition.css",
     ] {
         let pbytes = read_zip_entry(&archive, name)?;
         let lbytes = std::fs::read(root.join(name))
@@ -563,6 +577,10 @@ pub fn doctor_report(root: &Path) -> Result<String, String> {
 pub fn run_cli(root: &Path, args: &[String]) -> Result<(), String> {
     let cmd = args.first().map(|s| s.as_str()).unwrap_or("serve");
     match cmd {
+        "--version" | "-V" => {
+            println!("karrenta-server {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         "build-release" => {
             let check = args.iter().any(|a| a == "--check");
             let manifest = build_release(root, check)?;
@@ -605,7 +623,7 @@ pub fn run_cli(root: &Path, args: &[String]) -> Result<(), String> {
             Ok(())
         }
         other => Err(format!(
-            "Unknown command: {other}\nCommands: serve, build-release [--check], package-windows, check-package, release <patch|minor|major> --note \"...\", calc <expr>, doctor"
+            "Unknown command: {other}\nCommands: serve, --version, build-release [--check], package-windows, check-package, release <patch|minor|major> --note \"...\", calc <expr>, doctor"
         )),
     }
 }

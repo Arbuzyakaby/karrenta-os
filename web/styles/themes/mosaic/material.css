@@ -1,8 +1,18 @@
 /* Shared Material 3 controls for Контур and Мозаика. */
 @font-face {
   font-family:Roboto; font-weight:100 900; font-display:swap;
+  src:url('../../../assets/roboto/cyrillic-ext.woff2') format('woff2');
+  unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+@font-face {
+  font-family:Roboto; font-weight:100 900; font-display:swap;
   src:url('../../../assets/roboto/cyrillic.woff2') format('woff2');
-  unicode-range:U+400-45F,U+490-491,U+4B0-4B1,U+2116;
+  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family:Roboto; font-weight:100 900; font-display:swap;
+  src:url('../../../assets/roboto/latin-ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 @font-face {
   font-family:Roboto; font-weight:100 900; font-display:swap;
@@ -76,6 +86,18 @@
   & :is(.as-seg,.air-seg) button:is(.selected,.active,[aria-checked=true],[aria-pressed=true]) {
     background:var(--md-selected); color:var(--md-selected-text); box-shadow:none;
   }
+  & .as-lang-seg {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    border-radius:16px; padding:0; gap:0; overflow:hidden;
+    border-color:var(--md-sys-color-outline-variant, var(--as-line-strong));
+  }
+  & .as-lang-seg > button {
+    border:0; border-radius:0; min-height:38px; padding:6px 8px;
+    font:500 13px/1.2 var(--user-font);
+  }
+  & .as-lang-seg > button + button { border-left:1px solid var(--md-sys-color-outline-variant, var(--as-line-strong)) }
+  & .as-lang-seg > button:nth-child(3n + 1) { border-left:0 }
+  & .as-lang-seg > button:nth-child(n + 4) { border-top:1px solid var(--md-sys-color-outline-variant, var(--as-line-strong)) }
   & .air-notes-head [data-action=note-new], & .air-cal-tools [data-action=calendar-compose] {
     background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container);
     border-radius:12px; width:40px; height:40px; box-shadow:var(--md-elevation);
@@ -198,6 +220,13 @@
   #desktop[data-material=true] :is(.soft-button,.primary-button,.air-pill) { padding-inline:12px }
   #desktop[data-material=true] .as-theme-seg { border-radius:16px }
   #desktop[data-material=true] .air-note-bar { overflow-x:auto; scrollbar-width:thin }
+}
+@container app-window (max-width: 420px) {
+  #desktop[data-material=true] .as-lang-seg { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #desktop[data-material=true] .as-lang-seg > button:nth-child(3n + 1) { border-left:1px solid var(--md-sys-color-outline-variant, var(--as-line-strong)) }
+  #desktop[data-material=true] .as-lang-seg > button:nth-child(2n + 1) { border-left:0 }
+  #desktop[data-material=true] .as-lang-seg > button:nth-child(2n) { border-left:1px solid var(--md-sys-color-outline-variant, var(--as-line-strong)) }
+  #desktop[data-material=true] .as-lang-seg > button:nth-child(n + 3) { border-top:1px solid var(--md-sys-color-outline-variant, var(--as-line-strong)) }
 }
 @container app-window (min-width:720px) {
   #desktop[data-material=true] .as-nav-item { min-height:56px }

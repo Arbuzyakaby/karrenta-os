@@ -4,7 +4,7 @@
 import { icon, esc, apps, appIcon } from './icons.js';
 import { applyMaterial } from './material.js';
 import { release } from '../core/release.js';
-import { localeTag } from '../core/i18n.js';
+import { formatDateLocale, formatDateTimeLocale } from '../core/i18n.js';
 import { assetPath } from '../core/assets.js';
 import { SCHEMA, DEFAULTS, SETTING, normalizeSchema, upgradeLegacySettings, WALLPAPERS, HOT_ACTIONS, RETIRED, QUICK_PRESETS, isSettingModified, detectActivePreset, getModifiedCountBySection } from '../core/settings-schema.js';
 import { SCALES, resolveScale, autoScale, maxScale, setScale } from '../system/scale.js';
@@ -55,9 +55,21 @@ const SPRINGS = [
   'linear(0, .007, .029 2.2%, .118 4.7%, .625 14.4%, .826 19%, .953, 1.033 28.6%, 1.068 32.4%, 1.076 35.5%, 1.065 39.7%, 1.024 48.5%, .996 57.6%, .991 63.6%, 1)',
 ];
 const FONTS = {
-  roboto: "'Roboto','Segoe UI',sans-serif",
-  astra: "'Manrope','Segoe UI Variable','Segoe UI',sans-serif", system: "'Segoe UI Variable','Segoe UI',sans-serif", onest: "'Onest','Segoe UI Variable','Segoe UI',sans-serif",
-  humanist: "'Trebuchet MS','Segoe UI',sans-serif", classic: "Georgia,'Times New Roman',serif", mono: "'Cascadia Code','Consolas',monospace", readable: "Verdana,'Segoe UI',sans-serif",
+  roboto: "'Roboto','Onest','Segoe UI',sans-serif",
+  astra: "'Manrope','Onest','Roboto','Segoe UI Variable','Segoe UI',sans-serif",
+  system: "'Segoe UI Variable','Segoe UI','Roboto',sans-serif",
+  onest: "'Onest','Roboto','Segoe UI Variable','Segoe UI',sans-serif",
+  humanist: "'Trebuchet MS','Onest','Roboto','Segoe UI',sans-serif",
+  classic: "Georgia,'Times New Roman',serif",
+  mono: "'Cascadia Code','Consolas',monospace",
+  readable: "Verdana,'Roboto','Segoe UI',sans-serif",
+};
+// Татарская расширенная кириллица (ӘәӨөҮүҖҗҢңҺһ) отсутствует в Manrope, Trebuchet MS и Georgia —
+// подбираем родственный шрифт с полным набором глифов, чтобы слова не «рвались» посередине.
+const FONTS_EXT_CYRILLIC = {
+  astra: "'Onest','Roboto','Segoe UI Variable','Segoe UI',sans-serif",
+  humanist: "'Onest','Roboto','Segoe UI',sans-serif",
+  classic: "'Times New Roman','Noto Serif',Georgia,serif",
 };
 function hueOf(hex) {
   const [r, g, b] = hex.slice(1).match(/../g).map(h => parseInt(h, 16) / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -111,7 +123,8 @@ export function applyAppearance(root, settings) {
   set('--window-snap-gap', (s.windowGap ?? 8) + 'px');
   set('--display-warmth', ((s.warmthLevel ?? 0) / 100).toFixed(2));
   if (s.ecoBlur) { set('--glass-blur', '0px'); set('--dock-blur', '0px'); }
-  set('--user-font', FONTS[s.font] || (palette ? FONTS.roboto : FONTS.astra));
+  const resolvedFont = (s.language === 'tt' && FONTS_EXT_CYRILLIC[s.font]) || FONTS[s.font] || (palette ? FONTS.roboto : (s.language === 'tt' ? FONTS_EXT_CYRILLIC.astra : FONTS.astra));
+  set('--user-font', resolvedFont);
   const data = {
     design: s.design, dockStyle: s.dockStyle, dockLabels: s.dockLabels, dockPosition: s.dockPosition, dockIndicator: s.dockIndicator, dockPinnedApps: s.dockPinned,
     dockAlign: s.dockAlign, dockAutohide: s.dockAutoHide, clockStyle: s.clockStyle, hideClock: !s.showClock, hideLabels: !s.showLabels,
@@ -210,7 +223,7 @@ const L = {
   nightLightSchedule: { manual: 'Вручную', evening: 'Вечером, с 20:00 до 7:00' },
   colorFilter: { none: 'Без фильтра', grayscale: 'Оттенки серого', invert: 'Инверсия', sepia: 'Сепия', protanopia: 'Протанопия (красный)', deuteranopia: 'Дейтеранопия (зелёный)', tritanopia: 'Тританопия (синий)' },
   touchMode: { auto: 'Автоматически', on: 'Включён', off: 'Выключен' }, focusRing: { normal: 'Обычная', glow: 'Сияние', bold: 'Толстая' }, scrollbars: { auto: 'Тонкие', wide: 'Широкие', hidden: 'Скрытые' }, letterSpacing: { normal: 'Обычный', wide: 'Увеличенный' },
-  language: { ru: 'Русский', en: 'English' },
+  language: { ru: 'Русский', en: 'English', be: 'Беларуская', uk: 'Українська', es: 'Español', tt: 'Татарча' },
   clockFormat: { 24: '24 часа', 12: '12 часов' }, clockZone: { 'Europe/Minsk': 'Минск', local: 'Как на устройстве', UTC: 'UTC', 'Europe/Moscow': 'Москва', 'Europe/Kyiv': 'Киев', 'Asia/Almaty': 'Алматы', 'Europe/London': 'Лондон', 'America/New_York': 'Нью-Йорк', 'Asia/Tokyo': 'Токио' },
   dateStyle: { long: 'Пятница, 20 ноября', short: 'пт, 20 нояб.', numeric: '20.11.2026' }, weekStart: { mon: 'Понедельник', sun: 'Воскресенье' },
   autoLock: { never: 'Никогда', 5: 'Через 5 минут', 15: 'Через 15 минут', 30: 'Через 30 минут', 60: 'Через час' },
@@ -318,7 +331,7 @@ export function livePreviewCard(s) {
         <div class="alp-titlebar">
           <span class="alp-dots"><i></i><i></i><i></i></span>
           <span class="alp-title">KarrentaOS · ${esc(designs[s.design] || s.design)}</span>
-          <span class="alp-badge">6.1</span>
+          <span class="alp-badge">${esc(release.label.replace(/\.0$/, ''))}</span>
         </div>
         <div class="alp-body">
           <div class="alp-sample-copy">
@@ -516,8 +529,9 @@ export function accessibilityPage(s) {
 }
 export function timePage(s) {
   const now = new Date();
+  const tz = s.clockZone === 'local' ? undefined : s.clockZone;
   return `${intro('Время и язык', 'Часы, часовой пояс и формат даты.')}
-  <div class="as-time-hero"><b>${now.toLocaleTimeString(localeTag(s.language), { hour: '2-digit', minute: '2-digit', hour12: s.clockFormat === '12', timeZone: s.clockZone === 'local' ? undefined : s.clockZone })}</b><span>${now.toLocaleDateString(localeTag(s.language), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+  <div class="as-time-hero"><b>${formatDateTimeLocale(now, { hour: '2-digit', minute: '2-digit', hour12: s.clockFormat === '12', timeZone: tz }, s.language)}</b><span>${formatDateLocale(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz }, s.language)}</span></div>
   ${group('', rows(['language', 'clockFormat', 'clockZone', 'dateStyle', 'weekStart'], s))}
   ${resetButton('time')}`;
 }
@@ -560,7 +574,7 @@ export const SETTINGS_SHORTCUTS = [
 const shortcutList = list => `<div class="kos-shortcuts as-shortcuts">${list.map(([keys, text]) => `<div class="kos-shortcut"><span>${esc(text)}</span><kbd>${keys.split(' + ').map(k => `<b>${esc(k)}</b>`).join('<i>+</i>')}</kbd></div>`).join('')}</div>`;
 export function keyboardPage() {
   return `${intro('Горячие клавиши', 'Полный справочник сочетаний клавиш, жестов и быстрых действий KarrentaOS.')}
-  <div class="as-kbd-banner">${icon('keys')}<div><b>Быстрая навигация</b><small>Сочетания работают во всех оформлениях: Мозаика, Контур и AstraSky.</small></div><span class="as-pill">${SHORTCUTS.length + EXPLORER_SHORTCUTS.length + SETTINGS_SHORTCUTS.length} команд</span></div>
+  <div class="as-kbd-banner">${icon('keys')}<div><b>Быстрая навигация</b><small>Сочетания работают во всех оформлениях: Мозаика, Контур, AstraSky и Heritage.</small></div><span class="as-pill">${SHORTCUTS.length + EXPLORER_SHORTCUTS.length + SETTINGS_SHORTCUTS.length} команд</span></div>
   ${looseGroup('Система и окна', shortcutList(SHORTCUTS))}
   ${looseGroup('Проводник', shortcutList(EXPLORER_SHORTCUTS))}
   ${looseGroup('Настройки и ползунки', shortcutList(SETTINGS_SHORTCUTS))}`;

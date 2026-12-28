@@ -1,5 +1,6 @@
 import { esc, icon } from '../ui/icons.js';
 import { skyEmpty } from '../ui/empty.js';
+import { formatDateLocale } from '../core/i18n.js';
 
 function prepareCalendarData(view, api, helpers) {
   const { isoDate, dateOf, shift, zone, todayIso, eventsBetween, eventTone } = helpers;
@@ -9,11 +10,11 @@ function prepareCalendarData(view, api, helpers) {
   const selected = isoDate(view.year, view.month, view.day);
   const editing = (api.state.events || []).find(e => e.id === view.edit);
   const sel = dateOf(selected);
-  const label = iso => dateOf(iso).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', weekday: 'long' });
-  const monthName = sel.toLocaleDateString('ru-RU', { timeZone: 'UTC', month: 'long' });
-  const weekday = sel.toLocaleDateString('ru-RU', { timeZone: 'UTC', weekday: 'long' });
-  const dayMonth = sel.toLocaleDateString('ru-RU', { timeZone: 'UTC', month: 'long' });
-  const selShort = sel.toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+  const label = iso => formatDateLocale(dateOf(iso), { timeZone: 'UTC', day: 'numeric', month: 'long', weekday: 'long' });
+  const monthName = formatDateLocale(sel, { timeZone: 'UTC', month: 'long' });
+  const weekday = formatDateLocale(sel, { timeZone: 'UTC', weekday: 'long' });
+  const dayMonth = formatDateLocale(sel, { timeZone: 'UTC', month: 'long' });
+  const selShort = formatDateLocale(sel, { timeZone: 'UTC', day: 'numeric', month: 'long' });
   const dayEvents = eventsBetween(api, selected, selected);
   const sun = api.state.settings?.weekStart === 'sun';
   const back = iso => sun ? dateOf(iso).getUTCDay() : (dateOf(iso).getUTCDay() + 6) % 7;
@@ -69,7 +70,7 @@ function renderMosaicCalendar(data, api) {
     </section>
     ${mode !== 'day' ? (dayEvents.length ? `<div class="mos-cal-list">${dayEvents.map(card).join('')}</div>` : '<p class="mos-cal-free">На этот день планов нет.</p>') : ''}
     ${compose ? form : `<button class="mos-cal-add" data-action="calendar-compose">${icon('plus')}<span>Добавить событие<small>${esc(selShort)}</small></span></button>`}
-    ${upcoming.length ? `<section class="mos-cal-upcoming calendar-upcoming"><h3>Ближайшее</h3>${upcoming.map(e => `<button data-action="calendar-pick" data-id="${e.date}"><i class="mos-up-bar tone-${eventTone(e.title)}"></i><span>${esc(e.title)}</span><time>${esc(dateOf(e.date).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' }))}${e.time ? ' · ' + esc(e.time) : ''}</time></button>`).join('')}</section>` : ''}
+    ${upcoming.length ? `<section class="mos-cal-upcoming calendar-upcoming"><h3>Ближайшее</h3>${upcoming.map(e => `<button data-action="calendar-pick" data-id="${e.date}"><i class="mos-up-bar tone-${eventTone(e.title)}"></i><span>${esc(e.title)}</span><time>${esc(formatDateLocale(dateOf(e.date), { timeZone: 'UTC', day: 'numeric', month: 'short' }))}${e.time ? ' · ' + esc(e.time) : ''}</time></button>`).join('')}</section>` : ''}
   </aside>`;
 
   return `<div class="mos-cal mode-${mode}">
@@ -130,7 +131,7 @@ function renderKonturCalendar(data, api) {
     </section>
     ${mode !== 'day' ? (dayEvents.length ? `<div class="knt-cal-list">${dayEvents.map(card).join('')}</div>` : '<p class="knt-cal-free">На этот день планов нет.</p>') : ''}
     ${compose ? form : `<button class="knt-cal-add" data-action="calendar-compose">${icon('plus')}<span>Новое событие<small>на ${esc(selShort)}</small></span></button>`}
-    ${upcoming.length ? `<section class="knt-cal-upcoming calendar-upcoming"><h3>Ближайшее</h3>${upcoming.map(e => `<button data-action="calendar-pick" data-id="${e.date}"><i class="knt-dot tone-${eventTone(e.title)}"></i><span>${esc(e.title)}</span><time>${esc(dateOf(e.date).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' }))}${e.time ? ' · ' + esc(e.time) : ''}</time></button>`).join('')}</section>` : ''}
+    ${upcoming.length ? `<section class="knt-cal-upcoming calendar-upcoming"><h3>Ближайшее</h3>${upcoming.map(e => `<button data-action="calendar-pick" data-id="${e.date}"><i class="knt-dot tone-${eventTone(e.title)}"></i><span>${esc(e.title)}</span><time>${esc(formatDateLocale(dateOf(e.date), { timeZone: 'UTC', day: 'numeric', month: 'short' }))}${e.time ? ' · ' + esc(e.time) : ''}</time></button>`).join('')}</section>` : ''}
   </aside>`;
 
   return `<div class="knt-cal mode-${mode}">

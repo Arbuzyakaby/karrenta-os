@@ -5,6 +5,7 @@ import { icon, esc, appIcon, apps, fileKind } from '../ui/icons.js';
 import { customizationPage, designPicker, designs, styleSnapshot, importStyle, appearanceDefaults, row, group, looseGroup, intro, valueLabel, themeChoices, quickPresetsGrid } from '../ui/customization.js';
 import { SCHEMA, SECTIONS, DEFAULTS, SETTING, QUICK_PRESETS, sectionWords, getModifiedSettings, getModifiedCountBySection, detectActivePreset, applyPresetBundle, exportSettingsJson, importSettingsJson, getSettingsDiagnostics } from '../core/settings-schema.js';
 import { release } from '../core/release.js';
+import { translateText } from '../core/i18n.js';
 import { renderAgentSettings } from '../agent/settings.js';
 import { updateAvailable, compareVersions } from '../core/versioning.js';
 import { mergeBackup, prepareRestore, backupSummary } from '../core/backup.js';
@@ -95,11 +96,13 @@ function measureLocalStorage() {
   return { total, entries };
 }
 
+const avatarInitial = name => esc(((name === 'Гость' ? translateText('Гость') : name) || 'Г')[0] || 'Г');
+
 function homePage(s) {
   const recommended = [['personalization', 'Обои, тема и профили'], ['changed', 'Изменённые параметры'], ['keyboard', 'Горячие клавиши'], ['diagnostics', 'Экспорт JSON и диагностика']];
   const used = activeFiles().reduce((sum, f) => sum + fileBytes(f), 0);
   const modCount = getModifiedSettings(s).length;
-  return `<div class="as-home-hero"><span class="avatar as-home-avatar">${esc(s.name[0] || 'Г')}</span><div><h1>Здравствуйте, ${esc(s.name)}</h1><p>KarrentaOS ${esc(release.label)} · ${designs[s.design]} · ${s.dark ? 'тёмная тема' : 'светлая тема'}${modCount ? ` · изменено: ${modCount}` : ''}</p></div><button class="soft-button" data-action="settings-section" data-id="personal">${icon('profile')}Профиль</button></div>
+  return `<div class="as-home-hero"><span class="avatar as-home-avatar">${avatarInitial(s.name)}</span><div><h1>Здравствуйте, ${esc(s.name)}</h1><p>KarrentaOS ${esc(release.label)} · ${designs[s.design]} · ${s.dark ? 'тёмная тема' : 'светлая тема'}${modCount ? ` · изменено: ${modCount}` : ''}</p></div><button class="soft-button" data-action="settings-section" data-id="personal">${icon('profile')}Профиль</button></div>
   ${looseGroup('Быстрые профили', quickPresetsGrid(s))}
   ${designPicker(s)}
   <div class="as-home-cards">
@@ -110,7 +113,7 @@ function homePage(s) {
     <button class="as-home-card ${s.nightLight ? 'on' : ''}" data-action="settings-toggle" data-id="nightLight">${icon('moon')}<b>Ночной свет</b><small>${s.nightLight ? 'Тёплый экран' : 'Выключен'}</small></button>
   </div>
   ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg" role="radiogroup">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}${name}</button>`).join('')}</div>`)}
-  ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg" role="radiogroup" aria-label="Язык системы"><button role="radio" aria-checked="${(s.language || 'ru') === 'ru'}" class="${(s.language || 'ru') === 'ru' ? 'selected' : ''}" data-action="settings-lang" data-id="ru">Русский</button><button role="radio" aria-checked="${s.language === 'en'}" class="${s.language === 'en' ? 'selected' : ''}" data-action="settings-lang" data-id="en">English</button></div>`)}
+  ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg as-lang-seg" role="radiogroup" aria-label="Язык системы">${[['ru', 'Русский'], ['en', 'English'], ['be', 'Беларуская'], ['uk', 'Українська'], ['es', 'Español'], ['tt', 'Татарча']].map(([code, label]) => `<button type="button" data-no-i18n role="radio" aria-checked="${(s.language || 'ru') === code}" class="${(s.language || 'ru') === code ? 'selected' : ''}" data-action="settings-lang" data-id="${code}">${label}</button>`).join('')}</div>`)}
   ${group('Рекомендуемые разделы', recommended.map(([key, text]) => { const nav = ALL.find(([k]) => k === key); const badge = key === 'changed' && modCount ? `<span class="as-nav-badge">${modCount}</span>` : ''; return `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(nav[1], nav[3])}<span class="as-row-text"><b>${text}</b><small>${nav[4]}</small></span>${badge}${icon('chevron')}</button>`; }).join(''))}
   ${group('Память', `<button class="as-row as-link" data-action="settings-section" data-id="storage">${navIcon('storage', 'slate')}<span class="as-row-text"><b>${formatBytes(used)} занято</b><small>${activeFiles().length} объектов в KNFS · ${api.state.notes.length} заметок</small></span>${icon('chevron')}</button>`)}`;
 }
@@ -161,10 +164,10 @@ function diagnosticsPage(s) {
   const jsonText = JSON.stringify(exportSettingsJson(s), null, 2);
   return `${intro('Экспорт и диагностика', 'Статистика хранилища, состояние реестра настроек и обмен конфигурацией через JSON.')}
   <div class="as-diag-grid">
-    <div class="as-diag-card"><span>Всего настроек</span><b>${diag.totalKeys}</b><small>в реестре KOS 6.1</small></div>
+    <div class="as-diag-card"><span>Всего настроек</span><b>${diag.totalKeys}</b><small>в реестре KOS 6.2</small></div>
     <div class="as-diag-card is-accent"><span>Изменено</span><b>${diag.modifiedCount}</b><small>отличается от стандарта</small></div>
     <div class="as-diag-card"><span>По умолчанию</span><b>${diag.defaultCount}</b><small>исходные значения</small></div>
-    <div class="as-diag-card"><span>Профиль</span><b>${esc(presetObj ? presetObj.name : 'Свой')}</b><small>${esc(designs[diag.design] || diag.design)} · ${esc(diag.theme)}</small></div>
+    <div class="as-diag-card"><span>Профиль</span><b>${esc(presetObj ? presetObj.name : 'Свой')}</b><small>${esc(designs[diag.design] || diag.design)} · ${esc(valueLabel('theme', diag.theme))}</small></div>
   </div>
   <div class="as-storage">
     <div class="as-storage-head"><b>${esc(formatBytes(ls.total))}</b><span>из ~5 МБ localStorage (${pct.toFixed(1)}%) · ${ls.entries.length} ключей</span></div>
@@ -199,7 +202,7 @@ function systemPage(s) {
 }
 function personalPage(s) {
   return `${intro('Личное пространство', 'Ваше имя и ваши данные.')}
-  <div class="as-profile-card"><span class="avatar">${esc(s.name[0] || 'Г')}</span><label>Как к вам обращаться?<input data-field="profile-name" value="${esc(s.name)}" maxlength="30" placeholder="Ваше имя"></label></div>
+  <div class="as-profile-card"><span class="avatar">${avatarInitial(s.name)}</span><label>Как к вам обращаться?<input data-field="profile-name" value="${esc(s.name)}" maxlength="30" placeholder="Ваше имя"></label></div>
   ${group('Данные', `<div class="as-row"><span class="as-row-icon">${icon('note')}</span><span class="as-row-text"><b>Заметки</b><small>Сохраняются автоматически</small></span><span class="as-row-control"><span class="as-pill">${api.state.notes.length}</span></span></div><div class="as-row"><span class="as-row-icon">${icon('folder')}</span><span class="as-row-text"><b>Файлы</b><small>В локальном хранилище браузера</small></span><span class="as-row-control"><span class="as-pill">${activeFiles().length}</span></span></div>`)}
   ${group('Резервная копия', `<div class="as-row"><span class="as-row-icon">${icon('download')}</span><span class="as-row-text"><b>Скачать копию</b><small>Заметки, файлы и настройки вне браузера</small></span><span class="as-row-control"><button class="soft-button export-space" data-action="settings-export">Скачать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('upload')}</span><span class="as-row-text"><b>Объединить с копией</b><small>Заметки, файлы и задачи из копии добавятся к вашим</small></span><span class="as-row-control"><button class="soft-button" data-action="settings-import">Выбрать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('restoreItem')}</span><span class="as-row-text"><b>Восстановить пространство</b><small>Заменить всё содержимым копии</small></span><span class="as-row-control"><button class="soft-button" data-action="settings-restore">Восстановить…</button></span></div>`)}<input type="file" accept="application/json,.json" data-backup-input hidden>`;
 }
@@ -210,16 +213,39 @@ function aboutPage() {
 }
 function updatesPage() {
   return `${intro('Обновления', `KarrentaOS ${release.version} · ${release.channel}`)}
-  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="primary-button" data-action="open-whats-new">${icon('spark')}Обзор 26.12</button><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
+  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="primary-button" data-action="open-whats-new">${icon('spark')}Обзор 6.2</button><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
   <section class="as-group loose"><h2>История выпусков</h2><div class="release-history as-release-history">${release.history.map((r, i) => `<details ${i < 2 ? 'open' : ''}><summary><b>${esc(r.version)}</b><time>${esc(r.date)}</time></summary><ul>${r.changes.map(change => '<li>' + esc(change) + '</li>').join('')}</ul></details>`).join('')}</div></section>`;
 }
 function searchPage(query) {
   const q = query.toLowerCase();
-  const hits = SCHEMA.filter(item => !item.hidden && `${item.label} ${item.words || ''} ${item.hint || ''} ${SECTIONS[item.section]}`.toLowerCase().includes(q));
-  const sections = ALL.filter(([key, , text, , sub]) => `${text} ${sub} ${EXTRA_WORDS[key] || ''}`.toLowerCase().includes(q));
+  const matches = (...parts) => parts.some(part => {
+    if (!part) return false;
+    const raw = String(part);
+    if (raw.toLowerCase().includes(q)) return true;
+    const tr = translateText(raw);
+    return tr !== raw && tr.toLowerCase().includes(q);
+  });
+  const hits = SCHEMA.filter(item => !item.hidden && matches(item.label, item.words, item.hint, SECTIONS[item.section]));
+  const sections = ALL.filter(([key, , text, , sub]) => matches(text, sub, EXTRA_WORDS[key]));
   const s = api.state.settings;
   if (!hits.length && !sections.length) return `${intro('Поиск', `По запросу «${esc(query)}» ничего не нашлось.`)}<div class="as-empty">${icon('search')}<p>Попробуйте другое слово: «обои», «звёзды», «Dock», «расширения».</p></div>`;
   return `${intro('Поиск', `Найдено: ${hits.length + sections.length}`)}${sections.length ? group('Разделы', sections.map(([key, ico, text, tone, sub]) => `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(ico, tone)}<span class="as-row-text"><b>${text}</b><small>${sub}</small></span>${icon('chevron')}</button>`).join('')) : ''}${hits.length ? group('Параметры', hits.slice(0, 40).map(item => row(item.key, s, { hint: SECTIONS[item.section] + (item.hint ? ' · ' + item.hint : '') })).join('')) : ''}`;
+}
+
+export function nextSettingsScrolled(scrollTop, wasScrolled = false) {
+  const top = Number(scrollTop);
+  if (!Number.isFinite(top) || top <= 0) return false;
+  return wasScrolled ? top > 2 : top > 6;
+}
+
+function syncMountedSettingsScroll(resetTop = false) {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  const main = document.querySelector('.window-settings .as-settings-main');
+  if (!main) return;
+  if (resetTop) main.scrollTop = 0;
+  const next = resetTop ? false : nextSettingsScrolled(main.scrollTop, main.classList.contains('is-scrolled'));
+  main.classList.toggle('is-scrolled', next);
+  local.settings.scrolled = next;
 }
 
 export function renderSettings() {
@@ -230,6 +256,22 @@ export function renderSettings() {
   if (section !== 'home' && !ALL.some(([key]) => key === section)) section = 'home';
   const rawQuery = local.settings.query || '';
   const query = rawQuery.trim();
+  const viewKey = query ? `search:${query}` : section;
+  const viewChanged = local.settings._viewKey !== viewKey;
+  const hasDom = typeof document !== 'undefined' && typeof document.querySelector === 'function';
+  if (viewChanged) {
+    local.settings._viewKey = viewKey;
+    local.settings.scrolled = false;
+  } else if (hasDom) {
+    const liveMain = document.querySelector('.window-settings .as-settings-main');
+    if (liveMain && liveMain.dataset?.view === section) {
+      local.settings.scrolled = nextSettingsScrolled(liveMain.scrollTop, Boolean(local.settings.scrolled));
+    }
+  }
+  const scrolled = Boolean(local.settings.scrolled);
+  if (hasDom && typeof queueMicrotask === 'function') {
+    queueMicrotask(() => syncMountedSettingsScroll(viewChanged));
+  }
   let content;
   if (query) content = searchPage(query);
   else if (section === 'home') content = isModern ? renderModernHome(design, s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length }) : homePage(s);
@@ -246,14 +288,14 @@ export function renderSettings() {
   const current = ALL.find(([key]) => key === section);
   const title = query ? 'Поиск' : section === 'home' ? '' : current?.[2] || '';
   if (isModern) {
-    return renderSettingsModern(design, { api, s, section, query, rawQuery, title, content, listOpen: local.settings.listOpen, navGroups: NAV, navIcon });
+    return renderSettingsModern(design, { api, s, section, query, rawQuery, title, content, listOpen: local.settings.listOpen, navGroups: NAV, navIcon, scrolled });
   }
   const modCounts = getModifiedCountBySection(s);
   const totalMod = Object.values(modCounts).reduce((a, b) => a + b, 0);
   const nav = NAV.map(([title, items]) => `<div class="as-nav-group"><span class="as-nav-label">${title}</span>${items.map(([key, ico, text, tone]) => { const count = key === 'changed' ? totalMod : (modCounts[key] || 0); const badge = count > 0 ? `<span class="as-nav-badge" title="Изменено параметров: ${count}">${count}</span>` : ''; return `<button class="as-nav-item ${key === section && !query ? 'selected' : ''}" data-action="settings-section" data-id="${key}" ${key === section && !query ? 'aria-current="page"' : ''}>${navIcon(ico, tone)}<span>${text}</span>${badge}</button>`; }).join('')}</div>`).join('');
   return `<div class="as-settings ${local.settings.listOpen === false || query ? 'show-page' : 'show-list'}">
     <aside class="as-settings-side">
-      <button class="as-profile ${section === 'personal' ? 'selected' : ''}" data-action="settings-section" data-id="personal"><span class="avatar">${esc(s.name[0] || 'Г')}</span><span><b>${esc(s.name)}</b><small>Личная учётная запись</small></span></button>
+      <button class="as-profile ${section === 'personal' ? 'selected' : ''}" data-action="settings-section" data-id="personal"><span class="avatar">${avatarInitial(s.name)}</span><span><b>${esc(s.name)}</b><small>Личная учётная запись</small></span></button>
       <div class="as-side-sticky">
         <label class="as-settings-search settings-search">${icon('search')}<input type="search" data-field="settings-search" placeholder="Найти параметр" aria-label="Поиск настроек" value="${esc(local.settings.query || '')}" autocomplete="off"></label>
         <div class="as-side-filters">
@@ -263,8 +305,8 @@ export function renderSettings() {
       </div>
       <nav class="as-nav" aria-label="Разделы настроек"><button class="as-nav-item ${section === 'home' && !query ? 'selected' : ''}" data-action="settings-section" data-id="home">${navIcon('home', 'azure')}<span>Главная</span></button>${nav}</nav>
     </aside>
-    <main class="as-settings-main settings-content" data-view="${section}">
-      <header class="as-page-bar"><button class="as-back" data-action="settings-list" aria-label="Все разделы">${icon('back')}</button><nav class="as-trail" aria-label="Расположение">${title ? `<button class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}</nav>${totalMod > 0 && section !== 'changed' && !query ? `<button type="button" class="as-bar-mod-btn" data-action="settings-section" data-id="changed" title="Показать изменённые настройки">${icon('sliders')}<span>${totalMod}</span></button>` : ''}</header>
+    <main class="as-settings-main settings-content${scrolled ? ' is-scrolled' : ''}" data-view="${esc(section)}">
+      <header class="as-page-bar"><button type="button" class="as-back" data-action="settings-list" aria-label="Все разделы">${icon('back')}</button><nav class="as-trail" aria-label="Расположение">${title ? `<button type="button" class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}</nav>${totalMod > 0 && section !== 'changed' && !query ? `<button type="button" class="as-bar-mod-btn" data-action="settings-section" data-id="changed" title="Показать изменённые настройки">${icon('sliders')}<span>${totalMod}</span></button>` : ''}</header>
       <div class="as-settings-page settings-page">${content}</div>
     </main>
   </div>`;
@@ -289,7 +331,7 @@ export async function settingsClick(id, e, root, action, key, file) {
     return;
   }
   if (action === 'settings-reset-all') {
-    if (!confirm('Сбросить все настройки KarrentaOS к значениям по умолчанию? Ваши файлы, заметки и имя сохранятся.')) return;
+    if (!confirm(translateText('Сбросить все настройки KarrentaOS к значениям по умолчанию? Ваши файлы, заметки и имя сохранятся.'))) return;
     for (const item of SCHEMA) {
       api.state.settings[item.key] = Array.isArray(item.def) ? [...item.def] : item.def;
     }
@@ -341,8 +383,14 @@ export async function settingsClick(id, e, root, action, key, file) {
     input.click();
     return;
   }
-  if (action === 'settings-lang' && (key === 'ru' || key === 'en')) { api.state.settings.language = key; customChanged(); api.toast(key === 'en' ? 'Language switched to English' : 'Язык переключён на русский'); return; }
-  if (action === 'release-check') { local.update.checking = true; api.refresh('settings'); try { const response = await fetch('./release.json', { cache: 'no-store' }); if (!response.ok) throw new Error(); const latest = await response.json(); if (typeof latest.build !== 'string') throw new Error(); local.update.available = updateAvailable(release, latest); local.update.message = local.update.available ? 'Доступна версия ' + latest.version + '. Ваши данные сохранятся.' : compareVersions(latest.version, release.version) < 0 ? 'Установленная версия новее доступной на сервере.' : 'Установлена актуальная версия ' + release.version + '.'; } catch { local.update.message = 'Не удалось проверить обновления. Попробуйте позже.'; } finally { local.update.checking = false; api.refresh('settings'); } }
+  if (action === 'settings-lang' && ['ru', 'en', 'be', 'uk', 'es', 'tt'].includes(key)) {
+    const names = { ru: 'Русский', en: 'English', be: 'Беларуская', uk: 'Українська', es: 'Español', tt: 'Татарча' };
+    api.state.settings.language = key;
+    customChanged();
+    api.toast(`Язык переключён на ${names[key]}`);
+    return;
+  }
+  if (action === 'release-check') { local.update.checking = true; api.refresh('settings'); try { const response = await fetch('./release.json', { cache: 'no-store' }); if (!response.ok) throw new Error(); const latest = await response.json(); if (typeof latest.build !== 'string') throw new Error(); local.update.available = updateAvailable(release, latest); local.update.message = local.update.available ? 'Доступна версия ' + latest.version + '. Ваши данные сохранятся.' : latest.version !== release.version ? 'Установленная версия новее доступной на сервере.' : 'Установлена актуальная версия ' + release.version + '.'; } catch { local.update.message = 'Не удалось проверить обновления. Попробуйте позже.'; } finally { local.update.checking = false; api.refresh('settings'); } }
   if (action === 'release-reload') { api.persist(); location.reload(); }
   if (action === 'motion-sample') { const ball = root.querySelector('.kos-motion-ball'); if (ball) { ball.classList.remove('go'); void ball.offsetWidth; ball.classList.add('go'); } }
   if (action === 'custom-save') ask('settings', 'Название вашего стиля', 'Мой стиль', name => { api.state.styleProfiles ||= []; api.state.styleProfiles.unshift({ id: crypto.randomUUID(), name: name.slice(0, 50), settings: styleSnapshot(api.state.settings) }); api.persist(); api.refresh('settings'); api.toast('Стиль сохранён'); }, 'Сохранить');
@@ -355,15 +403,18 @@ export async function settingsClick(id, e, root, action, key, file) {
   if (action === 'custom-wallpaper') {
     const input = root.querySelector('[data-wallpaper-input]'); if (!input) return; input.value = ''; input.onchange = async () => { const file = input.files[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { api.toast('Выберите PNG, JPEG или WebP до 2 МБ'); return; } try { const src = await new Promise((yes, no) => { const reader = new FileReader(); reader.onload = () => yes(reader.result); reader.onerror = no; reader.readAsDataURL(file); }); api.state.settings.customWallpaper = src; customChanged(); api.toast('Ваши обои установлены'); } catch { api.toast('Не удалось открыть изображение'); } }; input.click();
   }
-  if (action === 'storage-empty-trash') { if (!confirm('Удалить из корзины навсегда? Это нельзя отменить.')) return; api.fs.emptyTrash(); api.persist(); api.refresh('settings'); api.refresh('trash'); api.toast('Корзина очищена'); }
+  if (action === 'storage-empty-trash') { if (!confirm(translateText('Удалить из корзины навсегда? Это нельзя отменить.'))) return; api.fs.emptyTrash(); api.persist(); api.refresh('settings'); api.refresh('trash'); api.toast('Корзина очищена'); }
   if (action === 'privacy-clear-recent') { for (const f of api.state.files) delete f.lastOpened; api.persist(); api.refresh('files'); api.toast('Недавние файлы очищены'); }
   if (action === 'privacy-clear-notifications') { api.state.notifications = []; api.persist(); api.toast('История уведомлений очищена'); }
 }
 if (typeof document !== 'undefined') {
-  // Шапка раздела крупная, пока страница вверху, и сжимается в строку, как только её прокрутили.
+  // Липкая шапка получает тонкий разделитель и плотный фон при прокрутке (без скачков высоты).
   document.addEventListener('scroll', e => {
     const main = e.target;
-    if (main instanceof Element && main.classList.contains('as-settings-main')) main.classList.toggle('is-scrolled', main.scrollTop > 4);
+    if (!(main instanceof Element) || !main.classList.contains('as-settings-main')) return;
+    const next = nextSettingsScrolled(main.scrollTop, main.classList.contains('is-scrolled'));
+    main.classList.toggle('is-scrolled', next);
+    local.settings.scrolled = next;
   }, { capture: true, passive: true });
   // KOS 6.1: двойной клик по ползунку сбрасывает настройку к значению по умолчанию.
   document.addEventListener('dblclick', e => {
@@ -398,6 +449,8 @@ function enterPage(root) {
   const content = root.querySelector('.as-settings-main'), page = root.querySelector('.as-settings-page');
   if (!content || !page) return;
   content.scrollTop = 0;
+  content.classList.remove('is-scrolled');
+  local.settings.scrolled = false;
   const s = api.state.settings;
   if (!s.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const k = 100 / (s.motionScale || 100), spring = getComputedStyle(document.querySelector('#desktop')).getPropertyValue('--spring').trim() || 'cubic-bezier(.22,1,.36,1)';
@@ -407,8 +460,8 @@ function enterPage(root) {
   });
 }
 export async function settingsDataClick(id, e, root, action, key, file) {
-  if (action === 'settings-section') { const changed = local.settings.section !== key || local.settings.query; local.settings.section = key; local.settings.query = ''; local.settings.listOpen = false; api.refresh('settings'); if (changed) enterPage(root); }
-  if (action === 'settings-list') { local.settings.listOpen = true; local.settings.query = ''; api.refresh('settings'); }
+  if (action === 'settings-section') { const changed = local.settings.section !== key || local.settings.query; local.settings.section = key; local.settings.query = ''; local.settings.listOpen = false; if (changed) local.settings.scrolled = false; api.refresh('settings'); if (changed) enterPage(root); }
+  if (action === 'settings-list') { local.settings.listOpen = true; local.settings.query = ''; local.settings.scrolled = false; api.refresh('settings'); }
   if (action === 'settings-wallpaper') { api.state.settings.wallpaper = key; delete api.state.settings.customWallpaper; document.querySelector('#desktop').style.removeProperty('--wallpaper-image'); api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-toggle') { api.state.settings[key] = !api.state.settings[key]; if (key === 'dark') api.state.settings.theme = api.state.settings.dark ? 'dark' : 'light'; api.persist(); api.applySettings(); api.refresh('settings'); }
   if (action === 'settings-export') { download('karrenta-backup.json', JSON.stringify(await api.exportBackup(), null, 2), 'application/json'); api.toast('Резервная копия скачана'); }

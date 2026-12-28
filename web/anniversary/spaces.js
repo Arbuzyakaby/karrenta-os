@@ -1,4 +1,5 @@
 import { api, windowSnapshot, restoreWindowState, download } from '../apps/shared.js';
+import { release } from '../core/release.js';
 import { apps, esc, icon } from '../ui/icons.js';
 import { styleSnapshot, importStyle, designs, normalizeAppearance } from '../ui/customization.js';
 import { WALLPAPERS, SCHEMA } from '../core/settings-schema.js';
@@ -261,7 +262,7 @@ export function studio() {
     ) +
     `<div class="an-preview" style="background-image:url('${wallBg}')">
       <div class="an-preview-win" style="border-radius:${+s.rounding}px">
-        <div class="an-preview-bar"><i></i><i></i><i></i><span>${esc(designs[s.design])} · KarrentaOS 26.12 GA</span></div>
+        <div class="an-preview-bar"><i></i><i></i><i></i><span>${esc(designs[s.design])} · KarrentaOS ${esc(release.label.replace(/\.0$/, ''))}</span></div>
         <div class="an-preview-body">
           <span class="an-preview-badge" style="background:${esc(s.accent)};border-radius:${Math.min(24, +s.rounding)}px">Акцент</span>
           <small>Живое превью стиля</small>
@@ -384,6 +385,7 @@ export function spaceAction(id, action, v) {
   }
   if (action === 'quickOrbit') {
     const i = +v;
+    d.custom = null;
     setAppearance({
       wallpaper: 'orbit' + i,
       customWallpaper: undefined,

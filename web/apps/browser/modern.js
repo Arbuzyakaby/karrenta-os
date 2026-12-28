@@ -5,7 +5,7 @@ import { release } from '../../core/release.js';
 const SPEED_DIAL = [
   { name: 'Википедия', sub: 'Энциклопедия', url: 'https://ru.wikipedia.org', glyph: 'globe', tone: 't0' },
   { name: 'GitHub', sub: 'Репозитории и код', url: 'https://github.com', glyph: 'terminal', tone: 't5' },
-  { name: 'Музей 26.12', sub: 'История KarrentaOS', url: 'karrenta://museum', glyph: 'spark', tone: 't4' },
+  { name: 'Музей', sub: 'История KarrentaOS', url: 'karrenta://museum', glyph: 'spark', tone: 't4' },
   { name: 'Руководство', sub: 'Справка KarrentaOS', url: 'karrenta://guide', glyph: 'note', tone: 't1' },
   { name: 'Закладки', sub: 'Сохранённые сайты', url: 'karrenta://bookmarks', glyph: 'star', tone: 't3' },
   { name: 'Загрузки', sub: 'Файлы KNFS', url: 'karrenta://downloads', glyph: 'download', tone: 't2' },
@@ -21,8 +21,8 @@ const GUIDE_ITEMS = [
 
 const NAV_ITEMS = [
   ['karrenta://start', 'Обзор', 'home'],
-  ['karrenta://museum', 'Музей 26.12', 'spark'],
-  ['karrenta://whats-new', 'Обзор 6.0', 'spark'],
+  ['karrenta://museum', 'Музей', 'spark'],
+  ['karrenta://whats-new', 'Обзор 6.2', 'spark'],
   ['karrenta://bookmarks', 'Закладки', 'star'],
   ['karrenta://history', 'История', 'clock'],
   ['karrenta://downloads', 'Загрузки', 'download'],
@@ -260,10 +260,10 @@ export function renderBrowserModern(design, api, browser) {
     const qs = new URLSearchParams({
       design: isMos ? 'mosaic' : 'material',
       dark: s.dark ? '1' : '0',
-      lang: s.language === 'en' ? 'en' : 'ru',
+      lang: s.language || 'ru',
       embedded: '1',
     });
-    content = `<div class="br-viewport"><iframe class="br-frame" src="./whats-new.html?${esc(qs.toString())}" title="Обзор KarrentaOS 6.0"></iframe></div>`;
+    content = `<div class="br-viewport"><iframe class="br-frame" src="./whats-new.html?${esc(qs.toString())}" title="Обзор KarrentaOS 6.2"></iframe></div>`;
   } else if (internal) {
     content = `<article class="${p}-library ${p}-guide">
       <header class="${p}-lib-head">

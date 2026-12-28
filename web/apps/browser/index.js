@@ -30,9 +30,26 @@ function currentTab() {
   return local.browser.tabs[idx];
 }
 
-function searchKey(query, engine) {
+function currentSearchLang() {
+  return String(api?.state?.settings?.language || 'ru').trim().toLowerCase() || 'ru';
+}
+
+function legacySearchKey(query, engine) {
   const eng = engine === 'wikipedia' ? 'wikipedia' : 'duckduckgo';
   return `${eng}:${String(query || '').trim()}`;
+}
+
+function searchKey(query, engine, lang = currentSearchLang()) {
+  const eng = engine === 'wikipedia' ? 'wikipedia' : 'duckduckgo';
+  const l = String(lang || 'ru').trim().toLowerCase() || 'ru';
+  return `${eng}:${l}:${String(query || '').trim()}`;
+}
+
+function syncLegacySearchSlot(br, query, engine, lang = currentSearchLang()) {
+  const key = searchKey(query, engine, lang);
+  const legacy = legacySearchKey(query, engine);
+  if (br.searchCache[key]) br.searchCache[legacy] = br.searchCache[key];
+  else delete br.searchCache[legacy];
 }
 
 export function ensureBrowserEngine() {
@@ -77,15 +94,19 @@ export function loadBrowserSearch(query, engine = 'duckduckgo', force = false) {
   const q = String(query || '').trim();
   const eng = engine === 'wikipedia' ? 'wikipedia' : 'duckduckgo';
   if (!q) return Promise.resolve(null);
-  const key = searchKey(q, eng);
+  const lang = currentSearchLang();
+  const key = searchKey(q, eng, lang);
+  const legacy = legacySearchKey(q, eng);
   if (!force && br.searchCache[key]?.loading) return Promise.resolve(br.searchCache[key]);
   br.searchCache[key] = { loading: true, error: '', source: eng, results: [] };
+  if (currentSearchLang() === lang) br.searchCache[legacy] = br.searchCache[key];
   api?.refresh?.('browser');
   if (typeof fetch !== 'function') {
     br.searchCache[key] = { loading: false, error: 'Поиск недоступен в этом окружении.', source: eng, results: [] };
+    if (currentSearchLang() === lang) br.searchCache[legacy] = br.searchCache[key];
     return Promise.resolve(br.searchCache[key]);
   }
-  const url = `/browser/search?q=${encodeURIComponent(q)}&engine=${encodeURIComponent(eng)}`;
+  const url = `/browser/search?q=${encodeURIComponent(q)}&engine=${encodeURIComponent(eng)}&lang=${encodeURIComponent(lang)}`;
   return fetch(url, { cache: 'no-store' })
     .then(async res => {
       const ct = res.headers?.get?.('content-type') || '';
@@ -101,6 +122,7 @@ export function loadBrowserSearch(query, engine = 'duckduckgo', force = false) {
         source: String(data?.source || eng),
         results,
       };
+      if (currentSearchLang() === lang) br.searchCache[legacy] = br.searchCache[key];
     })
     .catch(err => {
       br.searchCache[key] = {
@@ -109,6 +131,7 @@ export function loadBrowserSearch(query, engine = 'duckduckgo', force = false) {
         source: eng,
         results: [],
       };
+      if (currentSearchLang() === lang) br.searchCache[legacy] = br.searchCache[key];
     })
     .finally(() => {
       api?.refresh?.('browser');
@@ -268,6 +291,7 @@ export function navigateBrowser(value, options = {}) {
     if (parsed) {
       const key = searchKey(parsed.query, parsed.engine);
       if (!br.searchCache[key]) loadBrowserSearch(parsed.query, parsed.engine);
+      else syncLegacySearchSlot(br, parsed.query, parsed.engine);
     }
   }
 }
@@ -279,7 +303,12 @@ export function saveBrowser() {
 }
 
 export function renderBrowser() {
-  ensureBrowserLocal();
+  const br = ensureBrowserLocal();
+  const tab = currentTab();
+  if (tab?.url?.startsWith('karrenta://search?')) {
+    const parsed = parseSearchUrl(tab.url);
+    if (parsed) syncLegacySearchSlot(br, parsed.query, parsed.engine);
+  }
   return renderBrowserView(api, local.browser);
 }
 
@@ -323,6 +352,7 @@ export function browserClick(id, e, root, action, key, file) {
       const parsed = parseSearchUrl(t.url);
       if (parsed) {
         delete br.searchCache[searchKey(parsed.query, parsed.engine)];
+        delete br.searchCache[legacySearchKey(parsed.query, parsed.engine)];
         loadBrowserSearch(parsed.query, parsed.engine, true);
       } else {
         api.refresh('browser');
@@ -383,6 +413,7 @@ export function browserClick(id, e, root, action, key, file) {
         if (!br.searchCache[cacheKey]) {
           loadBrowserSearch(parsed.query, eng);
         } else {
+          syncLegacySearchSlot(br, parsed.query, eng);
           api.refresh('browser');
         }
       } else {
@@ -426,6 +457,7 @@ export function bindBrowser(root) {
     if (parsed) {
       const key = searchKey(parsed.query, parsed.engine);
       if (!br.searchCache[key]) loadBrowserSearch(parsed.query, parsed.engine);
+      else syncLegacySearchSlot(br, parsed.query, parsed.engine);
     }
   }
   if (tab.reader && isSafeExternalUrl(tab.url) && !br.readerCache[tab.url]) {

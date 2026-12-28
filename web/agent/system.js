@@ -3,6 +3,7 @@
 import { apps } from '../ui/icons.js';
 import { eventsBetween, todayIso } from '../apps/calendar.js';
 import { release } from '../core/release.js';
+import { localeTag } from '../core/i18n.js';
 
 const zoneOf = api => api.state.settings.clockZone === 'local' ? Intl.DateTimeFormat().resolvedOptions().timeZone : api.state.settings.clockZone || 'Europe/Minsk';
 const text = (value, max) => String(value ?? '').slice(0, max);
@@ -26,7 +27,7 @@ export function agentSnapshot(api) {
     `Рабочая область: ${(() => { const a = api.desk?.area?.(); return a ? `${Math.round(a.left)},${Math.round(a.top)} ${Math.round(a.width)}×${Math.round(a.height)}` : '—'; })()}. Часы и статус: ${s.shellMode === 'corner' ? 'звезда в углу' : 'трей Dock'}, Dock ${s.dockPosition}.`,
     ...(ideActive ? [`Активный файл в IDE: ${text(ideActive, 200)}.`] : []),
     `Игры (рекорды): ${gamesSummary}.`,
-    `Запланировано: ${(api.state.agentSchedule || []).slice(0, 5).map(x => `${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} «${text(x.text, 40)}» [${x.id}]`).join('; ') || 'ничего'}.`,
+    `Запланировано: ${(api.state.agentSchedule || []).slice(0, 5).map(x => `${new Date(x.at).toLocaleString(localeTag(s.language), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} «${text(x.text, 40)}» [${x.id}]`).join('; ') || 'ничего'}.`,
     `Задачи: ${open.length} открыто${overdue.length ? `, ${overdue.length} просрочено` : ''}. ${open.slice(0, 6).map(t => `«${text(t.title, 60)}»${t.due ? ' до ' + t.due : ''} [${t.id}]`).join('; ')}`,
     `События сегодня: ${eventsBetween(api, today, today).slice(0, 6).map(e => `${e.time || 'весь день'} ${text(e.title, 60)}`).join('; ') || 'нет'}.`,
     `Последние заметки: ${api.state.notes.filter(n => !n.deleted).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5).map(n => `«${text(n.title, 50)}» [${n.id}]`).join(', ') || 'нет'}.`,

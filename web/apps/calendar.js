@@ -1,5 +1,6 @@
 import { icon, esc } from '../ui/icons.js';
 import { skyEmpty } from '../ui/empty.js';
+import { formatDateLocale, translateText } from '../core/i18n.js';
 import { renderCalendarModern } from './calendar-modern.js';
 const pad=n=>String(n).padStart(2,'0');
 export const isoDate=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -36,7 +37,7 @@ export function calendarAction(api,view,action,key){
   if(action==='calendar-event-edit'){view.edit=key;view.compose=true;}
   if(action==='calendar-compose'){view.compose=!view.compose;view.edit=null;}
   if(action==='calendar-cancel'){view.edit=null;view.compose=false;}
-  if(action==='calendar-event-delete'&&confirm('Удалить событие?')){view.edit=null;deleteEvent(api,key);}
+  if(action==='calendar-event-delete'&&confirm(translateText('Удалить событие?'))){view.edit=null;deleteEvent(api,key);}
   api.refresh('calendar');return true;
 }
 export function calendarFormSubmit(api,data,view){try{const values={date:String(data.get('date')||isoDate(view.year,view.month,view.day)),time:String(data.get('time')||''),title:data.get('title')};if(view.edit)updateEvent(api,view.edit,values);else addEvent(api,values);view.edit=null;view.compose=false;pick(view,values.date);api.refresh('calendar');}catch(error){api.toast(error.message);}}
@@ -50,9 +51,9 @@ export function renderCalendarView(view,api){
     return renderCalendarModern(design,view,api,{isoDate,dateOf,shift,zone,todayIso,eventsBetween,eventTone});
   }
   const mode=view.mode||'month',today=todayIso(zone(api)),selected=isoDate(view.year,view.month,view.day),editing=(api.state.events||[]).find(e=>e.id===view.edit);
-  const label=iso=>dateOf(iso).toLocaleDateString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',weekday:'long'});
-  const monthName=dateOf(selected).toLocaleDateString('ru-RU',{timeZone:'UTC',month:'long'}),year=view.year;
-  const sel=dateOf(selected),weekday=sel.toLocaleDateString('ru-RU',{timeZone:'UTC',weekday:'long'}),dayMonth=sel.toLocaleDateString('ru-RU',{timeZone:'UTC',month:'long'});
+  const label=iso=>formatDateLocale(dateOf(iso),{timeZone:'UTC',day:'numeric',month:'long',weekday:'long'});
+  const monthName=formatDateLocale(dateOf(selected),{timeZone:'UTC',month:'long'}),year=view.year;
+  const sel=dateOf(selected),weekday=formatDateLocale(sel,{timeZone:'UTC',weekday:'long'}),dayMonth=formatDateLocale(sel,{timeZone:'UTC',month:'long'});
   const dayEvents=eventsBetween(api,selected,selected);
   const card=e=>`<article class="air-cal-event tone-${eventTone(e.title)}"><time>${esc(e.time||'весь день')}</time><button class="air-cal-event-title" data-action="calendar-event-edit" data-id="${esc(e.id)}" title="Изменить">${esc(e.title)}</button><button class="icon-button" data-action="calendar-event-delete" data-id="${esc(e.id)}" aria-label="Удалить событие ${esc(e.title)}">${icon('close')}</button></article>`;
   const sun=api.state.settings?.weekStart==='sun',back=iso=>sun?dateOf(iso).getUTCDay():(dateOf(iso).getUTCDay()+6)%7,first=isoDate(view.year,view.month,1),monday=shift(selected,-back(selected)),start=mode==='week'?monday:shift(first,-back(first));
@@ -67,8 +68,8 @@ export function renderCalendarView(view,api){
   const upcoming=eventsBetween(api,today,'9999-12-31').filter(e=>e.date!==selected).slice(0,5);
   const side=`<aside class="air-cal-side"><section class="air-cal-today air-rise"><div class="air-cal-big">${sel.getUTCDate()}</div><div><b>${esc(weekday)}</b><small>${esc(dayMonth)} ${sel.getUTCFullYear()}${selected===today?' · сегодня':''}</small></div><button class="icon-button" data-action="calendar-note" aria-label="Записать план в заметку" title="В заметку">${icon('note')}</button></section>
     ${mode!=='day'?(dayEvents.length?`<div class="air-cal-list">${dayEvents.map(card).join('')}</div>`:'<p class="air-cal-free">Пока никаких планов. Хороший день, чтобы ничего не планировать.</p>'):''}
-    ${compose?form:`<button class="air-cal-add" data-action="calendar-compose">${icon('plus')}<span>Новое событие<small>на ${esc(sel.toLocaleDateString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}))}</small></span></button>`}
-    ${upcoming.length?`<section class="air-cal-upcoming calendar-upcoming"><h3>Ближайшее</h3>${upcoming.map(e=>`<button data-action="calendar-pick" data-id="${e.date}"><span class="air-dot tone-${eventTone(e.title)}"></span><span>${esc(e.title)}</span><time>${esc(dateOf(e.date).toLocaleDateString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short'}))}${e.time?' · '+esc(e.time):''}</time></button>`).join('')}</section>`:''}</aside>`;
+    ${compose?form:`<button class="air-cal-add" data-action="calendar-compose">${icon('plus')}<span>Новое событие<small>на ${esc(formatDateLocale(sel,{timeZone:'UTC',day:'numeric',month:'long'}))}</small></span></button>`}
+    ${upcoming.length?`<section class="air-cal-upcoming calendar-upcoming"><h3>Ближайшее</h3>${upcoming.map(e=>`<button data-action="calendar-pick" data-id="${e.date}"><span class="air-dot tone-${eventTone(e.title)}"></span><span>${esc(e.title)}</span><time>${esc(formatDateLocale(dateOf(e.date),{timeZone:'UTC',day:'numeric',month:'short'}))}${e.time?' · '+esc(e.time):''}</time></button>`).join('')}</section>`:''}</aside>`;
   const period=mode==='month'?'Предыдущий месяц':mode==='week'?'Предыдущая неделя':'Предыдущий день',next=period.replace('Предыдущ','Следующ');
   return `<div class="air-cal mode-${mode}"><header class="air-cal-head"><div class="air-cal-title"><span class="air-kicker">${esc(zone(api))}</span><h1>${esc(monthName)} <span>${year}</span></h1></div><div class="air-cal-tools"><nav class="air-seg" aria-label="Вид календаря">${[['month','Месяц'],['week','Неделя'],['day','День']].map(([id,text])=>`<button class="${id===mode?'selected':''}" data-action="calendar-mode" data-id="${id}" aria-pressed="${id===mode}">${text}</button>`).join('')}</nav><div class="air-island"><button class="icon-button" data-action="calendar-prev" aria-label="${period}" title="${period}">${icon('back')}</button><button class="air-pill" data-action="calendar-today">Сегодня</button><button class="icon-button" data-action="calendar-next" aria-label="${next}" title="${next}">${icon('chevron')}</button></div><button class="icon-button air-round air-accent" data-action="calendar-compose" aria-label="Новое событие" title="Новое событие">${icon('plus')}</button></div></header><div class="air-cal-body"><section class="air-cal-board">${board}</section>${side}</div></div>`;
 }

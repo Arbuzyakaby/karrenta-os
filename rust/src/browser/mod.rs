@@ -451,6 +451,7 @@ struct ProxyQuery {
 struct SearchQuery {
     q: Option<String>,
     engine: Option<String>,
+    lang: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -687,6 +688,28 @@ async fn handle_proxy(
     }
 }
 
+fn normalize_search_lang(raw: Option<&str>) -> &'static str {
+    match raw.unwrap_or("ru").trim().to_ascii_lowercase().as_str() {
+        "en" | "en-us" | "en-gb" => "en",
+        "be" | "be-by" => "be",
+        "uk" | "uk-ua" => "uk",
+        "es" | "es-es" => "es",
+        "tt" | "tt-ru" => "tt",
+        _ => "ru",
+    }
+}
+
+fn accept_language_for(lang: &str) -> &'static str {
+    match lang {
+        "en" => "en-US,en;q=0.9",
+        "be" => "be-BY,be;q=0.9,ru;q=0.8,en;q=0.7",
+        "uk" => "uk-UA,uk;q=0.9,en;q=0.8",
+        "es" => "es-ES,es;q=0.9,en;q=0.8",
+        "tt" => "tt-RU,tt;q=0.9,ru;q=0.8,en;q=0.7",
+        _ => "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+    }
+}
+
 async fn handle_search(
     State(state): State<Arc<BrowserState>>,
     headers: HeaderMap,
@@ -721,8 +744,10 @@ async fn handle_search(
         _ => "duckduckgo",
     };
 
+    let lang = normalize_search_lang(query.lang.as_deref());
+
     let (source, results) = if engine == "wikipedia" {
-        match fetch_wikipedia_search(&state, q).await {
+        match fetch_wikipedia_search(&state, q, lang).await {
             Ok(list) => ("wikipedia", list),
             Err(err) => {
                 return json_response(
@@ -732,9 +757,9 @@ async fn handle_search(
             }
         }
     } else {
-        match fetch_ddg_search(&state, q).await {
+        match fetch_ddg_search(&state, q, lang).await {
             Ok(list) if !list.is_empty() => ("duckduckgo", list),
-            _ => match fetch_wikipedia_search(&state, q).await {
+            _ => match fetch_wikipedia_search(&state, q, lang).await {
                 Ok(list) => ("wikipedia", list),
                 Err(_) => ("duckduckgo", Vec::new()),
             },
@@ -747,29 +772,61 @@ async fn handle_search(
             "ok": true,
             "query": q,
             "engine": engine,
+            "lang": lang,
             "source": source,
             "results": results
         }),
     )
 }
 
+async fn read_response_bytes_limited(
+    resp: reqwest::Response,
+    max_bytes: usize,
+    label: &str,
+) -> Result<Bytes, BrowserError> {
+    if let Some(len) = resp.content_length() {
+        if len as usize > max_bytes {
+            return Err(BrowserError::bad_gateway(format!(
+                "Ответ {label} слишком большой ({len} байт, лимит {max_bytes} байт)"
+            )));
+        }
+    }
+    let mut buf = BytesMut::new();
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk_res) = stream.next().await {
+        let chunk = chunk_res.map_err(|e| {
+            BrowserError::bad_gateway(format!("Ошибка чтения ответа {label}: {e}"))
+        })?;
+        if buf.len().saturating_add(chunk.len()) > max_bytes {
+            return Err(BrowserError::bad_gateway(format!(
+                "Ответ {label} превысил лимит размера ({max_bytes} байт)"
+            )));
+        }
+        buf.extend_from_slice(&chunk);
+    }
+    Ok(buf.freeze())
+}
+
 async fn fetch_wikipedia_search(
     state: &BrowserState,
     query: &str,
+    lang: &str,
 ) -> Result<Vec<SearchResult>, BrowserError> {
+    let wiki_lang = normalize_search_lang(Some(lang));
     let encoded = utf8_percent_encode(query, NON_ALPHANUMERIC).to_string();
     let url = format!(
-        "https://ru.wikipedia.org/w/api.php?action=query&list=search&utf8=1&format=json&srlimit={MAX_SEARCH_RESULTS}&srsearch={encoded}"
+        "https://{wiki_lang}.wikipedia.org/w/api.php?action=query&list=search&utf8=1&format=json&srlimit={MAX_SEARCH_RESULTS}&srsearch={encoded}"
     );
     let resp = state
         .client
         .get(&url)
         .header(
             header::USER_AGENT,
-            "KarrentaOS/6.0 (https://karrenta.local; browser)",
+            "KarrentaOS/6.2 (https://karrenta.local; browser)",
         )
         .header(header::ACCEPT_ENCODING, "identity")
         .header(header::ACCEPT, "application/json")
+        .header(header::ACCEPT_LANGUAGE, accept_language_for(wiki_lang))
         .send()
         .await
         .map_err(|e| BrowserError::bad_gateway(format!("Ошибка запроса к Wikipedia: {e}")))?;
@@ -781,10 +838,7 @@ async fn fetch_wikipedia_search(
         )));
     }
 
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| BrowserError::bad_gateway(format!("Ошибка чтения ответа Wikipedia: {e}")))?;
+    let bytes = read_response_bytes_limited(resp, MAX_TEXT_BYTES, "Wikipedia").await?;
     let val: Value = serde_json::from_slice(&bytes)
         .map_err(|_| BrowserError::bad_gateway("Некорректный JSON от Wikipedia"))?;
 
@@ -813,7 +867,7 @@ async fn fetch_wikipedia_search(
             .unwrap_or("");
         let snippet = decode_html_entities(&strip_tags_and_collapse(raw_snippet));
         let slug = utf8_percent_encode(&title.replace(' ', "_"), NON_ALPHANUMERIC).to_string();
-        let link = format!("https://ru.wikipedia.org/wiki/{slug}");
+        let link = format!("https://{wiki_lang}.wikipedia.org/wiki/{slug}");
         let domain = domain_from_url(&link);
         out.push(SearchResult {
             title,
@@ -828,6 +882,7 @@ async fn fetch_wikipedia_search(
 async fn fetch_ddg_search(
     state: &BrowserState,
     query: &str,
+    lang: &str,
 ) -> Result<Vec<SearchResult>, BrowserError> {
     let encoded = utf8_percent_encode(query, NON_ALPHANUMERIC).to_string();
     let url = format!("https://html.duckduckgo.com/html/?q={encoded}");
@@ -836,7 +891,7 @@ async fn fetch_ddg_search(
         .get(&url)
         .header(header::ACCEPT_ENCODING, "identity")
         .header(header::ACCEPT, "text/html,application/xhtml+xml")
-        .header(header::ACCEPT_LANGUAGE, "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7")
+        .header(header::ACCEPT_LANGUAGE, accept_language_for(lang))
         .send()
         .await
         .map_err(|e| BrowserError::bad_gateway(format!("Ошибка запроса к DuckDuckGo: {e}")))?;
@@ -848,10 +903,7 @@ async fn fetch_ddg_search(
         )));
     }
 
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| BrowserError::bad_gateway(format!("Ошибка чтения DuckDuckGo: {e}")))?;
+    let bytes = read_response_bytes_limited(resp, MAX_TEXT_BYTES, "DuckDuckGo").await?;
     let html = String::from_utf8_lossy(&bytes);
     Ok(parse_ddg_html(&html))
 }

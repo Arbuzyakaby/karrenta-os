@@ -40,7 +40,37 @@ export const TOOL_DEFAULTS = {
   text: { size: 44, opacity: 100, font: 'astra', bold: false },
 };
 export const optionKey = tool => SHAPES.includes(tool) ? 'shape' : tool;
-export const FONTS = { astra: ['Manrope', "'Manrope', system-ui, sans-serif"], display: ['Unbounded', "'Unbounded', 'Manrope', sans-serif"], serif: ['С засечками', "Georgia, 'Times New Roman', serif"], mono: ['Моноширинный', "'Cascadia Code', Consolas, monospace"], hand: ['Рукописный', "'Segoe Print', 'Comic Sans MS', cursive"] };
+const FONT_BASE = {
+  astra: ['Manrope', "'Manrope', 'Onest', 'Roboto', system-ui, sans-serif"],
+  display: ['Unbounded', "'Unbounded', 'Onest', 'Roboto', sans-serif"],
+  serif: ['С засечками', "Georgia, 'Times New Roman', serif"],
+  mono: ['Моноширинный', "'Cascadia Code', Consolas, monospace"],
+  hand: ['Рукописный', "'Segoe Print', 'Comic Sans MS', 'Segoe UI', cursive"],
+};
+const FONT_TT = {
+  astra: "'Onest', 'Roboto', 'Segoe UI', sans-serif",
+  display: "'Onest', 'Roboto', 'Segoe UI', sans-serif",
+  serif: "'Times New Roman', 'Noto Serif', serif",
+  mono: "'Cascadia Code', Consolas, monospace",
+  hand: "'Onest', 'Roboto', 'Segoe UI', sans-serif",
+};
+export function fontFamilyFor(id, lang = (typeof document !== 'undefined' && document?.documentElement?.lang) || '') {
+  const key = FONT_BASE[id] ? id : 'astra';
+  const code = String(lang || '').toLowerCase();
+  if (code === 'tt' || code.startsWith('tt-')) return FONT_TT[key] || FONT_BASE[key][1];
+  return FONT_BASE[key][1];
+}
+export const FONTS = Object.fromEntries(
+  Object.entries(FONT_BASE).map(([id, [label, fallback]]) => {
+    const entry = [label, fallback];
+    Object.defineProperty(entry, 1, {
+      enumerable: true,
+      configurable: true,
+      get() { return fontFamilyFor(id); },
+    });
+    return [id, entry];
+  }),
+);
 export const PALETTE = ['#10183a', '#5b6488', '#a3aec8', '#ffffff', '#4c6fff', '#2ec5e6', '#8b6bff', '#ff6fa3', '#e8365c', '#ff8a5c', '#ffb547', '#ffd66e', '#3fbf7f', '#1a9f8a', '#7b4a2e', '#f2d4b6'];
 export const EFFECTS = [['grayscale(1)', 'Чёрно-белое'], ['sepia(1)', 'Сепия'], ['invert(1)', 'Инверсия'], ['blur(2px)', 'Размытие'], ['brightness(1.15)', 'Ярче'], ['brightness(.87)', 'Темнее'], ['contrast(1.25)', 'Контрастнее'], ['saturate(1.5)', 'Сочнее'], ['saturate(.5)', 'Приглушить цвета']];
 

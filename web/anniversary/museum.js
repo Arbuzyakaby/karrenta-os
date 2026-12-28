@@ -141,10 +141,11 @@ export function museumPage(page) {
 const previewImg = (i, cls = '') =>
   `<img class="${cls}" src="${imageUrl(i)}" alt="KarrentaOS ${i}.0" loading="lazy">`;
 const epochById = (i) => EPOCHS[Math.max(0, Math.min(EPOCHS.length - 1, i - 1))];
+const releaseShort = release.label.replace(/\.0$/, '');
 const releaseBadge = (r) => (r.version.startsWith('26.12') ? '26.12' : r.version);
 const epochPicForRelease = (r) => {
-  const maj = Number(r.version.split('.')[0]);
-  return maj > 6 ? 7 : Math.max(1, maj);
+  const [maj, min = 0] = r.version.split('.').map(Number);
+  return maj > 6 || (maj === 6 && min >= 2) ? 7 : Math.max(1, maj);
 };
 
 export function museum() {
@@ -190,7 +191,7 @@ function hallHome() {
       <div class="an-m-hero-grid">
         <div class="an-m-hero-copy">
           <div class="an-flex">
-            ${chip('Юбилейная выставка · 26.12', 'hero')}
+            ${chip(`Юбилейная выставка · ${releaseShort}`, 'hero')}
             <time class="an-age-pill" data-age>${age()}</time>
           </div>
           <h1>Два месяца.<br>Семь поколений.</h1>
@@ -205,7 +206,7 @@ function hallHome() {
           <div class="an-m-emblem-pair">
             <figure><img src="./assets/museum/1.svg" alt="Эмблема 1.0"><figcaption>1.0 · SBG</figcaption></figure>
             <span class="an-m-arrow">${icon('arrowRight')}</span>
-            <figure><img src="./favicon.svg" alt="Эмблема Prism-K"><figcaption>26.12 · Prism-K</figcaption></figure>
+            <figure><img src="./favicon.svg" alt="Эмблема Prism-K"><figcaption>${esc(releaseShort)} · Prism-K</figcaption></figure>
           </div>
           <small>Эволюция символа KarrentaOS</small>
         </div>
@@ -228,7 +229,7 @@ function hallHome() {
         ${EPOCHS.map(
           (e) => `<button type="button" class="an-m-era-card" data-an="epoch" data-value="${e.id}">
             <div class="an-m-era-media">
-              ${e.id === 7 ? `<img src="${orbitSrc()}" alt="KarrentaOS 26.12">` : previewImg(e.id)}
+              ${e.id === 7 ? `<img src="${orbitSrc()}" alt="KarrentaOS ${esc(releaseShort)}">` : previewImg(e.id)}
               <span class="an-m-era-tag">${esc(e.tag)}</span>
             </div>
             <div class="an-m-era-info">
@@ -253,7 +254,7 @@ function hallHome() {
         </div>
       </section>
       <section class="an-box">
-        <div class="an-box-head"><h2>${icon('spark')} В выпуске KarrentaOS 26.12</h2>${chip(latest.date)}</div>
+        <div class="an-box-head"><h2>${icon('spark')} В выпуске KarrentaOS ${esc(releaseShort)}</h2>${chip(latest.date)}</div>
         <ul class="an-changelog">${latest.changes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       </section>
     </div>`;
@@ -266,7 +267,7 @@ function hallDna() {
   const hasPrev = current < releases.length - 1;
   const hasNext = current > 0;
   return `<header class="an-m-hall-head">
-      <div><h1>KarrentaOS DNA</h1><p class="an-sub">Полная хронология всех ${releases.length} релизов — от 1.0.0 до 26.12</p></div>
+      <div><h1>KarrentaOS DNA</h1><p class="an-sub">Полная хронология всех ${releases.length} релизов — от 1.0.0 до ${esc(releaseShort)}</p></div>
       <div class="an-flex">
         ${btn('stepRelease', '← Старше', '1', false, { title: 'Предыдущий выпуск' })}
         ${select(
@@ -289,7 +290,7 @@ function hallDna() {
     <div class="an-m-dna-grid">
       <section class="an-box an-m-dna-visual">
         <div class="an-m-frame">
-          ${pic === 7 ? `<img src="${orbitSrc()}" alt="KarrentaOS 26.12">` : previewImg(pic)}
+          ${pic === 7 ? `<img src="${orbitSrc()}" alt="KarrentaOS ${esc(releaseShort)}">` : previewImg(pic)}
           <span class="an-m-era-tag">${esc(era.tag)} · ${esc(era.date)}</span>
         </div>
         <blockquote class="an-m-quote">«${esc(era.quote)}»</blockquote>
@@ -414,7 +415,7 @@ function hallCollection() {
           <div><b>Sand Blasted Glass</b><small>Первая эмблема · 28.10.2026</small></div>
           ${icon('arrowRight')}
           <img width="46" height="46" src="./favicon.svg" alt="Современная эмблема">
-          <div><b>Prism-K</b><small>Современная эмблема · 26.12</small></div>
+          <div><b>Prism-K</b><small>Современная эмблема · ${esc(releaseShort)}</small></div>
         </div>
         <div class="an-flex">
           ${METALS.map(
@@ -512,7 +513,7 @@ export function museumAction(action, v) {
     [left, right] = [right, left];
   }
   if (action === 'epoch') {
-    current = releases.findIndex((x) => x.version.startsWith((+v === 7 ? 26 : v) + '.'));
+    current = releases.findIndex((x) => epochPicForRelease(x) === +v);
     if (current < 0) current = 0;
     tab = 'dna';
   }

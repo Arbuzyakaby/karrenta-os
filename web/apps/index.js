@@ -17,6 +17,7 @@ import { renderAbout } from './about.js';
 import { styleSnapshot, stylePresets, normalizeAppearance } from '../ui/customization.js';
 import { siteLabel } from './browser/routing.js';
 import { esc, icon } from '../ui/icons.js';
+import { translateText, formatDateLocale } from '../core/i18n.js';
 import { agentSettings } from '../agent/settings.js';
 import { ui as extrasUi } from './extras-shared.js';
 const agentUi = extrasUi.agent;
@@ -115,7 +116,7 @@ async function handleClick(id, e, root) {
   if(calendarAction(api,local.calendar,action,key))return;
   if(action==='agent-settings-reset'){api.state.agentSettings={};api.persist();api.refresh('settings');api.refresh('agent');return;}
   if(action==='open-whats-new'){api.open('museum',{page:'home'});return;}
-  if(action==='agent-history-clear'){if(confirm('Удалить все чаты агента? Файлы и заметки сохранятся.')){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
+  if(action==='agent-history-clear'){if(confirm(translateText('Удалить все чаты агента? Файлы и заметки сохранятся.'))){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
   const file = api.state.files.find(f => f.id === key);
   await settingsClick(id, e, root, action, key, file);
   filesClick(id, e, root, action, key, file);
@@ -124,7 +125,7 @@ async function handleClick(id, e, root) {
   galleryClick(id, e, root, action, key, file);
   await settingsDataClick(id, e, root, action, key, file);
   calculatorClick(id, e, root, action, key, file);
-  if (action === 'calendar-note') { const c=local.calendar;const note=api.fs.createNote('Планы на '+new Date(c.year,c.month,c.day).toLocaleDateString('ru-RU'));api.open('notes',{noteId:note.id}); }
+  if (action === 'calendar-note') { const c=local.calendar;const note=api.fs.createNote(translateText('Планы') + ' · ' + formatDateLocale(new Date(c.year,c.month,c.day), { day:'2-digit', month:'2-digit', year:'numeric' }));api.open('notes',{noteId:note.id}); }
   musicClick(id, e, root, action, key, file);
   trashClick(id, e, root, action, key, file);
   gamesClick(id, e, root, action, key);
@@ -132,22 +133,29 @@ async function handleClick(id, e, root) {
 }
 // Ползунки двигаются без задержки: при перетаскивании обновляются только CSS-переменные (без reflow/Dock),
 // а полное применение и сохранение выполняются при отпускании (change).
-let applyFrame = 0, persistTimer = 0, pendingSlider = null;
+let applyFrame = 0, persistTimer = 0, pendingFullApply = false;
+const pendingSliders = new Map();
+function flushPendingApply() {
+  applyFrame = 0;
+  let needsFull = pendingFullApply;
+  pendingFullApply = false;
+  for (const [k, v] of pendingSliders) {
+    if (!api.applySliderFast?.(k, v)) needsFull = true;
+  }
+  pendingSliders.clear();
+  if (needsFull) {
+    api.state.settings = normalizeAppearance(api.state.settings);
+    api.applySettings();
+  }
+}
 function applySliderSoon(key, value) {
-  pendingSlider = [key, value];
-  if (!applyFrame) applyFrame = requestAnimationFrame(() => {
-    applyFrame = 0;
-    const item = pendingSlider; pendingSlider = null;
-    if (!item) return;
-    if (!api.applySliderFast?.(item[0], item[1])) {
-      api.state.settings = normalizeAppearance(api.state.settings);
-      api.applySettings();
-    }
-  });
+  pendingSliders.set(key, value);
+  if (!applyFrame) applyFrame = requestAnimationFrame(flushPendingApply);
   clearTimeout(persistTimer); persistTimer = setTimeout(() => api.persist(), 450);
 }
 function applyCustomSoon() {
-  if (!applyFrame) applyFrame = requestAnimationFrame(() => { applyFrame = 0; api.state.settings = normalizeAppearance(api.state.settings); api.applySettings(); });
+  pendingFullApply = true;
+  if (!applyFrame) applyFrame = requestAnimationFrame(flushPendingApply);
   clearTimeout(persistTimer); persistTimer = setTimeout(() => api.persist(), 450);
 }
 addEventListener('change', e => {

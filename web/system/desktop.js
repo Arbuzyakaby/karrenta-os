@@ -8,7 +8,7 @@ import { scheduleWidgets } from './widgets.js';
 import { renderDockBar, clockParts, trayClock, unreadCount, fitDock } from './panels.js';
 import { renderCornerDrop } from './corner-drop.js';
 import { updateBridgeOrb } from './bridge-orb.js';
-import { setLang, getLang, localeTag, translateTree, installDomI18n } from '../core/i18n.js';
+import { setLang, getLang, localeTag, formatDateLocale, formatDateTimeLocale, translateTree, installDomI18n } from '../core/i18n.js';
 
 import {sound} from './effects.js';
 let toastTimer;
@@ -135,7 +135,7 @@ export function applySettings() {
   if (next !== explorerConfig) { explorerConfig = next; refresh('files'); }
   if (typeof document !== 'undefined' && document.body) {
     installDomI18n(document.body);
-    if (lang === 'en') translateTree(document.body);
+    if (getLang() !== 'ru' || langChanged) translateTree(document.body);
   }
 }
 function desktopItems() {
@@ -216,11 +216,11 @@ export function renderDock() {
 export function updateClock() {
   const now = new Date();
   const zone=state.settings.clockZone==='local'?undefined:state.settings.clockZone||'Europe/Minsk';
-  const loc = localeTag(state.settings.language);
-  const time = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone:zone,hour12:state.settings.clockFormat==='12' });
+  const lang = state.settings.language;
+  const time = formatDateTimeLocale(now, { hour: '2-digit', minute: '2-digit', timeZone:zone, hour12:state.settings.clockFormat==='12' }, lang);
   const clockEl = $('#desktop-clock'); if (clockEl) clockEl.textContent = time;
   const dateStyle = { long: { weekday: 'long', day: 'numeric', month: 'long' }, short: { weekday: 'short', day: 'numeric', month: 'short' }, numeric: { day: '2-digit', month: '2-digit', year: 'numeric' } }[state.settings.dateStyle] || { weekday: 'long', day: 'numeric', month: 'long' };
-  const dateEl = $('#desktop-date'); if (dateEl) dateEl.textContent = now.toLocaleDateString(loc, { ...dateStyle, timeZone:zone });
+  const dateEl = $('#desktop-date'); if (dateEl) dateEl.textContent = formatDateLocale(now, { ...dateStyle, timeZone:zone }, lang);
   const tray=$('#tray-time');
   if (tray) { const p=clockParts(now,innerWidth<700?{...state.settings,trayClock:'time',traySeconds:false}:state.settings);const html=`<b>${esc(p.time)}</b>${p.date?`<small>${esc(p.date)}</small>`:''}`;if(tray.innerHTML!==html)tray.innerHTML=html; }
   document.querySelectorAll('[data-drop-clock]').forEach(el=>{const text=el.dataset.dropClock==='full'?trayClock(now,{...state.settings,trayClock:'full'}):clockParts(now,{...state.settings,traySeconds:false}).time;if(el.textContent!==text)el.textContent=text;});

@@ -9,13 +9,13 @@ import { DEFAULT_PINNED } from '../core/settings-schema.js';
 
 export { DEFAULT_PINNED };
 
-import { localeTag } from '../core/i18n.js';
+import { formatDateLocale, formatDateTimeLocale } from '../core/i18n.js';
 export function clockParts(now, settings) {
   const zone = settings.clockZone === 'local' ? undefined : settings.clockZone || 'Europe/Minsk';
-  const loc = localeTag(settings.language);
-  const time = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', second: settings.traySeconds ? '2-digit' : undefined, timeZone: zone, hour12: settings.clockFormat === '12' });
-  const date = now.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: zone }).replace('.', '');
-  const weekday = now.toLocaleDateString(loc, { weekday: 'short', timeZone: zone });
+  const lang = settings.language;
+  const time = formatDateTimeLocale(now, { hour: '2-digit', minute: '2-digit', second: settings.traySeconds ? '2-digit' : undefined, timeZone: zone, hour12: settings.clockFormat === '12' }, lang);
+  const date = formatDateLocale(now, { day: 'numeric', month: 'short', timeZone: zone }, lang).replace('.', '');
+  const weekday = formatDateLocale(now, { weekday: 'short', timeZone: zone }, lang);
   return { time, date: settings.trayClock === 'time' ? '' : settings.trayClock === 'full' ? `${weekday}, ${date}` : date };
 }
 // Подпись часов одной строкой: только время, с датой или с днём недели.

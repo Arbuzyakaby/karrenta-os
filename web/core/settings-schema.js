@@ -207,7 +207,7 @@ export const SCHEMA = [
   bool('underlineLinks', false, 'accessibility', 'Подчёркивать ссылки'),
 
   // ——— Время и язык ———
-  choice('language', ['ru', 'en'], 'ru', 'time', 'Язык системы', { words: 'language english русский локализация язык', hint: 'Русский или English — применяется ко всей системе' }),
+  choice('language', ['ru', 'en', 'be', 'uk', 'es', 'tt'], 'ru', 'time', 'Язык системы', { words: 'language english русский белорусский беларуская украинский українська испанский español татарский татарча локализация язык', hint: 'Русский, English, Беларуская, Українська, Español, Татарча — применяется ко всей системе' }),
   choice('clockFormat', ['24', '12'], '24', 'time', 'Формат времени'),
   choice('clockZone', ['Europe/Minsk', 'local', 'UTC', 'Europe/Moscow', 'Europe/Kyiv', 'Asia/Almaty', 'Europe/London', 'America/New_York', 'Asia/Tokyo'], 'Europe/Minsk', 'time', 'Часовой пояс'),
   choice('dateStyle', ['long', 'short', 'numeric'], 'long', 'time', 'Формат даты', { words: 'число месяц' }),
@@ -547,7 +547,7 @@ export function exportSettingsJson(settings = {}) {
   }
   return {
     kind: 'karrenta-settings',
-    version: '6.1',
+    version: '6.2',
     exportedAt: new Date().toISOString(),
     count: Object.keys(payload).length,
     settings: payload,

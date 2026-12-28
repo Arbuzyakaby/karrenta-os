@@ -7,6 +7,7 @@ import { icon, esc } from '../ui/icons.js';
 import { designPicker, designs, valueLabel, themeChoices, group, looseGroup, quickPresetsGrid } from '../ui/customization.js';
 import { getModifiedCountBySection } from '../core/settings-schema.js';
 import { release } from '../core/release.js';
+import { translateText } from '../core/i18n.js';
 import { fileBytes, formatBytes } from './files/view.js';
 import { ensureSystemInfo, getSystemInfo, formatSystemTelemetry } from './about-modern.js';
 
@@ -55,7 +56,7 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
   const used = activeFilesList.reduce((sum, f) => sum + fileBytes(f), 0);
   const quota = 5 * 1024 * 1024;
   const pct = Math.min(100, Math.max(used ? 1.5 : 0, (used / quota) * 100));
-  const initial = esc(s.name?.[0] || 'Г');
+  const initial = esc(((s.name === 'Гость' ? translateText('Гость') : s.name) || 'Г')[0] || 'Г');
   const modCounts = getModifiedCountBySection(s);
   const totalMod = Object.values(modCounts).reduce((a, b) => a + b, 0);
 
@@ -91,7 +92,7 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
         ${quick}
       </section>
       ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg knt-theme-seg" role="radiogroup" aria-label="Тема">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}<span>${esc(name)}</span></button>`).join('')}</div>`)}
-      ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg knt-theme-seg" role="radiogroup" aria-label="Язык системы"><button role="radio" aria-checked="${(s.language || 'ru') === 'ru'}" class="${(s.language || 'ru') === 'ru' ? 'selected' : ''}" data-action="settings-lang" data-id="ru"><span>Русский</span></button><button role="radio" aria-checked="${s.language === 'en'}" class="${s.language === 'en' ? 'selected' : ''}" data-action="settings-lang" data-id="en"><span>English</span></button></div>`)}
+      ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg knt-theme-seg as-lang-seg" role="radiogroup" aria-label="Язык системы">${[['ru', 'Русский'], ['en', 'English'], ['be', 'Беларуская'], ['uk', 'Українська'], ['es', 'Español'], ['tt', 'Татарча']].map(([code, label]) => `<button type="button" data-no-i18n role="radio" aria-checked="${(s.language || 'ru') === code}" class="${(s.language || 'ru') === code ? 'selected' : ''}" data-action="settings-lang" data-id="${code}"><span>${label}</span></button>`).join('')}</div>`)}
       ${group('Рекомендуемые разделы', recs)}
       <button class="knt-storage-card" data-action="settings-section" data-id="storage">
         <div class="knt-storage-head">
@@ -136,7 +137,7 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
       ${quickTiles}
     </section>
     ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg mos-theme-seg" role="radiogroup" aria-label="Тема">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}<span>${esc(name)}</span></button>`).join('')}</div>`)}
-    ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg mos-theme-seg" role="radiogroup" aria-label="Язык системы"><button role="radio" aria-checked="${(s.language || 'ru') === 'ru'}" class="${(s.language || 'ru') === 'ru' ? 'selected' : ''}" data-action="settings-lang" data-id="ru"><span>Русский</span></button><button role="radio" aria-checked="${s.language === 'en'}" class="${s.language === 'en' ? 'selected' : ''}" data-action="settings-lang" data-id="en"><span>English</span></button></div>`)}
+    ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg mos-theme-seg as-lang-seg" role="radiogroup" aria-label="Язык системы">${[['ru', 'Русский'], ['en', 'English'], ['be', 'Беларуская'], ['uk', 'Українська'], ['es', 'Español'], ['tt', 'Татарча']].map(([code, label]) => `<button type="button" data-no-i18n role="radio" aria-checked="${(s.language || 'ru') === code}" class="${(s.language || 'ru') === code ? 'selected' : ''}" data-action="settings-lang" data-id="${code}"><span>${label}</span></button>`).join('')}</div>`)}
     <section class="mos-rec-section" aria-label="Рекомендуемые разделы">
       <h2>Рекомендуемые разделы</h2>
       <div class="mos-rec-grid">${recTiles}</div>
@@ -152,7 +153,7 @@ export function renderModernHome(design, s, { all, navIcon, activeFilesList, not
   </div>`;
 }
 
-export function renderSettingsModern(design, { api, s, section, query, rawQuery, title, content, listOpen, navGroups, navIcon }) {
+export function renderSettingsModern(design, { api, s, section, query, rawQuery, title, content, listOpen, navGroups, navIcon, scrolled = false }) {
   ensureSystemInfo('settings', api);
   const isKontur = design === 'material';
   const rootCls = isKontur ? 'knt-settings' : 'mos-settings';
@@ -173,7 +174,7 @@ export function renderSettingsModern(design, { api, s, section, query, rawQuery,
   return `<div class="as-settings ${rootCls} ${showCls}">
     <aside class="as-settings-side">
       <button class="as-profile ${section === 'personal' ? 'selected' : ''}" data-action="settings-section" data-id="personal">
-        <span class="avatar">${esc(s.name?.[0] || 'Г')}</span>
+        <span class="avatar">${esc(((s.name === 'Гость' ? translateText('Гость') : s.name) || 'Г')[0] || 'Г')}</span>
         <span><b>${esc(s.name)}</b><small>Личная учётная запись</small></span>
       </button>
       <div class="as-side-sticky">
@@ -188,11 +189,11 @@ export function renderSettingsModern(design, { api, s, section, query, rawQuery,
         ${nav}
       </nav>
     </aside>
-    <main class="as-settings-main settings-content" data-view="${esc(section)}">
+    <main class="as-settings-main settings-content${scrolled ? ' is-scrolled' : ''}" data-view="${esc(section)}">
       <header class="as-page-bar">
-        <button class="as-back" data-action="settings-list" aria-label="Все разделы">${icon('back')}</button>
+        <button type="button" class="as-back" data-action="settings-list" aria-label="Все разделы">${icon('back')}</button>
         <nav class="as-trail" aria-label="Расположение">
-          ${title ? `<button class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}
+          ${title ? `<button type="button" class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}
         </nav>
         ${totalMod > 0 && section !== 'changed' && !query ? `<button type="button" class="as-bar-mod-btn" data-action="settings-section" data-id="changed" title="Показать изменённые настройки">${icon('sliders')}<span>${totalMod}</span></button>` : ''}
       </header>

@@ -249,7 +249,7 @@
 }
 #desktop .mos-about-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 #desktop .mos-about-cta {
@@ -275,6 +275,7 @@
 #desktop .mos-about-cta.tone-blue { background: #245cce; }
 #desktop .mos-about-cta.tone-teal { background: #007369; }
 #desktop .mos-about-cta.tone-purple { background: #7345bc; }
+#desktop .mos-about-cta.tone-amber { background: #b74a10; color: #fff; }
 #desktop .mos-about-cta:hover {
   outline: 2px solid #ffffffa8;
   outline-offset: -2px;

@@ -4,6 +4,7 @@ import { apps } from '../ui/icons.js';
 import { normalizeAppearance, stylePresets } from '../ui/customization.js';
 import { SETTING, checkSetting, describeSettings, sectionKeys, DEFAULTS, SECTIONS } from '../core/settings-schema.js';
 import { scheduleAdd, scheduleList, scheduleCancel } from './schedule.js';
+import { formatDateTimeLocale } from '../core/i18n.js';
 
 const text = (value, max) => String(value ?? '').slice(0, max);
 const SECTION_NAMES = { ...SECTIONS, appearance: SECTIONS.personalization, material: SECTIONS.sky };
@@ -128,7 +129,7 @@ export async function runDesktopTool(api, name, args = {}) {
     return { label: preset.name, result: { preset: preset.id } };
   }
 
-  if (name === 'schedule_add') { const item = scheduleAdd(api, args); return { label: `${new Date(item.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${item.text.slice(0, 50)}`, result: item }; }
+  if (name === 'schedule_add') { const item = scheduleAdd(api, args); return { label: `${formatDateTimeLocale(new Date(item.at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, api.state.settings.language)} · ${item.text.slice(0, 50)}`, result: item }; }
   if (name === 'schedule_list') { const list = scheduleList(api); return { label: `${list.length} запланировано`, result: list }; }
   if (name === 'schedule_cancel') { const item = scheduleCancel(api, text(args.id, 40)); return { label: item.text.slice(0, 60), result: { id: item.id, cancelled: true } }; }
   return null;

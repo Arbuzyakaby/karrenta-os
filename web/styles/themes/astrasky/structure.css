@@ -12,7 +12,7 @@ a { color: inherit; }
 button { transition: background-color .15s, transform .2s, opacity .2s; }
 .desktop { background-color: var(--kos-surface-3); color: var(--ink); }
 .glass { border: 1px solid var(--kos-line); }
-.brand-symbol { font-family: 'Manrope', 'Segoe UI', sans-serif; font-size: 29px; line-height: 1; font-weight: 800; letter-spacing: -4px; }
+.brand-symbol { font-family: var(--user-font); font-size: 29px; line-height: 1; font-weight: 800; letter-spacing: -4px; }
 .desktop-intro { color: var(--kos-white); }
 .desktop-date { font-size: 12px; letter-spacing: .2px; font-weight: 500; }
 .desktop-date::first-letter { text-transform: uppercase; }
@@ -29,7 +29,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .desktop-shortcut:hover { background-color: var(--kos-hover); }
 .desktop-shortcut .app-icon { border-radius: calc(13px * var(--r-k)); }
 .desktop-signature { color: var(--as-ink); }
-.signature-mark { font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0; line-height: 1; }
+.signature-mark { font-family: var(--user-font); font-size: 16px; font-weight: 700; letter-spacing: 0; line-height: 1; }
 .desktop-signature > span:last-child { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; }
 .signature-version { opacity: 1; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .desktop-signature small { font-size: 9.5px; font-weight: 600; letter-spacing: .11em; }
@@ -67,7 +67,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .file-search > span { color: var(--muted); font-size: 15px; }
 .file-main { border-radius: calc(8px * var(--r-k)); }
 .window-notes .window-titlebar { background-color: var(--kos-surface-2); }
-.note-title { font-family: 'Manrope', 'Segoe UI', sans-serif; background-color: transparent; }
+.note-title { font-family: var(--user-font); background-color: transparent; }
 .note-body { background-color: transparent; scrollbar-width: thin; }
 .notes-sidebar { background-color: var(--kos-hover); }
 .notes-sidebar button { border-radius: calc(5px * var(--r-k)); }
@@ -102,7 +102,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .favorite-active { color: var(--kos-warm) !important; }
 .favorite-active .icon { fill: var(--muted); }
 .avatar { border-radius: 50%; background-color: var(--kos-surface-3); color: var(--kos-white); border: 1px solid var(--kos-line); font-size: 13px; }
-.settings-content > h1 { font-family: 'Manrope', sans-serif; font-size: 23px; font-weight: 600; letter-spacing: -.7px; }
+.settings-content > h1 { font-family: var(--user-font); font-size: 23px; font-weight: 600; letter-spacing: -.7px; }
 .settings-description { line-height: 1.8; }
 .settings-content > h2 { font-size: 11px; font-weight: 600; color: var(--muted); }
 .settings-row { border-bottom: 1px solid var(--line); }
@@ -118,7 +118,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .calc-keys button { background-color: var(--kos-surface-2); border: 1px solid var(--kos-line); border-radius: calc(9px * var(--r-k)); font-size: 18px; color: var(--muted); }
 .calc-keys button:hover { background-color: var(--kos-surface-2); }
 .calendar-heading p { font-size: 9px; }
-.calendar-heading h1 { font-size: 21px; font-family: 'Manrope', sans-serif; font-weight: 550; letter-spacing: -.6px; text-transform: capitalize; }
+.calendar-heading h1 { font-size: 21px; font-family: var(--user-font); font-weight: 550; letter-spacing: -.6px; text-transform: capitalize; }
 .calendar-heading .soft-button { font-size: 9px; }
 .calendar-day { border-radius: calc(8px * var(--r-k)); }
 .calendar-day.today { background-color: var(--kos-surface-3); color: var(--kos-white); }
@@ -172,7 +172,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .notification-card b { font-weight: 550; }
 .notification-card p { line-height: 1.8; }
 .notification-card button { font-size: 9px; color: var(--muted); }
-.today-date { font-family: 'Manrope', sans-serif; font-size: 19px; color: var(--muted); line-height: 1.6; }
+.today-date { font-family: var(--user-font); font-size: 19px; color: var(--muted); line-height: 1.6; }
 .quiet-message { font-size: 11px; color: var(--muted); line-height: 1.9; }
 .toast { background-color: var(--kos-surface-2); border-radius: calc(10px * var(--r-k)); font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .2s, transform .2s; }
 .toast.visible { opacity: 1; }
@@ -188,7 +188,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .lock-screen .primary-button { background-color: var(--kos-hover); border: 1px solid var(--kos-line); color: var(--kos-white); }
 .lock-screen .primary-button:hover { background-color: var(--kos-hover); }
 .lock-screen > p { font-size: 10px; opacity: .6; }
-.lock-brand { font-family: 'Manrope', sans-serif; font-size: 110px; font-weight: 800; letter-spacing: -15px; line-height: 1; }
+.lock-brand { font-family: var(--as-display); font-size: 110px; font-weight: 800; letter-spacing: -15px; line-height: 1; }
 .lock-screen h1 { font-size: 36px; font-weight: 450; letter-spacing: -1px; }
 .dark .popup { background-color: var(--kos-deep); }
 .dark .window, .dark .popup { border-color: var(--kos-line); }
@@ -308,7 +308,7 @@ button { transition: background-color .15s, transform .2s, opacity .2s; }
 .notification-card { border-radius: 0; background-color: transparent; border-top: 1px solid var(--line); }
 .notification-card>.icon { color: var(--muted); }
 .notification-card small { color: var(--muted); font-size: 10px; }
-.browser-handoff h1 { font: 600 27px 'Manrope','Segoe UI',sans-serif; letter-spacing: -.8px; }
+.browser-handoff h1 { font: 600 27px var(--user-font); letter-spacing: -.8px; }
 .browser-handoff p { color: var(--muted); line-height: 1.8; }
 .browser-handoff small { font-size: 11px; color: var(--muted); line-height: 1.6; }
 .browser-library>div>button { border-bottom: 1px solid var(--line); }
@@ -431,7 +431,7 @@ body.app-dragging #overlays { opacity: 0; }
 .primary-button, .toggle.on, .task-check[aria-checked="true"] { background-color: var(--user-accent,var(--kos-surface-3)); }
 .primary-button, .task-check[aria-checked="true"] { color: var(--on-accent,var(--kos-white)); }
 input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visible { outline-color: var(--user-accent,var(--kos-line)); }
-.desktop[data-clock-style="sans"] .desktop-clock { font-family: 'Manrope','Segoe UI',sans-serif; font-size: clamp(60px,calc(6vw / var(--ui-scale, 1)),92px); letter-spacing: -5px; font-weight: 400; }
+.desktop[data-clock-style="sans"] .desktop-clock { font-family: var(--user-font); font-size: clamp(60px,calc(6vw / var(--ui-scale, 1)),92px); letter-spacing: -5px; font-weight: 400; }
 .desktop[data-clock-style="mono"] .desktop-clock { font-family: 'Cascadia Mono','Consolas',monospace; font-size: clamp(58px,calc(6vw / var(--ui-scale, 1)),92px); letter-spacing: -6px; }
 .desktop-shortcuts { scrollbar-width: none; }
 .window-app-label, .sidebar-link, .soft-button, .primary-button, .launcher-app { font-size: calc(12px * var(--text-size,1)); }
@@ -616,7 +616,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, :focus-visibl
 #desktop.dark .app-empty h2 { color: var(--ink); }
 #desktop.dark .toast, #desktop.dark .app-dialog { background-color: var(--kos-deep); color: var(--ink); border-color: var(--kos-line); }
 #desktop.dark .desktop-shortcuts :is(button, a) { color: var(--ink); }
-.settings-page > h1 { font-family: 'Manrope', 'Segoe UI Variable', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -.8px; color: var(--t-text); }
+.settings-page > h1 { font-family: var(--user-font); font-size: 28px; font-weight: 700; letter-spacing: -.8px; color: var(--t-text); }
 .settings-page .settings-description { font-size: 13px; color: var(--t-soft); line-height: 1.6; }
 .settings-page > h2, .custom-section > h2 { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--t-soft); }
 .settings-card, .custom-section { border: 1px solid var(--t-card-line); border-radius: calc(14px * var(--r-k)); }

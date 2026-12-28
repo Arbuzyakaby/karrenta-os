@@ -1,4 +1,5 @@
 import { esc, icon } from '../ui/icons.js';
+import { formatDateLocale } from '../core/i18n.js';
 
 const SUGGESTION_TONES = ['t0', 't1', 't2', 't3'];
 
@@ -14,7 +15,7 @@ export function renderAgentModern(design, ctx) {
 
   const chats = s.chats.map(c => {
     const active = c.id === chat.id;
-    const date = new Date(c.updated).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    const date = formatDateLocale(new Date(c.updated), { day: 'numeric', month: 'short' });
     return `<div class="${p}-chat-row ${active ? 'selected' : ''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}" aria-current="${active ? 'true' : 'false'}"><b>${esc(c.title)}</b><small>${esc(date)}</small></button><button type="button" class="${p}-chat-del" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат ${esc(c.title)}">${icon('close')}</button></div>`;
   }).join('');
 

@@ -28,6 +28,7 @@ const closed = [],
   commands = [];
 const fileMime = 'application/x-karrenta-file',
   shelfMime = 'application/x-kos-shelf';
+const targetEl = (e) => (e?.target instanceof Element ? e.target : e?.target?.parentElement || null);
 
 let shelfFilter = 'all',
   shelfQuery = '';
@@ -382,17 +383,20 @@ function wireTransfers() {
   edge.className = 'an-edge';
   edge.innerHTML = `${icon('explorer')}<b>На Полку</b><small>Отпустите здесь</small>`;
   document.getElementById('desktop').append(edge);
-  const target = (e) =>
-    e.target.closest('.an-edge')
+  const target = (e) => {
+    const el = targetEl(e);
+    if (!el) return null;
+    return el.closest('.an-edge')
       ? 'shelf'
-      : e.target.closest('[data-dock-app]')?.dataset.dockApp ||
-        e.target.closest('.window-shelf,.window-notes,.window-agent,.window-ide,.window-paint')?.dataset.app;
+      : el.closest('[data-dock-app]')?.dataset.dockApp ||
+        el.closest('.window-shelf,.window-notes,.window-agent,.window-ide,.window-paint')?.dataset.app;
+  };
   const canDrop = (e) => [fileMime, shelfMime, 'text/plain'].some((t) => e.dataTransfer.types.includes(t));
   document.addEventListener(
     'dragstart',
     (e) => {
       const d = e.dataTransfer,
-        t = e.target.closest(
+        t = targetEl(e)?.closest(
           '[data-an-item],[data-action="gallery-select"],[data-action="gallery-pick"],[data-action="calendar-event-edit"]',
         );
       if (!t) return;
@@ -412,7 +416,7 @@ function wireTransfers() {
       }
       if (!canDrop(e)) return;
       edge.classList.toggle('show', e.clientX > innerWidth - 116);
-      edge.classList.toggle('hot', Boolean(e.target.closest('.an-edge')));
+      edge.classList.toggle('hot', Boolean(targetEl(e)?.closest('.an-edge')));
       if (target(e)) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
@@ -428,7 +432,7 @@ function wireTransfers() {
     (e) => {
       edge.classList.remove('show', 'hot');
       const ev = api.state.events.find((x) => x.id === e.dataTransfer.getData('application/x-kos-event'));
-      if (ev && !e.target.closest('.window')) {
+      if (ev && !targetEl(e)?.closest('.window')) {
         e.preventDefault();
         const f = api.fs.createNote(ev.title, ev.date + ' ' + ev.time + '\n' + ev.title);
         api.state.settings.desktopFiles.push(f.fileId);
@@ -439,7 +443,7 @@ function wireTransfers() {
       const dest = target(e);
       if (!dest || !canDrop(e)) return;
       if (
-        e.target.closest('input,textarea') &&
+        targetEl(e)?.closest('input,textarea') &&
         !e.dataTransfer.types.includes(fileMime) &&
         !e.dataTransfer.types.includes(shelfMime)
       )
@@ -452,7 +456,7 @@ function wireTransfers() {
     true,
   );
   document.addEventListener('copy', (e) => {
-    if (!db().clipHistory || e.target.type === 'password') return;
+    if (!db().clipHistory || e.target?.type === 'password') return;
     const t = selection();
     if (t) add(t);
   });
@@ -510,7 +514,7 @@ function fileKeys(e) {
       `<div class="an-flex an-meta-chips">${meta}</div>${safeImage(f.src) ? `<img src="${esc(f.src)}" alt="">` : `<pre>${esc(f.content || (f.type === 'folder' ? 'Папка KNFS 2' : 'Пустой файл'))}</pre>`}<div class="an-flex">${btn('shelf', 'На Полку', '', false, { glyph: 'explorer', variant: 'primary' })}${COLOR_TAGS.map((n, i) => `<button type="button" class="an-btn an-mark-btn" data-an="mark" data-value="${i}" aria-pressed="${(f.colorTag || 0) === i}">${i ? `<i class="an-dot" style="background:${COLOR_HEX[i]}"></i>` : ''}<span>${n || 'Без метки'}</span></button>`).join('')}</div>`,
     );
     el.onclick = (ev) => {
-      const b = ev.target.closest('[data-an]');
+      const b = targetEl(ev)?.closest('[data-an]');
       if (!b) return;
       for (const x of files)
         if (b.dataset.an === 'shelf') add('', x.id);
@@ -545,7 +549,7 @@ function hoverDock() {
   document.getElementById('desktop').append(peek);
   let delay;
   document.getElementById('dock').addEventListener('pointerover', (e) => {
-    const b = e.target.closest('[data-dock-app]');
+    const b = targetEl(e)?.closest('[data-dock-app]');
     if (!b) return;
     clearTimeout(delay);
     delay = setTimeout(() => {
@@ -602,7 +606,7 @@ function hoverDock() {
   });
   let hide;
   document.addEventListener('pointermove', (e) => {
-    if (e.target.closest('#dock,.an-peek')) {
+    if (targetEl(e)?.closest('#dock,.an-peek')) {
       clearTimeout(hide);
       hide = null;
       return;
@@ -680,17 +684,20 @@ export function wireShell() {
       if (
         windows.get(focused)?.app === 'files' &&
         !overlay &&
-        !e.target.closest('input,textarea,[contenteditable]')
+        !targetEl(e)?.closest('input,textarea,[contenteditable]')
       )
         fileKeys(e);
     },
     true,
   );
   document.addEventListener('input', (e) => {
-    if (e.target.dataset.winAlpha) windows.get(e.target.dataset.winAlpha).el.style.opacity = e.target.value / 100;
+    const id = targetEl(e)?.dataset?.winAlpha;
+    if (!id) return;
+    const w = windows.get(id);
+    if (w?.el) w.el.style.opacity = e.target.value / 100;
   });
   document.addEventListener('dblclick', (e) => {
-    if (e.target.closest('[data-release-version],.version-badge,.window-about')) {
+    if (targetEl(e)?.closest('[data-release-version],.version-badge,.window-about')) {
       api.open('museum', { page: 'collection' });
       const logos = document.querySelectorAll('.an-museum .an-emblem-pair img');
       logos.forEach((el, i) =>
@@ -705,12 +712,15 @@ export function wireShell() {
     }
   });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
+    const b = targetEl(e)?.closest('button');
     if (!b) return;
     const k = b.dataset;
-    if (k.imageToPaint) paintUrl(b.closest('form').querySelector('[name=url]').value);
+    if (k.imageToPaint) {
+      const urlInput = b.closest('form')?.querySelector('[name=url]');
+      if (urlInput) paintUrl(urlInput.value);
+    }
     if (k.pinwin) {
-      windows.get(k.pinwin)?.el.classList.toggle('an-pinned');
+      windows.get(k.pinwin)?.el?.classList.toggle('an-pinned');
       closeOverlay();
     }
     if (k.anCommand) {
@@ -722,7 +732,7 @@ export function wireShell() {
       if (!f) return;
       const el = modal(f.name, `<div class="an-flex">${f.apps.map((id) => open(id)).join('')}</div>`);
       el.onclick = (ev) => {
-        if (ev.target.closest('[data-open]')) el.close();
+        if (targetEl(ev)?.closest('[data-open]')) el.close();
       };
     }
     if (k.snooze) {
@@ -760,8 +770,9 @@ export function wireShell() {
         .catch((err) => api.toast(err.message));
   });
   document.addEventListener('change', (e) => {
-    if (['from', 'to'].includes(e.target.dataset.dnd)) {
-      db()[e.target.dataset.dnd] = e.target.value;
+    const dnd = targetEl(e)?.dataset?.dnd;
+    if (['from', 'to'].includes(dnd)) {
+      db()[dnd] = e.target.value;
       api.persist();
     }
   });

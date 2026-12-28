@@ -1,5 +1,6 @@
 import { api, ui, changed } from './extras-shared.js';
 import { esc, icon } from '../ui/icons.js';
+import { formatDateLocale } from '../core/i18n.js';
 import { skyEmpty } from '../ui/empty.js';
 import { renderTasksModern } from './tasks-modern.js';
 
@@ -18,7 +19,7 @@ export function renderTasks() {
   const open=all.filter(t=>!t.done).sort(order),done=all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const groups=[['today','Сегодня','sun',open.filter(t=>t.due&&t.due<=today)],['later','Позже','calendar',open.filter(t=>t.due&&t.due>today)],['someday','Когда-нибудь','cloud',open.filter(t=>!t.due)]].filter(g=>g[3].length);
   const {doneToday,left,percent}=dayProgress(all,today),overdue=open.filter(t=>t.due&&t.due<today).length;
-  const when=t=>t.due?(t.due===today?'Сегодня':t.due===tomorrow?'Завтра':t.due<today?'Просрочено · '+new Date(t.due+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):new Date(t.due+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})):'';
+  const when=t=>t.due?(t.due===today?'Сегодня':t.due===tomorrow?'Завтра':t.due<today?'Просрочено · '+formatDateLocale(new Date(t.due+'T12:00:00'),{day:'numeric',month:'long'}):formatDateLocale(new Date(t.due+'T12:00:00'),{day:'numeric',month:'long'})):'';
   const design=api.state.settings?.design;
   if(design==='mosaic'||design==='material'){
     const priorityCount=open.filter(t=>t.priority).length;

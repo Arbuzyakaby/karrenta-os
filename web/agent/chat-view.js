@@ -1,4 +1,5 @@
 import { esc, icon } from '../ui/icons.js';
+import { formatDateLocale } from '../core/i18n.js';
 import { ui, api } from '../apps/extras-shared.js';
 import { prefs, agentConfig, agentStore, agentChat, loadAgentConfig } from './chat.js';
 import { agentMemory } from './system.js';
@@ -67,7 +68,7 @@ export function renderAgent() {
       filePath:id=>api.fs.path(id),
     });
   }
-  const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(new Date(c.updated).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
+  const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(formatDateLocale(new Date(c.updated),{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
   const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
   // Подряд идущие действия собираются в одну раскрывающуюся группу, как журнал шагов.
   const actionRow=m=>`<li class="agent-step ${m.ok?'':'failed'}"><span class="agent-step-icon">${icon(m.ok?agentToolIcon(m.tool||''):'close')}</span><span class="agent-step-text">${esc(m.text)}</span>${m.fileId?`<button type="button" class="agent-step-open" data-open-file="${esc(m.fileId)}" aria-label="Открыть файл">${icon('external')}</button>`:''}</li>`;

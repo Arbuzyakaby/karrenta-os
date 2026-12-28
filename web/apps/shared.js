@@ -1,6 +1,7 @@
 import { release } from '../core/release.js';
 import { esc } from '../ui/icons.js';
 import { normalizeAppearance } from '../ui/customization.js';
+import { formatDateLocale } from '../core/i18n.js';
 
 export let api;
 export function setApi(value) { api = value; }
@@ -64,7 +65,7 @@ export const local = {
   update: {checking:false,message:'',available:false},
 };
 export const activeFiles = () => api.state.files.filter(f => !f.deleted);
-export const formatDate = (stamp) => new Date(stamp).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+export const formatDate = (stamp) => formatDateLocale(new Date(stamp), { day: 'numeric', month: 'long' });
 export const formatTime = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const objects = n => `${n} ${n % 100 >= 11 && n % 100 <= 14 ? 'объектов' : n % 10 === 1 ? 'объект' : n % 10 >= 2 && n % 10 <= 4 ? 'объекта' : 'объектов'}`;
 export function download(name, content, type = 'text/plain;charset=utf-8') {

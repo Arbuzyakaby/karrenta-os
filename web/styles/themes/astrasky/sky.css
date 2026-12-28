@@ -2,8 +2,10 @@
    Слой .as-sky создаёт system/sky.js; анимации только transform/opacity и останавливаются при «Без движения». */
 #desktop::before {
   background: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/dawn.svg')) var(--wallpaper-position, center) / var(--wallpaper-fit, cover) no-repeat, var(--kos-bg);
-  filter: blur(var(--wallpaper-blur, 0px)) brightness(var(--wall-bright, 1)) saturate(var(--wall-sat, 1));
   transition: filter .7s var(--ease), opacity .5s;
+}
+#desktop[data-wall-filter="true"]::before {
+  filter: blur(var(--wallpaper-blur, 0px)) brightness(var(--wall-bright, 1)) saturate(var(--wall-sat, 1));
 }
 #desktop[data-wallpaper="dawn"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/dawn.svg')); }
 #desktop[data-wallpaper="zenith"]::before { background-image: var(--wallpaper-image, url('../../../assets/wallpapers/astrasky/zenith.svg')); }
@@ -20,7 +22,7 @@
 #desktop[data-wallpaper="daycycle"][data-daypart="night"]::before { background-image: url('../../../assets/wallpapers/astrasky/aurora.svg'); }
 /* Тёмная тема на светлых обоях: небо темнеет к вечеру, но узнаётся */
 #desktop.dark:is([data-wallpaper="dawn"], [data-wallpaper="zenith"], [data-wallpaper="cirrus"], [data-wallpaper="sand"], [data-wallpaper="altitude"])::before {
-  filter: blur(var(--wallpaper-blur, 0px)) brightness(calc(var(--wall-bright, 1) * .38)) saturate(1.3) hue-rotate(8deg);
+  filter: blur(var(--wallpaper-blur, 0px)) brightness(calc(var(--wall-bright, 1) * .38)) saturate(calc(var(--wall-sat, 1) * 1.3)) hue-rotate(8deg);
 }
 /* Затемнение и тонировка обоев под окнами */
 #desktop .as-wall-tint { background: var(--wall-tint, transparent); opacity: var(--wall-tint-strength, 0); transition: opacity .5s; }
@@ -65,7 +67,7 @@
 #desktop .as-meteor { border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95)); opacity: 0; filter: drop-shadow(0 0 4px rgba(200, 220, 255, .9)); }
 #desktop .as-meteor.go { animation: as-meteor 1.1s cubic-bezier(.3, .6, .4, 1) forwards; }
 @keyframes as-meteor { 0% { opacity: 0; transform: rotate(-24deg) translate3d(0, 0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translate3d(-420px, 0, 0); } }
-#desktop.no-motion .as-sky *, #desktop.tab-hidden .as-sky * { animation-play-state: paused !important; }
+#desktop.no-motion .as-sky *, #desktop.tab-hidden .as-sky *, #desktop.is-dragging .as-sky *, #desktop.is-resizing .as-sky * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   #desktop .as-sky * { animation: none !important; }
 }

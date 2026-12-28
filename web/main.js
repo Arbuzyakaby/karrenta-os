@@ -22,29 +22,34 @@ import { initCornerDrop, initHotCorners } from './system/corner-drop.js';
 import { initEffects } from './system/effects.js';
 import { initTelemetry } from './system/telemetry.js';
 
+const targetEl = e => (e?.target instanceof Element ? e.target : e?.target?.parentElement || null);
+
 document.addEventListener('click', e => {
-  const panel=e.target.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
-  const arrange=e.target.closest('[data-arrange]');if(arrange){snapWindow(arrange.dataset.app,arrange.dataset.arrange);return;}
-  const restore=e.target.closest('[data-restore-window]');if(restore){closeOverlay();focusWindow(restore.dataset.restoreWindow);return;}
-  const ask=e.target.closest('[data-launcher-ask]');if(ask){askAgent(ask.dataset.launcherAsk);return;}
-  const note=e.target.closest('[data-search-note]');if(note){openApp('notes',{noteId:note.dataset.searchNote});return;}
-  const file=e.target.closest('[data-search-file]');if(file){closeOverlay();openApp('files');openFile(file.dataset.searchFile);return;}
-  const pin = e.target.closest('[data-pin-desktop]');
+  const el = targetEl(e);
+  if (!el) return;
+  const panel=el.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
+  const arrange=el.closest('[data-arrange]');if(arrange){snapWindow(arrange.dataset.app,arrange.dataset.arrange);return;}
+  const restore=el.closest('[data-restore-window]');if(restore){closeOverlay();focusWindow(restore.dataset.restoreWindow);return;}
+  const ask=el.closest('[data-launcher-ask]');if(ask){askAgent(ask.dataset.launcherAsk);return;}
+  const note=el.closest('[data-search-note]');if(note){openApp('notes',{noteId:note.dataset.searchNote});return;}
+  const file=el.closest('[data-search-file]');if(file){closeOverlay();openApp('files');openFile(file.dataset.searchFile);return;}
+  const pin = el.closest('[data-pin-desktop]');
   if (pin) { pinDesktopApp(pin.dataset.pinDesktop); closeOverlay(); return; }
-  const menu = e.target.closest('[data-shortcut-menu]');
+  const menu = el.closest('[data-shortcut-menu]');
   if (menu) { shortcutMenu(menu.dataset.shortcutMenu); return; }
-  const openFileShortcut = e.target.closest('[data-open-file]');
+  const openFileShortcut = el.closest('[data-open-file]');
   if (openFileShortcut) { openApp('files'); openFile(openFileShortcut.dataset.openFile); return; }
-  const open = e.target.closest('[data-open]');
+  const open = el.closest('[data-open]');
   if (open) {
     const id = open.dataset.open;
     if (open.closest('#dock')) { dockOpen(id, e.shiftKey); return; }
     openApp(id, open.dataset.noteWindows ? { noteId: open.dataset.noteWindows } : open.dataset.settingsSection ? { section: open.dataset.settingsSection } : {});
     return;
   }
-  const shell = e.target.closest('[data-shell]')?.dataset.shell;
+  const shellEl = el.closest('[data-shell]');
+  const shell = shellEl?.dataset.shell;
   if (shell === 'dismiss') closeOverlay();
-  if (shell === 'system') showSystem(e.target.closest('[data-shell]'));
+  if (shell === 'system') showSystem(shellEl);
   if (shell === 'ask') askAgent();
   if (shell === 'launcher' || shell === 'search') showLauncher(shell === 'search');
   if (shell === 'controls') showControls();
@@ -62,7 +67,7 @@ document.addEventListener('click', e => {
     const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     p?.catch(() => toast('Полноэкранный режим недоступен в этом окне'));
   }
-  const toggle = e.target.closest('[data-setting-toggle]')?.dataset.settingToggle;
+  const toggle = el.closest('[data-setting-toggle]')?.dataset.settingToggle;
   if (toggle) { state.settings[toggle] = !state.settings[toggle]; if (toggle === 'dark') state.settings.theme = state.settings.dark ? 'dark' : 'light'; persist(); applySettings(); setOverlay(null); showControls(); refresh('settings'); }
 });
 // Быстрый вопрос агенту из трея, капли или Ctrl+Alt+A: с текстом — сразу отправить, без текста — открыть поле ввода.
@@ -84,12 +89,12 @@ function dockOpen(id, newWindow) {
   else if (state.settings.dockClick !== 'focus') minimizeWindow(focused);
 }
 document.addEventListener('auxclick', e => {
-  const open = e.button === 1 && e.target.closest('#dock [data-open]');
+  const open = e.button === 1 && targetEl(e)?.closest('#dock [data-open]');
   if (open && MULTI.has(open.dataset.open)) { e.preventDefault(); openApp(open.dataset.open, { newWindow: true }); }
 });
 let rangeFrame = 0, rangeSave = 0;
 document.addEventListener('input', e => {
-  const key = e.target.dataset.systemRange;
+  const key = targetEl(e)?.dataset?.systemRange;
   // Яркость и громкость в Центре управления: применяем раз за кадр, сохраняем после паузы — ползунок не отстаёт.
   if (key) { const val = Number(e.target.value); state.settings[key] = val; if (!rangeFrame) rangeFrame = requestAnimationFrame(() => { rangeFrame = 0; if (!applySliderFast(key, state.settings[key])) applySettings(); }); clearTimeout(rangeSave); rangeSave = setTimeout(persist, 450); }
 });
@@ -148,7 +153,7 @@ const rememberWindows=()=>{state.windowInstances=windowSnapshot();persist();};
 addEventListener('pagehide',()=>{rememberWindows();checkpoint();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberWindows();});
 document.addEventListener('dragstart', e => {
-  const app = e.target.closest?.('[data-drag-app]');
+  const app = targetEl(e)?.closest('[data-drag-app]');
   if (!app) return;
   e.dataTransfer.setData('application/x-karrenta-app', app.dataset.dragApp);
   e.dataTransfer.effectAllowed = 'copy';
@@ -157,7 +162,7 @@ document.addEventListener('dragstart', e => {
 document.addEventListener('dragover', e => {
   if (!dragKind(e)) return;
   // Приложение, брошенное на Dock, закрепляется в нём.
-  const onDock=dragKind(e)==='application/x-karrenta-app'&&e.target.closest?.('#dock');$('#dock').classList.toggle('kd-drop',Boolean(onDock));
+  const onDock=dragKind(e)==='application/x-karrenta-app'&&targetEl(e)?.closest('#dock');$('#dock').classList.toggle('kd-drop',Boolean(onDock));
   if(onDock){e.preventDefault();e.dataTransfer.dropEffect='copy';desktop.classList.remove('drop-ready');return;}
   if (desktopDropZone(e)) { e.preventDefault(); e.dataTransfer.dropEffect = e.shiftKey && dragKind(e)==='application/x-karrenta-file'?'move':'copy'; desktop.classList.add('drop-ready'); }
   else desktop.classList.remove('drop-ready');
@@ -168,7 +173,7 @@ document.addEventListener('drop', e => {
   if (!kind) return;
   document.body.classList.remove('app-dragging');
   desktop.classList.remove('drop-ready');$('#dock').classList.remove('kd-drop');
-  if(kind==='application/x-karrenta-app'&&e.target.closest?.('#dock')){e.preventDefault();const id=e.dataTransfer.getData(kind);if(apps[id]&&id!=='trash'){if(state.settings.pinnedApps.includes(id))toast('Уже в Dock');else{panelAction('pin:'+id);toast(apps[id].title+' теперь в Dock');}}if(overlay==='launcher')closeOverlay();return;}
+  if(kind==='application/x-karrenta-app'&&targetEl(e)?.closest('#dock')){e.preventDefault();const id=e.dataTransfer.getData(kind);if(apps[id]&&id!=='trash'){if(state.settings.pinnedApps.includes(id))toast('Уже в Dock');else{panelAction('pin:'+id);toast(apps[id].title+' теперь в Dock');}}if(overlay==='launcher')closeOverlay();return;}
   if (!desktopDropZone(e)) return;
   e.preventDefault();
   if (addToDesktop(kind, e.dataTransfer,e.shiftKey) && overlay === 'launcher') closeOverlay();
