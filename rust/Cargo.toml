@@ -1,6 +1,6 @@
 [package]
 name = "karrenta-server"
-version = "7.3.1"
+version = "7.3.2"
 edition = "2021"
 description = "Native Rust server, Windows Desktop App (WebView2), Windows Bridge, and AI Agent backend for KarrentaOS"
 
@@ -64,6 +64,7 @@ tempfile = "3"
 tower = { version = "0.5", features = ["util"] }
 
 [profile.release]
-opt-level = 3
+opt-level = "s"
 lto = "thin"
 codegen-units = 1
+strip = true

@@ -104,6 +104,7 @@ async function handleClick(id, e, root) {
   const extra=e.target.closest('[data-extra]');
   if(extra){await extraClick(extra.dataset.extra,extra.dataset.id,root);return;}
   if(e.target.closest('[data-agent-settings-link]')){api.open('settings',{section:'agent'});return;}
+  if (id === 'files' && await filesClick(e)) return;
   const target = e.target.closest('[data-action]'); if (!target) return;
   const action = target.dataset.action, key = target.dataset.id;
   if (terminalClick(action, key, root)) return;
@@ -113,7 +114,6 @@ async function handleClick(id, e, root) {
   if(action==='agent-history-clear'){if(confirm(translateText('Удалить все чаты агента? Файлы и заметки сохранятся.'))){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
   const file = api.state.files.find(f => f.id === key);
   await settingsClick(id, e, root, action, key, file);
-  filesClick(id, e, root, action, key, file);
   notesClick(id, e, root, action, key, file);
   browserClick(id, e, root, action, key, file);
   galleryClick(id, e, root, action, key, file);
@@ -205,7 +205,7 @@ export function bindApp(id, root, winId = id) {
   });
   // Assign handlers instead of accumulating listeners when a window is refreshed.
   root.onclick = e => { here(); handleClick(id, e, root).catch(error => api.toast(error.message||'Не удалось выполнить действие')); };
-  if (id === 'files') bindFiles(root, here);
+  if (id === 'files') bindFiles(root);
   root.oninput = e => {
     here();
     if(e.target.hasAttribute('data-agent-access')) { sessionStorage.setItem('karrenta-agent-access',e.target.value.trim()); return; }

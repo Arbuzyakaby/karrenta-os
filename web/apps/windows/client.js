@@ -1,12 +1,10 @@
 // Мост с Windows 3.7: подключение, живые события, очередь передач и разбор того, что перетащили на шар.
 // Модуль не рисует интерфейс: окно моста и мини-орб подписываются на bridgeEvents и перерисовываются сами.
+import { canImport, readImport } from '../files/import.js';
 import { api, ui } from '../extras-shared.js';
 
 export const bridgeEvents = new EventTarget();
-const KNFS_MAX = 2 * 1024 * 1024;
 const TEXT_MAX = 100000;
-const KNFS_TEXT = /\.(txt|md|json|csv|js|mjs|py|css|html|log|xml|ya?ml|ts|ini)$/i;
-const KNFS_IMAGE = /\.(png|jpe?g|webp|gif|bmp)$/i;
 let token = '', events = null, retry = 0, retryTimer = 0;
 const w = () => ui.windows;
 let changeQueued = false;
@@ -146,12 +144,10 @@ async function sendKnfs(ids, target) {
 // Файл из Проводника, брошенный на шар: небольшой текст или картинка попадают в KNFS, остальное — в общую папку.
 async function takeFromWindows(file, target) {
   if (target.kind === 'device') return sendBlob(file, file.name, target);
-  const fits = file.size <= KNFS_MAX && (KNFS_TEXT.test(file.name) || KNFS_IMAGE.test(file.name));
-  if (!fits) return sendBlob(file, file.name, target);
+  if (!canImport(file)) return sendBlob(file, file.name, target);
   const t = track(file.name, file.size, { kind: 'knfs' });
   try {
-    const image = KNFS_IMAGE.test(file.name);
-    const item = { name: file.name, type: image ? 'image' : 'text', ...(image ? { src: await new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result); r.onerror = no; r.readAsDataURL(file); }) } : { content: await file.text() }) };
+    const item = await readImport(file);
     const saved = api.fs.importFile(item, 'downloads'); api.persist();
     t.saved = saved.name; finish(t, 'done'); api.refresh('files'); api.refresh('gallery');
     return saved;

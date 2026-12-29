@@ -16,6 +16,7 @@ if (packed.version !== manifest.version || packed.build !== manifest.build ||
     entry('web/core/release.js').replaceAll('\r\n','\n') !== readFileSync(new URL('web/core/release.js',root),'utf8').replaceAll('\r\n','\n'))
   throw new Error('Windows ZIP version or build ID differs from the web release');
 for (const name of [
+  'Start-Karrenta.cmd', 'web/apps/index.js', 'web/apps/files/index.js', 'web/apps/files/import.js',
   'web/system/widgets.js','web/vendor/zip.js',
   'web/apps/paint/studio.js', 'web/apps/files/catalog.js', 'web/apps/files/mosaic.js',
   'web/apps/notes-modern.js', 'web/apps/notes-engine.js', 'web/apps/tasks-modern.js', 'web/apps/calendar-modern.js',

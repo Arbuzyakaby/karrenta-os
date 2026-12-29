@@ -5,7 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 export async function verifyDesktop(base, profile) {
   const binary = process.env.KARRENTA_TEST_BROWSER || join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe');
-  const browser = spawn(binary,['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,base],
+  const browser = spawn(binary,['--headless','--window-size=1600,950','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,base],
     {stdio:'ignore',windowsHide:true});
   let socket, launchError;
   browser.on('error',error=>{launchError=error;});
@@ -24,7 +24,19 @@ export async function verifyDesktop(base, profile) {
     if (!target) throw new Error('Packaged desktop URL did not open');
     socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{socket.onopen=resolve; socket.onerror=reject;});
-    const expression = '!!document.querySelector("#dock [data-open]") && !!document.querySelector(\'.window[data-win="files"] .app-content [data-file-id]\')';
+    socket.send(JSON.stringify({id:2,method:'Page.navigate',params:{url:base+'/'}}));
+    const expression = `(() => {
+      const root = document.querySelector('.window[data-win="files"] .app-content');
+      if (!root?.querySelector('[data-fx-item="docs"]') || !document.querySelector('#dock [data-open]')) return false;
+      const click = cmd => root.querySelector('[data-fx="' + cmd + '"]')?.click();
+      click('knfs-open:docs');
+      const file = root.querySelector('[data-fx-item="readme"]');
+      if (!file) return false;
+      file.click();
+      if (!root.querySelector('[data-fx-item="readme"][aria-selected="true"]')) return false;
+      click('back');
+      return !!root.querySelector('[data-fx-item="docs"]');
+    })()`;
     while (Date.now()<limit) {
       const result = new Promise((resolve,reject)=>{
         const timeout=setTimeout(()=>reject(new Error('Browser did not respond')),3000);
@@ -34,7 +46,7 @@ export async function verifyDesktop(base, profile) {
       if (await result) return;
       await delay(100);
     }
-    throw new Error('Packaged desktop did not render Files or Dock');
+    throw new Error('Packaged desktop failed Dock or Explorer navigation and selection checks');
   } finally {
     socket?.close();
     if (browser.pid && browser.exitCode===null) execFileSync('taskkill',['/pid',String(browser.pid),'/t','/f'],{windowsHide:true,stdio:'ignore'});

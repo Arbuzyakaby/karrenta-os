@@ -3,6 +3,7 @@
 import { activeFiles, api, local, download, currentWindow } from '../shared.js';
 import { esc, icon, fileArt, driveArt, fileKind } from '../../ui/icons.js';
 import { formatBytes, fileBytes, typeLabel, dateLabel, itemsLabel } from './view.js';
+import { readImport } from './import.js';
 import { imageFiles } from '../gallery.js';
 
 // ————— Состояние нативного Rust-движка Проводника —————
@@ -129,7 +130,7 @@ function ensureView(view) {
   if (typeof view.query !== 'string') view.query = '';
   if (!Array.isArray(view.selected)) view.selected = [];
   if (typeof view.inspector !== 'boolean') view.inspector = true;
-  if (!Array.isArray(view.history) || !view.history.length) {
+  if (!Array.isArray(view.history) || !view.history.length || typeof view.history[0] === 'string') {
     view.history = [{ mode: view.mode, folder: view.folder, rustPath: view.rustPath }];
     view.pos = 0;
   }
@@ -143,11 +144,23 @@ function ensureView(view) {
 
 function syncTab(view) {
   view.tabs[view.tab] = {
+    history: view.history, pos: view.pos,
     mode: view.mode,
     folder: view.folder,
     rustPath: view.rustPath,
     query: view.query || '',
   };
+}
+
+function activateTab(view, index) {
+  view.tab = index;
+  const tab = view.tabs[index];
+  const { mode = 'knfs', folder = 'home', rustPath = '', query = '', pos = 0 } = tab;
+  Object.assign(view, { mode, folder, rustPath, query, pos,
+    history: tab.history || [{ mode, folder, rustPath }],
+    selected: [], renaming: null, editingPath: false });
+  if (mode === 'rust') loadRustDir(rustPath, view);
+  api.refresh('files');
 }
 
 function pushLocation(view, next) {
@@ -578,6 +591,21 @@ async function openRustItem(path) {
 }
 
 // ————— Операции CRUD (Rust + KNFS 2) —————
+function pickFiles(folder) {
+  const input = document.querySelector('#file-upload');
+  input.value = '';
+  input.onchange = async () => {
+    for (const file of [...input.files]) {
+      try {
+        api.fs.importFile(await readImport(file), folder);
+        api.persist();
+      } catch (error) { api.toast(error.message); }
+    }
+    refreshAll();
+  };
+  input.click();
+}
+
 async function doMkdir(view) {
   const name = prompt('Имя новой папки:', 'Новая папка');
   if (!name || !name.trim()) return;
@@ -591,7 +619,7 @@ async function doMkdir(view) {
     api.toast(`Папка «${name.trim()}» создана`);
   } else {
     try {
-      api.fs.mkdir(view.folder, name.trim());
+      api.fs.create(name.trim(), { type: 'folder' }, view.folder);
       api.persist();
       refreshAll();
       api.toast(`Папка «${name.trim()}» создана`);
@@ -612,7 +640,7 @@ async function doTouch(view) {
     api.toast(`Файл «${name.trim()}» создан`);
   } else {
     try {
-      api.fs.write(api.fs.path(view.folder) + '/' + name.trim(), '');
+      api.fs.create(name.trim(), { type: 'text' }, view.folder);
       api.persist();
       refreshAll();
       api.toast(`Файл «${name.trim()}» создан`);
@@ -726,7 +754,19 @@ function startRename(view) {
 }
 
 // ————— Обработчики кликов, привязки и клавиатуры —————
-export async function filesClick(action, key, target, event) {
+function goUp(view) {
+  if (view.mode === 'rust') {
+    const key = [view.rustPath, view.sort, view.dir, view.query].join('|');
+    const parent = rustFiles.dirCache.get(key)?.parent;
+    if (parent) pushLocation(view, { mode: 'rust', rustPath: parent });
+  } else if (view.folder !== 'home') {
+    const cur = api.state.files.find(f => f.id === view.folder);
+    pushLocation(view, { mode: 'knfs', folder: cur?.parent || 'home' });
+  }
+}
+
+export async function filesClick(event) {
+  const target = event.target;
   const view = ensureView(local.files);
   const fxBtn = target?.closest?.('[data-fx]');
   if (fxBtn) {
@@ -757,16 +797,7 @@ export async function filesClick(action, key, target, event) {
           api.refresh('files');
         }
         return true;
-      case 'up':
-        if (view.mode === 'rust') {
-          const k = `${view.rustPath}|${view.sort}|${view.dir}|${view.query || ''}`;
-          const parent = rustFiles.dirCache.get(k)?.parent;
-          if (parent) pushLocation(view, { mode: 'rust', rustPath: parent });
-        } else {
-          const cur = api.state.files.find(f => f.id === view.folder);
-          pushLocation(view, { mode: 'knfs', folder: cur?.parent || 'home' });
-        }
-        return true;
+      case 'up': goUp(view); return true;
       case 'refresh':
         if (view.mode === 'rust') {
           rustFiles.dirCache.clear();
@@ -811,36 +842,27 @@ export async function filesClick(action, key, target, event) {
         const idx = Number(arg);
         if (view.tabs[idx]) {
           syncTab(view);
-          view.tab = idx;
-          const t = view.tabs[idx];
-          Object.assign(view, { mode: t.mode, folder: t.folder, rustPath: t.rustPath, query: t.query || '', selected: [], renaming: null });
-          if (view.mode === 'rust') loadRustDir(view.rustPath, view);
-          api.refresh('files');
+          activateTab(view, idx);
         }
         return true;
       }
       case 'tab-add':
         syncTab(view);
         view.tabs.push({ mode: view.mode, folder: 'home', rustPath: rustFiles.workspaceRoot || view.rustPath, query: '' });
-        view.tab = view.tabs.length - 1;
-        Object.assign(view, { folder: 'home', query: '', selected: [], renaming: null });
-        if (view.mode === 'rust' && view.rustPath) loadRustDir(view.rustPath, view);
-        api.refresh('files');
+        activateTab(view, view.tabs.length - 1);
         return true;
       case 'tab-close': {
         const idx = Number(arg);
         if (view.tabs.length > 1) {
+          syncTab(view);
           view.tabs.splice(idx, 1);
-          view.tab = Math.min(view.tab, view.tabs.length - 1);
-          const t = view.tabs[view.tab];
-          Object.assign(view, { mode: t.mode, folder: t.folder, rustPath: t.rustPath, query: t.query || '', selected: [] });
-          api.refresh('files');
+          activateTab(view, Math.min(view.tab - Number(idx < view.tab), view.tabs.length - 1));
         }
         return true;
       }
       case 'mkdir': await doMkdir(view); return true;
       case 'touch': await doTouch(view); return true;
-      case 'upload': document.querySelector('#file-upload')?.click(); return true;
+      case 'upload': pickFiles(view.folder); return true;
       case 'copy':
         if (view.selected.length) {
           clipboard = { mode: 'copy', source: view.mode, items: [...view.selected] };
@@ -997,7 +1019,7 @@ export function filesKey(event) {
   }
   if (event.key === 'Backspace') {
     event.preventDefault();
-    filesClick('', '', { closest: () => ({ dataset: { fx: 'up' } }) });
+    goUp(view);
     return true;
   }
   return false;
