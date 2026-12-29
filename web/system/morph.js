@@ -54,6 +54,8 @@ function morphNode(from, to) {
     if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue;
     return;
   }
+  // Static icon subtrees have no live form values to synchronize.
+  if (from.localName === 'svg' && from.isEqualNode(to)) return;
   syncAttributes(from, to);
   // Содержимое textarea задаётся через value, а дочерний текст только мешает.
   if (from.tagName === 'TEXTAREA') { syncFormState(from, to); return; }

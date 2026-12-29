@@ -128,26 +128,36 @@ export function migrateKNFS(state, uuid = () => crypto.randomUUID()) {
   state.files ||= [];
   state.notes ||= [];
   const old = (Number(state.schemaVersion) || 1) < 3;
+  const textFiles = new Map();
+  for (const f of state.files) {
+    if (f?.type === 'text' && !textFiles.has(f.id)) textFiles.set(f.id, f);
+  }
+  let parent, usedNames;
+  const suffixes = new Map();
   for (const note of state.notes) {
-    let file = state.files.find((f) => f.id === note.fileId && f.type === 'text');
+    let file = textFiles.get(note.fileId);
     if (file && old && typeof note.body === 'string' && note.body !== (file.content || '')) {
       file = null; // Keep both versions of a formerly divergent note.
     }
     if (!file) {
-      const parent = state.files.some((f) => f.id === 'docs' && !f.deleted) ? 'docs' : 'home';
+      if (!usedNames) {
+        parent = state.files.some(f => f.id === 'docs' && !f.deleted) ? 'docs' : 'home';
+        usedNames = new Set();
+        for (const f of state.files) {
+          if (f.parent === parent && !f.deleted) usedNames.add(f.name.toLocaleLowerCase());
+        }
+      }
       let name =
         (String(note.title || 'Заметка')
           .replace(/[\/\\\x00-\x1f]/g, '_')
           .trim()
           .slice(0, 150) || 'Заметка') + '.txt';
-      const base = name;
-      let n = 1;
-      while (
-        state.files.some(
-          (f) => f.parent === parent && !f.deleted && f.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
-        )
-      )
-        name = base.replace(/\.txt$/, ` (${n++}).txt`);
+      const base = name.slice(0, -4);
+      const key = base.toLocaleLowerCase();
+      let n = suffixes.get(key) || 1;
+      while (usedNames.has(name.toLocaleLowerCase())) name = base + ' (' + n++ + ').txt';
+      usedNames.add(name.toLocaleLowerCase());
+      suffixes.set(key, n);
       file = {
         id: uuid(),
         name,
@@ -158,6 +168,7 @@ export function migrateKNFS(state, uuid = () => crypto.randomUUID()) {
         updated: note.updated || Date.now(),
       };
       state.files.push(file);
+      textFiles.set(file.id, file);
       note.fileId = file.id;
     }
   }
@@ -190,6 +201,22 @@ export function createKNFS(
   let idxDirty = true;
   let byId = new Map();
   let byParent = new Map();
+  const namesByParent = new Map();
+
+  // Build on first use. Normal paths skip the trash, even if a deleted name was reused.
+  function liveNames(parent) {
+    let names = namesByParent.get(parent);
+    if (!names) {
+      names = new Map();
+      for (const file of byParent.get(parent) || []) {
+        if (file.deleted) continue;
+        const key = file.name.toLocaleLowerCase();
+        if (!names.has(key)) names.set(key, file);
+      }
+      namesByParent.set(parent, names);
+    }
+    return names;
+  }
 
   function invalidate() {
     idxDirty = true;
@@ -198,6 +225,7 @@ export function createKNFS(
   function ensureIndex() {
     const files = all();
     if (!idxDirty && idxFiles === files && idxLen === files.length) return;
+    namesByParent.clear();
     byId = new Map();
     byParent = new Map();
     for (const f of files) {
@@ -256,8 +284,9 @@ export function createKNFS(
       if (parent.type === 'link') parent = resolveNode(parent, deleted);
       if (parent.type !== 'folder') fail('ENOTDIR', 'Это не папка');
       const lower = part.toLocaleLowerCase();
-      const siblings = byParent.get(parent.id) || [];
-      const found = siblings.find((f) => (deleted || !f.deleted) && f.name.toLocaleLowerCase() === lower);
+      const found = deleted
+        ? byParent.get(parent.id)?.find(f => f.name.toLocaleLowerCase() === lower)
+        : liveNames(parent.id).get(lower);
       if (!found) fail('ENOENT', 'Не найдено: ' + part);
       current = found.id;
     }
@@ -559,8 +588,8 @@ export function createKNFS(
     const result = [];
     const queue = [id];
     const seen = new Set();
-    while (queue.length) {
-      const next = queue.shift();
+    for (let i = 0; i < queue.length; i++) {
+      const next = queue[i];
       if (seen.has(next)) continue;
       seen.add(next);
       const f = get(next, 'home', true);
@@ -624,8 +653,8 @@ export function createKNFS(
     const at = name.lastIndexOf('.');
     const base = at > 0 ? name.slice(0, at) : name;
     const ext = at > 0 ? name.slice(at) : '';
-    const siblings = byParent.get(parent) || [];
-    while (siblings.some((f) => !f.deleted && f.name.toLocaleLowerCase() === out.toLocaleLowerCase())) {
+    const names = liveNames(parent);
+    while (names.has(out.toLocaleLowerCase())) {
       out = `${base} (${n++})${ext}`;
     }
     return out;
@@ -650,8 +679,8 @@ export function createKNFS(
       const queue = [f.id];
       const seen = new Set();
       ensureIndex();
-      while (queue.length) {
-        const next = queue.shift();
+      for (let i = 0; i < queue.length; i++) {
+        const next = queue[i];
         if (seen.has(next)) continue;
         seen.add(next);
         const item = get(next, 'home', true);
@@ -1016,12 +1045,14 @@ export function createKNFS(
           if (f) {
             f.parent = 'home';
             f.name = uniqueName('home', validName(f.name) ? f.name : 'recovered-' + f.id.slice(0, 6));
+            invalidate();
             fixed++;
           }
         } else if (issue.kind === 'collision') {
           const f = byId.get(issue.id);
           if (f) {
             f.name = uniqueName(f.parent, f.name);
+            invalidate();
             fixed++;
           }
         } else if (issue.kind === 'dangling-note') {
@@ -1046,6 +1077,7 @@ export function createKNFS(
 
   return {
     version: KNFS_VERSION,
+    invalidate,
     get,
     resolve,
     exists,

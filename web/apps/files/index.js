@@ -3,6 +3,8 @@
 import { activeFiles, api, local, download, currentWindow } from '../shared.js';
 import { esc, icon, fileArt, driveArt, fileKind } from '../../ui/icons.js';
 import { formatBytes, fileBytes, typeLabel, dateLabel, itemsLabel } from './view.js';
+import { morphChildren } from '../../system/morph.js';
+import { getLang, translateTree } from '../../core/i18n.js';
 import { readImport } from './import.js';
 import { imageFiles } from '../gallery.js';
 
@@ -96,9 +98,20 @@ function loadRustStat(path) {
   if (!canFetch() || !path || rustFiles.statCache.has(path)) return;
   rustFiles.statCache.set(path, { loading: true });
   rustApi(`/system/files/stat?path=${encodeURIComponent(path)}`).then(data => {
-    if (data?.ok) rustFiles.statCache.set(path, data);
-    else rustFiles.statCache.delete(path);
-    api.refresh?.('files');
+    if (!data?.ok) {
+      rustFiles.statCache.delete(path);
+      return;
+    }
+    rustFiles.statCache.set(path, data);
+    if (rustFiles.statCache.size > 80) rustFiles.statCache.delete(rustFiles.statCache.keys().next().value);
+    for (const root of document.querySelectorAll('.fx-app[data-fx-mode="rust"]')) {
+      const view = mountedViews.get(root);
+      if (view?.inspector && view.selected.length === 1 && view.selected[0] === path) {
+        const panel = root.querySelector('.fx-inspector');
+        const items = visibleItems.get(view);
+        if (panel && items) patchPanel(panel, renderSelection(view, items).inspectorHtml);
+      }
+    }
   });
 }
 
@@ -189,30 +202,32 @@ const KNFS_PLACES = [
   { id: '::recent', label: 'Недавние', ico: 'clock' },
 ];
 
+const nameOrder = new Intl.Collator('ru', { sensitivity: 'base' });
+
 function knfsEntries(view) {
-  const all = activeFiles();
   let list;
   const q = (view.query || '').trim().toLowerCase();
   if (q) {
-    list = all.filter(f => (f.name || '').toLowerCase().includes(q));
+    list = activeFiles().filter(f => (f.name || '').toLowerCase().includes(q));
   } else if (view.folder === '::favorites') {
-    list = all.filter(f => f.favorite);
+    list = activeFiles().filter(f => f.favorite);
   } else if (view.folder === '::recent') {
-    list = all.filter(f => f.lastOpened).sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0));
+    list = activeFiles().filter(f => f.lastOpened).sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0));
   } else {
-    list = all.filter(f => f.parent === view.folder);
+    try { list = api.fs.list(view.folder); }
+    catch { list = activeFiles().filter(f => f.parent === view.folder); }
   }
 
   const sortKey = view.sort || 'name';
   const mult = view.dir === 'desc' ? -1 : 1;
-  return [...list].sort((a, b) => {
+  return list.sort((a, b) => {
     const fd = (b.type === 'folder' ? 1 : 0) - (a.type === 'folder' ? 1 : 0);
     if (fd !== 0) return fd;
     let cmp = 0;
     if (sortKey === 'size') cmp = fileBytes(a) - fileBytes(b);
     else if (sortKey === 'modified') cmp = (a.updated || a.created || 0) - (b.updated || b.created || 0);
     else if (sortKey === 'type') cmp = fileKind(a).localeCompare(fileKind(b));
-    else cmp = (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' });
+    else cmp = nameOrder.compare(a.name || '', b.name || '');
     return cmp * mult;
   });
 }
@@ -246,6 +261,134 @@ function tabTitle(tab) {
   if (place) return place.label;
   const f = api.state.files.find(x => x.id === tab.folder && !x.deleted);
   return f?.name || 'Мои файлы';
+}
+
+const visibleItems = new WeakMap();
+const mountedViews = new WeakMap();
+
+function renderSelection(view, items) {
+  const isRust = view.mode === 'rust';
+  const selSet = new Set(view.selected);
+  const selectedItems = items.filter(it => selSet.has(it.id));
+  const focusedItem = selectedItems.length === 1 ? selectedItems[0] : null;
+  if (view.inspector && focusedItem?.isRust) loadRustStat(focusedItem.id);
+
+  // Лента действий
+  const canCreate = isRust ? Boolean(view.rustPath) : !view.folder.startsWith('::');
+  const hasSel = selectedItems.length > 0;
+  const canPaste = Boolean(clipboard && clipboard.source === view.mode && canCreate);
+
+  const ribbonHtml = `<div class="fx-ribbon" role="toolbar" aria-label="Операции с файлами">
+    <button type="button" class="fx-act is-primary" data-fx="mkdir" ${canCreate ? '' : 'disabled'}>${icon('folderPlus')}<span>Папка</span></button>
+    <button type="button" class="fx-act" data-fx="touch" ${canCreate ? '' : 'disabled'}>${icon('filePlus')}<span>Файл</span></button>
+    ${!isRust ? `<button type="button" class="fx-act" data-fx="upload" ${canCreate ? '' : 'disabled'}>${icon('upload')}<span>Загрузить</span></button>` : ''}
+    <span class="fx-sep" aria-hidden="true"></span>
+    <button type="button" class="fx-act" data-fx="copy" ${hasSel ? '' : 'disabled'} title="Копировать (Ctrl+C)">${icon('copy')}<span>Копировать</span></button>
+    <button type="button" class="fx-act" data-fx="cut" ${hasSel ? '' : 'disabled'} title="Вырезать (Ctrl+X)">${icon('cut')}<span>Вырезать</span></button>
+    <button type="button" class="fx-act" data-fx="paste" ${canPaste ? '' : 'disabled'} title="Вставить (Ctrl+V)">${icon('paste')}<span>Вставить</span></button>
+    <button type="button" class="fx-act" data-fx="rename" ${selectedItems.length === 1 ? '' : 'disabled'} title="Переименовать (F2)">${icon('rename')}<span>Переименовать</span></button>
+    <button type="button" class="fx-act is-danger" data-fx="delete" ${hasSel ? '' : 'disabled'} title="Удалить (Delete)">${icon('trash')}<span>Удалить</span></button>
+    <div class="fx-sort-box">
+      <button type="button" class="fx-act" data-fx="cycle-sort" title="Сортировка">
+        ${icon('sort')}
+        <span>${({ name: 'Имя', size: 'Размер', modified: 'Дата', type: 'Тип' })[view.sort]} ${view.dir === 'asc' ? '↑' : '↓'}</span>
+      </button>
+    </div>
+  </div>`;
+
+  // Правый инспектор / предпросмотр
+  let inspectorHtml = '';
+  if (view.inspector) {
+    if (focusedItem) {
+      const stat = focusedItem.isRust ? rustFiles.statCache.get(focusedItem.id) : null;
+      let previewBlock = '';
+      if (!focusedItem.isRust && (focusedItem.type === 'image' || focusedItem.type === 'art')) {
+        previewBlock = `<div class="fx-insp-media">${art(focusedItem.raw)}</div>`;
+      } else if (focusedItem.isRust && stat?.preview) {
+        previewBlock = `<pre class="fx-insp-code">${esc(stat.preview.slice(0, 1200))}</pre>`;
+      } else if (!focusedItem.isRust && focusedItem.raw.content) {
+        previewBlock = `<pre class="fx-insp-code">${esc(String(focusedItem.raw.content).slice(0, 1200))}</pre>`;
+      } else {
+        previewBlock = `<div class="fx-insp-hero">${fileArt(focusedItem.kind, 'fx-insp-art')}</div>`;
+      }
+      inspectorHtml = `<aside class="fx-inspector" aria-label="Сведения о файле">
+        <div class="fx-insp-head"><span>Сведения</span><button type="button" class="fx-ico-btn" data-fx="toggle-inspector" aria-label="Скрыть">${icon('close')}</button></div>
+        ${previewBlock}
+        <h3 class="fx-insp-title">${esc(focusedItem.name)}</h3>
+        <dl class="fx-insp-dl">
+          <div><dt>Тип</dt><dd>${esc(focusedItem.type === 'folder' ? 'Папка' : (focusedItem.ext ? `.${focusedItem.ext.toUpperCase()}` : 'Файл'))}</dd></div>
+          <div><dt>Размер</dt><dd class="fx-mono">${focusedItem.type === 'folder' ? (stat?.childCount != null ? `${stat.childCount} эл.` : 'Каталог') : formatBytes(focusedItem.size)}</dd></div>
+          ${focusedItem.modified ? `<div><dt>Изменён</dt><dd class="fx-mono">${dateLabel(focusedItem.modified)}</dd></div>` : ''}
+          <div><dt>Движок</dt><dd class="fx-mono">${focusedItem.isRust ? 'Rust Native FS' : 'KNFS 2'}</dd></div>
+        </dl>
+        <div class="fx-insp-actions">
+          <button type="button" class="fx-act is-primary" data-fx="open-selected">${icon('external')}<span>Открыть</span></button>
+          <button type="button" class="fx-act" data-fx="rename">${icon('rename')}<span>Переименовать</span></button>
+          ${!focusedItem.isRust && focusedItem.type !== 'folder' ? `<button type="button" class="fx-act" data-fx="download-selected">${icon('download')}<span>Скачать</span></button>` : ''}
+        </div>
+      </aside>`;
+    } else if (selectedItems.length > 1) {
+      const totalSel = selectedItems.reduce((acc, x) => acc + (x.size || 0), 0);
+      inspectorHtml = `<aside class="fx-inspector" aria-label="Выделено несколько объектов">
+        <div class="fx-insp-head"><span>Выделение</span></div>
+        <div class="fx-insp-hero">${icon('layers')}</div>
+        <h3 class="fx-insp-title">Выбрано: ${selectedItems.length}</h3>
+        <dl class="fx-insp-dl">
+          <div><dt>Общий размер</dt><dd class="fx-mono">${formatBytes(totalSel)}</dd></div>
+        </dl>
+      </aside>`;
+    } else {
+      const totalBytes = items.reduce((acc, x) => acc + (x.size || 0), 0);
+      inspectorHtml = `<aside class="fx-inspector" aria-label="Сведения о папке">
+        <div class="fx-insp-head"><span>Обзор</span></div>
+        <div class="fx-insp-hero">${isRust ? driveArt('system') : fileArt('folder')}</div>
+        <h3 class="fx-insp-title">${esc(tabTitle(view.tabs[view.tab]))}</h3>
+        <dl class="fx-insp-dl">
+          <div><dt>Объектов</dt><dd class="fx-mono">${items.length}</dd></div>
+          <div><dt>Размер файлов</dt><dd class="fx-mono">${formatBytes(totalBytes)}</dd></div>
+          <div><dt>Хранилище</dt><dd class="fx-mono">${isRust ? 'Rust Native FS' : 'KNFS 2'}</dd></div>
+        </dl>
+      </aside>`;
+    }
+  }
+
+  // Строка состояния
+  const statusHtml = `<footer class="fx-status">
+    <span>${selectedItems.length ? `Выбрано: ${itemsLabel(selectedItems.length)}` : itemsLabel(items.length)}</span>
+    <span class="fx-mono">${isRust ? esc(view.rustPath || '') : 'KNFS 2'}</span>
+  </footer>`;
+
+  return { selSet, ribbonHtml, inspectorHtml, statusHtml };
+}
+
+function patchPanel(element, html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const next = template.content.firstElementChild;
+  if (getLang() !== 'ru') translateTree(next);
+  if (element.isEqualNode(next)) return;
+  if (element.classList.contains('fx-inspector')) element.replaceWith(next);
+  else morphChildren(element, next);
+}
+
+// Selection changes leave the directory, scroll position and item nodes intact.
+function updateSelection(view) {
+  const root = rootOf();
+  const items = visibleItems.get(view);
+  if (!items || !root || view.renaming) return api.refresh(currentWindow('files'));
+  const { selSet, ribbonHtml, inspectorHtml, statusHtml } = renderSelection(view, items);
+  for (const row of root.querySelectorAll('[data-fx-item]')) {
+    const active = selSet.has(row.dataset.fxItem);
+    if (row.classList.contains('is-selected') === active) continue;
+    row.classList.toggle('is-selected', active);
+    row.setAttribute('aria-selected', String(active));
+  }
+  for (const [selector, html] of [['.fx-ribbon', ribbonHtml], ['.fx-inspector', inspectorHtml], ['.fx-status', statusHtml]]) {
+    if (!html) continue;
+    const element = root.querySelector(selector);
+    if (!element) return api.refresh(currentWindow('files'));
+    patchPanel(element, html);
+  }
 }
 
 // ————— Рендер Проводника 7.3 —————
@@ -284,10 +427,8 @@ export function renderFiles() {
         raw: f,
       }));
 
-  const selSet = new Set(view.selected);
-  const selectedItems = items.filter(it => selSet.has(it.id));
-  const focusedItem = selectedItems.length === 1 ? selectedItems[0] : null;
-  if (focusedItem?.isRust) loadRustStat(focusedItem.id);
+  visibleItems.set(view, items);
+  const { selSet, ribbonHtml, inspectorHtml, statusHtml } = renderSelection(view, items);
 
   // 1. Вкладки
   const tabsHtml = `<div class="fx-tabs" role="tablist" aria-label="Вкладки Проводника">
@@ -345,29 +486,6 @@ export function renderFiles() {
     </div>
     <button type="button" class="fx-ico-btn ${view.inspector ? 'is-on' : ''}" data-fx="toggle-inspector" aria-label="Инспектор" title="Панель сведений">${icon('details')}</button>
   </header>`;
-
-  // 3. Лента действий
-  const canCreate = isRust ? Boolean(view.rustPath) : !view.folder.startsWith('::');
-  const hasSel = selectedItems.length > 0;
-  const canPaste = Boolean(clipboard && clipboard.source === view.mode && canCreate);
-
-  const ribbonHtml = `<div class="fx-ribbon" role="toolbar" aria-label="Операции с файлами">
-    <button type="button" class="fx-act is-primary" data-fx="mkdir" ${canCreate ? '' : 'disabled'}>${icon('folderPlus')}<span>Папка</span></button>
-    <button type="button" class="fx-act" data-fx="touch" ${canCreate ? '' : 'disabled'}>${icon('filePlus')}<span>Файл</span></button>
-    ${!isRust ? `<button type="button" class="fx-act" data-fx="upload" ${canCreate ? '' : 'disabled'}>${icon('upload')}<span>Загрузить</span></button>` : ''}
-    <span class="fx-sep" aria-hidden="true"></span>
-    <button type="button" class="fx-act" data-fx="copy" ${hasSel ? '' : 'disabled'} title="Копировать (Ctrl+C)">${icon('copy')}<span>Копировать</span></button>
-    <button type="button" class="fx-act" data-fx="cut" ${hasSel ? '' : 'disabled'} title="Вырезать (Ctrl+X)">${icon('cut')}<span>Вырезать</span></button>
-    <button type="button" class="fx-act" data-fx="paste" ${canPaste ? '' : 'disabled'} title="Вставить (Ctrl+V)">${icon('paste')}<span>Вставить</span></button>
-    <button type="button" class="fx-act" data-fx="rename" ${selectedItems.length === 1 ? '' : 'disabled'} title="Переименовать (F2)">${icon('rename')}<span>Переименовать</span></button>
-    <button type="button" class="fx-act is-danger" data-fx="delete" ${hasSel ? '' : 'disabled'} title="Удалить (Delete)">${icon('trash')}<span>Удалить</span></button>
-    <div class="fx-sort-box">
-      <button type="button" class="fx-act" data-fx="cycle-sort" title="Сортировка">
-        ${icon('sort')}
-        <span>${({ name: 'Имя', size: 'Размер', modified: 'Дата', type: 'Тип' })[view.sort]} ${view.dir === 'asc' ? '↑' : '↓'}</span>
-      </button>
-    </div>
-  </div>`;
 
   // 4. Левый сайдбар
   const knfsRail = KNFS_PLACES.map(p => `
@@ -463,68 +581,6 @@ export function renderFiles() {
     </div>`;
   }
 
-  // 6. Правый инспектор / предпросмотр
-  let inspectorHtml = '';
-  if (view.inspector) {
-    if (focusedItem) {
-      const stat = focusedItem.isRust ? rustFiles.statCache.get(focusedItem.id) : null;
-      let previewBlock = '';
-      if (!focusedItem.isRust && (focusedItem.type === 'image' || focusedItem.type === 'art')) {
-        previewBlock = `<div class="fx-insp-media">${art(focusedItem.raw)}</div>`;
-      } else if (focusedItem.isRust && stat?.preview) {
-        previewBlock = `<pre class="fx-insp-code">${esc(stat.preview.slice(0, 1200))}</pre>`;
-      } else if (!focusedItem.isRust && focusedItem.raw.content) {
-        previewBlock = `<pre class="fx-insp-code">${esc(String(focusedItem.raw.content).slice(0, 1200))}</pre>`;
-      } else {
-        previewBlock = `<div class="fx-insp-hero">${fileArt(focusedItem.kind, 'fx-insp-art')}</div>`;
-      }
-      inspectorHtml = `<aside class="fx-inspector" aria-label="Сведения о файле">
-        <div class="fx-insp-head"><span>Сведения</span><button type="button" class="fx-ico-btn" data-fx="toggle-inspector" aria-label="Скрыть">${icon('close')}</button></div>
-        ${previewBlock}
-        <h3 class="fx-insp-title">${esc(focusedItem.name)}</h3>
-        <dl class="fx-insp-dl">
-          <div><dt>Тип</dt><dd>${esc(focusedItem.type === 'folder' ? 'Папка' : (focusedItem.ext ? `.${focusedItem.ext.toUpperCase()}` : 'Файл'))}</dd></div>
-          <div><dt>Размер</dt><dd class="fx-mono">${focusedItem.type === 'folder' ? (stat?.childCount != null ? `${stat.childCount} эл.` : 'Каталог') : formatBytes(focusedItem.size)}</dd></div>
-          ${focusedItem.modified ? `<div><dt>Изменён</dt><dd class="fx-mono">${dateLabel(focusedItem.modified)}</dd></div>` : ''}
-          <div><dt>Движок</dt><dd class="fx-mono">${focusedItem.isRust ? 'Rust Native FS' : 'KNFS 2'}</dd></div>
-        </dl>
-        <div class="fx-insp-actions">
-          <button type="button" class="fx-act is-primary" data-fx="open-selected">${icon('external')}<span>Открыть</span></button>
-          <button type="button" class="fx-act" data-fx="rename">${icon('rename')}<span>Переименовать</span></button>
-          ${!focusedItem.isRust && focusedItem.type !== 'folder' ? `<button type="button" class="fx-act" data-fx="download-selected">${icon('download')}<span>Скачать</span></button>` : ''}
-        </div>
-      </aside>`;
-    } else if (selectedItems.length > 1) {
-      const totalSel = selectedItems.reduce((acc, x) => acc + (x.size || 0), 0);
-      inspectorHtml = `<aside class="fx-inspector" aria-label="Выделено несколько объектов">
-        <div class="fx-insp-head"><span>Выделение</span></div>
-        <div class="fx-insp-hero">${icon('layers')}</div>
-        <h3 class="fx-insp-title">Выбрано: ${selectedItems.length}</h3>
-        <dl class="fx-insp-dl">
-          <div><dt>Общий размер</dt><dd class="fx-mono">${formatBytes(totalSel)}</dd></div>
-        </dl>
-      </aside>`;
-    } else {
-      const totalBytes = items.reduce((acc, x) => acc + (x.size || 0), 0);
-      inspectorHtml = `<aside class="fx-inspector" aria-label="Сведения о папке">
-        <div class="fx-insp-head"><span>Обзор</span></div>
-        <div class="fx-insp-hero">${isRust ? driveArt('system') : fileArt('folder')}</div>
-        <h3 class="fx-insp-title">${esc(tabTitle(view.tabs[view.tab]))}</h3>
-        <dl class="fx-insp-dl">
-          <div><dt>Объектов</dt><dd class="fx-mono">${items.length}</dd></div>
-          <div><dt>Размер файлов</dt><dd class="fx-mono">${formatBytes(totalBytes)}</dd></div>
-          <div><dt>Хранилище</dt><dd class="fx-mono">${isRust ? 'Rust Native FS' : 'KNFS 2'}</dd></div>
-        </dl>
-      </aside>`;
-    }
-  }
-
-  // 7. Строка состояния
-  const statusHtml = `<footer class="fx-status">
-    <span>${selectedItems.length ? `Выбрано: ${itemsLabel(selectedItems.length)}` : itemsLabel(items.length)}</span>
-    <span class="fx-mono">${isRust ? esc(view.rustPath || '') : 'KNFS 2'}</span>
-  </footer>`;
-
   return `<section class="fx-app" data-fx-mode="${view.mode}">
     ${tabsHtml}
     ${barHtml}
@@ -569,7 +625,8 @@ async function openRustItem(path) {
     pushLocation(view, { mode: 'rust', rustPath: path });
     return;
   }
-  const stat = rustFiles.statCache.get(path) || await rustApi(`/system/files/stat?path=${encodeURIComponent(path)}`);
+  const cached = rustFiles.statCache.get(path);
+  const stat = cached?.ok ? cached : await rustApi(`/system/files/stat?path=${encodeURIComponent(path)}`);
   if (stat?.ok && stat.entry?.isDir) {
     pushLocation(view, { mode: 'rust', rustPath: path });
     return;
@@ -828,14 +885,14 @@ export async function filesClick(event) {
         if (view.sort === arg) view.dir = view.dir === 'asc' ? 'desc' : 'asc';
         else { view.sort = arg; view.dir = 'asc'; }
         if (view.mode === 'rust') loadRustDir(view.rustPath, view, true);
-        api.refresh('files');
+        api.refresh(currentWindow('files'));
         return true;
       case 'cycle-sort': {
         const order = ['name', 'modified', 'size', 'type'];
         const next = order[(order.indexOf(view.sort) + 1) % order.length];
         view.sort = next;
         if (view.mode === 'rust') loadRustDir(view.rustPath, view, true);
-        api.refresh('files');
+        api.refresh(currentWindow('files'));
         return true;
       }
       case 'tab': {
@@ -917,12 +974,12 @@ export async function filesClick(event) {
     } else {
       view.selected = [id];
     }
-    api.refresh('files');
+    updateSelection(view);
     return true;
   }
 
   if (target?.matches?.('[data-fx-canvas]')) {
-    if (view.selected.length) { view.selected = []; api.refresh('files'); }
+    if (view.selected.length) { view.selected = []; updateSelection(view); }
     return true;
   }
   return false;
@@ -930,6 +987,8 @@ export async function filesClick(event) {
 
 export function bindFiles(root) {
   const view = ensureView(local.files);
+  const app = root.querySelector('.fx-app');
+  if (app) mountedViews.set(app, view);
   const search = root.querySelector('[data-fx-search]');
   if (search && !search.dataset.fxBound) {
     search.dataset.fxBound = '1';
@@ -998,7 +1057,7 @@ export function filesKey(event) {
   if (ctrl && event.key.toLowerCase() === 'a') {
     event.preventDefault();
     view.selected = [...(rootOf()?.querySelectorAll('[data-fx-item]') || [])].map(el => el.dataset.fxItem);
-    api.refresh('files');
+    updateSelection(view);
     return true;
   }
   if (event.key === 'F2' && view.selected.length === 1) {

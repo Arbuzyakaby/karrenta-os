@@ -6,7 +6,7 @@ if not defined PORT set "PORT=4173"
 if not defined KARRENTA_OPEN set "KARRENTA_OPEN=1"
 set "engine="
 set "doctor="
-set "version=7.3.2"
+set "version=7.4.0"
 for /f "tokens=1,2 delims=:, " %%A in (package.json) do if "%%~A"=="version" set "version=%%~B"
 title KarrentaOS %version%
 

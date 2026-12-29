@@ -17,10 +17,17 @@ const plural = (n, one, few, many) => `${n} ${n % 100 >= 11 && n % 100 <= 14 ? m
 export const objectsLabel = n => plural(n, 'объект', 'объекта', 'объектов');
 export const itemsLabel = n => plural(n, 'элемент', 'элемента', 'элементов');
 
+const utf8 = new TextEncoder();
+const sizes = new WeakMap();
 export function fileBytes(file) {
   if (file.type === 'folder' || file.type === 'link') return 0;
   if (file.type === 'image' || file.type === 'art') return Math.round((file.src || '').length * 0.75);
-  return new Blob([file.content || '']).size;
+  const content = file.content || '';
+  const previous = sizes.get(file);
+  if (previous?.content === content) return previous.bytes;
+  const bytes = utf8.encode(content).byteLength;
+  sizes.set(file, { content, bytes });
+  return bytes;
 }
 export function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} Б`;

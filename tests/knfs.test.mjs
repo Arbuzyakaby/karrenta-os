@@ -77,3 +77,35 @@ test('calendar uses selected time zone, rejects nonexistent days and navigates w
   const api=fixture(),view={year:2026,month:11,day:29,mode:'week'};calendarAction(api,view,'calendar-next');assert.deepEqual({year:view.year,month:view.month,day:view.day},{year:2027,month:0,day:5});
   const e=addEvent(api,{date:'2026-10-30',title:'First'});assert.throws(()=>updateEvent(api,e.id,{date:'2026-02-30'}));assert.equal(api.state.events[0].date,'2026-10-30');
 });
+
+test('KNFS lookup index follows renames, deleted names, restore and rollback', () => {
+  let save = true;
+  const {fs,state} = fixture(() => save);
+  const old = fs.create('Пример.txt');
+  assert.equal(fs.get('~/ПРИМЕР.txt').id, old.id);
+  fs.move(old.id, 'Moved.txt');
+  assert.equal(fs.exists('~/пример.txt'), false);
+  fs.trash(old.id);
+  const fresh = fs.create('moved.TXT');
+  assert.equal(fs.get('~/Moved.txt').id, fresh.id);
+  assert.equal(fs.get('~/Moved.txt', 'home', true).id, old.id);
+  fs.restore(old.id);
+  assert.equal(fs.get('~/Moved (1).txt').id, old.id);
+  save = false;
+  assert.throws(() => fs.move(fresh.id, 'rollback.txt'), {code:'ENOSPC'});
+  assert.equal(fs.get('~/Moved.txt').id, fresh.id);
+  assert.equal(fs.exists('~/rollback.txt'), false);
+  state.files = state.files.map(f => f.id === fresh.id ? {...f,name:'external.txt'} : f);
+  assert.equal(fs.get('~/external.txt').id, fresh.id);
+});
+
+test('Migration retains existing notes and fills gaps in case-insensitive duplicate names', () => {
+  const {state} = fixture();
+  state.files.push({id:'existing',parent:'docs',type:'text',name:'Memo (2).txt',content:'keep'});
+  state.notes = [{fileId:'existing'}, ...['Memo','memo','MEMO'].map(title=>({title,body:title}))];
+  migrateKNFS(state);
+  assert.deepEqual(state.files.slice(-4).map(f=>f.name),['Memo (2).txt','Memo.txt','memo (1).txt','MEMO (3).txt']);
+  assert.deepEqual(state.files.slice(-4).map(f=>f.content),['keep','Memo','memo','MEMO']);
+  migrateKNFS(state);
+  assert.equal(state.files.length,6);
+});

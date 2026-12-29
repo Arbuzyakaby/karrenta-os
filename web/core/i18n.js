@@ -258,6 +258,19 @@ function formatBuiltinDate(d, opts, cal, includeTimeDefault) {
   return fullDate || timeStr;
 }
 
+// Reuse formatters across rows and windows, keeping the locale and time zone distinct.
+const formatters = new Map();
+function dateFormatter(tag, opts) {
+  const key = tag + JSON.stringify(opts);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(tag, opts);
+    if (formatters.size >= 64) formatters.delete(formatters.keys().next().value);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatDateLocale(date, opts = {}, lang = getLang()) {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '';
@@ -266,10 +279,10 @@ export function formatDateLocale(date, opts = {}, lang = getLang()) {
   if (cal) return formatBuiltinDate(d, opts, cal, false);
   const tag = localeTag(resolved);
   try {
-    return new Intl.DateTimeFormat(tag, opts).format(d);
+    return dateFormatter(tag, opts).format(d);
   } catch {
     const { timeZone: _tz, ...rest } = opts || {};
-    return new Intl.DateTimeFormat(tag, rest).format(d);
+    return dateFormatter(tag, rest).format(d);
   }
 }
 
@@ -283,11 +296,11 @@ export function formatDateTimeLocale(date, opts = {}, lang = getLang()) {
   const hasExplicit = Boolean(opts && (opts.dateStyle || opts.timeStyle || opts.year || opts.month || opts.day || opts.weekday || opts.hour || opts.minute || opts.second));
   try {
     if (!hasExplicit) return d.toLocaleString(tag, opts?.timeZone ? { timeZone: opts.timeZone } : undefined);
-    return new Intl.DateTimeFormat(tag, opts).format(d);
+    return dateFormatter(tag, opts).format(d);
   } catch {
     const { timeZone: _tz, ...rest } = opts || {};
     if (!hasExplicit) return d.toLocaleString(tag);
-    return new Intl.DateTimeFormat(tag, rest).format(d);
+    return dateFormatter(tag, rest).format(d);
   }
 }
 

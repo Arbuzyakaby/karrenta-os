@@ -179,7 +179,10 @@ async function commit(next) {
       if (file.name !== original) {
         for (const view of [state, next]) {
           const added = view.files.find(f => f.id === file.id);
-          if (added?.name === original) added.name = file.name;
+          if (added?.name === original) {
+            added.name = file.name;
+            if (view === state) fs.invalidate();
+          }
           const note = view === next && view.notes.find(item => item.fileId === file.id);
           if (note) note.title = file.name.replace(/\.(txt|md)$/i, '');
         }
