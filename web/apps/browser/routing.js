@@ -1,7 +1,6 @@
 const INTERNAL_PAGES = {
   start: 'Новая вкладка',
-  'fonts': 'Шрифты 6.3',
-  museum: 'Музей KarrentaOS',
+  'fonts': 'Шрифты 7.0',
   guide: 'Руководство',
   discover: 'Karrenta',
   history: 'История',

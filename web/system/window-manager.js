@@ -41,34 +41,15 @@ export function focusWindow(id) {
   updateDockCover();
 }
 const preferred = {
-  museum:[1040,720], board:[960,660], studio:[860,640], timeline:[910,620],
   files: [900, 620], notes: [860, 600], browser: [1050, 680], gallery: [880, 600],
   settings: [820, 580], music: [880, 580], calendar: [1060, 680], calculator: [380, 640], agent: [900, 680],
-  terminal: [720, 460], trash: [720, 520], about: [640, 700],
-  tasks: [680, 680], focus: [600, 700], paint: [1080, 720], windows: [460, 640], games: [920, 680], ide: [1120, 720],
+  terminal: [720, 460], trash: [720, 520], about: [640, 640],
+  tasks: [680, 680], focus: [600, 680], paint: [1080, 720], windows: [460, 640], games: [920, 680], ide: [1120, 720],
 };
 function minimumSize(id) { const app = appOf(id); return { width: app === 'calculator' ? 290 : app === 'windows' ? 340 : 320, height: app === 'calculator' ? 380 : app === 'windows' ? 440 : 300 }; }
-// 5.2: рабочая область следует за настоящим размером Dock. Размер меряется в покое: лупа под курсором
-// и перетаскивание раздувают панель, но окна от этого не прыгают.
-let dockRest = null;
 function dockSize() {
-  const dock = $('#dock');
-  if (!dock) return {};
-  if (!dockRest || !dock.matches('.kd-magnifying, .kd-dragging, .kd-lifted')) dockRest = { width: dock.offsetWidth, height: dock.offsetHeight };
-  return dockRest;
-}
-let dockWatch = null;
-function watchDock() {
-  const dock = $('#dock');
-  if (dockWatch || !dock || typeof ResizeObserver !== 'function') return;
-  let frame = 0;
-  dockWatch = new ResizeObserver(() => {
-    if (dock.matches('.kd-magnifying, .kd-dragging, .kd-lifted')) return;
-    const was = dockRest; dockRest = null; const now = dockSize();
-    if (was && Math.abs(was.width - now.width) < 1 && Math.abs(was.height - now.height) < 1) return;
-    cancelAnimationFrame(frame); frame = requestAnimationFrame(() => updateWorkArea());
-  });
-  dockWatch.observe(dock);
+  const iconSz = Number(state.settings.dockSize) || 44;
+  return { width: Math.max(56, iconSz + 14), height: Math.max(52, iconSz + 10) };
 }
 function viewportSize() {
   const viewport = { width: viewWidth(), height: viewHeight(), touch: matchMedia('(hover:none)').matches };
@@ -77,17 +58,19 @@ function viewportSize() {
 }
 export const currentArea = () => viewportSize().area;
 export function updateWorkArea() {
-  watchDock();
   const vp = viewportSize(), a = vp.area;
-  const dock = $('#dock'); if (dock) { if (innerWidth >= 700 && ['left', 'right'].includes(state.settings.dockPosition)) dock.scrollLeft = 0; else dock.scrollTop = 0; }
   for (const [key, value] of Object.entries({ left: a.left, top: a.top, right: vp.width - a.right, bottom: vp.height - a.bottom, width: a.width, height: a.height })) desktop.style.setProperty('--work-' + key, value + 'px');
   windows.forEach((w, id) => { w.effect?.cancel(); w.effect = null; if (w.minimized) { w.el.classList.add('minimized'); w.el.classList.remove('minimizing'); } if (w.snap && !w.maximized) setBounds(w.el, fitBounds(snapBounds(w.snap), vp, minimumSize(id))); else if (!w.maximized) setBounds(w.el, fitBounds(readBounds(w.el), vp, minimumSize(id))); });
-  updateDockCover();
 }
 function readBounds(el) { return elementBounds(el); }
 function setBounds(el, bounds) {
-  for (const key of ['left', 'top', 'width', 'height']) el.style[key] = Math.round(bounds[key]) + 'px';
-  el.dataset.size = `${Math.round(bounds.width)} × ${Math.round(bounds.height)}`;
+  const b = { left: Math.round(bounds.left), top: Math.round(bounds.top), width: Math.round(bounds.width), height: Math.round(bounds.height) };
+  el._bounds = b;
+  el.style.left = b.left + 'px';
+  el.style.top = b.top + 'px';
+  el.style.width = b.width + 'px';
+  el.style.height = b.height + 'px';
+  el.dataset.size = `${b.width} × ${b.height}`;
 }
 function rememberWindow(id) {
   const win = windows.get(id);
@@ -95,22 +78,8 @@ function rememberWindow(id) {
   const { left, top, width, height } = readBounds(win.el);
   state.windowLayout[id] = { left, top, width, height };
   persist();
-  updateDockCover();
 }
-// «Прятать Dock: когда мешает окну» — Dock уходит, если видимое окно заходит на его место у края экрана.
-export function updateDockCover() {
-  const smart = state.settings.dockAutoHide === 'smart' && innerWidth >= 700;
-  if (!smart) { delete desktop.dataset.dockCovered; return; }
-  const vw = viewWidth(), vh = viewHeight(), side = state.settings.dockPosition || 'bottom';
-  const band = (state.settings.dockSize || 50) + 34;
-  const covered = [...windows.values()].some(w => {
-    if (w.minimized) return false;
-    if (w.maximized) return true;
-    const b = readBounds(w.el);
-    return side === 'bottom' ? b.top + b.height > vh - band : side === 'top' ? b.top < band : side === 'left' ? b.left < band : b.left + b.width > vw - band;
-  });
-  desktop.dataset.dockCovered = String(covered);
-}
+export function updateDockCover() {}
 function bindResize(id, win) {
   win.el.querySelectorAll('[data-resize]').forEach(handle => {
     const edge = handle.dataset.resize;

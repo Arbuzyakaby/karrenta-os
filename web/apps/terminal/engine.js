@@ -60,7 +60,6 @@ export const COMMANDS_META = Object.freeze([
   { name: 'run', group: 'sys', usage: 'run <файл.js|файл.py>', desc: 'Запустить скрипт в песочнице' },
   { name: 'eval', group: 'sys', usage: 'eval <js-код>', desc: 'Выполнить JS в Web Worker' },
   { name: 'calc', group: 'sys', usage: 'calc <выражение>', desc: 'Вычислить выражение' },
-  { name: 'design', group: 'sys', usage: 'design [mosaic|material|astrasky]', desc: 'Показать или сменить оформление' },
   { name: 'theme', group: 'sys', usage: 'theme', desc: 'Переключить светлую/тёмную тему' },
   { name: 'date', group: 'sys', usage: 'date', desc: 'Текущие дата и время' },
   { name: 'whoami', group: 'sys', usage: 'whoami', desc: 'Текущий пользователь' },
@@ -369,8 +368,8 @@ export function completeInput(value, fs, session = {}, appNames = []) {
   return { completed: prefix + completedTok, suggestions: candidates };
 }
 
-export function formatNeofetch({ label = '6.0.0', codename = 'Мозаика', design = 'mosaic', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Web', cpuCores = 0, ramText = '—' } = {}) {
-  const designName = design === 'mosaic' ? 'Мозаика' : design === 'material' ? 'Контур' : 'AstraSky';
+export function formatNeofetch({ label = '7.0.0', codename = 'Монолит', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Web', cpuCores = 0, ramText = '—' } = {}) {
+  const designName = 'Мозаика 7.0';
   const rows = [
     ['OS', `KarrentaOS ${label} (${codename})`],
     ['Shell', 'krsh 2.0 (Терминал 2.0)'],

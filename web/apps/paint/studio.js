@@ -81,8 +81,8 @@ function surface(P,doc) {
     </div></div>`;
 }
 
-export function renderStudio(P, doc, images, design) {
-  const mosaic = design === 'mosaic';
+export function renderStudio(P, doc, images) {
+  const mosaic = true;
   const title = (doc.name || 'Без названия') + (doc.dirty ? ' •' : '');
   const palette = `<div class="art-palette">${colorInput(P,'primary','Основной цвет')}${action('pa-inspect','palette','Палитра','color')}<div class="art-swatches">${swatches(PALETTE,P.primary)}</div></div>`;
   return `<div class="pa studio ${mosaic?'art-board':'art-paper'} ${P.studioHidden?'art-hidden':''} ${P.studioDrawer?'art-drawer':''}" data-tool="${P.tool}" style="--pa-primary:${esc(P.primary)};--pa-secondary:${esc(P.secondary)}">

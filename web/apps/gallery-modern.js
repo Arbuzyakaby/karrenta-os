@@ -1,4 +1,4 @@
-// KarrentaOS 6.0 — «Мозаика» (mos-gallery) и «Контур» (knt-gallery) для Галереи.
+// KarrentaOS 7.0 — Галерея (Мозаика 7.0).
 // Состояние и обработчики остаются в gallery.js.
 import { formatDateLocale } from '../core/i18n.js';
 
@@ -44,8 +44,8 @@ function detailsPanel(file, prefix, esc, api) {
   </aside>`;
 }
 
-export function renderGalleryModern(design, { images, file, g, favs, esc, icon, art, api }) {
-  const prefix = design === 'mosaic' ? 'mos-gallery' : 'knt-gallery';
+export function renderGalleryModern(_design, { images, file, g, favs, esc, icon, art, api }) {
+  const prefix = 'mos-gallery';
 
   if (!file) return emptyState(prefix, icon);
 

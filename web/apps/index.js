@@ -88,12 +88,6 @@ export function renderApp(id) {
 async function handleClick(id, e, root) {
   const tab=e.target.closest('[data-drop-tab]');
   if(tab){const ns=local.notes;ns.noteTabs=ns.noteTabs.filter(x=>x!==tab.dataset.dropTab);if(ns.selected===tab.dataset.dropTab)ns.selected=ns.noteTabs.at(-1);api.refresh('notes');return;}
-  const designChoice = e.target.closest('[data-design-choice]');
-  if (designChoice) {
-    api.state.settings.design = designChoice.dataset.designChoice;
-    customChanged();
-    return;
-  }
   const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const customToggle=e.target.closest('[data-custom-toggle]');
   if(customToggle){const key=customToggle.dataset.customToggle;if(!UNSAFE_KEYS.has(key)){api.state.settings[key]=!api.state.settings[key];customChanged();}return;}
@@ -203,8 +197,6 @@ export function bindApp(id, root, winId = id) {
   // Переключатели, ползунки и списки, идущие подряд, собираются в одну карточку, как группы в настройках iOS.
   const settingsItem = n => n?.matches?.('.settings-row, .settings-range, .custom-range, .custom-select');
   if(id==='settings') {
-    const avatar=api.state.anniversary?.avatar;
-    if(avatar)root.querySelectorAll('.avatar').forEach(el=>{el.textContent=avatar;el.classList.add('an-avatar')});
     root.querySelectorAll(':is(.settings-page, .settings-page .custom-section) > :is(.settings-row, .settings-range, .custom-range, .custom-select)').forEach(row => { if (row.parentElement.classList.contains('settings-card')) return; const card = document.createElement('div'); card.className = 'settings-card'; row.before(card); let n = row; while (settingsItem(n)) { const next = n.nextElementSibling; card.append(n); n = next; } });
     if (root.querySelector('[data-telemetry-root]')) bindTelemetry(root, api);
   }

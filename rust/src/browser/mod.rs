@@ -508,7 +508,7 @@ fn error_html_response(status: StatusCode, title: &str, detail: &str, url: Optio
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Karrenta Sans", "Karrenta Radius", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background: linear-gradient(160deg, #10141d 0%, #171e2d 100%);
     color: #eef2ff;
     padding: 24px;
@@ -691,11 +691,13 @@ async fn handle_proxy(
 fn normalize_search_lang(raw: Option<&str>) -> &'static str {
     match raw.unwrap_or("ru").trim().to_ascii_lowercase().as_str() {
         "en" | "en-us" | "en-gb" => "en",
-        "be" | "be-by" => "be",
+        "be" | "be-by" | "be-latn" | "be-latn-by" => "be",
         "uk" | "uk-ua" => "uk",
         "es" | "es-es" => "es",
         "tt" | "tt-ru" => "tt",
         "pl" | "pl-pl" => "pl",
+        "la" | "la-va" => "la",
+        "ru-old" => "ru",
         _ => "ru",
     }
 }
@@ -708,6 +710,7 @@ fn accept_language_for(lang: &str) -> &'static str {
         "es" => "es-ES,es;q=0.9,en;q=0.8",
         "tt" => "tt-RU,tt;q=0.9,ru;q=0.8,en;q=0.7",
         "pl" => "pl-PL,pl;q=0.9,en;q=0.8",
+        "la" => "la,en;q=0.8",
         _ => "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
     }
 }

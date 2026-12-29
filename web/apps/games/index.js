@@ -135,17 +135,13 @@ export function renderGames() {
   const s = ensureLocal();
   const rec = ensureRecords();
   if (s.view !== 'hub') ensureGameInstance(s.view);
-  const design = api?.state?.settings?.design;
   const data = {
     snake: s.snake,
     tetris: s.tetris,
     minesweeper: s.minesweeper,
     g2048: s.g2048,
   };
-  if (design === 'mosaic' || design === 'material') {
-    return renderGamesModern(design, s.view, rec, data);
-  }
-  return renderGamesAstra(s.view, rec, data);
+  return renderGamesModern('mosaic', s.view, rec, data);
 }
 
 // =====================================================================

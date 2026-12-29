@@ -54,58 +54,15 @@ export function renderAgent() {
   if(!cfg&&!a.loading)loadAgentConfig();
   const selected=s.model||p.model||cfg?.defaultModel;
   const current=cfg?.models?.find(m=>m.id===selected);
-  const design=api?.state?.settings?.design;
-  if(['mosaic','material'].includes(design)){
-    const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
-    const plural=n=>n%10===1&&n%100!==11?'действие':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'действия':'действий';
-    const memory=agentMemory(api);
-    const locked=a.busy||(cfg&&!cfg.configured);
-    const modelLabel=current?.label||(cfg?'Выбрать модель':'Загрузка моделей…');
-    return renderAgentModern(design,{
-      a,s,chat,cfg,prefs:p,selected,current,lastUser,memory,locked,modelLabel,
-      pending:a.approval,plural,agentMarkdown,agentLabels,agentToolIcon,agentContext,
-      accessLabel,agentLimit,suggestions:agentSuggestions,files:api.state.files,
-      filePath:id=>api.fs.path(id),
-    });
-  }
-  const chats=s.chats.map(c=>`<div class="agent-chat-row ${c.id===chat.id?'selected':''}"><button type="button" data-extra="agent-open-chat" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${esc(formatDateLocale(new Date(c.updated),{day:'numeric',month:'short'}))}</small></button><button type="button" class="agent-chat-delete" data-extra="agent-delete-chat" data-id="${esc(c.id)}" aria-label="Удалить чат">×</button></div>`).join('');
   const lastUser=chat.log.map(m=>m.role).lastIndexOf('user');
-  // Подряд идущие действия собираются в одну раскрывающуюся группу, как журнал шагов.
-  const actionRow=m=>`<li class="agent-step ${m.ok?'':'failed'}"><span class="agent-step-icon">${icon(m.ok?agentToolIcon(m.tool||''):'close')}</span><span class="agent-step-text">${esc(m.text)}</span>${m.fileId?`<button type="button" class="agent-step-open" data-open-file="${esc(m.fileId)}" aria-label="Открыть файл">${icon('external')}</button>`:''}</li>`;
-  const live=a.busy&&a.operation&&!a.stream?`<li class="agent-step running"><span class="agent-step-icon"><i class="agent-spinner"></i></span><span class="agent-step-text">${esc(agentLabels[a.operation]||a.operation)}…</span></li>`:'';
   const plural=n=>n%10===1&&n%100!==11?'действие':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'действия':'действий';
-  const group=(list,last)=>{const failed=list.filter(m=>!m.ok).length,running=last&&a.busy;return `<details class="agent-activity ${failed?'has-failed':''}" ${running?'open':''}><summary><span class="agent-activity-icon">${running?'<i class="agent-spinner"></i>':icon('check')}</span><span>${running?'Выполняю':'Выполнено'} · ${list.length} ${plural(list.length)}${failed?` · ${failed} с ошибкой`:''}</span>${icon('chevron')}</summary><ul>${list.map(actionRow).join('')}${last?live:''}</ul></details>`;};
-  let html='',buffer=[];
-  const flush=last=>{if(buffer.length&&p.showActions)html+=group(buffer,last);buffer=[];};
-  chat.log.forEach((m,i)=>{
-    if(m.role==='action'){buffer.push(m);return;}
-    flush(false);
-    if(m.role==='note'){html+=`<p class="agent-note">${esc(m.text)}</p>${m.more&&i===chat.log.length-1&&!a.busy?`<button type="button" class="agent-continue" data-extra="agent-suggest" data-id="Продолжай с того места, где остановился.">${icon('play')}Продолжить</button>`:''}`;return;}
-    if(m.role==='user'){html+=`<div class="agent-message user"><div class="agent-body"><p>${esc(m.text)}</p>${(m.attachments||[]).map(f=>`<button class="agent-attachment" data-open-file="${esc(f.id)}">${icon('file')}${esc(f.name)}</button>`).join('')}</div>${i===lastUser&&!a.busy?`<div class="agent-tools"><button type="button" class="agent-tool" data-extra="agent-edit" aria-label="Изменить сообщение">${icon('pencil')}Изменить</button></div>`:''}</div>`;return;}
-    const retry=i===chat.log.length-1&&i>lastUser&&!a.busy?`<button type="button" class="agent-tool" data-extra="agent-retry">${icon('refresh')}Заново</button>`:'';
-    html+=`<div class="agent-message assistant"><span class="agent-avatar" aria-hidden="true">k.</span><div class="agent-body">${agentMarkdown(m.text)}</div><div class="agent-tools"><button type="button" class="agent-tool" data-extra="agent-copy" data-id="${i}">${icon('clipboard')}Копировать</button>${retry}</div></div>`;
-  });
-  if(buffer.length&&p.showActions)html+=group(buffer,true);
-  else if(live)html+=`<details class="agent-activity" open><summary><span class="agent-activity-icon"><i class="agent-spinner"></i></span><span>Выполняю</span>${icon('chevron')}</summary><ul>${live}</ul></details>`;
-  const stream=a.stream?`<div class="agent-message assistant streaming"><span class="agent-avatar" aria-hidden="true">k.</span><div class="agent-body" data-agent-stream>${a.stream.text?agentMarkdown(a.stream.text)+'<span class="agent-caret"></span>':`<p class="agent-stream-status"><i class="agent-spinner"></i>${esc(a.stream.status||'Думает…')}</p>`}</div></div>`:'';
-  const planDone=chat.plan?.length?chat.plan.filter(x=>x.status==='done').length:0;
-  const plan=chat.plan?.length?`<section class="agent-plan ${a.planCollapsed?'collapsed':''}" aria-label="План задачи"><button type="button" class="agent-plan-head" data-extra="agent-plan-toggle" aria-expanded="${!a.planCollapsed}"><span class="agent-plan-ring" style="--p:${planDone/chat.plan.length*360}deg"></span><b>План</b><span>${planDone} из ${chat.plan.length}</span>${icon('chevron')}</button>${a.planCollapsed?'':`<ol>${chat.plan.map(x=>`<li class="${esc(x.status)}"><span class="agent-plan-mark">${x.status==='done'?icon('check'):x.status==='active'?'<i class="agent-spinner"></i>':x.status==='failed'?icon('close'):''}</span><span>${esc(x.title)}${x.substeps?.length?`<ul class="agent-sub">${x.substeps.map(y=>`<li class="${esc(y.status)}">${y.status==='done'?'✓ ':y.status==='failed'?'✕ ':y.status==='active'?'› ':'· '}${esc(y.title)}</li>`).join('')}</ul>`:''}</span></li>`).join('')}</ol>`}</section>`:'';
   const memory=agentMemory(api);
-  const memoryPanel=a.memoryOpen?`<section class="agent-memory" aria-label="Память агента"><header><b>${icon('brain')}Память</b><span>${memory.length} из 40</span><button type="button" class="icon-button" data-extra="agent-memory-toggle" aria-label="Закрыть память">${icon('close')}</button></header>${memory.length?`<ul>${memory.map(m=>`<li><span>${esc(m.text)}</span><button type="button" class="icon-button" data-extra="agent-memory-forget" data-id="${esc(m.id)}" aria-label="Забыть">${icon('trash')}</button></li>`).join('')}</ul>`:'<p>Пока пусто. Скажите агенту «запомни, что…» — и он будет помнить это во всех чатах.</p>'}</section>`:'';
-  const empty=`<div class="agent-empty"><span class="agent-emblem">k.</span><h1>Чем помочь?</h1><p>Агент видит, что происходит в системе, работает с файлами, заметками, задачами, календарём, браузером, музыкой и настройками — и доводит дело до конца.</p><div class="agent-suggestions">${agentSuggestions.map(([ico,text])=>`<button class="agent-chip" type="button" data-extra="agent-suggest" data-id="${esc(text)}">${icon(ico)}<span>${esc(text)}</span></button>`).join('')}</div><p class="agent-hint">Команды: <code>/new</code> <code>/clear</code> <code>/memory</code> <code>/help</code></p></div>`;
-  const banner = cfg?.requiresAuth
-    ? cfg.configured ? '<label class="agent-banner">Личный код доступа <input type="password" autocomplete="off" data-agent-access placeholder="Введите или замените код"></label>'
-      : '<div class="agent-banner">Публичный агент ожидает настройки доступа и бюджета.</div>'
-    : cfg && !cfg.configured ? '<div class="agent-banner">Задайте OPENROUTER_API_KEY в файле .env и перезапустите сервер.</div>' : '';
-  const attached=a.attachments.map(id=>{const f=api.state.files.find(f=>f.id===id);return f?`<button type="button" class="agent-attachment" data-extra="agent-attach" data-id="${esc(id)}">${icon('file')}${esc(f.name)} ×</button>`:'';}).join('');
-  const attachPicker=a.attachOpen?`<div class="agent-attach-picker"><h3>Файлы KNFS · до 8 вложений</h3>${api.state.files.filter(f=>!f.deleted&&f.type!=='folder').slice(0,200).map(f=>`<button type="button" class="${a.attachments.includes(f.id)?'selected':''}" data-extra="agent-attach" data-id="${esc(f.id)}">${icon('file')}<span>${esc(f.name)}<small>${esc(api.fs.path(f.id))}</small></span>${a.attachments.includes(f.id)?icon('check'):''}</button>`).join('')}</div>`:'';
-  const pending=a.approval;
-  const approval=pending?`<section class="agent-approval" role="region" aria-label="Подтверждение действия"><h3>Разрешить действие?</h3><p>${esc(agentLabels[pending.name]||pending.name)} · ${esc(pending.args.path||pending.args.id||pending.args.command||pending.args.title||'')}</p>${pending.previous?`<details><summary>Текущее содержимое</summary><pre>${esc(pending.previous)}</pre></details>`:''}${pending.args.text?`<details open><summary>Новый текст</summary><pre>${esc(pending.args.text.slice(0,1600))}</pre></details>`:''}<div><button class="primary-button" data-extra="agent-approve">Разрешить один раз</button><button class="soft-button" data-extra="agent-deny">Отказать</button></div></section>`:'';
   const locked=a.busy||(cfg&&!cfg.configured);
-  const send=a.busy?'<button class="agent-send stop" type="button" data-extra="agent-stop" aria-label="Остановить" title="Остановить"><i class="agent-stop-glyph"></i></button>':`<button class="agent-send" type="submit" aria-label="Отправить" title="Отправить (Enter)" ${locked?'disabled':''}>${icon('next')}</button>`;
-  const picker=a.pickerOpen&&cfg?.models?.length?renderAgentPicker(selected):'';
   const modelLabel=current?.label||(cfg?'Выбрать модель':'Загрузка моделей…');
-  const status=a.busy?`<i class="agent-live-dot"></i>${a.step?`Шаг ${a.step}`:'Работает'}${a.operation?' · '+esc(agentLabels[a.operation]||a.operation):''}`:`${esc(accessLabel(p.access))} · ${esc(current?.label||'модель по умолчанию')}`;
-  const newChat=`<button class="icon-button" type="button" data-extra="agent-new" aria-label="Новый чат" title="Новый чат">${icon('plus')}</button>`;
-  return `<div class="agent-app agent-v33 ${a.showChats?'with-chats':''}">${a.showChats?`<aside class="agent-sidebar app-sidebar"><div class="app-sidebar-head"><b>Чаты</b>${newChat}</div><div class="agent-chat-list">${chats}</div></aside>`:''}<section class="agent-main"><header class="app-toolbar agent-top"><button class="icon-button sidebar-toggle" type="button" data-extra="agent-toggle-chats" aria-label="${a.showChats?'Скрыть':'Показать'} список чатов" aria-pressed="${a.showChats}" title="Боковая панель">${icon('sidebar')}</button><div class="agent-title app-toolbar-title"><b>${esc(chat.title)}</b><small>${status}</small></div><div class="app-toolbar-actions">${a.showChats?'':newChat}<button class="icon-button ${a.memoryOpen?'active':''}" type="button" data-extra="agent-memory-toggle" aria-label="Память агента" title="Память">${icon('brain')}${memory.length?`<span class="badge">${memory.length}</span>`:''}</button><button class="icon-button" data-open="settings" data-agent-settings-link aria-label="Настройки агента" title="Настройки агента">${icon('settings')}</button></div></header>${banner}${memoryPanel}<div class="agent-log" aria-live="polite">${plan}${chat.log.length||a.stream?html:empty}${stream}${approval}</div>${a.error?`<p class="agent-error" role="alert">${esc(a.error)}</p>`:''}<div class="agent-composer-wrap">${picker}${attachPicker}<div class="agent-attachments">${attached}</div><form class="agent-composer" data-extra-form="agent"><textarea name="message" rows="1" data-extra-field="agent-draft" aria-label="Сообщение агенту" placeholder="Спросите или поручите что-нибудь…  «/» — команды" maxlength="${agentLimit}" ${locked?'disabled':''}>${esc(a.draft)}</textarea><div class="agent-composer-bar"><button class="icon-button" type="button" data-extra="agent-attach-toggle" aria-label="Прикрепить файлы KNFS" title="Прикрепить файлы" aria-expanded="${a.attachOpen}" ${a.busy?'disabled':''}>${icon('plus')}</button><button type="button" class="agent-model-button ${a.pickerOpen?'open':''}" data-extra="agent-picker-toggle" aria-expanded="${a.pickerOpen}" title="Выбрать модель" ${cfg?'':'disabled'}><span>${esc(modelLabel)}</span>${icon('chevron')}</button><span class="agent-count">${a.draft.length?a.draft.length+'/'+agentLimit:'<span class="agent-keys"><kbd>Enter</kbd> отправить · <kbd>Shift</kbd>+<kbd>Enter</kbd> перенос</span>'}</span>${send}</div></form></div></section></div>`;
+  return renderAgentModern('mosaic',{
+    a,s,chat,cfg,prefs:p,selected,current,lastUser,memory,locked,modelLabel,
+    pending:a.approval,plural,agentMarkdown,agentLabels,agentToolIcon,agentContext,
+    accessLabel,agentLimit,suggestions:agentSuggestions,files:api.state.files,
+    filePath:id=>api.fs.path(id),
+  });
 }

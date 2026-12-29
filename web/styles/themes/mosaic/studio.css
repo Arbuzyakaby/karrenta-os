@@ -1,4 +1,3 @@
-/* Альбом. Each workspace owns its layout. The drawing surface is shared. */
 #desktop[data-design=mosaic] .window.window-paint .window-titlebar {
   background:var(--tile-surface) !important; color:var(--tile-ink); box-shadow:none;
   & :is(.window-app-label, .window-controls button, .window-controls .wc-close i) { color:var(--tile-ink) !important }
@@ -96,8 +95,8 @@
   & .pa-menu, & .pa-dialog { background:var(--kos-surface); color:var(--ink); max-height:calc(100% - 8px); overflow:auto; border-radius:var(--art-radius) }
   &.art-hidden .art-inspector, & .art-dismiss { display:none }
 }
-@container studio (max-width:760px) {
-  #desktop .pa.studio {
+@container studio (max-width:760px){
+#desktop .pa.studio {
     & .art-inspector { display:none }
     &.art-drawer .art-inspector { display:flex; position:absolute; top:0; bottom:0; right:6px; z-index:12; box-shadow:0 8px 26px #0004 }
     &.art-drawer .art-dismiss { display:block; position:absolute; inset:0; z-index:11; background:#08173760 }
@@ -107,8 +106,8 @@
     & .art-work { padding:0 6px; gap:6px }
   }
 }
-@container studio (max-width:540px) {
-  #desktop .pa.studio {
+@container studio (max-width:540px){
+#desktop .pa.studio {
     & .art-commands, & .art-foot { padding:4px; gap:0; justify-content:space-between }
     & .art-commands .art-btn { min-width:0; flex:1; height:36px; padding:0 }
     & .art-commands .art-gap, & .art-btn span { display:none }

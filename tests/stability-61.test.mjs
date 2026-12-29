@@ -90,7 +90,7 @@ test('knfs: copy skips descendants under a deleted intermediate folder and .. ha
   assert.equal(fs.get('..', 'broken').id, 'home');
 });
 
-test('backup: prepareRestore accepts migrated wallpaper.webp and mergeBackup initializes missing tasks', () => {
+test('backup: prepareRestore migrates legacy wallpaper.webp to 7.0 SVG and mergeBackup initializes missing tasks', () => {
   const restored = prepareRestore({
     schemaVersion: 5,
     notes: [],
@@ -98,7 +98,7 @@ test('backup: prepareRestore accepts migrated wallpaper.webp and mergeBackup ini
       { id: 'wallpaper', name: 'Тихая форма.webp', type: 'image', parent: 'home', src: './assets/wallpaper.webp' },
     ],
   });
-  assert.equal(restored.files.find(f => f.id === 'wallpaper').src, './assets/wallpaper.webp');
+  assert.equal(restored.files.find(f => f.id === 'wallpaper').src, './assets/wallpapers/editorial.svg');
 
   const target = { schemaVersion: 5, files: [], notes: [] };
   mergeBackup(target, { files: [], notes: [], tasks: [{ title: 'Задача 1', done: false }] });

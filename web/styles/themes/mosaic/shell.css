@@ -1,384 +1,749 @@
-/* Release status stays legible in all three shells. */
-#desktop .window-app-label .wip-tag {
-  flex:none; display:inline-flex; align-items:center; padding:2px 6px; border-radius:5px;
-  font:700 10px/14px var(--user-font); letter-spacing:.55px; color:#663c00; background:#ffe5a7;
-}
-#desktop.dark .window-app-label .wip-tag { color:#ffe7b8; background:#61421a }
-/* Shared theme picker, including when AstraSky is active. */
-#desktop .design-picker { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
-#desktop .design-picker button {
-  position:relative; display:grid; gap:9px; text-align:left; background:var(--as-card-solid);
-  color:var(--ink); padding:7px 7px 12px; border:2px solid var(--as-line); border-radius:12px;
-}
-#desktop .design-picker button:hover { border-color:var(--as-select-line) }
-#desktop .design-picker [aria-pressed=true] { border-color:var(--kos-accent); background:var(--kos-select) }
-#desktop .design-picker button > span + span { padding-inline:6px; display:grid; gap:3px }
-#desktop .design-picker b { font-size:16px; font-weight:600 }
-#desktop .design-picker small { font-size:12px; color:var(--muted) }
-#desktop .design-picker .icon { position:absolute; top:13px; right:13px; padding:4px; width:24px; height:24px; background:var(--kos-accent); color:var(--on-accent); border-radius:50% }
-#desktop .design-preview { display:grid; grid-template-columns:28px 28px; gap:3px; align-content:center; padding:12px; background:center/cover; border-radius:6px; height:90px }
-#desktop .design-preview i { height:26px; background:#fff }
-#desktop .preview-mosaic i:nth-child(2) { background:#ffbe50 }
-#desktop .preview-mosaic i:nth-child(3) { background:#58dabd }
-#desktop .preview-astrasky i { border-radius:50%; box-shadow:0 2px 6px #19396b30; background:#ffffffaf }
-#desktop .preview-astrasky, #desktop .as-wall-native { background-image:url('../../../assets/wallpapers/astrasky/dawn.svg') }
-#desktop .preview-mosaic, #desktop .as-wall-mosaic, #desktop[data-design=mosaic] .as-wall-native,
-#desktop[data-wallpaper=mosaic]::before { background-image:var(--wallpaper-image,url('../../../assets/wallpapers/mosaic.svg')) }
-#desktop .preview-mosaic, #desktop .as-wall-mosaic, #desktop[data-design=mosaic] .as-wall-native { --wallpaper-image:initial }
-#desktop.dark[data-wallpaper=mosaic]::before { filter:blur(var(--wallpaper-blur)) brightness(calc(var(--wall-bright) * .55)) saturate(var(--wall-sat)) }
-#desktop[data-wallpaper=mosaic] .as-sky, #desktop .mosaic-art { display:none }
-@container app-window (width < 485px) {
-  #desktop .design-picker { gap:6px }
-  #desktop .design-preview { height:68px; padding:6px; grid-template-columns:20px 20px }
-  #desktop .design-preview i { height:20px }
-  #desktop .design-picker small { display:none }
+/* =====================================================================
+ * KarrentaOS 7.0 — Мозаика 7.0 Shell (Windows, Desktop, Start Menu,
+ * Overlays, Lock Screen, Context Menus, Widgets, Base Controls)
+ * ===================================================================== */
+
+#desktop {
+  font-family: var(--user-font);
+  color: var(--mos-ink);
 }
 
-/* Мозаика. Inherit component behaviour and density from the shared shell. */
-#desktop[data-material=true] {
-  --as-ink:var(--md-sys-color-on-surface); --as-ink-2:var(--as-ink);
-  --as-muted:var(--md-sys-color-on-surface-variant); --as-faint:var(--as-muted);
-  --kos-bg:var(--md-sys-color-surface-container); --kos-surface:var(--md-sys-color-surface-container-low);
-  --kos-surface-2:var(--md-sys-color-surface); --kos-surface-3:var(--md-sys-color-surface-container-high);
-  --as-line:var(--md-sys-color-outline-variant); --as-line-strong:var(--md-sys-color-outline);
-  --as-display:var(--user-font);
-  --kos-accent:var(--md-sys-color-primary); --kos-danger:var(--md-sys-color-error);
-  --kos-accent-ink:var(--kos-accent); --kos-select:var(--md-sys-color-secondary-container);
-  --as-glass:var(--kos-surface); --as-glass-strong:var(--kos-surface-2);
-  --as-card:var(--kos-surface-2); --as-card-solid:var(--kos-surface-2); --as-well:var(--kos-surface-3);
-  --as-shadow-xs:none; --as-shadow-sm:0 1px 3px #12284816; --as-shadow-md:0 5px 16px #07183524;
-  --as-shadow-lg:0 10px 32px rgb(3 15 44 / calc(.36 * var(--window-shadow))),0 2px 6px #15243b20;
-  --as-rim:transparent; --as-rim-soft:transparent; --as-glow:transparent;
-  --as-r-xs:4px; --as-r-sm:6px; --as-r-md:8px; --as-r-lg:12px; --as-r-xl:16px;
-  --tile:#175acb;
-  font-family:var(--user-font);
-  & :is(.window,.popup,.toast,.k-select-menu,.lock-card,.file-context,.as-menu) {
-    background-image:none; backdrop-filter:none; -webkit-backdrop-filter:none;
-  }
-  & .window:not(.maximized) { border-radius:max(2px,calc(var(--custom-radius) - 6px)) }
-  & .window-app-label { font-weight:600; font-size:13px }
-  & .window.active .window-titlebar { box-shadow:inset 0 -1px var(--as-line) }
-  &[data-titlebar=clear] .window.active .window-titlebar { background:var(--kos-surface-2) }
-  & :is(.popup,.toast,.file-context,.k-select-menu,.as-menu) { border-radius:12px }
-  & :is(.air-island,.control-tile,.notification-card) { border-radius:12px; box-shadow:none; background-image:none }
-  & :is(.desktop-shortcut,.search-result,.kp-tray,.kd-launcher-icon) { border-radius:8px }
-  & .avatar { background:var(--kos-accent); color:var(--on-accent); box-shadow:none }
-  & .desktop-signature {
-    border-radius:max(6px,var(--mos-radius,5px));
-    background-color:color-mix(in srgb,var(--kos-surface-2) 90%,transparent);
-    background-image:none;
-    -webkit-backdrop-filter:blur(14px) saturate(1.3);
-    backdrop-filter:blur(14px) saturate(1.3);
-    box-shadow:var(--as-shadow-md),inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent);
-    color:var(--ink);
-    text-shadow:none;
-  }
-  & .desktop-signature :is(.signature-version,small) {
-    color:color-mix(in srgb,var(--ink) 80%,var(--kos-surface-2));
-    opacity:1;
-  }
-  & .signature-mark {
-    border-radius:max(4px,calc(var(--mos-radius,5px) - 1px));
-    color:inherit;
-    background:var(--kos-surface-2);
-    box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent);
-  }
-  &:is(.dark,[data-theme=dark]) .signature-mark {
-    background:rgba(255,255,255,.12);
-    box-shadow:0 0 0 1px rgba(255,255,255,.26);
-  }
-  &[data-solid=true] .desktop-signature {
-    background-color:var(--kos-surface-2);
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
-  }
-  &.high-contrast .desktop-signature {
-    background-color:var(--kos-surface-2);
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
-    box-shadow:var(--as-shadow-md),inset 0 0 0 2px var(--ink);
-  }
-  &.high-contrast .desktop-signature :is(.signature-version,small) { color:var(--ink) }
-  & .desktop-date { font-size:18px; letter-spacing:0 }
-  & .desktop-clock { font-weight:300; letter-spacing:-.05em }
-
-  &:not([data-dock-style=minimal]) #dock.kd {
-    background:color-mix(in srgb,var(--kos-surface-2) calc(60% + 40% * var(--dock-alpha)),transparent);
-    box-shadow:var(--as-shadow-md);
-  }
-  &[data-dock-style=floating] #dock.kd { border-radius:calc(var(--dock-radius) * .48) }
-  &[data-dock-shadow=false] #dock.kd { box-shadow:none }
-  & .kd-launcher-icon { background:#142442; box-shadow:none }
-  & .kd-tray { border-radius:6px; box-shadow:none; background:var(--kos-surface) }
-
-  /* Same tile colour in the title bar, shortcuts, launcher and Dock. */
-  & :is(.as-app-browser,[data-tile=browser]) { --tile:#007680 }
-  & :is(.as-app-notes,[data-tile=notes]) { --tile:#b74a10 }
-  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#7737ab }
-  & :is(.as-app-music,[data-tile=music]) { --tile:#bc2357 }
-  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#1266a4 }
-  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#405579 }
-  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#17253e }
-  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#485c70 }
-  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#007553 }
-  & :is(.as-app-focus,[data-tile=focus]) { --tile:#bb3829 }
-  & :is(.as-app-paint,[data-tile=paint]) { --tile:#a42d75 }
-  & :is(.as-app-windows,[data-tile=windows]) { --tile:#006e93 }
-  & :is(.as-app-agent,[data-tile=agent]) { --tile:#5144b8 }
-  & :is(.as-app-games,[data-tile=games]) { --tile:#6c3bc4 }
-  & :is(.as-app-ide,[data-tile=ide]) { --tile:#0e7490 }
-  & .app-icon.as-app { grid-template:100% / 100%; background:var(--tile) !important; color:white; border-radius:18%; text-shadow:none }
-  & .app-icon.as-app > .as-art { display:none }
-  & .app-icon.as-app > .mosaic-art { display:block; width:63%; height:63%; color:inherit; filter:none }
-  &[data-icon-shape=circle] .app-icon.as-app { border-radius:50% }
-  &[data-icon-shape=square] .app-icon.as-app { border-radius:3% }
-  &[data-icon-style=mono] .app-icon.as-app { background:var(--ink) !important; color:var(--kos-surface-2) }
-  &[data-icon-style=tinted] .app-icon.as-app { background:var(--kos-accent) !important; color:var(--on-accent) }
-  & .desktop-shortcut .app-icon.as-app { box-shadow:0 2px 9px #0f173538,inset 0 0 0 1px #ffffff42 !important }
-
+#desktop :focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--mos-bg), 0 0 0 4px var(--mos-ink) !important;
 }
-#desktop[data-design=mosaic] {
-  /* Start menu: 15 apps, 5 wide tiles, four rows on desktop. */
-  & .launcher-heading h2 { font:400 27px/1.1 var(--as-display) }
-  & .launcher-heading .brand-symbol { color:var(--kos-accent-ink); background:none }
-  & .launcher-grid { gap:6px; padding:16px 0 }
-  & .launcher-entry { border-radius:6px; color:white; background:var(--tile); isolation:isolate }
-  & .launcher-entry .launcher-app {
-    position:relative; align-items:start; justify-content:end; height:100%; min-height:94px; gap:1px;
-    border-radius:inherit; color:inherit; padding:9px 10px; text-align:left; font-size:13px; font-weight:500;
-  }
-  & .launcher-app:hover { background:#ffffff21 }
-  & .launcher-app .app-icon.as-app { position:absolute; top:10px; left:9px; width:32px; height:32px; background:none !important; color:inherit }
-  & .launcher-app .app-icon.as-app > .mosaic-art { width:92%; height:92% }
-  & .launcher-app small { font-size:12px; opacity:.95 }
-  & .launcher-pin { top:3px; right:3px; color:white; background:transparent; box-shadow:none; opacity:.78 }
-  & .launcher-pin:is(:focus-visible,:hover) { opacity:1; background:#ffffff35 }
-  & .launcher-entry:focus-within { outline:2px solid var(--ink); outline-offset:-2px }
-  & .launcher-entry :focus-visible { outline:2px solid white; outline-offset:-4px }
-  & .launcher-grid:has(.empty-message) { display:block }
-}
-@media(min-width:700px) {
-  #desktop[data-design=mosaic] .launcher-popup { width:min(760px,calc(100vw / var(--ui-scale,1) - 32px)) }
-  #desktop[data-design=mosaic] .launcher-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #desktop[data-design=mosaic] .launcher-grid > :is([data-tile=calendar],[data-tile=notes],[data-tile=tasks],[data-tile=games],[data-tile=ide],[data-tile=browser],[data-tile=agent]) { grid-column:span 2 }
-  #desktop[data-design=mosaic] .launcher-entry .launcher-app:has(small) { padding-left:62px; justify-content:center }
-  #desktop[data-design=mosaic] .launcher-entry .launcher-app:has(small) .app-icon { top:calc(50% - 19px); left:13px; width:38px; height:38px }
-  #desktop[data-design=mosaic] .launcher-entry .launcher-app:has(small) span + span { font-size:17px }
-}
-@media(max-width:699px) {
-  #desktop[data-design=mosaic] :is(.launcher-grid,.search-app-results) { grid-template-columns:repeat(auto-fit,minmax(min(103px,100%),1fr)) !important }
-  #desktop[data-design=mosaic] .launcher-entry .launcher-app { font-size:12px; overflow-wrap:anywhere; min-height:90px }
+#desktop[data-focus-ring-style="accent"] :focus-visible {
+  box-shadow: 0 0 0 2px var(--mos-bg), 0 0 0 4px var(--mos-red) !important;
 }
 
-/* Shared drawing and file surfaces. Tile artwork keeps its own foreground. */
-#desktop[data-design=mosaic] {
-  --tile-surface:#f5f8ff; --tile-panel:#e5edfc; --tile-low:#dce7fa;
-  --tile-ink:#11274c; --tile-muted:#415779; --tile-action:#00695e; --tile-on-action:#fff;
-  --tile-field:#e3ebfa; --tile-line:#15294b25; --tile-select:#bed3fc; --tile-focus:#1554bd;
+/* ——— Значки приложений Мозаики 7.0 ——— */
+#desktop .app-icon.as-app {
+  display: inline-grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+  background: var(--tile, #0A0A0A) !important;
+  color: #FAFAFA !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
 }
-#desktop.dark[data-design=mosaic] {
-  --tile-surface:#122345; --tile-panel:#1c3258; --tile-low:#0b1a34;
-  --tile-ink:#f7faff; --tile-muted:#c3d2ee; --tile-action:#a7ebda; --tile-on-action:#073b3a;
-  --tile-field:#2b3b59; --tile-line:#ffffff20; --tile-select:#334e7c; --tile-focus:#aff5e5;
+#desktop .app-icon.as-app::after { content: none !important; }
+#desktop .app-icon.as-app > .mosaic-art {
+  display: block;
+  width: 60%;
+  height: 60%;
+  color: inherit;
+}
+#desktop[data-icon-style="mono"] .app-icon.as-app {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+}
+#desktop[data-icon-style="tinted"] .app-icon.as-app {
+  background: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop[data-icon-weight="light"] .icon { stroke-width: 1.4; }
+#desktop[data-icon-weight="bold"] .icon { stroke-width: 2.2; }
+
+/* ——— Рабочий стол: Zune-часы, приветствие, ярлыки, штамп ——— */
+#workspace {
+  position: absolute;
+  inset: 0 !important;
+  contain: layout style;
+}
+#desktop .desktop-intro {
+  left: calc(var(--work-left, 8px) + 32px);
+  top: calc(var(--work-top, 8px) + 28px);
+}
+#desktop[data-hide-clock="true"] .desktop-intro { display: none; }
+#desktop .desktop-date {
+  font: 700 11px/1.4 var(--user-font);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--mos-ink-2);
+  padding-left: 2px;
+}
+#desktop .desktop-clock {
+  font: 900 clamp(56px, 8vw, 96px)/0.95 var(--as-display);
+  letter-spacing: -.04em;
+  color: var(--mos-ink);
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+#desktop[data-clock-style="thin"] .desktop-clock { font-weight: 200; letter-spacing: -.05em; }
+#desktop[data-clock-style="mono"] .desktop-clock { font-family: var(--mono-font); font-weight: 700; }
+#desktop[data-clock-size="compact"] .desktop-clock { font-size: clamp(40px, 5vw, 60px); }
+#desktop[data-clock-size="large"] .desktop-clock { font-size: clamp(72px, 10vw, 124px); }
+#desktop .desktop-intro p {
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 4px solid var(--mos-red);
+  font: 500 14px/1.5 var(--mos-radius-font);
+  color: var(--mos-ink-2);
 }
 
-/* Mosaic customization: palettes, radius, grid gap, motifs, live data, header style. */
-#desktop[data-design=mosaic] {
-  & :is(.board-cell,.launcher-entry,.mos-kpi-tile,.mos-ag-tile,.mos-br-tile,.mos-about-tile,.mos-set-tile,.mos-btn) {
-    border-radius:var(--mos-radius,5px);
-  }
-  & :is(.launcher-grid,.board-pins,.board-grid,.mos-set-tiles,.mos-ag-tiles,.mos-br-grid,.mos-about-grid,.mos-br-tiles,.mos-about-features) {
-    gap:var(--mos-gap,10px);
-  }
-  &[data-mosaic-motifs=false] :is(.board-cell.folder,.mos-kpi-tile,.mos-ag-tile,.mos-br-tile,.mos-about-tile,.mos-set-tile,.theme-pg-tile)::before {
-    display:none;
-  }
-  &[data-mosaic-live-tiles=false] .launcher-app small { display:none }
-  &[data-mosaic-header=accent] .window.active:not(.window-terminal,.window-files,.window-windows) .window-titlebar {
-    background:var(--tile-action); color:var(--tile-on-action); box-shadow:none;
-  }
-  &[data-mosaic-header=accent] .window.active:not(.window-terminal,.window-files,.window-windows) .window-titlebar :is(.window-app-label,.window-controls button,.icon) {
-    color:var(--tile-on-action);
-  }
-  &[data-mosaic-header=compact] .window:not(.window-files,.window-windows) .window-titlebar {
-    height:36px; min-height:36px;
-  }
+/* Ярлыки рабочего стола */
+#desktop .desktop-shortcuts {
+  left: calc(var(--work-left, 8px) + 28px);
+  top: calc(var(--work-top, 8px) + 210px);
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  max-height: calc(100% - 290px);
+  gap: var(--desk-icon-gap, 10px);
+}
+#desktop[data-desktop-layout="grid"] .desktop-shortcuts {
+  flex-direction: row;
+  max-width: calc(100% - 64px);
+}
+#desktop .desktop-shortcut-wrap { position: relative; }
+#desktop .desktop-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  min-width: 82px;
+  max-width: 96px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--mos-ink);
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+#desktop .desktop-shortcut:hover {
+  background: var(--mos-bg);
+  border-color: var(--mos-ink);
+}
+#desktop .desktop-shortcut span:last-child {
+  font: 700 11px/1.25 var(--user-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-align: center;
+  word-break: break-word;
+}
+#desktop[data-hide-labels="true"] .desktop-shortcut span:last-child { display: none; }
+#desktop[data-desk-icons="small"] .desktop-shortcut .app-icon { width: 38px; height: 38px; }
+#desktop[data-desk-icons="large"] .desktop-shortcut .app-icon { width: 58px; height: 58px; }
+#desktop .shortcut-remove {
+  position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
+  display: grid; place-items: center; border: 2px solid var(--mos-ink);
+  background: var(--mos-bg); color: var(--mos-ink); opacity: 0;
+}
+#desktop .desktop-shortcut-wrap:hover .shortcut-remove { opacity: 1; }
+
+/* Штамп KarrentaOS 7.0 в углу */
+#desktop .desktop-signature {
+  border-radius: 0 !important;
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  box-shadow: none !important;
+  color: var(--mos-ink) !important;
+  padding: 6px 12px 6px 6px;
+  bottom: calc(var(--work-bottom, 56px) + 14px);
+  left: calc(var(--work-left, 8px) + 28px);
+}
+#desktop[data-signature="false"] .desktop-signature { display: none; }
+#desktop .signature-mark {
+  border-radius: 0 !important;
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+#desktop .desktop-signature > span:last-child {
+  font: 700 12px/1.15 var(--user-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#desktop .desktop-signature small {
+  font: 700 10px/1.1 var(--mono-font);
+  color: var(--mos-red);
+  letter-spacing: .1em;
 }
 
-/* Vivid palette */
-#desktop[data-design=mosaic][data-mosaic-palette=vivid] {
-  --tile-action:#0057d9; --tile-on-action:#fff; --tile-focus:#b31d6b;
-  & :is(.as-app-browser,[data-tile=browser]) { --tile:#008291 }
-  & :is(.as-app-notes,[data-tile=notes]) { --tile:#c43e00 }
-  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#6a1fd6 }
-  & :is(.as-app-music,[data-tile=music]) { --tile:#c20f5c }
-  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#0057d9 }
-  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#2d4c8c }
-  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#101d3b }
-  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#36506e }
-  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#007a52 }
-  & :is(.as-app-focus,[data-tile=focus]) { --tile:#c62828 }
-  & :is(.as-app-paint,[data-tile=paint]) { --tile:#a81c74 }
-  & :is(.as-app-windows,[data-tile=windows]) { --tile:#0066a8 }
-  & :is(.as-app-agent,[data-tile=agent]) { --tile:#4b32d4 }
-  & :is(.as-app-games,[data-tile=games]) { --tile:#7b22ce }
-  & :is(.as-app-ide,[data-tile=ide]) { --tile:#0369a1 }
-  & .board-cell.tone-0 { --folder:#0057d9 }
-  & .board-cell.tone-1 { --folder:#007a68 }
-  & .board-cell.tone-2 { --folder:#6a1fd6 }
-  & .board-cell.tone-3 { --folder:#c20f5c }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#0057d9 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#007a68 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#6a1fd6 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#c20f5c }
-  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#c43e00 }
-  & .mos-br-tile.t5 { background:#0066a8 }
+/* ——— Окна 7.0 (GPU-изоляция, 0px углы, 2px силовая рамка, 0 теней) ——— */
+#desktop .window {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  contain: layout style paint;
+  transition: border-color var(--t-fast) ease;
 }
-#desktop.dark[data-design=mosaic][data-mosaic-palette=vivid] {
-  --tile-action:#8bc2ff; --tile-on-action:#04285d; --tile-focus:#ff9bc7;
+#desktop .window.active {
+  border-color: var(--mos-line-strong) !important;
+}
+#desktop[data-active-accent-border="true"] .window.active {
+  border-color: var(--mos-red) !important;
+}
+#desktop .window.dragging {
+  will-change: transform;
+  border-color: var(--mos-red) !important;
+}
+#desktop .window.maximized {
+  left: var(--work-left, 0px) !important;
+  top: var(--work-top, 0px) !important;
+  width: var(--work-width, 100%) !important;
+  height: var(--work-height, calc(100% - 56px)) !important;
 }
 
-/* Warm palette */
-#desktop[data-design=mosaic][data-mosaic-palette=warm] {
-  --tile-action:#a13c0c; --tile-on-action:#fff; --tile-focus:#7c2d12;
-  & :is(.as-app-browser,[data-tile=browser]) { --tile:#0f6b66 }
-  & :is(.as-app-notes,[data-tile=notes]) { --tile:#a9440e }
-  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#8c355f }
-  & :is(.as-app-music,[data-tile=music]) { --tile:#a82843 }
-  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#9a4b10 }
-  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#5f4c41 }
-  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#2d201a }
-  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#634d42 }
-  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#2e6b3f }
-  & :is(.as-app-focus,[data-tile=focus]) { --tile:#a92e1f }
-  & :is(.as-app-paint,[data-tile=paint]) { --tile:#943062 }
-  & :is(.as-app-windows,[data-tile=windows]) { --tile:#1d6473 }
-  & :is(.as-app-agent,[data-tile=agent]) { --tile:#753e6f }
-  & :is(.as-app-games,[data-tile=games]) { --tile:#6f458a }
-  & :is(.as-app-ide,[data-tile=ide]) { --tile:#1f6f78 }
-  & .board-cell.tone-0 { --folder:#a14412 }
-  & .board-cell.tone-1 { --folder:#2e6b4f }
-  & .board-cell.tone-2 { --folder:#8c355f }
-  & .board-cell.tone-3 { --folder:#a82843 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#a14412 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#2e6b4f }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#8c355f }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#a82843 }
-  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#9a4b10 }
-  & .mos-br-tile.t5 { background:#1d6473 }
+#desktop .window-titlebar {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 0 0 12px !important;
+  background: var(--mos-surface) !important;
+  color: var(--mos-ink) !important;
+  border-bottom: 2px solid var(--mos-line) !important;
+  box-shadow: none !important;
 }
-#desktop.dark[data-design=mosaic][data-mosaic-palette=warm] {
-  --tile-action:#ffc08a; --tile-on-action:#4a1c03; --tile-focus:#ffd7a6;
+#desktop[data-compact-titlebars="true"] .window-titlebar,
+#desktop[data-mosaic-header="compact"] .window-titlebar {
+  height: 34px;
+  min-height: 34px;
 }
-
-/* Nordic palette */
-#desktop[data-design=mosaic][data-mosaic-palette=nordic] {
-  --tile-action:#1c5a78; --tile-on-action:#fff; --tile-focus:#2b6cb0;
-  & :is(.as-app-browser,[data-tile=browser]) { --tile:#1c6a73 }
-  & :is(.as-app-notes,[data-tile=notes]) { --tile:#526880 }
-  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#4c567d }
-  & :is(.as-app-music,[data-tile=music]) { --tile:#5c4b6e }
-  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#1f5f8b }
-  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#3c5266 }
-  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#162430 }
-  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#445869 }
-  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#21665b }
-  & :is(.as-app-focus,[data-tile=focus]) { --tile:#6b4e57 }
-  & :is(.as-app-paint,[data-tile=paint]) { --tile:#564a6c }
-  & :is(.as-app-windows,[data-tile=windows]) { --tile:#1c5a78 }
-  & :is(.as-app-agent,[data-tile=agent]) { --tile:#395585 }
-  & :is(.as-app-games,[data-tile=games]) { --tile:#4d4685 }
-  & :is(.as-app-ide,[data-tile=ide]) { --tile:#1b627a }
-  & .board-cell.tone-0 { --folder:#1f5f8b }
-  & .board-cell.tone-1 { --folder:#1c6a73 }
-  & .board-cell.tone-2 { --folder:#4c567d }
-  & .board-cell.tone-3 { --folder:#5c4b6e }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#1f5f8b }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#1c6a73 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#4c567d }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#5c4b6e }
-  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#526880 }
-  & .mos-br-tile.t5 { background:#21665b }
+#desktop .window.active .window-titlebar {
+  background: var(--mos-bg) !important;
+  border-bottom-color: var(--mos-line-strong) !important;
 }
-#desktop.dark[data-design=mosaic][data-mosaic-palette=nordic] {
-  --tile-action:#9ad8f0; --tile-on-action:#062f42; --tile-focus:#b3e5fc;
+#desktop[data-mosaic-header="accent"] .window.active .window-titlebar {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+}
+#desktop[data-mosaic-header="accent"] .window.active .window-titlebar :is(.window-app-label, .window-controls button, .icon) {
+  color: var(--mos-bg) !important;
+}
+#desktop[data-inactive-dim="true"] .window:not(.active) .window-titlebar {
+  color: var(--mos-ink-3) !important;
+}
+#desktop[data-buttons-side="left"] .window-titlebar {
+  flex-direction: row-reverse;
+  padding: 0 12px 0 0 !important;
 }
 
-/* Monochrome palette */
-#desktop[data-design=mosaic][data-mosaic-palette=mono] {
-  --tile-action:#22262e; --tile-on-action:#fff; --tile-focus:#000;
-  & :is(.as-app-browser,[data-tile=browser]) { --tile:#343942 }
-  & :is(.as-app-notes,[data-tile=notes]) { --tile:#454b54 }
-  & :is(.as-app-gallery,[data-tile=gallery]) { --tile:#2c3038 }
-  & :is(.as-app-music,[data-tile=music]) { --tile:#3d424c }
-  & :is(.as-app-calendar,[data-tile=calendar]) { --tile:#262a31 }
-  & :is(.as-app-calculator,[data-tile=calculator]) { --tile:#4d535d }
-  & :is(.as-app-terminal,[data-tile=terminal]) { --tile:#15181d }
-  & :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile:#3f454e }
-  & :is(.as-app-tasks,[data-tile=tasks]) { --tile:#30353d }
-  & :is(.as-app-focus,[data-tile=focus]) { --tile:#4b5059 }
-  & :is(.as-app-paint,[data-tile=paint]) { --tile:#383d46 }
-  & :is(.as-app-windows,[data-tile=windows]) { --tile:#2a2f37 }
-  & :is(.as-app-agent,[data-tile=agent]) { --tile:#22262e }
-  & :is(.as-app-games,[data-tile=games]) { --tile:#353a44 }
-  & :is(.as-app-ide,[data-tile=ide]) { --tile:#1e242d }
-  & .board-cell.tone-0 { --folder:#262a31 }
-  & .board-cell.tone-1 { --folder:#393f48 }
-  & .board-cell.tone-2 { --folder:#4b515c }
-  & .board-cell.tone-3 { --folder:#31363e }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t0, & .mos-about-tile.tone-blue { background:#262a31 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t1, & .mos-about-tile.tone-teal { background:#393f48 }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t2, & .mos-about-tile.tone-purple { background:#4b515c }
-  & :is(.mos-ag-tile,.mos-br-tile,.theme-pg-tile).t3 { background:#31363e }
-  & .mos-br-tile.t4, & .mos-about-tile.tone-amber { background:#444a53 }
-  & .mos-br-tile.t5 { background:#20242a }
+#desktop .window-app-label {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: 700 12px/1 var(--user-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  gap: 8px;
 }
-#desktop.dark[data-design=mosaic][data-mosaic-palette=mono] {
-  --tile-action:#e4e7ec; --tile-on-action:#12151a; --tile-focus:#fff;
+#desktop .window-app-glyph .app-icon.as-app { width: 20px; height: 20px; }
+#desktop .window-number {
+  padding: 2px 5px;
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+  font: 700 10px/1 var(--mono-font);
+}
+#desktop .window-controls {
+  display: flex;
+  align-self: stretch;
+  gap: 0;
+}
+#desktop .window-controls button {
+  width: 44px;
+  height: 100%;
+  border: 0;
+  border-left: 1px solid var(--mos-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--mos-ink);
+  display: grid;
+  place-items: center;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+#desktop .window-controls button:hover {
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+}
+#desktop .window-controls .wc-close:hover {
+  background: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop .window-controls .wc-close:hover i { color: #FAFAFA !important; }
+
+#desktop .app-content {
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  contain: layout style;
 }
 
-/* Interactive theme playground (works in Мозаика, Контур, and AstraSky, light + dark). */
-#desktop .theme-playground {
-  display:grid; gap:14px; padding:16px;
-  background:var(--as-card-solid,var(--kos-surface-2));
-  border:1px solid var(--as-line); border-radius:var(--as-r-lg,14px);
+/* Привязка окон (Snap preview) */
+#desktop .snap-preview {
+  position: fixed;
+  z-index: 9;
+  border: 3px solid var(--mos-red);
+  background: color-mix(in srgb, var(--mos-red) 10%, transparent);
+  pointer-events: none;
 }
-#desktop .theme-pg-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap }
-#desktop .theme-pg-head b { font:600 15px/1.3 var(--user-font); color:var(--ink) }
-#desktop .theme-pg-head small { font:400 12px/1.3 var(--user-font); color:var(--muted) }
-#desktop .theme-pg-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
-#desktop .theme-pg-controls .as-seg { display:inline-flex; flex:none }
-#desktop .theme-pg-controls .as-seg button { padding-inline:12px; min-height:36px }
-#desktop .theme-pg-switch { display:inline-flex; align-items:center; gap:8px; font:500 13px/1 var(--user-font); color:var(--ink); cursor:pointer }
-#desktop .theme-pg-range { display:inline-flex; align-items:center; gap:8px; flex:1 1 160px; min-width:140px; max-width:260px }
-#desktop .theme-pg-range input { flex:1; min-width:90px }
-#desktop .theme-pg-range output { font:500 12px/1 var(--user-font); color:var(--muted); min-width:34px; text-align:right }
-#desktop .theme-pg-tiles {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--mos-gap,10px);
+
+/* ——— Базовые редакционные контролы (Кнопки, Инпуты, Чекбоксы, Селекты, Слайдеры) ——— */
+#desktop .primary-button {
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+  border: 2px solid var(--mos-ink);
+  border-radius: 0;
+  padding: 8px 20px;
+  font: 700 12px/1.2 var(--user-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
 }
-#desktop .theme-pg-tile {
-  position:relative; overflow:hidden; isolation:isolate;
-  display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start;
-  min-height:74px; padding:12px; color:#fff;
-  border-radius:var(--mos-radius,5px);
-  font:600 13px/1.2 var(--user-font);
+#desktop .primary-button:hover:not(:disabled) {
+  background: var(--mos-red);
+  border-color: var(--mos-red);
+  color: #FAFAFA;
 }
-#desktop .theme-pg-tile::before {
-  content:""; position:absolute; right:-18px; top:-22px; width:64px; height:64px;
-  border-radius:50%; background:#ffffff26; z-index:-1; pointer-events:none;
+#desktop .primary-button:active:not(:disabled) {
+  background: var(--mos-red-active);
+  border-color: var(--mos-red-active);
+  transform: none;
 }
-#desktop .theme-pg-tile:nth-child(even)::before { border-radius:10px; transform:rotate(20deg) }
-#desktop .theme-pg-tile .icon { width:22px; height:22px; flex:none; color:#fff }
-#desktop .theme-pg-tile.t0 { background:#245cce }
-#desktop .theme-pg-tile.t1 { background:#007369 }
-#desktop .theme-pg-tile.t2 { background:#7345bc }
-#desktop .theme-pg-tile.t3 { background:#b43459 }
-#desktop[data-design=material] .theme-pg-tile { border-radius:16px }
-#desktop[data-design=astrasky] .theme-pg-tile { border-radius:14px }
-#desktop[data-design=material][data-kontur-shape=compact] .theme-pg-tile { border-radius:10px }
-@container app-window (width < 460px) {
-  #desktop .theme-playground { padding:12px; gap:12px }
-  #desktop .theme-pg-tiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  #desktop .theme-pg-controls { gap:8px }
-  #desktop .theme-pg-range { flex-basis:100%; max-width:none }
+#desktop .primary-button:disabled { opacity: .35; cursor: not-allowed; }
+
+#desktop .soft-button {
+  background: transparent;
+  color: var(--mos-ink);
+  border: 2px solid var(--mos-ink);
+  border-radius: 0;
+  padding: 8px 18px;
+  font: 700 12px/1.2 var(--user-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
+#desktop .soft-button:hover:not(:disabled) {
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+}
+#desktop .soft-button:disabled { opacity: .35; cursor: not-allowed; }
+
+#desktop .icon-button {
+  background: transparent;
+  color: var(--mos-ink);
+  border: 2px solid transparent;
+  border-radius: 0;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+#desktop .icon-button:hover:not(:disabled) {
+  border-color: var(--mos-ink);
+  background: var(--mos-surface);
+}
+#desktop .icon-button:is(.active, .selected, .is-selected, [aria-pressed="true"]) {
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+  border-color: var(--mos-ink);
+}
+
+#desktop .text-button {
+  background: transparent;
+  border: 0;
+  color: var(--mos-ink);
+  font: 700 12px/1.2 var(--user-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#desktop .text-button:hover { color: var(--mos-red); }
+
+/* Переключатель (Toggle) — строгий прямоугольный свитч 0px */
+#desktop button.toggle {
+  background: var(--mos-bg);
+  border: 2px solid var(--mos-ink);
+  border-radius: 0;
+}
+#desktop button.toggle i {
+  background: var(--mos-ink);
+  border-radius: 0;
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) ease;
+}
+#desktop button.toggle.on {
+  background: var(--mos-ink);
+  border-color: var(--mos-ink);
+}
+#desktop button.toggle.on i {
+  background: var(--mos-red);
+}
+
+/* Ползунки */
+#desktop input[type="range"] {
+  background: transparent;
+}
+#desktop input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--mos-ink) var(--fill, 50%), var(--mos-line-med) var(--fill, 50%));
+  border-radius: 0;
+}
+#desktop input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 18px;
+  margin-top: -7px;
+  background: var(--mos-ink);
+  border: 2px solid var(--mos-bg);
+  border-radius: 0;
+}
+#desktop input[type="range"]:hover::-webkit-slider-thumb {
+  background: var(--mos-red);
+  transform: none;
+}
+
+/* Выпадающие списки */
+#desktop .k-select {
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  border: 2px solid var(--mos-line-med);
+  border-radius: 0;
+  padding: 0 12px;
+  font: 600 13px/1.2 var(--user-font);
+}
+#desktop .k-select:hover, #desktop .k-select.open { border-color: var(--mos-ink); }
+#desktop .k-select-menu {
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  border: 2px solid var(--mos-ink);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 4px;
+}
+#desktop .k-option {
+  border-radius: 0;
+  color: var(--mos-ink);
+  font: 500 13px/1.3 var(--user-font);
+}
+#desktop .k-option:hover, #desktop .k-option.active { background: var(--mos-surface); }
+#desktop .k-option.selected { background: var(--mos-ink); color: var(--mos-bg); font-weight: 700; }
+
+/* Сегментированные Zune-пивоты */
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort, .as-seg) {
+  background: transparent;
+  border: 2px solid var(--mos-line-med);
+  border-radius: 0;
+  padding: 2px;
+  gap: 2px;
+}
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort, .as-seg) > button {
+  background: transparent;
+  color: var(--mos-ink-2);
+  border: 0;
+  border-radius: 0;
+  font: 700 11.5px/1.2 var(--user-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort, .as-seg) > button:hover {
+  color: var(--mos-ink);
+  background: var(--mos-surface);
+}
+#desktop :is(.segmented, .kp-menu-seg, .calendar-modes, .file-sort, .as-seg) > button:is(.selected, .active, [aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+  border-bottom: 3px solid var(--mos-red);
+}
+
+/* Поля ввода */
+#desktop input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+#desktop textarea {
+  border-radius: 0;
+  color: var(--mos-ink);
+}
+
+/* Аватары — единственные круглые миниатюры (9999px) */
+#desktop .avatar {
+  background: var(--mos-ink);
+  color: var(--mos-bg);
+  border: 2px solid var(--mos-ink);
+  border-radius: 9999px !important;
+  box-shadow: none;
+  font: 800 15px/1 var(--as-display);
+}
+
+/* ——— Меню «Пуск» / Лаунчер 7.0 (Zune-панорама + Мозаичная стена) ——— */
+#desktop .popup,
+#desktop .toast,
+#desktop .file-context,
+#desktop .as-menu {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#desktop .launcher-popup {
+  padding: 20px;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .launcher-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--mos-line-strong);
+  margin-bottom: 14px;
+}
+#desktop .launcher-heading > div { display: flex; align-items: center; gap: 12px; }
+#desktop .launcher-heading h2 {
+  font: 900 28px/1 var(--as-display);
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+#desktop .version-badge {
+  padding: 5px 12px;
+  border: 2px solid var(--mos-ink);
+  background: transparent;
+  color: var(--mos-ink);
+  font: 700 11px/1 var(--mono-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#desktop .version-badge:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+
+#desktop .launcher-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 2px solid var(--mos-line-strong);
+  background: var(--mos-surface);
+  margin-bottom: 14px;
+}
+#desktop .launcher-search input {
+  flex: 1; border: 0; background: transparent;
+  font: 500 15px/1.3 var(--user-font); color: var(--mos-ink);
+}
+#desktop .launcher-search kbd {
+  padding: 2px 6px; border: 1px solid var(--mos-line-med);
+  font: 700 10px/1 var(--mono-font); color: var(--mos-ink-2);
+}
+
+#desktop .launcher-grid {
+  display: grid;
+  gap: var(--mos-gap, 10px);
+  padding: 4px 0 14px;
+}
+#desktop .launcher-entry {
+  position: relative;
+  border-radius: 0 !important;
+  color: #FAFAFA;
+  background: var(--tile, #0A0A0A);
+  border: 2px solid transparent;
+  transition: border-color var(--t-fast) ease;
+}
+#desktop .launcher-entry:hover { border-color: var(--mos-red); }
+#desktop .launcher-entry .launcher-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: 92px;
+  padding: 10px 12px;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: #FAFAFA;
+  text-align: left;
+  font: 700 12px/1.2 var(--user-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+#desktop .launcher-app .app-icon.as-app {
+  position: absolute; top: 10px; left: 10px; width: 30px; height: 30px;
+  background: transparent !important; color: #FAFAFA !important;
+}
+#desktop .launcher-app .app-icon.as-app > .mosaic-art { width: 88%; height: 88%; }
+#desktop .launcher-app small {
+  font: 500 11px/1.2 var(--mos-radius-font);
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: .84;
+}
+#desktop[data-mosaic-live-tiles="false"] .launcher-app small { display: none; }
+#desktop .launcher-pin {
+  position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
+  display: grid; place-items: center; border: 0; background: transparent; color: #FAFAFA; opacity: .7;
+}
+#desktop .launcher-pin:hover { opacity: 1; background: var(--mos-red); }
+
+@media (min-width: 700px) {
+  #desktop .launcher-popup { width: min(780px, calc(100vw / var(--ui-scale, 1) - 32px)); }
+  #desktop .launcher-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #desktop .launcher-grid > :is([data-tile=calendar],[data-tile=notes],[data-tile=tasks],[data-tile=games],[data-tile=ide],[data-tile=browser],[data-tile=agent]) { grid-column: span 2; }
+  #desktop .launcher-entry .launcher-app:has(small) { padding-left: 56px; justify-content: center; }
+  #desktop .launcher-entry .launcher-app:has(small) .app-icon { top: calc(50% - 17px); left: 12px; width: 34px; height: 34px; }
+}
+@media (max-width: 699px) {
+  #desktop :is(.launcher-grid,.search-app-results) { grid-template-columns: repeat(auto-fit, minmax(min(106px, 100%), 1fr)) !important; }
+}
+
+#desktop .launcher-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 12px; border-top: 2px solid var(--mos-line);
+}
+#desktop .launcher-footer .user-info { display: flex; align-items: center; gap: 10px; }
+#desktop .launcher-footer .user-info span:last-child { display: grid; font: 700 13px/1.2 var(--user-font); }
+#desktop .launcher-footer .user-info small { font: 600 11px/1.2 var(--mono-font); color: var(--mos-ink-2); }
+#desktop .launcher-footer > div:last-child { display: flex; gap: 6px; }
+#desktop .launcher-footer > div:last-child button {
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border: 2px solid var(--mos-ink); background: transparent; color: var(--mos-ink);
+}
+#desktop .launcher-footer > div:last-child button:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+
+/* ——— Центр управления, Контекстные меню, Тосты, Экран блокировки ——— */
+#desktop .popup-title {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; margin-bottom: 12px;
+  border-bottom: 2px solid var(--mos-line-strong);
+}
+#desktop .popup-title h2 { font: 900 18px/1.1 var(--as-display); text-transform: uppercase; letter-spacing: -.01em; }
+#desktop .popup-title button {
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border: 2px solid var(--mos-line-med); background: transparent; color: var(--mos-ink);
+}
+#desktop .popup-title button:hover { border-color: var(--mos-ink); background: var(--mos-ink); color: var(--mos-bg); }
+
+#desktop .control-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+#desktop .control-tile {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 2px solid var(--mos-line-med); background: var(--mos-surface); color: var(--mos-ink);
+  text-align: left; font: 700 12px/1.2 var(--user-font); text-transform: uppercase; letter-spacing: .04em;
+}
+#desktop .control-tile small { display: block; font: 400 11px/1.2 var(--user-font); text-transform: none; letter-spacing: 0; color: var(--mos-ink-2); }
+#desktop .control-tile.on { background: var(--mos-ink); color: var(--mos-bg); border-color: var(--mos-ink); border-left: 4px solid var(--mos-red); }
+#desktop .control-tile.on small { color: var(--mos-ink-3); }
+
+#desktop .kp-menu { display: grid; gap: 2px; min-width: 220px; }
+#desktop .kp-menu-head {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-bottom: 2px solid var(--mos-line-strong); margin-bottom: 4px;
+  font: 800 13px/1.2 var(--as-display); text-transform: uppercase;
+}
+#desktop .kp-menu-head .app-icon.as-app { width: 22px; height: 22px; }
+#desktop .kp-menu-label {
+  padding: 6px 10px 2px; font: 700 10px/1.2 var(--user-font);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--mos-ink-2);
+}
+#desktop .kp-menu-item, #desktop .system-menu > button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px;
+  border: 0; background: transparent; color: var(--mos-ink); text-align: left;
+  font: 600 13px/1.2 var(--user-font);
+}
+#desktop .kp-menu-item:hover, #desktop .system-menu > button:hover { background: var(--mos-ink); color: var(--mos-bg); }
+#desktop .kp-menu-item.danger:hover { background: var(--mos-red); color: #FAFAFA; }
+#desktop .kp-menu hr, #desktop .system-menu hr { border: 0; border-top: 2px solid var(--mos-line); margin: 4px 0; }
+#desktop .kp-menu kbd { margin-left: auto; font: 700 10px/1 var(--mono-font); opacity: .7; }
+
+#desktop .toast {
+  border-left: 4px solid var(--mos-red) !important;
+  padding: 10px 16px;
+  font: 700 12px/1.3 var(--user-font);
+  letter-spacing: .04em;
+}
+#desktop .as-toast-icon { background: var(--mos-red); color: #FAFAFA; }
+
+#desktop .lock-screen {
+  position: fixed; inset: 0; z-index: 950;
+  background: #0A0A0A; color: #FAFAFA;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+}
+#desktop .lock-date { font: 700 12px/1.4 var(--user-font); letter-spacing: .16em; text-transform: uppercase; color: #A3A3A3; }
+#desktop .lock-clock { font: 900 92px/0.95 var(--as-display); letter-spacing: -.04em; color: #FAFAFA; }
+#desktop .lock-screen .primary-button { background: #FAFAFA; color: #0A0A0A; border-color: #FAFAFA; }
+#desktop .lock-screen .primary-button:hover { background: #EF4444; color: #FAFAFA; border-color: #EF4444; }
+
+/* ——— Виджеты Мозаики 7.0 (GPU translate3d, 0px редакционные плитки) ——— */
+#desktop #desktop-widgets {
+  position: absolute;
+  top: calc(var(--work-top, 8px) + 28px);
+  right: calc(var(--work-right, 8px) + 28px);
+  width: min(370px, calc(100% - 56px));
+  height: calc(100% - 110px);
+  pointer-events: none;
+  z-index: 2;
+}
+#desktop .nw-card {
+  position: absolute; top: 0; left: 0;
+  pointer-events: auto;
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  border: 2px solid var(--mos-line-strong);
+  border-top: 4px solid var(--mos-red);
+  padding: 14px;
+  display: flex; flex-direction: column;
+  cursor: pointer;
+  contain: layout style paint;
+  overflow: hidden;
+  transition: border-color var(--t-fast) ease;
+}
+#desktop .nw-card:hover { background: var(--mos-surface); }
+#desktop .nw-body { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; }
+#desktop .nw-kicker { font: 700 10px/1.2 var(--user-font); letter-spacing: .12em; text-transform: uppercase; color: var(--mos-ink-2); }
+#desktop .nw-big-num { font: 900 32px/1 var(--as-display); letter-spacing: -.03em; display: flex; align-items: baseline; gap: 8px; }
+#desktop .nw-big-num span { font: 600 13px/1 var(--user-font); color: var(--mos-ink-2); text-transform: uppercase; }
+#desktop .nw-mono { font-family: var(--mono-font); }
+#desktop .nw-title { font: 700 14px/1.25 var(--user-font); }
+#desktop .nw-muted { font: 400 12px/1.4 var(--user-font); color: var(--mos-ink-2); margin: 0; }
+#desktop .nw-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: auto; }
+#desktop .nw-metrics div { border: 2px solid var(--mos-line); padding: 6px 4px; text-align: center; }
+#desktop .nw-metrics b { display: block; font: 800 16px/1.1 var(--mono-font); }
+#desktop .nw-metrics small { font: 700 9px/1 var(--user-font); letter-spacing: .1em; color: var(--mos-ink-2); }
+#desktop .nw-bar { height: 6px; background: var(--mos-line); }
+#desktop .nw-bar i { display: block; height: 100%; background: var(--mos-red); }
+#desktop .nw-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+#desktop .nw-list li { display: flex; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#desktop .nw-list b { font-family: var(--mono-font); color: var(--mos-red); }
+#desktop .nw-row { display: flex; gap: 6px; margin-top: auto; }
+#desktop .nw-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; margin-top: auto; width: fit-content;
+  border: 2px solid var(--mos-ink); background: var(--mos-ink); color: var(--mos-bg);
+  font: 700 10px/1 var(--user-font); letter-spacing: .08em; text-transform: uppercase;
+}
+#desktop .nw-btn:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .nw-btn .icon { width: 13px; height: 13px; }
+#desktop .nw-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 4; }
+#desktop .nw-tools button { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--mos-ink); background: var(--mos-bg); color: var(--mos-ink); font: 700 11px/1 var(--mono-font); }
+#desktop .nw-tools button:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .nw-done { position: absolute; bottom: 0; right: 0; pointer-events: auto; }
+#desktop .nw-dialog {
+  width: min(520px, calc(100vw - 32px)); padding: 20px;
+  border: 2px solid var(--mos-ink); border-top: 4px solid var(--mos-red);
+  background: var(--mos-bg); color: var(--mos-ink);
+}
+#desktop .nw-dlg-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid var(--mos-line-strong); margin-bottom: 14px; }
+#desktop .nw-dlg-head small { font: 700 10px/1 var(--user-font); letter-spacing: .12em; color: var(--mos-red); }
+#desktop .nw-dlg-head h2 { font: 900 24px/1.1 var(--as-display); text-transform: uppercase; }
+#desktop .nw-dlg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+#desktop .nw-dlg-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px; text-align: left; border: 2px solid var(--mos-line-med); background: var(--mos-surface); color: var(--mos-ink); }
+#desktop .nw-dlg-item.selected { border-color: var(--mos-ink); border-top: 4px solid var(--mos-red); background: var(--mos-bg); }
+#desktop .nw-dlg-item b { display: block; font: 700 12px/1.2 var(--user-font); text-transform: uppercase; }
+#desktop .nw-dlg-item small { display: block; font: 400 11px/1.3 var(--user-font); color: var(--mos-ink-2); margin-top: 2px; }
+#desktop .nw-dlg-foot { display: flex; align-items: center; justify-content: space-between; }
+
+/* Пустые состояния Мозаики 7.0 */
+#desktop .mos-empty-state {
+  margin: auto; max-width: 380px; padding: 28px 24px; text-align: center;
+  border: 2px solid var(--mos-line-med); border-top: 4px solid var(--mos-red);
+  background: var(--mos-surface); color: var(--mos-ink);
+  display: grid; justify-items: center; gap: 10px;
+}
+#desktop .mos-empty-ico { width: 44px; height: 44px; display: grid; place-items: center; background: var(--mos-ink); color: var(--mos-bg); }
+#desktop .mos-empty-state h3 { font: 800 20px/1.15 var(--as-display); text-transform: uppercase; letter-spacing: -.02em; }
+#desktop .mos-empty-state p { font: 400 13.5px/1.5 var(--user-font); color: var(--mos-ink-2); }
+#desktop .mos-empty-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+
+/* Полигон настроек */
+#desktop .theme-playground { display: grid; gap: 14px; padding: 16px; background: var(--mos-bg); border: 2px solid var(--mos-line-strong); }
+#desktop .theme-pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#desktop .theme-pg-head b { font: 800 14px/1.2 var(--as-display); text-transform: uppercase; }
+#desktop .theme-pg-head small { font: 500 11px/1.2 var(--mono-font); color: var(--mos-ink-2); }
+#desktop .theme-pg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#desktop .theme-pg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mos-gap, 10px); }
+#desktop .theme-pg-tile { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; min-height: 74px; padding: 12px; color: #FAFAFA; font: 700 12px/1.2 var(--user-font); text-transform: uppercase; letter-spacing: .06em; }
+#desktop .theme-pg-tile.t0 { background: #0A0A0A; }
+#desktop .theme-pg-tile.t1 { background: #EF4444; }
+#desktop .theme-pg-tile.t2 { background: #262626; }
+#desktop .theme-pg-tile.t3 { background: #525252; }

@@ -1,8 +1,3 @@
-/* KarrentaOS 6.0 — Галерея: «Мозаика» (mos-gallery) и «Контур» (knt-gallery). */
-
-/* =====================================================================
-   МОЗАИКА — Tight photo mosaic & docked sharp command strips
-   ===================================================================== */
 #desktop .mos-gallery {
   position: relative; display: flex; flex-direction: column;
   height: 100%; min-height: 0; overflow: hidden;
@@ -30,8 +25,6 @@
 }
 #desktop .mos-gallery-cta.primary { background: var(--tile-action); color: var(--tile-on-action); }
 #desktop .mos-gallery-cta .icon { width: 16px; height: 16px; }
-
-/* Grid mode */
 #desktop .mos-gallery-head {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
   padding: 14px 16px 12px; flex: none;
@@ -54,7 +47,6 @@
 }
 #desktop .mos-gallery-mode-btn:hover { background: var(--tile-select); }
 #desktop .mos-gallery-mode-btn .icon { width: 15px; height: 15px; }
-
 #desktop .mos-gallery-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   grid-auto-rows: minmax(120px, 1fr); grid-auto-flow: dense; gap: 4px;
@@ -83,8 +75,6 @@
   background: #b43459; color: #ffffff;
 }
 #desktop .mos-gallery-fav .icon { width: 13px; height: 13px; fill: currentColor; }
-
-/* Docked crisp bottom action strip */
 #desktop .mos-gallery-dock {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   flex: none; min-height: 46px; padding: 6px 12px; box-sizing: border-box;
@@ -111,8 +101,6 @@
 #desktop .mos-gallery-btn[data-action="gallery-favorite"].is-selected { background: #b43459; color: #fff; }
 #desktop .mos-gallery-btn[data-action="gallery-favorite"].is-selected .icon { fill: currentColor; }
 #desktop .mos-gallery-btn .icon { width: 17px; height: 17px; }
-
-/* Viewer mode */
 #desktop .mos-gallery-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   flex: none; min-height: 46px; padding: 6px 10px; box-sizing: border-box;
@@ -152,7 +140,6 @@
 #desktop .mos-gallery-arrow.left { left: 10px; }
 #desktop .mos-gallery-arrow.right { right: 10px; }
 #desktop .mos-gallery-arrow .icon { width: 20px; height: 20px; }
-
 #desktop .mos-gallery-info {
   flex: none; width: 248px; padding: 14px 16px; overflow: auto; box-sizing: border-box;
   background: var(--tile-panel); border-left: 1px solid var(--tile-line);
@@ -164,7 +151,6 @@
 #desktop .mos-gallery-info dl { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 #desktop .mos-gallery-info dt { font-size: 11px; color: var(--tile-muted); text-transform: uppercase; letter-spacing: .05em; }
 #desktop .mos-gallery-info dd { margin: 2px 0 0; font-size: 13px; word-break: break-word; }
-
 #desktop .mos-gallery-strip {
   display: flex; align-items: center; gap: 4px; flex: none; padding: 6px 10px;
   background: var(--tile-surface); border-top: 1px solid var(--tile-line);
@@ -177,235 +163,23 @@
 #desktop .mos-gallery-strip button.selected { opacity: 1; outline: 3px solid var(--tile-action); outline-offset: -3px; }
 #desktop .mos-gallery-strip :is(img, .artwork) { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
 #desktop .mos-gallery button:focus-visible { outline: 2px solid var(--tile-focus); outline-offset: -2px; }
-
-/* =====================================================================
-   КОНТУР — Material 3 Expressive rounded cards & floating pill docks
-   ===================================================================== */
-#desktop .knt-gallery {
-  position: relative; display: flex; flex-direction: column;
-  height: 100%; min-height: 0; overflow: hidden;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  font-family: var(--user-font);
+@container app-window (min-width: 620px){
+#desktop .mos-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+#desktop .mos-gallery-tile:first-child { grid-column: span 2; grid-row: span 2; min-height: 244px; }
 }
-#desktop .knt-gallery.is-empty { align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
-#desktop .knt-gallery-empty {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  max-width: 390px; padding: 32px 26px; border-radius: 28px;
-  background: var(--md-sys-color-surface-container-low); text-align: center;
+@container app-window (max-width: 700px){
+#desktop .mos-gallery-group.is-zoom { display: none; }
+#desktop .mos-gallery-info { display: none; }
+#desktop :is(.mos-gallery-dock b) { display: none; }
 }
-#desktop .knt-gallery-empty-mark {
-  display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+@container app-window (max-width: 480px){
+#desktop .mos-gallery-title { max-width: 112px; }
+#desktop .mos-gallery-group.is-right [data-action="gallery-wallpaper"] { display: none; }
+#desktop :is(.mos-gallery-head h1) { font-size: 22px; }
 }
-#desktop .knt-gallery-empty-mark .icon { width: 30px; height: 30px; }
-#desktop .knt-gallery-empty h1 { margin: 0; font: 400 26px/1.2 var(--user-font); }
-#desktop .knt-gallery-empty p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); }
-#desktop .knt-gallery-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
-#desktop .knt-gallery-cta {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px;
-  border: 0; border-radius: 100px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font: 500 13.5px/1 var(--user-font); cursor: pointer;
+@container app-window (max-width: 380px){
+#desktop .mos-gallery-group.is-right :is([data-action="gallery-download"], [data-action="gallery-edit"]) { display: none; }
+#desktop :is(.mos-gallery-open-btn span) { display: none; }
 }
-#desktop .knt-gallery-cta.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-#desktop .knt-gallery-cta .icon { width: 17px; height: 17px; }
-
-/* Grid mode */
-#desktop .knt-gallery-head {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
-  padding: 16px 20px 12px; flex: none;
-  background: var(--md-sys-color-surface-container-low);
-}
-#desktop .knt-gallery-kicker {
-  display: inline-flex; align-items: center; gap: 6px;
-  font: 500 12px/1 var(--user-font); color: var(--md-sys-color-primary);
-}
-#desktop .knt-gallery-kicker .icon { width: 14px; height: 14px; }
-#desktop .knt-gallery-head h1 { margin: 4px 0 0; font: 400 28px/1.15 var(--user-font); }
-#desktop .knt-gallery-head p { margin: 4px 0 0; font-size: 13px; color: var(--md-sys-color-on-surface-variant); }
-#desktop .knt-gallery-mode-btn {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px;
-  border: 0; border-radius: 100px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font: 500 13.5px/1 var(--user-font); cursor: pointer; white-space: nowrap;
-}
-#desktop .knt-gallery-mode-btn .icon { width: 16px; height: 16px; }
-
-#desktop .knt-gallery-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  align-content: start; gap: 14px; flex: 1; min-height: 0;
-  padding: 16px 20px 88px; overflow-y: auto;
-}
-#desktop .knt-gallery-tile {
-  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 0; border: 0; border-radius: 20px; background: transparent;
-  color: var(--md-sys-color-on-surface); text-align: left; cursor: pointer;
-}
-#desktop .knt-gallery-media {
-  display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 20px;
-  overflow: hidden; background: var(--md-sys-color-surface-container-high);
-  transition: transform .16s ease, box-shadow .16s ease;
-}
-#desktop .knt-gallery-tile:hover .knt-gallery-media { transform: translateY(-2px); box-shadow: var(--md-elevation); }
-#desktop .knt-gallery-tile.selected .knt-gallery-media {
-  outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px;
-}
-#desktop .knt-gallery-tile :is(img, .artwork) { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
-#desktop .knt-gallery-caption {
-  padding: 0 6px; font: 500 13px/1.25 var(--user-font);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-#desktop .knt-gallery-fav {
-  position: absolute; top: 8px; right: 8px; display: grid; place-items: center;
-  width: 28px; height: 28px; border-radius: 50%;
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-  box-shadow: var(--md-elevation);
-}
-#desktop .knt-gallery-fav .icon { width: 14px; height: 14px; fill: currentColor; }
-
-/* Floating pill selection toolbar */
-#desktop .knt-gallery-dock {
-  position: absolute; left: 50%; bottom: 14px; z-index: 3;
-  display: flex; align-items: center; gap: 10px;
-  max-width: calc(100% - 28px); padding: 6px 6px 6px 18px; box-sizing: border-box;
-  border-radius: 100px; transform: translateX(-50%);
-  background: var(--md-sys-color-surface-container-highest);
-  box-shadow: var(--md-elevation);
-}
-#desktop .knt-gallery-dock b {
-  max-width: 200px; font: 500 13.5px/1.2 var(--user-font);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-#desktop .knt-gallery-dock-actions { display: flex; align-items: center; gap: 4px; flex: none; }
-#desktop .knt-gallery-open-btn {
-  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px;
-  border: 0; border-radius: 100px;
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
-  font: 500 13px/1 var(--user-font); cursor: pointer;
-}
-#desktop .knt-gallery-open-btn .icon { width: 16px; height: 16px; }
-#desktop .knt-gallery-btn {
-  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
-  border: 0; border-radius: 50%; background: transparent;
-  color: var(--md-sys-color-on-surface); cursor: pointer; flex: none;
-}
-#desktop .knt-gallery-btn:hover { background: var(--md-sys-color-surface-container-high); }
-#desktop .knt-gallery-btn.is-selected {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-gallery-btn[data-action="gallery-favorite"].is-selected {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-#desktop .knt-gallery-btn[data-action="gallery-favorite"].is-selected .icon { fill: currentColor; }
-#desktop .knt-gallery-btn .icon { width: 18px; height: 18px; }
-
-/* Viewer mode */
-#desktop .knt-gallery-bar {
-  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 3;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  pointer-events: none;
-}
-#desktop .knt-gallery-group {
-  display: inline-flex; align-items: center; gap: 2px; min-width: 0; padding: 4px;
-  border-radius: 100px; background: var(--md-sys-color-surface-container-high);
-  box-shadow: var(--md-elevation); pointer-events: auto;
-}
-#desktop .knt-gallery-group.is-left { flex: 0 1 auto; overflow: hidden; }
-#desktop .knt-gallery-group.is-right { flex: none; }
-#desktop .knt-gallery-title { display: flex; flex-direction: column; min-width: 0; max-width: 210px; padding: 0 12px 0 4px; }
-#desktop .knt-gallery-title b { font: 500 13px/1.2 var(--user-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#desktop .knt-gallery-title small { font-size: 11px; color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; }
-#desktop .knt-gallery-zoom {
-  min-width: 46px; text-align: center; font: 500 12px/1 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums;
-}
-#desktop .knt-gallery-body {
-  display: flex; flex: 1; min-height: 0; gap: 12px;
-  padding: 66px 12px 72px; box-sizing: border-box; overflow: hidden;
-}
-#desktop .knt-gallery-stage {
-  position: relative; display: grid; place-items: center; flex: 1; min-width: 0;
-  padding: 16px; border-radius: 24px; overflow: hidden; box-sizing: border-box; container-type: size;
-  background: var(--md-sys-color-surface-container-low);
-}
-#desktop .knt-gallery-photo {
-  display: grid; place-items: center; max-width: 100%; max-height: 100%;
-  transform: scale(var(--zoom, 1)) rotate(var(--rot, 0deg));
-  transition: transform .18s ease;
-}
-#desktop .knt-gallery-photo img { max-width: 100cqw; max-height: 100cqh; object-fit: contain; border-radius: 16px; }
-#desktop .knt-gallery-photo .artwork { width: min(640px, 100cqw); max-height: 100cqh; aspect-ratio: 4 / 3; border-radius: 16px; }
-#desktop .knt-gallery-arrow {
-  position: absolute; top: 50%; z-index: 2; display: grid; place-items: center;
-  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface); box-shadow: var(--md-elevation);
-  transform: translateY(-50%); cursor: pointer;
-}
-#desktop .knt-gallery-arrow:hover {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-}
-#desktop .knt-gallery-arrow.left { left: 14px; }
-#desktop .knt-gallery-arrow.right { right: 14px; }
-#desktop .knt-gallery-arrow .icon { width: 20px; height: 20px; }
-
-#desktop .knt-gallery-info {
-  flex: none; width: 252px; padding: 18px; border-radius: 24px;
-  background: var(--md-sys-color-surface-container-low);
-  overflow: auto; box-sizing: border-box;
-}
-#desktop .knt-gallery-info h3 { margin: 0 0 12px; font: 500 16px/1.2 var(--user-font); }
-#desktop .knt-gallery-info dl { display: flex; flex-direction: column; gap: 12px; margin: 0; }
-#desktop .knt-gallery-info dt { font-size: 11.5px; color: var(--md-sys-color-on-surface-variant); }
-#desktop .knt-gallery-info dd { margin: 2px 0 0; font-size: 13px; word-break: break-word; }
-
-#desktop .knt-gallery-strip {
-  position: absolute; left: 50%; bottom: 10px; z-index: 2;
-  display: flex; align-items: center; gap: 6px;
-  max-width: calc(100% - 28px); padding: 6px; border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  box-shadow: var(--md-elevation); overflow-x: auto; box-sizing: border-box;
-  transform: translateX(-50%);
-}
-#desktop .knt-gallery-strip button {
-  flex: none; width: 52px; height: 38px; padding: 0; border: 0; border-radius: 10px;
-  overflow: hidden; opacity: .62; cursor: pointer;
-}
-#desktop .knt-gallery-strip button.selected { opacity: 1; outline: 2.5px solid var(--md-sys-color-primary); outline-offset: 1px; }
-#desktop .knt-gallery-strip :is(img, .artwork) { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
-#desktop .knt-gallery button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
-
-/* =====================================================================
-   Responsive breakpoints & compact heights (both themes)
-   ===================================================================== */
-@container app-window (min-width: 620px) {
-  #desktop .mos-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
-  #desktop .mos-gallery-tile:first-child { grid-column: span 2; grid-row: span 2; min-height: 244px; }
-}
-@container app-window (max-width: 700px) {
-  #desktop :is(.mos-gallery-group.is-zoom, .knt-gallery-group.is-zoom) { display: none; }
-  #desktop :is(.mos-gallery-info, .knt-gallery-info) { display: none; }
-  #desktop :is(.mos-gallery-dock b, .knt-gallery-dock b) { display: none; }
-  #desktop .knt-gallery-head { padding: 14px 16px 10px; }
-  #desktop .knt-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; padding: 12px 14px 82px; }
-}
-@container app-window (max-width: 480px) {
-  #desktop :is(.mos-gallery-title, .knt-gallery-title) { max-width: 112px; }
-  #desktop :is(.mos-gallery-group.is-right, .knt-gallery-group.is-right) [data-action="gallery-wallpaper"] { display: none; }
-  #desktop :is(.mos-gallery-head h1, .knt-gallery-head h1) { font-size: 22px; }
-}
-@container app-window (max-width: 380px) {
-  #desktop :is(.mos-gallery-group.is-right, .knt-gallery-group.is-right) :is([data-action="gallery-download"], [data-action="gallery-edit"]) { display: none; }
-  #desktop :is(.mos-gallery-open-btn span, .knt-gallery-open-btn span) { display: none; }
-}
-#desktop .window[data-vspan="xs"] :is(.mos-gallery-strip, .knt-gallery-strip) { display: none; }
-#desktop .window[data-vspan="xs"] .knt-gallery-body { padding-bottom: 12px; }
-#desktop .window[data-vspan="xs"] :is(.mos-gallery-head p, .knt-gallery-head p, .mos-gallery-kicker, .knt-gallery-kicker) { display: none; }
+#desktop .window[data-vspan="xs"] .mos-gallery-strip { display: none; }
+#desktop .window[data-vspan="xs"] :is(.mos-gallery-head p, .mos-gallery-kicker) { display: none; }

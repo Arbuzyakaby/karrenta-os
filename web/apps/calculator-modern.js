@@ -1,4 +1,4 @@
-// KarrentaOS 6.0 — «Мозаика» (mos-calc) и «Контур» (knt-calc) для Калькулятора.
+// KarrentaOS 7.0 — Калькулятор (Мозаика 7.0).
 // Вся математика, состояние и ввод остаются в calculator.js; здесь только разметка двух оболочек.
 import { esc, icon } from '../ui/icons.js';
 
@@ -122,9 +122,9 @@ function converterView(ctx, prefix) {
   </div>`;
 }
 
-export function renderCalculatorModern(design, ctx) {
-  const isMosaic = design === 'mosaic';
-  const prefix = isMosaic ? 'mos-calc' : 'knt-calc';
+export function renderCalculatorModern(_design, ctx) {
+  const isMosaic = true;
+  const prefix = 'mos-calc';
   const { c, basicKeys, scienceKeys, progKeys } = ctx;
   const mode = c.mode;
   const tapeCount = (c.tape || []).filter(t => (t.mode === 'programmer') === (mode === 'programmer')).length;

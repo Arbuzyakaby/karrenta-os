@@ -60,13 +60,13 @@ test('agent file reads paginate, task changes validate and calendar updates pres
   api.state.tasks.push({id:'task',title:'Old',due:'',done:false});assert.throws(()=>runWorkspaceTool(api,'task_update',{id:'task',due:'2026-02-30'}),/дата/);runWorkspaceTool(api,'task_update',{id:'task',title:'New',done:true});assert.equal(api.state.tasks[0].title,'New');
   const e=addEvent(api,{date:'2026-10-30',title:'Встреча'});runWorkspaceTool(api,'calendar_update',{id:e.id,time:'12:30'});assert.equal(api.state.events[0].id,e.id);assert.equal(api.state.events[0].time,'12:30');
 });
-test('workspace geometry adapts all resize edges to Dock position and hidden strip',()=>{
-  for(const side of ['bottom','left','right'])for(const hidden of [false,true]){
-    const vp={width:1440,height:900};vp.area=workArea(vp,{dockPosition:side,dockSize:58,dockAutoHide:hidden},{width:90,height:90});
+test('workspace geometry adapts all resize edges to Dock position',()=>{
+  for(const side of ['bottom','top','left','right']){
+    const vp={width:1440,height:900};vp.area=workArea(vp,{dockPosition:side,dockSize:48},{width:48,height:48});
     const r=fitBounds({left:0,top:0,width:2000,height:2000},vp);assert.equal(r.left,vp.area.left);assert.equal(r.top,vp.area.top);assert.ok(r.left+r.width<=vp.area.right);assert.ok(r.top+r.height<=vp.area.bottom);
     for(const edge of ['n','s','e','w','ne','nw','se','sw']){const resized=resizeBounds(r,edge,2000,-2000,vp);assert.ok(resized.left>=vp.area.left);assert.ok(resized.top>=vp.area.top);assert.ok(resized.left+resized.width<=vp.area.right);assert.ok(resized.top+resized.height<=vp.area.bottom);}
   }
-  const hidden=workArea({width:1440,height:900},{dockPosition:'left',dockAutoHide:true});assert.equal(hidden.left,12);
+  const left=workArea({width:1440,height:900},{dockPosition:'left',dockSize:56});assert.equal(left.left,74);
 });
 test('genie keyframes reverse with monotonic timing for all Dock sides',()=>{
   const rect={left:200,top:100,width:600,height:400},target={x:30,y:450};

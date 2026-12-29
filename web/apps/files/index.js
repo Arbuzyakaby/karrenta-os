@@ -15,7 +15,7 @@ const undoStack = [];           // [{ label, undo }]
 const pushUndo = (label, undo) => { undoStack.push({ label, undo }); if (undoStack.length > 30) undoStack.shift(); };
 const START = { home: '::home', pc: '::pc', files: 'home', downloads: 'downloads' };
 const settings = () => api.state.settings;
-const modern = () => ['mosaic', 'material'].includes(settings().design);
+const modern = () => true;
 const prepare = (view, catalog = fileCatalog(api.state.files)) => prepareLibrary(view, settings(), catalog, api.state.desktopFolder);
 function travel(action, target) {
   const view = prepare(local.files);

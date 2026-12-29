@@ -74,8 +74,7 @@ function renderClassicSearch(url, browser, engineStatus) {
 }
 
 export function renderBrowserView(api, browser) {
-  const design = api?.state?.settings?.design;
-  if (['mosaic', 'material'].includes(design)) return renderBrowserModern(design, api, browser);
+  return renderBrowserModern('mosaic', api, browser);
   const tab = browser.tabs[browser.active];
   const url = tab.url;
   const isSearch = url.startsWith('karrenta://search?');

@@ -257,8 +257,9 @@ fn knfs_tokenize_paths_cycles_and_search() {
 
 #[test]
 fn backup_migration_and_merge() {
-    assert_eq!(asset_path("./wallpaper.png"), "./assets/wallpaper.webp");
-    assert_eq!(asset_path("./assets/wallpaper.png"), "./assets/wallpaper.webp");
+    assert_eq!(asset_path("./wallpaper.png"), "./assets/wallpapers/editorial.svg");
+    assert_eq!(asset_path("./assets/wallpaper.png"), "./assets/wallpapers/editorial.svg");
+    assert_eq!(asset_path("./assets/wallpaper.webp"), "./assets/wallpapers/editorial.svg");
     assert_eq!(asset_path("./other.png"), "./other.png");
 
     let mut legacy = json!({
@@ -277,13 +278,13 @@ fn backup_migration_and_merge() {
         }
     });
     migrate_state(&mut legacy);
-    assert_eq!(legacy["schemaVersion"], 6);
+    assert_eq!(legacy["schemaVersion"], 7);
     assert_eq!(legacy["settings"]["wallpaper"], "dawn");
     assert_eq!(legacy["settings"]["accent"], "#4c6fff");
     assert_eq!(legacy["settings"]["uiSounds"], true);
-    assert_eq!(legacy["settings"]["customWallpaper"], "./assets/wallpaper.webp");
-    assert_eq!(legacy["files"][0]["src"], "./assets/wallpaper.webp");
-    assert_eq!(legacy["files"][0]["name"], "Тихая форма.webp");
+    assert_eq!(legacy["settings"]["customWallpaper"], "./assets/wallpapers/editorial.svg");
+    assert_eq!(legacy["files"][0]["src"], "./assets/wallpapers/editorial.svg");
+    assert_eq!(legacy["files"][0]["name"], "Бумажный лист 7.0.svg");
 
     let mut target = json!({
         "schemaVersion": 6,

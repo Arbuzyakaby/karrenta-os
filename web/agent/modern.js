@@ -3,10 +3,10 @@ import { formatDateLocale } from '../core/i18n.js';
 
 const SUGGESTION_TONES = ['t0', 't1', 't2', 't3'];
 
-export function renderAgentModern(design, ctx) {
-  const isMos = design === 'mosaic';
-  const p = isMos ? 'mos-ag' : 'knt-ag';
-  const rootCls = isMos ? 'mos-agent' : 'knt-agent';
+export function renderAgentModern(_design, ctx) {
+  const isMos = true;
+  const p = 'mos-ag';
+  const rootCls = 'mos-agent';
   const {
     a, s, chat, cfg, prefs, selected, current, lastUser, memory, locked,
     modelLabel, pending, plural, agentMarkdown, agentLabels, agentToolIcon,
@@ -84,8 +84,7 @@ export function renderAgentModern(design, ctx) {
       </section>`
     : '';
 
-  const empty = isMos
-    ? `<div class="mos-ag-empty">
+  const empty = `<div class="mos-ag-empty">
         <div class="mos-ag-hero">
           <span class="mos-ag-emblem" aria-hidden="true">k.</span>
           <div>
@@ -97,17 +96,6 @@ export function renderAgentModern(design, ctx) {
           ${suggestions.map(([ico, text], i) => `<button type="button" class="mos-ag-tile ${SUGGESTION_TONES[i % 4]}" data-extra="agent-suggest" data-id="${esc(text)}">${icon(ico)}<span>${esc(text)}</span></button>`).join('')}
         </div>
         <p class="mos-ag-hint">Команды: <code>/new</code> <code>/clear</code> <code>/memory</code> <code>/help</code></p>
-      </div>`
-    : `<div class="knt-ag-empty">
-        <div class="knt-ag-welcome">
-          <span class="knt-ag-emblem" aria-hidden="true">k.</span>
-          <h1>Чем помочь?</h1>
-          <p>Агент видит, что происходит в системе, работает с файлами, заметками, задачами, календарём, браузером, музыкой и настройками — и доводит дело до конца.</p>
-          <div class="knt-ag-chips">
-            ${suggestions.map(([ico, text]) => `<button type="button" class="knt-ag-chip" data-extra="agent-suggest" data-id="${esc(text)}">${icon(ico)}<span>${esc(text)}</span></button>`).join('')}
-          </div>
-          <p class="knt-ag-hint">Команды: <code>/new</code> <code>/clear</code> <code>/memory</code> <code>/help</code></p>
-        </div>
       </div>`;
 
   const banner = cfg?.requiresAuth
@@ -166,9 +154,7 @@ export function renderAgentModern(design, ctx) {
     ? `<i class="${p}-live-dot"></i><span>${a.step ? `Шаг ${a.step}` : 'Работает'}${a.operation ? ' · ' + esc(agentLabels[a.operation] || a.operation) : ''}</span>`
     : `<span>${esc(accessLabel(prefs.access))} · ${esc(current?.label || 'модель по умолчанию')}</span>`;
 
-  const newChatBtn = isMos
-    ? `<button class="mos-ag-new" type="button" data-extra="agent-new" aria-label="Новый чат" title="Новый чат">${icon('plus')}<span>Новый чат</span></button>`
-    : `<button class="knt-ag-fab" type="button" data-extra="agent-new" aria-label="Новый чат" title="Новый чат">${icon('plus')}</button>`;
+  const newChatBtn = `<button class="mos-ag-new" type="button" data-extra="agent-new" aria-label="Новый чат" title="Новый чат">${icon('plus')}<span>Новый чат</span></button>`;
 
   return `<div class="agent-app ${rootCls} ${a.showChats ? 'with-chats' : ''}">
     ${a.showChats ? `<aside class="${p}-side">

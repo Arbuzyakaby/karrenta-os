@@ -41,12 +41,12 @@ export const TOOL_DEFAULTS = {
 };
 export const optionKey = tool => SHAPES.includes(tool) ? 'shape' : tool;
 const FONT_BASE = {
-  sans: ['Karrenta Sans', "'Karrenta Sans', 'Roboto', sans-serif"],
+  sans: ['Karrenta Sans', "'Karrenta Sans', sans-serif"],
+  radius: ['Karrenta Radius', "'Karrenta Radius', 'Karrenta Sans', sans-serif"],
   display: ['Karrenta Display', "'Karrenta Display', 'Karrenta Sans', sans-serif"],
   mono: ['Karrenta Mono', "'Karrenta Mono', monospace"],
-  roboto: ['Roboto', "'Roboto', 'Karrenta Sans', sans-serif"],
 };
-const LEGACY_PAINT_FONT = { astra: 'sans', serif: 'display', hand: 'display' };
+const LEGACY_PAINT_FONT = { astra: 'sans', roboto: 'radius', serif: 'display', hand: 'display' };
 export function fontFamilyFor(id) {
   const mapped = LEGACY_PAINT_FONT[id] || id;
   const key = FONT_BASE[mapped] ? mapped : 'sans';

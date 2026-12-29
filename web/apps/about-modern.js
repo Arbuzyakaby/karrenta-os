@@ -1,20 +1,16 @@
-// KarrentaOS 6.0 — «О системе» для «Мозаики» (mos-about) и «Контура» (knt-about).
-// Содержит общий кэшированный неблокирующий запрос /system/info к локальному Rust-серверу.
+// KarrentaOS 7.0 — «О системе» (Мозаика 7.0: редакционный контраст × Zune).
 import { release } from '../core/release.js';
 import { icon, esc } from '../ui/icons.js';
 import { brandLogo } from '../ui/brand.js';
 import { formatDateLocale } from '../core/i18n.js';
 
 const FEATURES = [
-  { ico:'language',tone:'blue',title:'6 языков системы',text:'Русский, English, Беларуская, Українська, Español и Татарча — мгновенный перевод всей ОС, дат и приложений.' },
-  { ico:'sliders',tone:'purple',title:'Стабильная шапка Настроек',text:'Единая высота без скачков прокрутки, чёткий контраст во всех 4 оформлениях и сохранение состояния при обновлении.' },
-  { ico:'zap',tone:'amber',title:'Плавные обои с орбитами',text:'Растеризация SVG-орбит в текстуру и изолированный GPU-слой: стабильные 60 FPS без пересчёта стилей.' },
-  { ico:'data',tone:'teal',title:'KNFS 2',text:'Индексированное дерево, теги, 5 цветовых меток, ссылки, история версий файлов, квота 10 МБ и fsck.' },
+  { ico: 'grid', tone: 'ink', title: 'Мозаика 7.0', text: 'Единый дизайн-язык всей системы: плоская редакционная геометрия 0 px, пивоты Zune и красный маркер фокуса.' },
+  { ico: 'type', tone: 'red', title: 'Karrenta Radius', text: '4 собственных вариативных шрифта KarrentaOS (Sans, Radius, Display, Mono) без сторонних гарнитур и CDN.' },
+  { ico: 'language', tone: 'ink', title: '10 языков системы', text: 'Добавлены Biełaruskaja łacinka, Latina и Русскій дореформенный — мгновенная ленивая подгрузка словарей.' },
+  { ico: 'zap', tone: 'red', title: 'GPU и Dock 7.0', text: 'Аппаратное композитирование, полная зачистка размытия, 1 объединённый CSS и фиксированная панель задач.' },
 ];
 
-const DESIGN_LABELS = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky', heritage: 'Heritage' };
-
-// ——— Общий кэш телеметрии /system/info ———
 const sysCache = { state: 'idle', data: null, waiters: new Set() };
 
 export function getSystemInfo() {
@@ -55,10 +51,7 @@ export function ensureSystemInfo(refreshTarget, apiObj) {
 function formatUptime(rawSeconds) {
   const s = Math.max(0, Math.floor(Number(rawSeconds)));
   if (!Number.isFinite(s)) return '';
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   if (d > 0) return `${d} д ${h} ч`;
   if (h > 0) return `${h} ч ${m} мин`;
   if (m > 0) return `${m} мин ${sec} с`;
@@ -80,15 +73,8 @@ function formatRam(info) {
   }
   const mb = info.ram_mb ?? info.memory_mb ?? info.rss_mb ?? info.memory_rss_mb ?? info.memory?.rss_mb;
   if (Number.isFinite(Number(mb))) return `${Number(mb) < 10 ? Number(mb).toFixed(1) : Math.round(Number(mb))} МБ`;
-  const usedMb = info.ram_used_mb ?? info.memory_used_mb;
-  const totalMb = info.ram_total_mb ?? info.memory_total_mb;
-  if (Number.isFinite(Number(usedMb)) && Number.isFinite(Number(totalMb))) {
-    return `${Math.round(Number(usedMb))} / ${Math.round(Number(totalMb))} МБ`;
-  }
   const bytes = info.memory_bytes ?? info.rss_bytes ?? info.memory?.rss;
   if (Number.isFinite(Number(bytes))) return formatBytesHuman(bytes);
-  if (typeof info.ram === 'string' && info.ram.trim()) return info.ram.trim();
-  if (typeof info.memory === 'string' && info.memory.trim()) return info.memory.trim();
   return '';
 }
 
@@ -99,16 +85,9 @@ function formatCpu(info) {
   const parts = [];
   if (Number.isFinite(Number(pct))) parts.push(`${Number(pct).toFixed(Number(pct) < 10 ? 1 : 0)}%`);
   if (Number.isFinite(Number(cores)) && Number(cores) > 0) {
-    if (Number.isFinite(Number(threads)) && Number(threads) > Number(cores)) {
-      parts.push(`${Math.round(Number(cores))} яд. / ${Math.round(Number(threads))} пот.`);
-    } else {
-      parts.push(`${Math.round(Number(cores))} яд.`);
-    }
-  } else if (Number.isFinite(Number(threads)) && Number(threads) > 0) {
-    parts.push(`${Math.round(Number(threads))} пот.`);
+    if (Number.isFinite(Number(threads)) && Number(threads) > Number(cores)) parts.push(`${Math.round(Number(cores))} яд. / ${Math.round(Number(threads))} пот.`);
+    else parts.push(`${Math.round(Number(cores))} яд.`);
   }
-  if (!parts.length && typeof info.cpuBrand === 'string' && info.cpuBrand.trim()) parts.push(info.cpuBrand.trim());
-  if (!parts.length && typeof info.cpu === 'string' && info.cpu.trim()) parts.push(info.cpu.trim());
   return parts.join(' · ');
 }
 
@@ -119,21 +98,10 @@ export function formatSystemTelemetry(info) {
   const cpu = formatCpu(info);
   const ram = formatRam(info);
   const upRaw = info.uptimeSeconds ?? info.uptime_secs ?? info.uptime_seconds ?? info.uptime;
-  const uptime = typeof upRaw === 'string' && upRaw.trim() && !/^\d+(\.\d+)?$/.test(upRaw.trim())
-    ? upRaw.trim()
-    : formatUptime(upRaw);
+  const uptime = typeof upRaw === 'string' && upRaw.trim() && !/^\d+(\.\d+)?$/.test(upRaw.trim()) ? upRaw.trim() : formatUptime(upRaw);
   const os = [info.os || info.platform, info.arch].filter(Boolean).join(' ');
-  const rss = Number.isFinite(Number(info.serverRssBytes)) && Number(info.serverRssBytes) > 0
-    ? formatBytesHuman(info.serverRssBytes)
-    : '';
-  const items = [
-    ['Ядро', engine],
-    cpu && ['CPU', cpu],
-    ram && ['RAM', ram],
-    rss && ['RSS', rss],
-    uptime && ['Uptime', uptime],
-    os && ['ОС', os],
-  ].filter(Boolean);
+  const rss = Number.isFinite(Number(info.serverRssBytes)) && Number(info.serverRssBytes) > 0 ? formatBytesHuman(info.serverRssBytes) : '';
+  const items = [['Ядро', engine], cpu && ['CPU', cpu], ram && ['RAM', ram], rss && ['RSS', rss], uptime && ['Uptime', uptime], os && ['ОС', os]].filter(Boolean);
   if (!items.length) return null;
   const summary = [engine, cpu && `CPU ${cpu}`, ram && `RAM ${ram}`, uptime && `Uptime ${uptime}`].filter(Boolean).join(' · ');
   return { engine, cpu, ram, uptime, os, items, summary };
@@ -147,12 +115,16 @@ function formatReleaseDate(lang) {
   }
 }
 
-function renderMosaicAbout(designName, date, telemetry) {
+export function renderAboutModern(_design, { api } = {}) {
+  ensureSystemInfo('about', api);
+  const date = formatReleaseDate(api?.state?.settings?.language);
+  const telemetry = formatSystemTelemetry(getSystemInfo());
   const specs = [
     ['Версия', release.version],
     ['Сборка', release.build],
     ['Канал', release.channel],
-    ['Оформление', designName],
+    ['Оформление', 'Мозаика 7.0'],
+    ['Шрифты', 'Karrenta Sans / Radius / Display / Mono'],
     ['Выпуск', date],
     ['Данные', 'KNFS 2 · локально'],
   ];
@@ -160,112 +132,42 @@ function renderMosaicAbout(designName, date, telemetry) {
     <article class="mos-about-tile tone-${f.tone}" style="--i:${i}">
       <span class="mos-about-tile-ico" aria-hidden="true">${icon(f.ico)}</span>
       <div class="mos-about-tile-copy">
-        <h2>${esc(f.title)}</h2>
-        <p>${esc(f.text)}</p>
+        <b>${esc(f.title)}</b>
+        <small>${esc(f.text)}</small>
       </div>
     </article>`).join('');
+  const telemetryBlock = telemetry ? `
+    <section class="mos-about-telemetry" aria-label="Сервер и система">
+      <div class="mos-about-sec-head"><span class="mos-about-live-dot" aria-hidden="true"></span><h2>СЕРВЕР И ТЕЛЕМЕТРИЯ</h2><span>${esc(telemetry.engine)}</span></div>
+      <div class="mos-about-tel-grid">
+        ${telemetry.items.map(([k, v]) => `<div class="mos-about-tel-cell"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}
+      </div>
+    </section>` : '';
 
   return `<div class="mos-about">
     <header class="mos-about-hero">
-      <div class="mos-about-mark" aria-hidden="true">${brandLogo(52, 'color')}</div>
-      <div class="mos-about-hero-copy">
-        <div class="mos-about-kicker">
-          <span>${esc(release.codename)}</span>
-          ${release.channel ? `<em class="mos-about-channel">${esc(release.channel)}</em>` : ''}
+      <div class="mos-about-brand">
+        <span class="mos-about-mark" aria-hidden="true">${brandLogo(56, 'color')}</span>
+        <div class="mos-about-title">
+          <span class="mos-about-kicker">KARRENTAOS · ${esc(release.codename.toUpperCase())}</span>
+          <h1>KarrentaOS <em>${esc(release.label)}</em></h1>
+          <p>Мозаика 7.0 · 4 собственных шрифта с Karrenta Radius · 10 языков · GPU-ускорение</p>
         </div>
-        <h1>KarrentaOS <span>${esc(release.label.replace(/\.0$/,''))}</span></h1>
-        <p>Выпуск от ${esc(date)} · 6 языков, 4 оформления, Музей и Студия кода на Rust</p>
+      </div>
+      <div class="mos-about-cta">
+        <button class="mos-btn mos-btn-primary" data-action="open-fonts">${icon('type')}Шрифты 7.0</button>
+        <button class="mos-btn" data-open="files">${icon('explorer')}Проводник</button>
+        <button class="mos-btn" data-open="settings">${icon('settings')}Настройки</button>
       </div>
     </header>
-    ${telemetry ? `<section class="mos-about-telemetry" aria-label="Состояние локального сервера">
-      <span class="mos-about-live-dot" aria-hidden="true"></span>
-      <div class="mos-about-telemetry-text">
-        <b>Локальный сервер</b>
-        <span>${esc(telemetry.summary)}</span>
-      </div>
-      <div class="mos-about-telemetry-cells">
-        ${telemetry.items.slice(0, 4).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}
-      </div>
-    </section>` : ''}
     <section class="mos-about-features" aria-label="Что нового">${featureTiles}</section>
-    <section class="mos-about-specs" aria-label="Характеристики системы">
-      <div class="mos-about-spec-grid">
-        ${specs.map(([k, v]) => `<div class="mos-about-spec"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}
-      </div>
-    </section>
-    <section class="mos-about-actions" aria-label="Быстрый переход">
-      <button class="mos-about-cta tone-amber" data-action="open-fonts">${icon('note')}<span>Шрифты 6.3</span></button>
-      <button class="mos-about-cta tone-blue" data-open="files">${icon('explorer')}<span>Проводник</span></button>
-      <button class="mos-about-cta tone-teal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
-      <button class="mos-about-cta tone-purple" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Оформление</span></button>
+    ${telemetryBlock}
+    <section class="mos-about-specs" aria-label="Характеристики">
+      <div class="mos-about-sec-head"><h2>ХАРАКТЕРИСТИКИ</h2><span>KNFS 2</span></div>
+      <dl class="mos-about-dl">${specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     </section>
     <footer class="mos-about-foot">
-      <span>© 2026 Karrenta · Выдуманная операционная система в вашем браузере</span>
-      <span>Значки Проводника — <a href="https://thesvg.org/" target="_blank" rel="noopener">thesvg</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>
+      <span>KarrentaOS 7.0 · Мозаика 7.0 · © 2026 Karrenta</span>
     </footer>
   </div>`;
-}
-
-function renderKonturAbout(designName, date, telemetry) {
-  const specs = [
-    ['Версия', release.label],
-    ['Кодовое имя', release.codename],
-    ['Сборка', release.build],
-    ['Оформление', designName],
-    ['Выпуск', date],
-    ['Хранение', 'KNFS 2, на этом устройстве'],
-  ];
-  const featureCards = FEATURES.map((f, i) => `
-    <article class="knt-about-card" style="--i:${i}">
-      <span class="knt-about-ico" aria-hidden="true">${icon(f.ico)}</span>
-      <h2>${esc(f.title)}</h2>
-      <p>${esc(f.text)}</p>
-    </article>`).join('');
-
-  return `<div class="knt-about">
-    <header class="knt-about-hero">
-      <span class="knt-about-mark" aria-hidden="true">${brandLogo(56, 'color')}</span>
-      <div class="knt-about-hero-copy">
-        <span class="knt-about-chip">${esc(release.codename)} · ${esc(release.label)}</span>
-        <h1>KarrentaOS</h1>
-        <p>Выпуск от ${esc(date)}. 6 языков системы, обновлённая шапка Настроек и 60 FPS для обоев с орбитами.</p>
-      </div>
-    </header>
-    ${telemetry ? `<section class="knt-about-telemetry" aria-label="Телеметрия ядра">
-      <span class="knt-about-telemetry-ico" aria-hidden="true">${icon('waveform')}</span>
-      <div>
-        <b>Нативный движок</b>
-        <span>${esc(telemetry.summary)}</span>
-      </div>
-    </section>` : ''}
-    <section class="knt-about-grid" aria-label="Что нового">${featureCards}</section>
-    <section class="knt-about-spec-card" aria-label="Характеристики системы">
-      <h2>О системе</h2>
-      <dl>
-        ${specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}
-      </dl>
-    </section>
-    <footer class="knt-about-foot">
-      <div class="knt-about-ctas">
-        <button class="knt-about-pill is-primary" data-action="open-fonts">${icon('note')}<span>Шрифты 6.3</span></button>
-        <button class="knt-about-pill is-tonal" data-open="files">${icon('explorer')}<span>Проводник</span></button>
-        <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
-        <button class="knt-about-pill is-outlined" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Оформление</span></button>
-      </div>
-      <div class="knt-about-legal">
-        <small>© 2026 Karrenta · Выдуманная операционная система в вашем браузере</small>
-        <small>Значки Проводника — <a href="https://thesvg.org/" target="_blank" rel="noopener">thesvg</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
-      </div>
-    </footer>
-  </div>`;
-}
-
-export function renderAboutModern(design, { api, designName } = {}) {
-  ensureSystemInfo('about', api);
-  const label = designName || DESIGN_LABELS[design] || DESIGN_LABELS[api?.state?.settings?.design] || 'Мозаика';
-  const date = formatReleaseDate(api?.state?.settings?.language);
-  const telemetry = formatSystemTelemetry(getSystemInfo());
-  return design === 'material'
-    ? renderKonturAbout(label, date, telemetry)
-    : renderMosaicAbout(label, date, telemetry);
 }

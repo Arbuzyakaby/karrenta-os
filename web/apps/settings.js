@@ -2,7 +2,7 @@
 // Поиск находит не только разделы, но и отдельные параметры: их можно менять прямо в результатах.
 import { api, local, activeFiles, ask, download, customChanged } from './shared.js';
 import { icon, esc, appIcon, apps, fileKind } from '../ui/icons.js';
-import { customizationPage, designPicker, designs, styleSnapshot, importStyle, appearanceDefaults, row, group, looseGroup, intro, valueLabel, themeChoices, quickPresetsGrid } from '../ui/customization.js';
+import { customizationPage, styleSnapshot, importStyle, appearanceDefaults, row, group, looseGroup, intro, valueLabel } from '../ui/customization.js';
 import { SCHEMA, SECTIONS, DEFAULTS, SETTING, QUICK_PRESETS, sectionWords, getModifiedSettings, getModifiedCountBySection, detectActivePreset, applyPresetBundle, exportSettingsJson, importSettingsJson, getSettingsDiagnostics } from '../core/settings-schema.js';
 import { release } from '../core/release.js';
 import { translateText } from '../core/i18n.js';
@@ -17,14 +17,13 @@ import { renderTelemetryView, telemetryClick } from './telemetry-view.js';
 const NAV = [
   ['Внешний вид', [
     ['personalization', 'palette', 'Персонализация', 'aurora', 'Профили, тема, обои, акцент, шрифты'],
-    ['shellTheme', 'grid', 'Мозаика и Контур', 'aurora', 'Палитры плиток, Material 3 Expressive'],
-    ['sky', 'cloud', 'Небо и материал', 'sky', 'Облака, звёзды, прозрачность стекла'],
-    ['desktop', 'wall', 'Рабочий стол', 'azure', 'Часы, виньетка, подпись, значки, виджеты'],
+    ['mosaic', 'grid', 'Мозаика 7.0', 'aurora', 'Палитры плиток, сетка, заголовки'],
+    ['desktop', 'wall', 'Рабочий стол', 'azure', 'Часы, виньетка, штамп, значки, виджеты'],
   ]],
   ['Рабочее пространство', [
-    ['shell', 'tray', 'Трей и уголок', 'indigo', 'Часы, статус, горячие углы'],
-    ['dock', 'dockbar', 'Dock', 'slate', 'Значки, край, размытие, поведение'],
-    ['windows', 'pane', 'Окна и многозадачность', 'violet', 'Кнопки, привязка, тени, шапки'],
+    ['shell', 'tray', 'Трей и углы', 'indigo', 'Часы, статус, горячие углы'],
+    ['dock', 'dockbar', 'Панель задач', 'slate', 'Край экрана, значки, закреплённые'],
+    ['windows', 'pane', 'Окна', 'violet', 'Шапки, привязка, многозадачность'],
     ['explorer', 'explorer', 'Проводник', 'sun', 'Вид, области, вкладки, безопасность'],
   ]],
   ['Система и поведение', [
@@ -53,16 +52,16 @@ const NAV = [
   ]],
 ];
 const ALL = NAV.flatMap(([, items]) => items);
-const ALIASES = { appearance: 'personalization', material: 'sky' };
+const ALIASES = { appearance: 'personalization', shellTheme: 'mosaic', sky: 'personalization', material: 'personalization' };
 const navIcon = (ico, tone) => `<span class="as-nav-tile tone-${tone}">${icon(ico)}</span>`;
 const EXTRA_WORDS = {
-  shellTheme: 'мозаика контур плитки material expressive палитра ползунки кнопки ripple',
+  mosaic: 'мозаика zune плитки палитра сетка заголовки',
   telemetry: 'телеметрия мониторинг cpu ram fps графики сервер rust rps нагрузка ядра',
   storage: 'место память диск очистка корзина',
   system: 'wifi bluetooth сеть мост windows',
   personal: 'имя профиль резервная копия данные импорт экспорт',
   updates: 'версия выпуск история обновить',
-  about: 'сборка версия karrentaos astrasky',
+  about: 'сборка версия karrentaos мозаика',
   agent: 'модель ключ инструменты доступ чат история openrouter',
   keyboard: 'клавиши сочетания горячие клавиши kbd ярлыки команды',
   changed: 'изменённые изменено сброс diff отличия по умолчанию',
@@ -97,26 +96,6 @@ function measureLocalStorage() {
 }
 
 const avatarInitial = name => esc(((name === 'Гость' ? translateText('Гость') : name) || 'Г')[0] || 'Г');
-
-function homePage(s) {
-  const recommended = [['personalization', 'Обои, тема и профили'], ['changed', 'Изменённые параметры'], ['keyboard', 'Горячие клавиши'], ['diagnostics', 'Экспорт JSON и диагностика']];
-  const used = activeFiles().reduce((sum, f) => sum + fileBytes(f), 0);
-  const modCount = getModifiedSettings(s).length;
-  return `<div class="as-home-hero"><span class="avatar as-home-avatar">${avatarInitial(s.name)}</span><div><h1>Здравствуйте, ${esc(s.name)}</h1><p>KarrentaOS ${esc(release.label)} · ${designs[s.design]} · ${s.dark ? 'тёмная тема' : 'светлая тема'}${modCount ? ` · изменено: ${modCount}` : ''}</p></div><button class="soft-button" data-action="settings-section" data-id="personal">${icon('profile')}Профиль</button></div>
-  ${looseGroup('Быстрые профили', quickPresetsGrid(s))}
-  ${designPicker(s)}
-  <div class="as-home-cards">
-    <button class="as-home-card" data-action="settings-section" data-id="personalization"><span class="as-wall as-wall-${s.customWallpaper ? 'custom' : s.wallpaper}"></span><b>Персонализация</b><small>${esc(valueLabel('theme', s.theme))} тема</small></button>
-    <button class="as-home-card ${s.wifi ? 'on' : ''}" data-action="settings-toggle" data-id="wifi">${icon('wifi')}<b>Wi-Fi</b><small>${s.wifi ? 'Karrenta Network' : 'Выключен'}</small></button>
-    <button class="as-home-card ${s.bluetooth ? 'on' : ''}" data-action="settings-toggle" data-id="bluetooth">${icon('bluetooth')}<b>Bluetooth</b><small>${s.bluetooth ? 'Включён' : 'Выключен'}</small></button>
-    <button class="as-home-card ${s.dnd ? 'on' : ''}" data-action="settings-toggle" data-id="dnd">${icon('bellOff')}<b>Не беспокоить</b><small>${s.dnd ? 'Включено' : 'Выключено'}</small></button>
-    <button class="as-home-card ${s.nightLight ? 'on' : ''}" data-action="settings-toggle" data-id="nightLight">${icon('moon')}<b>Ночной свет</b><small>${s.nightLight ? 'Тёплый экран' : 'Выключен'}</small></button>
-  </div>
-  ${looseGroup('Быстрая тема', `<div class="as-seg as-theme-seg" role="radiogroup">${themeChoices.map(([id, name, , ico]) => `<button role="radio" aria-checked="${s.theme === id}" class="${s.theme === id ? 'selected' : ''}" data-custom-theme="${id}">${icon(ico)}${name}</button>`).join('')}</div>`)}
-  ${looseGroup('Язык / Language', `<div class="as-seg as-theme-seg as-lang-seg" role="radiogroup" aria-label="Язык системы">${[['ru', 'Русский'], ['en', 'English'], ['be', 'Беларуская'], ['uk', 'Українська'], ['es', 'Español'], ['tt', 'Татарча']].map(([code, label]) => `<button type="button" data-no-i18n role="radio" aria-checked="${(s.language || 'ru') === code}" class="${(s.language || 'ru') === code ? 'selected' : ''}" data-action="settings-lang" data-id="${code}">${label}</button>`).join('')}</div>`)}
-  ${group('Рекомендуемые разделы', recommended.map(([key, text]) => { const nav = ALL.find(([k]) => k === key); const badge = key === 'changed' && modCount ? `<span class="as-nav-badge">${modCount}</span>` : ''; return `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(nav[1], nav[3])}<span class="as-row-text"><b>${text}</b><small>${nav[4]}</small></span>${badge}${icon('chevron')}</button>`; }).join(''))}
-  ${group('Память', `<button class="as-row as-link" data-action="settings-section" data-id="storage">${navIcon('storage', 'slate')}<span class="as-row-text"><b>${formatBytes(used)} занято</b><small>${activeFiles().length} объектов в KNFS · ${api.state.notes.length} заметок</small></span>${icon('chevron')}</button>`)}`;
-}
 
 function changedPage(s) {
   const modified = getModifiedSettings(s);
@@ -164,10 +143,10 @@ function diagnosticsPage(s) {
   const jsonText = JSON.stringify(exportSettingsJson(s), null, 2);
   return `${intro('Экспорт и диагностика', 'Статистика хранилища, состояние реестра настроек и обмен конфигурацией через JSON.')}
   <div class="as-diag-grid">
-    <div class="as-diag-card"><span>Всего настроек</span><b>${diag.totalKeys}</b><small>в реестре KOS 6.2</small></div>
+    <div class="as-diag-card"><span>Всего настроек</span><b>${diag.totalKeys}</b><small>в реестре KOS 7.0</small></div>
     <div class="as-diag-card is-accent"><span>Изменено</span><b>${diag.modifiedCount}</b><small>отличается от стандарта</small></div>
     <div class="as-diag-card"><span>По умолчанию</span><b>${diag.defaultCount}</b><small>исходные значения</small></div>
-    <div class="as-diag-card"><span>Профиль</span><b>${esc(presetObj ? presetObj.name : 'Свой')}</b><small>${esc(designs[diag.design] || diag.design)} · ${esc(valueLabel('theme', diag.theme))}</small></div>
+    <div class="as-diag-card"><span>Профиль</span><b>${esc(presetObj ? presetObj.name : 'Свой')}</b><small>Мозаика 7.0 · ${esc(valueLabel('theme', diag.theme))}</small></div>
   </div>
   <div class="as-storage">
     <div class="as-storage-head"><b>${esc(formatBytes(ls.total))}</b><span>из ~5 МБ localStorage (${pct.toFixed(1)}%) · ${ls.entries.length} ключей</span></div>
@@ -208,12 +187,12 @@ function personalPage(s) {
 }
 function aboutPage() {
   return `<div class="as-about"><div class="as-about-mark" aria-hidden="true">${appIcon('about')}</div><h1>KarrentaOS</h1><span class="as-about-version">${esc(release.label)} · ${esc(release.codename)}</span><p>Ваши приложения и файлы в одном окне браузера.</p></div>
-  ${group('Характеристики', [['Оформление', designs[api.state.settings.design]], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Среда', 'Веб-браузер'], ['Хранение', 'KNFS, локально на устройстве']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
+  ${group('Характеристики', [['Оформление', 'Мозаика 7.0'], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Среда', 'Веб-браузер'], ['Хранение', 'KNFS 2, локально']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
   <p class="as-help">© 2026 Karrenta. Выдуманная система, настоящее настроение.</p>`;
 }
 function updatesPage() {
   return `${intro('Обновления', `KarrentaOS ${release.version} · ${release.channel}`)}
-  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="primary-button" data-action="open-fonts">${icon('note')}Шрифты 6.3</button><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
+  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="primary-button" data-action="open-fonts">${icon('type')}Шрифты 7.0</button><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
   <section class="as-group loose"><h2>История выпусков</h2><div class="release-history as-release-history">${release.history.map((r, i) => `<details ${i < 2 ? 'open' : ''}><summary><b>${esc(r.version)}</b><time>${esc(r.date)}</time></summary><ul>${r.changes.map(change => '<li>' + esc(change) + '</li>').join('')}</ul></details>`).join('')}</div></section>`;
 }
 function searchPage(query) {
@@ -250,8 +229,6 @@ function syncMountedSettingsScroll(resetTop = false) {
 
 export function renderSettings() {
   const s = api.state.settings;
-  const design = s?.design;
-  const isModern = design === 'mosaic' || design === 'material';
   let section = ALIASES[local.settings.section] || local.settings.section || 'home';
   if (section !== 'home' && !ALL.some(([key]) => key === section)) section = 'home';
   const rawQuery = local.settings.query || '';
@@ -274,42 +251,20 @@ export function renderSettings() {
   }
   let content;
   if (query) content = searchPage(query);
-  else if (section === 'home') content = isModern ? renderModernHome(design, s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length }) : homePage(s);
+  else if (section === 'home') content = renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length });
   else if (section === 'changed') content = changedPage(s);
   else if (section === 'diagnostics') content = diagnosticsPage(s);
   else if (section === 'storage') content = storagePage();
-  else if (section === 'telemetry') content = renderTelemetryView(design, api, group('Сбор метрик', row('telemetryEnabled', s) + row('telemetryInterval', s)));
-  else if (section === 'system') content = systemPage(s) + (isModern ? renderModernTelemetry(design, api) : '');
+  else if (section === 'telemetry') content = renderTelemetryView('mosaic', api, group('Сбор метрик', row('telemetryEnabled', s) + row('telemetryInterval', s)));
+  else if (section === 'system') content = systemPage(s) + renderModernTelemetry('mosaic', api);
   else if (section === 'personal') content = personalPage(s);
-  else if (section === 'about') content = aboutPage() + (isModern ? renderModernTelemetry(design, api) : '');
+  else if (section === 'about') content = aboutPage() + renderModernTelemetry('mosaic', api);
   else if (section === 'updates') content = updatesPage();
   else if (section === 'agent') { if (!api.agentModels) api.loadAgentConfig?.(); content = renderAgentSettings(api); }
-  else content = customizationPage(section, s, api.state.styleProfiles || []) ?? (isModern ? renderModernHome(design, s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length }) : homePage(s));
+  else content = customizationPage(section, s, api.state.styleProfiles || []) ?? renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length });
   const current = ALL.find(([key]) => key === section);
   const title = query ? 'Поиск' : section === 'home' ? '' : current?.[2] || '';
-  if (isModern) {
-    return renderSettingsModern(design, { api, s, section, query, rawQuery, title, content, listOpen: local.settings.listOpen, navGroups: NAV, navIcon, scrolled });
-  }
-  const modCounts = getModifiedCountBySection(s);
-  const totalMod = Object.values(modCounts).reduce((a, b) => a + b, 0);
-  const nav = NAV.map(([title, items]) => `<div class="as-nav-group"><span class="as-nav-label">${title}</span>${items.map(([key, ico, text, tone]) => { const count = key === 'changed' ? totalMod : (modCounts[key] || 0); const badge = count > 0 ? `<span class="as-nav-badge" title="Изменено параметров: ${count}">${count}</span>` : ''; return `<button class="as-nav-item ${key === section && !query ? 'selected' : ''}" data-action="settings-section" data-id="${key}" ${key === section && !query ? 'aria-current="page"' : ''}>${navIcon(ico, tone)}<span>${text}</span>${badge}</button>`; }).join('')}</div>`).join('');
-  return `<div class="as-settings ${local.settings.listOpen === false || query ? 'show-page' : 'show-list'}">
-    <aside class="as-settings-side">
-      <button class="as-profile ${section === 'personal' ? 'selected' : ''}" data-action="settings-section" data-id="personal"><span class="avatar">${avatarInitial(s.name)}</span><span><b>${esc(s.name)}</b><small>Личная учётная запись</small></span></button>
-      <div class="as-side-sticky">
-        <label class="as-settings-search settings-search">${icon('search')}<input type="search" data-field="settings-search" placeholder="Найти параметр" aria-label="Поиск настроек" value="${esc(local.settings.query || '')}" autocomplete="off"></label>
-        <div class="as-side-filters">
-          <button type="button" class="as-filter-pill ${section === 'changed' && !query ? 'is-active' : ''}" data-action="settings-section" data-id="changed">${icon('sliders')}<span>Изменённые</span><b>${totalMod}</b></button>
-          ${totalMod > 0 ? `<button type="button" class="as-filter-pill is-reset" data-action="settings-reset-all" title="Сбросить все настройки">${icon('restoreItem')}</button>` : ''}
-        </div>
-      </div>
-      <nav class="as-nav" aria-label="Разделы настроек"><button class="as-nav-item ${section === 'home' && !query ? 'selected' : ''}" data-action="settings-section" data-id="home">${navIcon('home', 'azure')}<span>Главная</span></button>${nav}</nav>
-    </aside>
-    <main class="as-settings-main settings-content${scrolled ? ' is-scrolled' : ''}" data-view="${esc(section)}">
-      <header class="as-page-bar"><button type="button" class="as-back" data-action="settings-list" aria-label="Все разделы">${icon('back')}</button><nav class="as-trail" aria-label="Расположение">${title ? `<button type="button" class="as-trail-root" data-action="settings-section" data-id="home">Настройки</button>${icon('chevron')}<h1>${esc(title)}</h1>` : '<h1>Настройки</h1>'}</nav>${totalMod > 0 && section !== 'changed' && !query ? `<button type="button" class="as-bar-mod-btn" data-action="settings-section" data-id="changed" title="Показать изменённые настройки">${icon('sliders')}<span>${totalMod}</span></button>` : ''}</header>
-      <div class="as-settings-page settings-page">${content}</div>
-    </main>
-  </div>`;
+  return renderSettingsModern('mosaic', { api, s, section, query, rawQuery, title, content, listOpen: local.settings.listOpen, navGroups: NAV, navIcon, scrolled });
 }
 export async function settingsClick(id, e, root, action, key, file) {
   if (action?.startsWith('tel-')) { telemetryClick(action, api); return; }
@@ -398,7 +353,7 @@ export async function settingsClick(id, e, root, action, key, file) {
   if (action === 'custom-import') {
     const input = root.querySelector('[data-style-input]'); input.value = ''; input.onchange = async () => { try { const file = input.files[0]; if (!file) return; if (file.size > 3 * 1024 * 1024) throw new Error('Файл больше 3 МБ'); api.state.settings = importStyle(JSON.parse(await file.text()), api.state.settings); customChanged(); api.toast('Оформление импортировано'); } catch (error) { api.toast(error instanceof SyntaxError ? 'Не удалось прочитать JSON' : error.message); } }; input.click();
   }
-  if (action === 'custom-reset') { Object.assign(api.state.settings, styleSnapshot({ ...appearanceDefaults, design: 'mosaic', wallpaper: 'native', font: 'native', accent: '#155acb', showGreeting: false, schemaVersion: 5 })); customChanged(); api.toast('Оформление сброшено'); }
+  if (action === 'custom-reset') { Object.assign(api.state.settings, styleSnapshot({ ...appearanceDefaults })); customChanged(); api.toast('Оформление сброшено'); }
   if (action === 'custom-wallpaper-reset') { api.state.settings.customWallpaper = undefined; customChanged(); }
   if (action === 'custom-wallpaper') {
     const input = root.querySelector('[data-wallpaper-input]'); if (!input) return; input.value = ''; input.onchange = async () => { const file = input.files[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { api.toast('Выберите PNG, JPEG или WebP до 2 МБ'); return; } try { const src = await new Promise((yes, no) => { const reader = new FileReader(); reader.onload = () => yes(reader.result); reader.onerror = no; reader.readAsDataURL(file); }); api.state.settings.customWallpaper = src; customChanged(); api.toast('Ваши обои установлены'); } catch { api.toast('Не удалось открыть изображение'); } }; input.click();

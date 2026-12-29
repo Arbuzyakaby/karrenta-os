@@ -1,6 +1,4 @@
-/* Мои планы — Мозаика (mos-*) и Контур (knt-*) */
-
-#desktop :is(.mos-tasks, .knt-tasks) {
+#desktop .mos-tasks {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -11,12 +9,8 @@
   box-sizing: border-box;
   font-family: var(--user-font);
 }
-#desktop :is(.mos-tasks, .knt-tasks) * { box-sizing: border-box; }
-#desktop :is(.mos-tasks, .knt-tasks) button { cursor: pointer; }
-
-/* ==========================================================================
-   МОЗАИКА (mos-tasks)
-   ========================================================================== */
+#desktop .mos-tasks * { box-sizing: border-box; }
+#desktop .mos-tasks button { cursor: pointer; }
 #desktop .mos-tasks {
   background: var(--tile-surface);
   color: var(--tile-ink);
@@ -43,7 +37,6 @@
 }
 #desktop .mos-tasks-head .task-warn { color: #b43459; font-weight: 700; }
 #desktop.dark .mos-tasks-head .task-warn { color: #ff8fae; }
-
 #desktop .mos-tasks-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -104,7 +97,6 @@
   height: 100%;
   background: #fff;
 }
-
 #desktop .mos-task-form {
   display: flex;
   align-items: center;
@@ -178,7 +170,6 @@
   font: 600 13px/1 var(--user-font);
 }
 #desktop .mos-task-submit:hover { filter: brightness(1.08); }
-
 #desktop .mos-tasks-scroll {
   flex: 1;
   min-height: 0;
@@ -252,7 +243,6 @@
 #desktop .mos-task.priority:not(.overdue) { border-left: 4px solid #b74a10; padding-left: 8px; }
 #desktop .mos-task.done { opacity: 0.72; }
 #desktop .mos-task.done .mos-task-body b { text-decoration: line-through; }
-
 #desktop .mos-check {
   display: grid;
   place-items: center;
@@ -320,7 +310,6 @@
 #desktop .mos-op-btn.starred { color: #b74a10; }
 #desktop.dark .mos-op-btn.starred { color: #ffdf98; }
 #desktop .mos-op-del:hover { background: #b43459; color: #fff; }
-
 #desktop .mos-task-done {
   border-radius: 5px;
   border: 1px solid var(--tile-line);
@@ -355,312 +344,16 @@
   outline: 2px solid var(--tile-focus);
   outline-offset: -2px;
 }
-
-/* ==========================================================================
-   КОНТУР (knt-tasks)
-   ========================================================================== */
-#desktop .knt-tasks {
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  padding: 16px 20px 14px;
-  gap: 14px;
+@container app-window (width < 720px){
+#desktop .mos-task-board { grid-template-columns: 1fr; }
 }
-#desktop .knt-tasks-hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex: none;
-  padding: 18px 22px;
-  border-radius: 28px;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+@container app-window (width < 520px){
+#desktop .mos-tasks { padding: 12px; gap: 10px; }
+#desktop .mos-tasks-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#desktop .mos-kpi-progress { grid-column: 1 / -1; }
 }
-#desktop .knt-ring { width: 72px; height: 72px; flex: none; }
-#desktop .knt-ring circle { fill: none; stroke-width: 7; }
-#desktop .knt-ring .track { stroke: color-mix(in srgb, currentColor 18%, transparent); }
-#desktop .knt-ring .bar {
-  stroke: var(--md-sys-color-primary);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
+@container app-window (width < 380px){
+#desktop .mos-tasks-kpis { grid-template-columns: 1fr; }
+#desktop .mos-task-submit { flex: 1; }
 }
-#desktop .knt-ring text {
-  fill: currentColor;
-  font: 600 18px/1 var(--user-font);
-}
-#desktop .knt-hero-copy { min-width: 0; flex: 1; }
-#desktop .knt-hero-copy h1 {
-  margin: 0;
-  font: 500 clamp(22px, 3.6cqw, 28px)/1.2 var(--user-font);
-}
-#desktop .knt-hero-copy p {
-  margin: 4px 0 0;
-  font: 400 13.5px/1.35 var(--user-font);
-  opacity: 0.9;
-}
-#desktop .knt-hero-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-#desktop .knt-hero-pills span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 100px;
-  background: color-mix(in srgb, var(--md-sys-color-surface) 55%, transparent);
-  color: var(--md-sys-color-on-primary-container);
-  font: 500 12px/1 var(--user-font);
-}
-#desktop .knt-hero-pills span.warn {
-  background: color-mix(in srgb, var(--md-sys-color-error, #ba1a1a) 20%, var(--md-sys-color-surface));
-  color: var(--md-sys-color-error, #93000a);
-}
-
-#desktop .knt-task-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: none;
-  padding: 8px 10px 8px 14px;
-  border-radius: 24px;
-  background: var(--md-sys-color-surface-container-high);
-}
-#desktop .knt-task-form:focus-within {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -2px;
-}
-#desktop .knt-check {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 2px solid var(--md-sys-color-outline);
-  border-radius: 50%;
-  background: transparent;
-  color: transparent;
-  flex: none;
-}
-#desktop .knt-check.ghost {
-  border-style: dashed;
-  color: var(--md-sys-color-primary);
-  border-color: var(--md-sys-color-primary);
-}
-#desktop .knt-check .icon { width: 14px; height: 14px; stroke-width: 2.5; }
-#desktop .knt-task.done .knt-check {
-  background: var(--md-sys-color-primary);
-  border-color: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-#desktop .knt-task-form input[name="title"] {
-  flex: 1 1 160px;
-  min-width: 0;
-  height: 36px;
-  border: 0;
-  background: transparent;
-  color: var(--md-sys-color-on-surface);
-  font: 400 14.5px/1 var(--user-font);
-  outline: none;
-}
-#desktop .knt-task-form input[name="title"]::placeholder {
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-task-form input[type="date"] {
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-lowest, var(--md-sys-color-surface));
-  color: var(--md-sys-color-on-surface);
-  font: 500 12px/1 var(--user-font);
-}
-#desktop .knt-star-toggle {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
-}
-#desktop .knt-star-toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-#desktop .knt-star-toggle .icon { width: 18px; height: 18px; }
-#desktop .knt-star-toggle:has(input:checked) {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-#desktop .knt-task-submit {
-  height: 38px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font: 500 14px/1 var(--user-font);
-}
-#desktop .knt-task-submit:hover { box-shadow: var(--md-elevation); }
-
-#desktop .knt-tasks-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-#desktop .knt-task-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-#desktop .knt-task-group {
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container-low);
-  padding: 12px 14px;
-}
-#desktop .knt-task-group h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  font: 500 16px/1.2 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-group-ico {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--md-selected);
-  color: var(--md-selected-text);
-  flex: none;
-}
-#desktop .knt-group-ico .icon { width: 16px; height: 16px; }
-#desktop .knt-group-items, #desktop .knt-done-items {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-#desktop .knt-task {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--md-sys-color-surface-container-lowest, var(--md-sys-color-surface));
-  border: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-task.done { opacity: 0.72; }
-#desktop .knt-task.done .knt-task-body b { text-decoration: line-through; }
-#desktop .knt-task-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-#desktop .knt-task-body b {
-  font: 500 14.5px/1.35 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-  overflow-wrap: anywhere;
-}
-#desktop .knt-task-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-#desktop .knt-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 100px;
-  font: 500 11.5px/1.2 var(--user-font);
-}
-#desktop .knt-chip .icon { width: 12px; height: 12px; }
-#desktop .knt-chip-due {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-#desktop .knt-task.overdue .knt-chip-due {
-  background: var(--md-sys-color-error-container, #ffdad6);
-  color: var(--md-sys-color-on-error-container, #410002);
-}
-#desktop .knt-chip-flag {
-  background: var(--md-selected);
-  color: var(--md-selected-text);
-}
-#desktop .knt-task-ops { display: inline-flex; gap: 2px; flex: none; }
-#desktop .knt-task .knt-icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-task .knt-icon-btn .icon { width: 18px; height: 18px; }
-#desktop .knt-task .knt-icon-btn:hover {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-task .knt-icon-btn.starred { color: var(--md-sys-color-primary); }
-
-#desktop .knt-task-done {
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container);
-  padding: 6px 8px;
-  flex: none;
-}
-#desktop .knt-done-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--md-sys-color-on-surface);
-  font: 500 15px/1.2 var(--user-font);
-  text-align: left;
-}
-#desktop .knt-done-head:hover { background: var(--md-sys-color-surface-container-high); }
-#desktop .knt-done-chev { margin-left: auto; display: inline-grid; transition: transform 0.16s ease; }
-#desktop .knt-task-done.open .knt-done-chev { transform: rotate(180deg); }
-#desktop .knt-done-items { padding: 4px 2px 6px; }
-#desktop .knt-tasks :is(button, input):focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -2px;
-}
-
-/* ---------- Адаптив ---------- */
-@container app-window (width < 720px) {
-  #desktop .mos-task-board { grid-template-columns: 1fr; }
-}
-@container app-window (width < 520px) {
-  #desktop :is(.mos-tasks, .knt-tasks) { padding: 12px; gap: 10px; }
-  #desktop .mos-tasks-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #desktop .mos-kpi-progress { grid-column: 1 / -1; }
-  #desktop .knt-tasks-hero { padding: 14px 16px; border-radius: 22px; gap: 12px; }
-  #desktop .knt-ring { width: 58px; height: 58px; }
-}
-@container app-window (width < 380px) {
-  #desktop .mos-tasks-kpis { grid-template-columns: 1fr; }
-  #desktop :is(.mos-task-submit, .knt-task-submit) { flex: 1; }
-  #desktop .knt-hero-pills { display: none; }
-}
-#desktop .window[data-vspan="xs"] :is(.mos-tasks-kpis, .knt-hero-pills) { display: none; }
-#desktop .window[data-vspan="xs"] .knt-tasks-hero { padding: 8px 14px; border-radius: 16px; }
-#desktop .window[data-vspan="xs"] .knt-ring { width: 42px; height: 42px; }
+#desktop .window[data-vspan="xs"] .mos-tasks-kpis { display: none; }

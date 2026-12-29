@@ -27,7 +27,7 @@ test('all resizing edges remain within the desktop and preserve opposite edges',
   const rect={left:250,top:150,width:600,height:420},vp={width:1440,height:900};
   for(const edge of ['n','s','e','w','ne','nw','se','sw'])for(const delta of [-2000,-70,0,80,2000]){
     const r=resizeBounds(rect,edge,delta,delta,vp);
-    assert.ok(r.left>=8&&r.top>=8&&r.left+r.width<=1432&&r.top+r.height<=802);
+    assert.ok(r.left>=0&&r.top>=0&&r.left+r.width<=1440&&r.top+r.height<=852);
     assert.ok(r.width>=320&&r.height>=300);
     if(edge.includes('w'))assert.equal(r.left+r.width,850);
     if(edge.includes('n'))assert.equal(r.top+r.height,570);
@@ -45,14 +45,14 @@ test('focus clock survives serialized reload and sleeping tabs, counts each comp
   Object.assign(focus,{endAt:null,remaining:95});assert.equal(focusRemaining(focus,500000),95);
 });
 test('customization clamps invalid inputs and imports only appearance, preserving personal settings',()=>{
-  const normalized=normalizeAppearance({accent:'url(unsafe)',rounding:1000,textSize:12,dockSize:-1,clockZone:'invalid',pinnedApps:['notes','notes','__proto__','unsafe']});
-  assert.equal(normalized.accent,appearanceDefaults.accent);assert.equal(normalized.rounding,28);assert.equal(normalized.textSize,100);assert.equal(normalized.dockSize,36);assert.equal(normalized.clockZone,'Europe/Minsk');assert.deepEqual(normalized.pinnedApps,['notes']);
-  const current={name:'Personal',volume:30,brightness:90,accent:'#53724f'};
+  const normalized=normalizeAppearance({accent:'url(unsafe)',textSize:12,dockSize:-1,clockZone:'invalid',pinnedApps:['notes','notes','__proto__','unsafe']});
+  assert.equal(normalized.accent,appearanceDefaults.accent);assert.equal(normalized.textSize,100);assert.equal(normalized.dockSize,36);assert.equal(normalized.clockZone,'Europe/Minsk');assert.deepEqual(normalized.pinnedApps,['notes']);
+  const current={name:'Personal',volume:30,brightness:90,accent:'#EF4444'};
   const imported=importStyle({kind:'karrenta-style',settings:{name:'Override',volume:0,accent:'#527f88',clockFormat:'12',wallpaper:'invalid'}},current);
-  assert.equal(imported.name,'Personal');assert.equal(imported.volume,30);assert.equal(imported.accent,'#527f88');assert.equal(imported.clockFormat,'12');assert.equal(imported.wallpaper,'dawn');
+  assert.equal(imported.name,'Personal');assert.equal(imported.volume,30);assert.equal(imported.accent,'#527f88');assert.equal(imported.clockFormat,'12');assert.equal(imported.wallpaper,'editorial');
   assert.equal(styleSnapshot({...current,customWallpaper:'https://external.example/image.png'}).customWallpaper,undefined);
   assert.throws(()=>importStyle({kind:'other'},current));
-  assert.equal(importStyle({kind:'karrenta-style',settings:{wallpaper:'sand'}},{...current,customWallpaper:'data:image/png;base64,old'}).customWallpaper,undefined);
+  assert.equal(importStyle({kind:'karrenta-style',settings:{wallpaper:'grid'}},{...current,customWallpaper:'data:image/png;base64,old'}).customWallpaper,undefined);
 });
 test('hidden and minimized windows retain their inline geometry',()=>{
   const rect=elementBounds({offsetLeft:0,offsetTop:0,offsetWidth:0,offsetHeight:0,style:{left:'200px',top:'110px',width:'720px',height:'510px'}});

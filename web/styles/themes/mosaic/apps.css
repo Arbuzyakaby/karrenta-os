@@ -1,5 +1,3 @@
-/* Shared surface tokens and window chrome for Мозаика and Контур.
-   Individual app layouts live in dedicated theme stylesheets (notes.css .. settings.css). */
 #desktop .ahp-dock .app-icon.as-app { width:26px; height:26px }
 #desktop[data-material=true] {
   --panel:var(--kos-surface-2);
@@ -12,7 +10,6 @@
   & .window.window-terminal .window-titlebar .wc-close i { color:#e4edff !important }
   & .window.window-terminal .window-titlebar .wc-close:hover i { color:#fff !important }
 }
-/* Harmonized Mosaic titlebars matching --tile-surface / --tile-ink (Files, Album and Bridge keep custom rules). */
 #desktop[data-design=mosaic] .window:not(.window-terminal):not(.window-files):not(.window-paint):not(.window-windows) .window-titlebar {
   background:var(--tile-surface) !important; color:var(--tile-ink); box-shadow:none;
   & :is(.window-app-label,.window-controls button) { color:var(--tile-ink) }

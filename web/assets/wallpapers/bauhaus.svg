@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="bg" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#0A0A0A" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="#F8F7F4"/>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <!-- Bauhaus diagonal constructivist composition -->
+  <polygon points="1040,0 1920,0 1920,1080 560,1080" fill="#0A0A0A"/>
+  <polygon points="940,0 1040,0 560,1080 460,1080" fill="#EF4444"/>
+  <polygon points="1540,0 1920,0 1920,420" fill="#171717"/>
+  <!-- Geometric counter-forms -->
+  <rect x="1280" y="560" width="320" height="320" fill="#181818" stroke="#FAFAFA" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="1280" y="560" width="160" height="160" fill="#EF4444"/>
+  <rect x="1440" y="720" width="160" height="160" fill="#CA8A04"/>
+  <rect x="160" y="160" width="240" height="12" fill="#0A0A0A"/>
+  <rect x="160" y="188" width="120" height="12" fill="#EF4444"/>
+  <!-- Intersecting hairlines -->
+  <path d="M0 560H1920M1280 0V1080" stroke="#FAFAFA" stroke-opacity="0.1" stroke-width="1.5"/>
+</svg>

@@ -47,8 +47,7 @@ const clipboardCard = w => `<section class="bh-group"><header class="bh-group-he
 const transfersCard = w => w.transfers.length ? `<section class="bh-group"><header class="bh-group-head"><h3>Передачи</h3>${w.transfers.some(t => t.status !== 'active') ? '<button class="bh-link" data-extra="bridge-clear">Очистить</button>' : ''}</header><div class="bh-card">${w.transfers.slice(0, 6).map(transferRow).join('')}</div></section>` : '';
 
 export function renderWindowsView(api, w, opts = {}) {
-  const design = api?.state?.settings?.design;
-  if (['mosaic', 'material'].includes(design)) return renderWindowsModern(design, api, w, opts);
+  return renderWindowsModern('mosaic', api, w, opts);
   const { local = true } = opts;
   const head = (title, sub, extra = '') => `<header class="bh-head"><div><h1>${title}</h1><p class="bh-sub">${sub}</p></div>${extra}</header>`;
   if (!local) return `<div class="bh-app">${head('Мост Windows', 'Работает в локальной KarrentaOS')}${stage(w, false, '')}<div class="bh-intro"><ol><li>Скачайте пакет и распакуйте.</li><li>Поставьте Node.js 22 или новее.</li><li>Запустите Start-Karrenta.cmd.</li></ol><div class="bh-actions center"><a class="bh-pill hot big" href="./downloads/karrenta-windows.zip" download>${icon('download')}Скачать для Windows</a><a class="bh-pill big" href="http://127.0.0.1:4173/" target="_blank" rel="noopener">Открыть локальную</a></div></div></div>`;

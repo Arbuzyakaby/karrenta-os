@@ -1,6 +1,6 @@
 [package]
 name = "karrenta-server"
-version = "6.3.1"
+version = "7.0.0"
 edition = "2021"
 description = "Native Rust server, Windows Bridge, and AI Agent backend for KarrentaOS"
 

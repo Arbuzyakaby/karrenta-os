@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="mg" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#FAFAFA" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="#0A0A0A"/>
+  <!-- Brutalist layered obsidian monolith slabs -->
+  <rect x="0" y="0" width="768" height="1080" fill="#121212"/>
+  <rect x="768" y="0" width="448" height="1080" fill="#0E0E0E"/>
+  <rect x="1216" y="0" width="704" height="1080" fill="#090909"/>
+  <rect width="1920" height="1080" fill="url(#mg)"/>
+  <!-- Monolith floating architectural blocks -->
+  <rect x="192" y="192" width="384" height="640" fill="#181818" stroke="#2A2A2A" stroke-width="2"/>
+  <rect x="640" y="320" width="448" height="512" fill="#141414" stroke="#262626" stroke-width="2"/>
+  <rect x="1152" y="128" width="576" height="448" fill="#161616" stroke="#262626" stroke-width="2"/>
+  <!-- Single scalpel red laser horizon cut -->
+  <rect x="0" y="832" width="1920" height="5" fill="#EF4444"/>
+  <rect x="1152" y="128" width="8" height="448" fill="#EF4444"/>
+  <!-- Subtle architectural vertical seams -->
+  <path d="M768 0V1080M1216 0V1080" stroke="#FAFAFA" stroke-opacity="0.08" stroke-width="1.5"/>
+</svg>

@@ -31,9 +31,9 @@ export function renderTerminalModern(design, state = {}) {
     lastExit = 0,
   } = state;
 
-  const isMos = design === 'mosaic';
-  const p = isMos ? 'mos-tm' : 'knt-tm';
-  const rootCls = isMos ? 'mos-term' : 'knt-term';
+  const isMos = true;
+  const p = 'mos-tm';
+  const rootCls = 'mos-term';
   const safeScheme = SCHEME_ORDER.includes(scheme) ? scheme : 'night';
   const q = String(searchQuery || '').trim().toLocaleLowerCase('ru-RU');
   let matchCount = 0;

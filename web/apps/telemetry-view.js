@@ -1,4 +1,4 @@
-// KarrentaOS 6.0 — Панель «Телеметрия» для «Мозаики» (mos-tel), «Контура» (knt-tel) и AstraSky (air-tel).
+// KarrentaOS 7.0 — Панель «Телеметрия» (Мозаика 7.0).
 import { icon, esc } from '../ui/icons.js';
 import {
   initTelemetry,
@@ -20,23 +20,14 @@ import {
 
 const subscriptions = new WeakMap();
 
-function rootClassFor(design) {
-  if (design === 'mosaic') return 'mos-tel';
-  if (design === 'material') return 'knt-tel';
-  return 'air-tel';
+function chartColorsFor() {
+  return { cpu: '#EF4444', ram: '#0A0A0A', fps: '#16A34A' };
 }
 
-function chartColorsFor(design) {
-  if (design === 'mosaic') {
-    return { cpu: '#245cce', ram: '#007553', fps: '#7737ab' };
-  }
-  return { cpu: '#4c6fff', ram: '#1fb184', fps: '#8b6bff' };
-}
-
-export function renderTelemetryView(design, api, extraControlsHtml = '') {
-  const effectiveDesign = design === 'mosaic' || design === 'material' ? design : 'astrasky';
-  const rootCls = rootClassFor(effectiveDesign);
-  const colors = chartColorsFor(effectiveDesign);
+export function renderTelemetryView(_design, api, extraControlsHtml = '') {
+  const effectiveDesign = 'mosaic';
+  const rootCls = 'mos-tel';
+  const colors = chartColorsFor();
   const snap = telemetrySnapshot(api);
   const status = getStatusMeta(snap);
   const cur = snap.server.current;

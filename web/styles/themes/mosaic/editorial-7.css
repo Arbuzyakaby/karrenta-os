@@ -1,0 +1,817 @@
+/* =====================================================================
+ * KarrentaOS 7.0 — Мозаика 7.0 Editorial × Zune Universal App Overhaul
+ * Приводит ВСЕ 18 приложений к единой визуальной системе 7.0:
+ *   - 0px геометрия, 0 теней, 0 размытия
+ *   - 2px структурные границы, 3px красные Zune-пивоты, 4px маркеры
+ *   - Крупная типографика Karrenta Display + Overline-рубрики
+ *   - GPU-изоляция (contain / content-visibility) для кратного ускорения
+ * ===================================================================== */
+
+/* Полное скрытие нативного <select> позади кастомного .k-select во всех приложениях */
+#desktop select.k-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  clip-path: inset(50%) !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+#desktop .mos-br-engine { position: relative; }
+#desktop .mos-br-engine .k-select {
+  width: 100% !important;
+  min-width: 0 !important;
+  border: 2px solid var(--mos-line-med) !important;
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  font: 600 13px/1.2 var(--user-font) !important;
+  text-transform: none !important;
+}
+#desktop .mos-br-engine .k-select:hover { border-color: var(--mos-ink) !important; }
+
+/* Глобальное принудительное правило плоской 0px геометрии во всех 18 приложениях */
+#desktop .app-content :is(
+  button, input, select, textarea, article, section, aside, header, footer, nav,
+  .mos-btn, .mos-card, .as-row, .as-group, .as-rows, .as-pill, .as-qp-card,
+  .as-theme-card, .as-wall-choice, .as-diag-card, .as-live-preview, .alp-win,
+  .mos-about-tile, .mos-about-hero, .mos-about-specs, .mos-about-telemetry,
+  .mos-quick-tile, .mos-rec-tile, .mos-storage-tile, .mos-sys-telemetry,
+  .mos-ag-tile, .mos-br-tile, .mos-cal-cell, .mos-cal-event, .mos-cal-today,
+  .mos-task, .mos-task-new, .mos-trash-card, .mos-focus-card, .mos-calc-key,
+  .mos-music-card, .mos-gallery-card, .mos-games-card, .mos-brg-tile, .board-cell,
+  .tel-card, .tel-btn, .tel-chart-box
+) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Убираем декоративные круги/пятна из 6.x */
+#desktop :is(.board-cell.folder,.mos-kpi-tile,.mos-ag-tile,.mos-br-tile,.mos-about-tile,.mos-set-tile,.theme-pg-tile)::before {
+  display: none !important;
+}
+
+/* Единая редакционная типографика заголовков всех 18 приложений */
+#desktop .app-content :is(h1, .mos-home-hero h1, .mos-about-title h1, .mos-cal-head h1, .mos-tasks-head h1, .mos-focus-head h1, .mos-music-head h1, .mos-gallery-head h1, .mos-trash-head h1, .mos-games-head h1, .mos-brg-head h1, .as-trail h1) {
+  font-family: var(--as-display) !important;
+  font-weight: 900 !important;
+  letter-spacing: -.03em !important;
+  line-height: 1.05 !important;
+  color: var(--mos-ink);
+}
+
+#desktop .app-content :is(.mos-home-kicker, .mos-about-kicker, .mos-kicker, .as-nav-label, .as-group > h2, .mos-about-sec-head h2, .mos-rec-section h2) {
+  font-family: var(--user-font) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+  color: var(--mos-ink-2) !important;
+}
+
+/* ——— Унифицированные кнопки Мозаики 7.0 во всех приложениях ——— */
+#desktop .mos-btn,
+#desktop .mos-cal-cta,
+#desktop .mos-games-btn {
+  border: 2px solid var(--mos-ink) !important;
+  background: transparent !important;
+  color: var(--mos-ink) !important;
+  font: 700 12px/1.2 var(--user-font) !important;
+  letter-spacing: .07em !important;
+  text-transform: uppercase !important;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+#desktop :is(.mos-btn, .mos-cal-cta, .mos-games-btn):hover:not(:disabled) {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+}
+#desktop :is(.mos-btn-primary, .mos-btn-accent, .mos-cal-cta, .mos-games-btn.is-primary) {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border-color: var(--mos-ink) !important;
+}
+#desktop :is(.mos-btn-primary, .mos-btn-accent, .mos-cal-cta, .mos-games-btn.is-primary):hover:not(:disabled) {
+  background: var(--mos-red) !important;
+  border-color: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+
+/* ——— Zune-пивоты (вкладки-слова с 3px красной полосой) во всех приложениях ——— */
+#desktop :is(.mos-cal-modes, .mos-focus-modes, .mos-calc-modes, .mos-br-tabs, .mos-tm-tabs, .mos-notes-views, .ide-tabs) button:is(.selected, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border-bottom: 3px solid var(--mos-red) !important;
+  font-weight: 800 !important;
+}
+
+/* ——— 1. О СИСТЕМЕ (About 7.0) ——— */
+#desktop .mos-about {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  padding: 24px !important;
+  gap: 20px !important;
+}
+#desktop .mos-about-hero {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  border-top: 4px solid var(--mos-red) !important;
+  padding: 24px !important;
+}
+#desktop .mos-about-hero::before,
+#desktop .mos-about-hero::after {
+  display: none !important;
+}
+#desktop .mos-about-mark {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+  font-family: var(--as-display) !important;
+}
+#desktop .mos-about-title h1 { font-size: clamp(28px, 5cqw, 44px) !important; }
+#desktop .mos-about-title h1 em { font-style: normal; color: var(--mos-red); }
+#desktop .mos-about-title p { color: var(--mos-ink-2) !important; font: 500 14px/1.5 var(--mos-radius-font); margin-top: 6px; }
+#desktop .mos-about-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px !important; }
+#desktop .mos-about-tile {
+  background: var(--mos-surface) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  padding: 18px !important;
+  transition: border-color var(--t-fast) ease;
+}
+#desktop .mos-about-tile:hover { border-color: var(--mos-line-strong) !important; }
+#desktop .mos-about-tile.tone-red { border-top: 4px solid var(--mos-red) !important; }
+#desktop .mos-about-tile.tone-ink { border-top: 4px solid var(--mos-ink) !important; }
+#desktop .mos-about-tile-ico { color: var(--mos-red) !important; }
+#desktop .mos-about-tile-copy b { font: 800 15px/1.2 var(--as-display); text-transform: uppercase; color: var(--mos-ink) !important; }
+#desktop .mos-about-tile-copy small { color: var(--mos-ink-2) !important; font-size: 13px; line-height: 1.5; }
+#desktop .mos-about-specs, #desktop .mos-about-telemetry {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  padding: 16px 20px !important;
+}
+#desktop .mos-about-dl > div { border-bottom: 1px solid var(--mos-line) !important; }
+#desktop .mos-about-dl dt { color: var(--mos-ink-2) !important; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .08em; }
+#desktop .mos-about-dl dd { color: var(--mos-ink) !important; font-family: var(--mono-font); font-size: 13px; }
+#desktop .mos-about-live-dot { background: var(--mos-red) !important; border-radius: 0 !important; }
+
+/* ——— 2. НАСТРОЙКИ (Settings 7.0) ——— */
+#desktop .mos-settings {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-settings-side {
+  background: var(--mos-surface) !important;
+  border-right: 2px solid var(--mos-line-strong) !important;
+  contain: layout style;
+}
+#desktop .mos-settings .as-profile {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-profile:hover,
+#desktop .mos-settings .as-profile.selected {
+  border-color: var(--mos-ink) !important;
+  border-left: 4px solid var(--mos-red) !important;
+  background: var(--mos-bg) !important;
+}
+#desktop .mos-settings .as-settings-search {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 10px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-settings-search .icon {
+  position: static !important;
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  color: var(--mos-ink-2) !important;
+  pointer-events: none;
+}
+#desktop .mos-settings .as-settings-search input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--mos-ink) !important;
+  outline: none !important;
+}
+#desktop .mos-settings .as-settings-search:focus-within {
+  border-color: var(--mos-ink) !important;
+  outline: none !important;
+}
+#desktop .mos-settings .as-side-filters {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+#desktop .mos-settings .as-filter-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+  height: 32px !important;
+  border: 2px solid var(--mos-line-med) !important;
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  font: 700 12px/1 var(--user-font) !important;
+}
+#desktop .mos-settings .as-filter-pill:hover,
+#desktop .mos-settings .as-filter-pill.is-active {
+  border-color: var(--mos-ink) !important;
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+}
+#desktop .mos-settings .as-filter-pill b {
+  display: inline-grid !important;
+  place-items: center !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  background: var(--mos-red) !important;
+  color: #FAFAFA !important;
+  font: 700 11px/1 var(--mono-font) !important;
+}
+#desktop .mos-settings .as-nav-item {
+  border-left: 4px solid transparent;
+  color: var(--mos-ink) !important;
+  font-weight: 600 !important;
+}
+#desktop .mos-settings .as-nav-item:hover { background: var(--mos-raised) !important; }
+#desktop .mos-settings .as-nav-item.selected {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border-left-color: var(--mos-red) !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+}
+#desktop .mos-settings .as-nav-tile { color: var(--mos-ink) !important; background: transparent !important; }
+#desktop .mos-settings .as-nav-item.selected .as-nav-tile { color: var(--mos-red) !important; }
+#desktop .mos-settings .as-page-bar {
+  background: var(--mos-bg) !important;
+  border-bottom: 2px solid var(--mos-line-strong) !important;
+}
+#desktop .mos-settings .as-settings-main.is-scrolled .as-page-bar {
+  background: var(--mos-bg) !important;
+  border-bottom-color: var(--mos-line-strong) !important;
+}
+#desktop .mos-settings .as-group { content-visibility: auto; contain-intrinsic-size: auto 180px; }
+#desktop .mos-settings .as-rows {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-row {
+  border-bottom: 1px solid var(--mos-line) !important;
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-row:hover { background: var(--mos-surface) !important; }
+#desktop .mos-settings .as-row-icon { color: var(--mos-ink) !important; background: transparent !important; }
+#desktop .mos-settings .as-quick-presets {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+#desktop .mos-settings .as-qp-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 6px !important;
+  padding: 14px 16px !important;
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-qp-card:hover { border-color: var(--mos-ink) !important; background: var(--mos-surface) !important; }
+#desktop .mos-settings .as-qp-card.is-active {
+  border-color: var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-settings .as-qp-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  gap: 8px !important;
+}
+#desktop .mos-settings .as-qp-swatch {
+  display: inline-flex !important;
+  gap: 3px !important;
+}
+#desktop .mos-settings .as-qp-swatch i {
+  display: block !important;
+  width: 14px !important;
+  height: 14px !important;
+  border: 1px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-qp-tag {
+  font: 700 10px/1 var(--mono-font) !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--mos-ink-2) !important;
+}
+#desktop .mos-settings .as-qp-head {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font: 800 15px/1.2 var(--as-display) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-qp-card p {
+  margin: 0 !important;
+  font: 400 12.5px/1.45 var(--user-font) !important;
+  color: var(--mos-ink-2) !important;
+}
+#desktop .mos-settings .as-theme-card,
+#desktop .mos-settings .as-wall-choice,
+#desktop .mos-settings .kp-choice {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings :is(.as-theme-card.selected, .as-wall-choice.chosen, .kp-choice.selected) {
+  border-color: var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-home-hero {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  border-top: 4px solid var(--mos-red) !important;
+  padding: 20px 22px !important;
+}
+#desktop .mos-home-hero .mos-home-avatar {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+}
+#desktop .mos-home-hero .mos-home-kicker { color: var(--mos-red) !important; }
+#desktop .mos-home-hero h1,
+#desktop .mos-home-hero h2,
+#desktop .mos-home-hero .mos-home-hero-copy b { color: var(--mos-ink) !important; }
+#desktop .mos-home-hero .mos-home-hero-copy p { color: var(--mos-ink-2) !important; }
+#desktop .mos-home-hero .mos-home-profile-btn {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+  padding: 0 14px !important;
+  height: 36px !important;
+  font: 700 12px/1 var(--user-font) !important;
+  letter-spacing: .06em !important;
+  text-transform: uppercase !important;
+}
+#desktop .mos-home-hero .mos-home-profile-btn .icon { color: inherit !important; }
+#desktop .mos-home-hero .mos-home-profile-btn:hover {
+  background: var(--mos-red) !important;
+  border-color: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop .mos-quick-tile {
+  background: var(--mos-surface) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-quick-tile.is-on {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border-color: var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-quick-tile.is-on :is(b, small, .mos-quick-state, .icon) { color: inherit !important; }
+#desktop .mos-quick-tile.is-wall { background: var(--mos-ink) !important; color: #FAFAFA !important; }
+#desktop .mos-rec-tile, #desktop .mos-storage-tile, #desktop .mos-sys-telemetry {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-rec-tile:hover, #desktop .mos-storage-tile:hover { border-color: var(--mos-ink) !important; }
+#desktop .mos-storage-meter i { background: var(--mos-red) !important; }
+#desktop .as-lang-seg { flex-wrap: wrap !important; }
+#desktop .as-live-preview {
+  border: 2px solid var(--mos-line-strong) !important;
+  background: var(--mos-surface) !important;
+}
+#desktop .alp-win {
+  background: var(--mos-bg) !important;
+  border: var(--alp-border, 2px solid var(--mos-ink)) !important;
+}
+#desktop .alp-titlebar {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  font: 700 10px/1 var(--mono-font) !important;
+}
+#desktop .alp-actions { display: flex !important; gap: 6px !important; flex-wrap: nowrap !important; }
+#desktop .alp-btn-primary {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+  padding: 3px 8px !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+  font-size: 10.5px !important;
+}
+#desktop .alp-btn-soft {
+  border: 2px solid var(--mos-ink) !important;
+  color: var(--mos-ink) !important;
+  padding: 3px 8px !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+  font-size: 10.5px !important;
+}
+#desktop .alp-dock { background: var(--mos-bg) !important; border-top: 2px solid var(--mos-ink) !important; }
+
+/* ——— 3. ПРОВОДНИК (Files 7.0) ——— */
+#desktop .lib,
+#desktop .board { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .lib :is(.lib-search, .lib-switch, .lib-btn, .lib-file, .lib-rail button, .lib-tab, .lib-filters button, .lib-drives button, .lib-scroll, .lib-rail, .lib-detail, .lib-sample, .lib-symbol) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+#desktop .lib .lib-rail { background: var(--mos-surface) !important; border-right: 2px solid var(--mos-line-strong) !important; }
+#desktop .lib .lib-rail button[aria-current] { background: var(--mos-bg) !important; color: var(--mos-ink) !important; border-left: 4px solid var(--mos-red) !important; font-weight: 700 !important; }
+#desktop .lib .lib-search { border: 2px solid var(--mos-line-med) !important; background: var(--mos-bg) !important; height: 38px !important; }
+#desktop .lib .lib-search:focus-within { border-color: var(--mos-ink) !important; outline: none !important; }
+#desktop .lib .lib-heading { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; }
+#desktop .lib .lib-switch { display: inline-flex !important; width: auto !important; flex: none !important; border: 2px solid var(--mos-ink) !important; }
+#desktop .lib .lib-switch button[aria-pressed="true"] { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
+#desktop .lib .lib-filters { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+#desktop .lib .lib-filters button { border: 2px solid var(--mos-line-med) !important; background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .lib .lib-filters button[aria-pressed="true"] { border-color: var(--mos-ink) !important; background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
+#desktop .lib .lib-file { border: 2px solid var(--mos-line-med) !important; background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .lib .lib-file:hover { border-color: var(--mos-ink) !important; }
+#desktop .lib .lib-file.folder:not(.is-selected) {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border-color: var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  min-height: 92px !important;
+  padding: 12px 14px !important;
+  gap: 8px !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) .lib-symbol {
+  width: 28px !important;
+  height: 28px !important;
+  flex: none !important;
+  background: transparent !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) .lib-symbol .icon {
+  width: 22px !important;
+  height: 22px !important;
+  color: var(--mos-bg) !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) .lib-filename {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) .lib-filename b {
+  color: var(--mos-bg) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) .lib-filename small {
+  color: color-mix(in srgb, var(--mos-bg) 72%, transparent) !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) [data-action="file-favorite"],
+#desktop .lib .lib-file:not(.folder) [data-action="file-favorite"] {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  bottom: auto !important;
+}
+#desktop .lib .lib-file.folder:not(.is-selected) :is(span, .icon, .lib-btn) { color: var(--mos-bg) !important; }
+#desktop .lib .lib-file:not(.folder) {
+  min-height: 92px !important;
+}
+#desktop .lib .lib-file:not(.folder) .lib-filename {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  padding-right: 0 !important;
+}
+#desktop .lib .lib-file:not(.folder) .lib-filename b {
+  color: var(--mos-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#desktop .lib .lib-file:not(.folder) .lib-filename small {
+  color: var(--mos-ink-2) !important;
+}
+#desktop .lib .lib-file.is-selected { border-color: var(--mos-red) !important; background: var(--mos-surface) !important; color: var(--mos-ink) !important; }
+#desktop .board-top {
+  background: var(--mos-surface) !important;
+  border-bottom: 2px solid var(--mos-line-strong) !important;
+}
+#desktop .board-cell {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  transition: border-color var(--t-fast) ease;
+}
+#desktop .board-cell:hover { border-color: var(--mos-ink) !important; }
+#desktop .board-cell.selected {
+  border-color: var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+  background: var(--mos-surface) !important;
+}
+#desktop .board-cell.folder {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border-color: var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .board-cell.folder :is(b, small, span, .icon) { color: inherit !important; }
+
+/* ——— 4. БРАУЗЕР (Browser 7.0) ——— */
+#desktop .mos-browser { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-br-tabs { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-br-bar { background: var(--mos-bg) !important; border-bottom: 2px solid var(--mos-line) !important; }
+#desktop .mos-br-url { background: var(--mos-bg) !important; border: 2px solid var(--mos-line-med) !important; }
+#desktop .mos-br-url:focus-within { border-color: var(--mos-ink) !important; }
+#desktop .mos-br-brand-mark,
+#desktop .mos-br-mark {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+}
+#desktop .mos-br-tile {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-br-tile.t0,
+#desktop .mos-br-guide-card.t0 { background: var(--mos-ink) !important; }
+#desktop .mos-br-tile:hover { background: var(--mos-red) !important; border-color: var(--mos-red) !important; color: #FAFAFA !important; }
+
+/* ——— 5. БЛОКНОТ (Notes 7.0 — Editorial Magazine Editor) ——— */
+#desktop .mos-notes { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-notes-side { background: var(--mos-surface) !important; border-right: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-note-tile,
+#desktop .mos-notes-item { border: 1px solid var(--mos-line) !important; border-left: 4px solid transparent !important; background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-note-tile.selected,
+#desktop .mos-notes-item.selected { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-color: var(--mos-ink) !important; border-left: 4px solid var(--mos-red) !important; }
+#desktop .mos-note-tile.selected :is(b, span, time, small, .note-item-checks) { color: var(--mos-bg) !important; }
+#desktop .mos-notes-bar { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-notes .note-title { font: 900 32px/1.1 var(--as-display) !important; letter-spacing: -.03em !important; border-bottom: 2px solid var(--mos-line) !important; }
+#desktop .mos-notes .note-body { font: 400 16px/1.7 var(--user-font) !important; }
+#desktop .mos-notes blockquote { border-left: 4px solid var(--mos-red) !important; background: var(--mos-surface) !important; font-style: italic; }
+
+/* ——— 6. МУЗЫКА (Music 7.0 — Zune Now Playing) ——— */
+#desktop .mos-music { background: #0A0A0A !important; color: #FAFAFA !important; }
+#desktop .mos-music * { border-color: #262626; }
+#desktop .mos-music-hero, #desktop .mos-music-stage { background: #0A0A0A !important; }
+#desktop .mos-music-title, #desktop .mos-music h1, #desktop .mos-music h2 { color: #FAFAFA !important; font-family: var(--as-display) !important; }
+#desktop .mos-music-artist, #desktop .mos-music small { color: #A3A3A3 !important; }
+#desktop .mos-music-play { background: var(--mos-red) !important; color: #FAFAFA !important; border: 2px solid var(--mos-red) !important; }
+#desktop .mos-music-play:hover { background: #FAFAFA !important; color: #0A0A0A !important; border-color: #FAFAFA !important; }
+#desktop .mos-music-list { background: #0F0F0F !important; border-left: 2px solid #262626 !important; color: #FAFAFA !important; }
+#desktop .mos-music-kicker,
+#desktop .mos-music-list header p,
+#desktop .mos-music-foot { color: #A3A3A3 !important; }
+#desktop .mos-music-list h2 { color: #FAFAFA !important; }
+#desktop .mos-music-track {
+  background: #171717 !important;
+  color: #FAFAFA !important;
+  border: 1px solid #262626 !important;
+  border-left: 4px solid transparent !important;
+}
+#desktop .mos-music-track:hover { background: #222222 !important; }
+#desktop .mos-music-track.active,
+#desktop .mos-music-track.selected {
+  background: #262626 !important;
+  border-left-color: var(--mos-red) !important;
+}
+#desktop .mos-music-track-text b { color: #FAFAFA !important; }
+#desktop .mos-music-track-text small,
+#desktop .mos-music-track-time { color: #A3A3A3 !important; }
+#desktop .mos-music-bars i { background: var(--mos-red) !important; }
+
+/* ——— 7. ГАЛЕРЕЯ (Gallery 7.0 — Zune Wall) ——— */
+#desktop .mos-gallery { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-gallery-bar, #desktop .mos-gallery-head { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-gallery-item.selected, #desktop .mos-gallery-thumb.selected { outline: 3px solid var(--mos-red) !important; outline-offset: -3px; }
+
+/* ——— 8. КАЛЕНДАРЬ (Calendar 7.0) ——— */
+#desktop .mos-cal { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-cal-head { background: var(--mos-bg) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-cal-cell { background: var(--mos-bg) !important; border: 1px solid var(--mos-line) !important; color: var(--mos-ink) !important; }
+#desktop .mos-cal-cell.today { border: 2px solid var(--mos-red) !important; }
+#desktop .mos-cal-cell.today .mos-cal-num { background: var(--mos-red) !important; color: #FAFAFA !important; padding: 2px 6px; }
+#desktop .mos-cal-cell.picked { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
+#desktop .mos-cal-side { background: var(--mos-surface) !important; border-left: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-cal-today { background: var(--mos-bg) !important; border: 2px solid var(--mos-ink) !important; border-top: 4px solid var(--mos-red) !important; }
+
+/* ——— 9. КАЛЬКУЛЯТОР (Calculator 7.0) ——— */
+#desktop .mos-calc,
+#desktop.dark .mos-calc {
+  --calc-accent: var(--mos-red) !important;
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-calc-screen { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-calc-val { font-family: var(--as-display) !important; font-weight: 900 !important; letter-spacing: -.03em !important; }
+#desktop .mos-calc-key { background: var(--mos-bg) !important; color: var(--mos-ink) !important; border: 2px solid var(--mos-line-med) !important; font-family: var(--mono-font) !important; font-weight: 700 !important; }
+#desktop .mos-calc-key:hover { border-color: var(--mos-ink) !important; background: var(--mos-surface) !important; }
+#desktop .mos-calc-key.is-op { background: var(--mos-surface) !important; }
+#desktop .mos-calc-key.is-eq { background: var(--mos-red) !important; color: #FAFAFA !important; border-color: var(--mos-red) !important; }
+#desktop .mos-calc-key.is-eq:hover { background: var(--mos-ink) !important; border-color: var(--mos-ink) !important; }
+
+/* ——— 10. ПЛАНЫ (Tasks 7.0) ——— */
+#desktop .mos-tasks { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-tasks-hero { background: var(--mos-bg) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-task-new { background: var(--mos-surface) !important; border: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-task { background: var(--mos-bg) !important; border: 2px solid var(--mos-line) !important; border-left: 4px solid var(--mos-ink) !important; }
+#desktop .mos-task.priority { border-left-color: var(--mos-red) !important; }
+#desktop .mos-task-check { border: 2px solid var(--mos-ink) !important; background: var(--mos-bg) !important; }
+#desktop .mos-task.done .mos-task-check { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
+
+/* ——— 11. ФОКУС (Focus 7.0) ——— */
+#desktop .mos-focus { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-focus-clock, #desktop [data-focus-clock] { font-family: var(--as-display) !important; font-weight: 900 !important; letter-spacing: -.04em !important; }
+#desktop .mos-focus-stat { background: var(--mos-surface) !important; border: 2px solid var(--mos-line-med) !important; border-top: 4px solid var(--mos-ink) !important; }
+
+/* ——— 12. ТЕРМИНАЛ (Terminal 7.0) ——— */
+#desktop .window.window-terminal .window-titlebar,
+#desktop .window.active.window-terminal .window-titlebar {
+  background: #0A0A0A !important;
+  color: #FAFAFA !important;
+  border-bottom: 2px solid #EF4444 !important;
+}
+#desktop .window.window-terminal .window-app-label,
+#desktop .window.window-terminal .window-controls button,
+#desktop .window.window-terminal .window-controls .icon {
+  color: #FAFAFA !important;
+  border-left-color: #262626 !important;
+}
+#desktop .window.window-terminal .window-controls button:hover {
+  background: #262626 !important;
+  color: #FAFAFA !important;
+}
+#desktop .window.window-terminal .window-controls .wc-close:hover {
+  background: #EF4444 !important;
+  color: #FAFAFA !important;
+}
+#desktop .mos-term { background: #0A0A0A !important; color: #FAFAFA !important; font-family: var(--mono-font) !important; }
+#desktop .mos-tm-bar { background: #141414 !important; border-bottom: 2px solid #262626 !important; }
+
+/* ——— 13. ИИ-АГЕНТ (Agent 7.0) ——— */
+#desktop .mos-agent { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-ag-side { background: var(--mos-surface) !important; border-right: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-ag-head { background: var(--mos-bg) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-ag-hero {
+  background: var(--mos-surface) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  border-left: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-ag-emblem {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+}
+#desktop .mos-ag-tile {
+  background: var(--mos-surface) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-ag-tile.t0 { background: var(--mos-surface) !important; }
+#desktop .mos-ag-tile:hover { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-color: var(--mos-ink) !important; }
+#desktop .mos-ag-tile:hover :is(b, small, span, .icon) { color: inherit !important; }
+#desktop .mos-ag-composer { border: 2px solid var(--mos-line-strong) !important; background: var(--mos-bg) !important; }
+#desktop .mos-ag-msg.user .mos-ag-bubble { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border: 2px solid var(--mos-ink) !important; }
+#desktop .mos-ag-msg.assistant .mos-ag-bubble { background: var(--mos-surface) !important; color: var(--mos-ink) !important; border: 2px solid var(--mos-line-med) !important; border-left: 4px solid var(--mos-red) !important; }
+
+/* ——— 14. ИГРЫ (Games 7.0) ——— */
+#desktop .mos-games { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-games-head { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-games-card {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-games-card:hover { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
+#desktop .mos-games-card:hover :is(h3, p, b, small, span, .icon) { color: inherit !important; }
+
+/* ——— 15. СТУДИЯ КОДА (IDE 7.0) ——— */
+#desktop .mos-ide { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-ide .ide-topbar { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; color: var(--mos-ink) !important; }
+#desktop .mos-ide .ide-topbar :is(b, span, .ide-brand-title) { color: var(--mos-ink) !important; }
+#desktop .mos-ide .ide-sidebar { background: var(--mos-surface) !important; border-right: 2px solid var(--mos-line-strong) !important; color: var(--mos-ink) !important; }
+#desktop .mos-ide .ide-side-tab { color: var(--mos-ink-2) !important; }
+#desktop .mos-ide .ide-side-tab.is-active {
+  color: var(--mos-ink) !important;
+  background: var(--mos-bg) !important;
+  border-bottom: 3px solid var(--mos-red) !important;
+}
+#desktop .mos-ide .ide-side-heading,
+#desktop .mos-ide .ide-side-btns .ide-icon-btn,
+#desktop .mos-ide .ide-empty-side,
+#desktop .mos-ide .ide-tree-caret .icon { color: var(--mos-ink-2) !important; }
+#desktop .mos-ide .ide-tree-row { color: var(--mos-ink) !important; }
+#desktop .mos-ide .ide-tree-row:hover { background: var(--mos-raised) !important; }
+#desktop .mos-ide .ide-tree-file.is-active {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border-left: 3px solid var(--mos-red) !important;
+}
+#desktop .mos-ide .ide-tree-file.is-active .ide-tree-name { color: var(--mos-bg) !important; }
+#desktop .mos-ide .ide-statusbar { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-top: 2px solid var(--mos-red) !important; }
+
+/* ——— 16. АЛЬБОМ (Paint 7.0) ——— */
+#desktop .pa.studio { background: var(--mos-surface) !important; color: var(--mos-ink) !important; }
+#desktop .pa.studio :is(.art-cmd, .art-tools, .art-inspector, .art-foot, .art-palette) {
+  background: var(--mos-bg) !important;
+  border-color: var(--mos-line-strong) !important;
+}
+#desktop .pa.studio :is(.art-stage, .art-canvas-wrap, .art-canvas, .canvas-frame, canvas) {
+  box-shadow: none !important;
+}
+#desktop .pa.studio .art-canvas-wrap {
+  border: 2px solid var(--mos-line-strong) !important;
+}
+
+/* ——— 17. МОСТ WINDOWS (Bridge 7.0) ——— */
+/* ... popups & dark wallpaper shortcut legibility ... */
+#desktop :is(.controls-popup, .notifications-popup) {
+  top: auto !important;
+  bottom: 64px !important;
+  right: 16px !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  border-top: 4px solid var(--mos-red) !important;
+  box-shadow: none !important;
+}
+#desktop .controls-popup {
+  width: 376px !important;
+}
+#desktop .controls-popup .slider-label {
+  gap: 10px !important;
+}
+#desktop .controls-popup .slider-label span {
+  min-width: 78px !important;
+  flex: none !important;
+}
+#desktop .controls-popup .control-power {
+  gap: 6px !important;
+}
+#desktop .controls-popup .control-power button {
+  padding: 0 8px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+  gap: 5px !important;
+}
+#desktop .desktop-shortcut {
+  min-width: 92px !important;
+}
+#desktop:is(.dark, [data-wallpaper="zune"], [data-wallpaper="obsidian"], [data-wallpaper="terminal"], [data-wallpaper="midnight"]) .desktop-shortcut span:last-child {
+  color: #FAFAFA !important;
+  background: rgba(10, 10, 10, 0.72) !important;
+  padding: 2px 5px !important;
+  white-space: nowrap !important;
+}
+#desktop .mos-bridge { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-brg-head { border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-brg-tile { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-top: 4px solid var(--mos-red) !important; }
+#desktop .mos-brg-tile:hover { background: var(--mos-red) !important; color: #FAFAFA !important; }
+
+/* ——— 18. КОРЗИНА И ТЕЛЕМЕТРИЯ (Trash & Telemetry 7.0) ——— */
+#desktop .mos-trash { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
+#desktop .mos-trash-head { border-bottom: 2px solid var(--mos-line-strong) !important; }
+#desktop .mos-trash-card { background: var(--mos-bg) !important; border: 2px solid var(--mos-line-med) !important; }
+#desktop .mos-trash-card:hover { border-color: var(--mos-ink) !important; }
+#desktop .mos-tel .tel-card { background: var(--mos-bg) !important; border: 2px solid var(--mos-line-med) !important; border-top: 4px solid var(--mos-ink) !important; }
+#desktop .mos-tel .tel-card:first-child { border-top-color: var(--mos-red) !important; }
+#desktop .mos-tel .tel-btn { border: 2px solid var(--mos-ink) !important; background: transparent !important; color: var(--mos-ink) !important; font-weight: 700; text-transform: uppercase; }
+#desktop .mos-tel .tel-btn:hover { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }

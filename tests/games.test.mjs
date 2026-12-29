@@ -419,9 +419,9 @@ test('2048: all 4 directions, no-op ignored, undo, win, and game over', () => {
 });
 
 // =====================================================================
-// SSR-рендер всех трёх дизайнов (Мозаика, Контур, AstraSky)
+// SSR-рендер Мозаики 7.0
 // =====================================================================
-test('SSR render: mosaic, material, and astrasky across hub and all 4 games', () => {
+test('SSR render: Mosaic 7.0 across hub and all 4 games', () => {
   const records = {
     best: { snake: 120, tetris: 2400, minesweeper: { easy: 42 }, g2048: 512 },
     played: 9,
@@ -435,20 +435,14 @@ test('SSR render: mosaic, material, and astrasky across hub and all 4 games', ()
 
   for (const view of ['hub', 'snake', 'tetris', 'minesweeper', 'g2048']) {
     const mos = renderGamesModern('mosaic', view, records, data);
-    const knt = renderGamesModern('material', view, records, data);
-    const air = renderGamesAstra(view, records, data);
-
     assert.match(mos, new RegExp(`mos-games view-${view}`));
-    assert.match(knt, new RegExp(`knt-games view-${view}`));
-    assert.match(air, new RegExp(`air-games view-${view}`));
+    assert.ok(!mos.includes('knt-games') && !mos.includes('air-games'));
 
     if (view === 'hub') {
       assert.match(mos, /Змейка/);
       assert.match(mos, /Тетрис/);
       assert.match(mos, /Сапёр/);
       assert.match(mos, /2048/);
-      assert.match(knt, /knt-games-seg/);
-      assert.match(air, /air-games-hub/);
     } else if (view === 'snake' || view === 'tetris') {
       assert.match(mos, /data-game-canvas/);
       assert.match(mos, /data-game-overlay/);

@@ -1,4 +1,4 @@
-// KarrentaOS 6.3 — Polish (pl) locale pack.
+// KarrentaOS 7.0 — Polski (pl-PL) localization pack
 
 export const exact = {
   "2048": "2048",
@@ -1922,11 +1922,39 @@ export const exact = {
   "Karrenta Sans — фирменный": "Karrenta Sans — firmowy",
   "Karrenta Display — акцентный": "Karrenta Display — nagłówkowy",
   "Karrenta Mono — моноширинный": "Karrenta Mono — o stałej szerokości",
-  "Roboto — сторонний": "Roboto — zewnętrzny",
-  "3 собственных шрифта KarrentaOS и сторонний Roboto": "3 własne kroje KarrentaOS i lokalny Roboto",
   "Собственный моноширинный шрифт Karrenta Mono": "Własny krój o stałej szerokości Karrenta Mono",
   "Орбиты и акценты": "Orbity i akcenty",
-  "Металлические акценты, юбилейные эмблемы и 13 обоев": "Metaliczne akcenty, jubileuszowe emblematy i 13 tapet"
+  "Металлические акценты, юбилейные эмблемы и 13 обоев": "Metaliczne akcenty, jubileuszowe emblematy i 13 tapet",
+  "Мозаика 7.0": "Mozaika 7.0",
+  "Панель задач": "Pasek zadań",
+  "Панель задач 7.0": "Pasek zadań 7.0",
+  "Пуск": "Start",
+  "Шрифты 7.0": "Czcionki 7.0",
+  "Порядок в форме, ясность в деле.": "Porządek w formie, jasność w działaniu.",
+  "Бумажный лист": "Arkusz papieru",
+  "Швейцарская сетка": "Siatka szwajcarska",
+  "Красный разрез": "Czerwone cięcie",
+  "Zune Обсидиан": "Zune Obsydian",
+  "Монолит": "Monolit",
+  "Редакция": "Redakcja",
+  "Zune Ночь": "Zune Noc",
+  "Конструктивизм": "Konstruktywizm",
+  "Монолит / Контраст": "Monolit / Kontrast",
+  "Трей и углы": "Zasobnik i rogi",
+  "Движение": "Ruch",
+  "Приватность": "Prywatność",
+  "Разработчику": "Programista",
+  "Язык / Language (10)": "Język / Language (10)",
+  "Поиск, команды, файлы…": "Szukaj, polecenia, pliki…",
+  "Karrenta Radius — геометрический": "Karrenta Radius — geometryczny",
+  "Karrenta Sans — редакционный": "Karrenta Sans — redakcyjny",
+  "Karrenta Display — заголовочный": "Karrenta Display — nagłówkowy",
+  "Новый чат": "Nowy czat",
+  "Очистить корзину": "Opróżnij kosz",
+  "Шрифты": "Czcionki",
+  "4 собственных шрифта KarrentaOS (Sans, Radius, Display, Mono)": "4 własne czcionki KarrentaOS (Sans, Radius, Display, Mono)",
+  "Баухаус-разрез": "Cięcie Bauhaus",
+  "Сигнал": "Sygnał"
 };
 
 export const phrases = {

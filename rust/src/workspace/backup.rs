@@ -5,13 +5,13 @@ use std::collections::{HashMap, HashSet};
 
 use super::knfs::valid_name;
 
-pub const WALLPAPER: &str = "./assets/wallpaper.webp";
-pub const DATA_SCHEMA: u64 = 6;
+pub const WALLPAPER: &str = "./assets/wallpapers/editorial.svg";
+pub const DATA_SCHEMA: u64 = 7;
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Legacy wallpaper path migration (`web/core/assets.js`).
 pub fn asset_path(src: &str) -> &str {
-    if src == "./wallpaper.png" || src == "./assets/wallpaper.png" {
+    if src == "./wallpaper.png" || src == "./assets/wallpaper.png" || src == "./assets/wallpaper.webp" {
         WALLPAPER
     } else {
         src
@@ -24,6 +24,9 @@ fn is_valid_backup_image_src(src: &str) -> bool {
         if let Some((mime, _)) = rest.split_once(";base64,") {
             return matches!(mime, "png" | "jpeg" | "webp" | "gif");
         }
+    }
+    if let Some(name) = src.strip_prefix("./assets/wallpapers/") {
+        return name.ends_with(".svg") && !name.contains('/') && !name.contains('\\');
     }
     matches!(
         src,
@@ -41,7 +44,10 @@ fn is_valid_restore_image_src(src: &str) -> bool {
                     .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'+' || b == b'-');
         }
     }
-    matches!(src, "./wallpaper.png" | "./assets/wallpaper.png")
+    if let Some(name) = src.strip_prefix("./assets/wallpapers/") {
+        return name.ends_with(".svg") && !name.contains('/') && !name.contains('\\');
+    }
+    matches!(src, "./wallpaper.png" | "./assets/wallpaper.png" | "./assets/wallpaper.webp")
 }
 
 fn is_safe_id(value: &str) -> bool {
@@ -375,15 +381,12 @@ pub fn migrate_state(state: &mut Value) {
         }
 
         if let Some(settings) = obj.get_mut("settings").and_then(|v| v.as_object_mut()) {
-            settings
-                .entry("design")
-                .or_insert_with(|| Value::String("astrasky".to_string()));
+            settings.remove("design");
         }
         if let Some(profiles) = obj.get_mut("styleProfiles").and_then(|v| v.as_array_mut()) {
             for profile in profiles {
                 if let Some(ps) = profile.get_mut("settings").and_then(|v| v.as_object_mut()) {
-                    ps.entry("design")
-                        .or_insert_with(|| Value::String("astrasky".to_string()));
+                    ps.remove("design");
                 }
             }
         }
@@ -455,8 +458,8 @@ pub fn migrate_state(state: &mut Value) {
                     let mapped = asset_path(&src).to_string();
                     let moved = mapped != src;
                     fobj.insert("src".to_string(), Value::String(mapped));
-                    if moved && fobj.get("name").and_then(|v| v.as_str()) == Some("Тихая форма.png") {
-                        fobj.insert("name".to_string(), Value::String("Тихая форма.webp".to_string()));
+                    if moved && matches!(fobj.get("name").and_then(|v| v.as_str()), Some("Тихая форма.png") | Some("Тихая форма.webp")) {
+                        fobj.insert("name".to_string(), Value::String("Бумажный лист 7.0.svg".to_string()));
                     }
                 }
             }

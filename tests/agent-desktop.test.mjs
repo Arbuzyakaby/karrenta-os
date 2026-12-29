@@ -6,12 +6,12 @@ import { scheduleAdd, scheduleTick, scheduleCancel, zonedTime } from '../web/age
 
 const prefs = access => ({ ...agentSettings({}), access });
 
-test('agent tools cover windows, desktop, every AstraSky setting and the schedule', () => {
+test('agent tools cover windows, desktop, Mosaic 7.0 settings and the schedule', () => {
   for (const name of ['window_focus', 'window_snap', 'window_bounds', 'window_arrange', 'window_minimize_others', 'window_close', 'show_desktop', 'screen_read', 'widget_add', 'widget_remove', 'dock_pin', 'desktop_shortcut', 'shell_open', 'settings_get', 'settings_set', 'settings_reset', 'style_preset_apply', 'schedule_add', 'schedule_list', 'schedule_cancel', 'plan_update']) assert.ok(TOOL_NAMES.has(name), name);
   assert.equal(TOOLS.filter(t => t.function.name === 'settings_set').length, 1, 'one settings_set, from the registry');
   const keys = TOOLS.find(t => t.function.name === 'settings_set').function.parameters.properties.changes.propertyNames.enum;
-  for (const key of ['skyMotion', 'explorerView', 'nightLight', 'shellMode', 'shakeToMinimize', 'dockAutoHide', 'theme']) assert.ok(keys.includes(key), key);
-  for (const key of ['waterMode', 'lightAngle', 'texture']) assert.ok(!keys.includes(key), key + ' is not offered to the agent');
+  for (const key of ['explorerView', 'nightLight', 'dockPosition', 'font', 'language', 'theme']) assert.ok(keys.includes(key), key);
+  for (const key of ['design', 'skyMotion', 'waterMode', 'lightAngle', 'texture']) assert.ok(!keys.includes(key), key + ' is not offered to the agent');
   assert.ok(!keys.some(key => key.startsWith('bar')), 'no top bar keys');
 });
 

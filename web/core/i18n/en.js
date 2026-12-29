@@ -1,4 +1,4 @@
-// KarrentaOS 6.2 «International» — English (en) locale pack.
+// KarrentaOS 7.0 — English (en-US) localization pack
 
 export const exact = {
   "2048": "2048",
@@ -1922,11 +1922,39 @@ export const exact = {
   "Karrenta Sans — фирменный": "Karrenta Sans — signature",
   "Karrenta Display — акцентный": "Karrenta Display — display",
   "Karrenta Mono — моноширинный": "Karrenta Mono — monospace",
-  "Roboto — сторонний": "Roboto — third-party",
-  "3 собственных шрифта KarrentaOS и сторонний Roboto": "3 custom KarrentaOS fonts and bundled Roboto",
   "Собственный моноширинный шрифт Karrenta Mono": "Custom Karrenta Mono monospace typeface",
   "Орбиты и акценты": "Orbits & accents",
-  "Металлические акценты, юбилейные эмблемы и 13 обоев": "Metallic accents, anniversary emblems, and 13 wallpapers"
+  "Металлические акценты, юбилейные эмблемы и 13 обоев": "Metallic accents, anniversary emblems, and 13 wallpapers",
+  "Мозаика 7.0": "Mosaic 7.0",
+  "Панель задач": "Taskbar",
+  "Панель задач 7.0": "Taskbar 7.0",
+  "Пуск": "Start",
+  "Шрифты 7.0": "Fonts 7.0",
+  "Порядок в форме, ясность в деле.": "Order in form, clarity in work.",
+  "Бумажный лист": "Paper Sheet",
+  "Швейцарская сетка": "Swiss Grid",
+  "Красный разрез": "Red Cut",
+  "Zune Обсидиан": "Zune Obsidian",
+  "Монолит": "Monolith",
+  "Редакция": "Editorial",
+  "Zune Ночь": "Zune Night",
+  "Конструктивизм": "Constructivism",
+  "Монолит / Контраст": "Monolith / Contrast",
+  "Трей и углы": "Tray & Corners",
+  "Движение": "Motion",
+  "Приватность": "Privacy",
+  "Разработчику": "Developer",
+  "Язык / Language (10)": "Language (10)",
+  "Поиск, команды, файлы…": "Search, commands, files…",
+  "Karrenta Radius — геометрический": "Karrenta Radius — geometric",
+  "Karrenta Sans — редакционный": "Karrenta Sans — editorial",
+  "Karrenta Display — заголовочный": "Karrenta Display — display",
+  "Новый чат": "New chat",
+  "Очистить корзину": "Empty Trash",
+  "Шрифты": "Fonts",
+  "4 собственных шрифта KarrentaOS (Sans, Radius, Display, Mono)": "4 custom KarrentaOS fonts (Sans, Radius, Display, Mono)",
+  "Баухаус-разрез": "Bauhaus Cut",
+  "Сигнал": "Signal"
 };
 
 export const phrases = {

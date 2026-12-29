@@ -309,11 +309,7 @@ export function ideSummary() {
 
 export function renderIde() {
   const state = ensureLocal();
-  const design = api?.state?.settings?.design;
-  if (design === 'mosaic' || design === 'material') {
-    return renderIdeModern(design, state);
-  }
-  return renderIdeAstra(state);
+  return renderIdeModern('mosaic', state);
 }
 
 export function launchIde(params = {}) {

@@ -3,70 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Karrenta Type 6.3 — VoiceBox Editorial Specimen</title>
+  <title>Karrenta Type 7.0 — Шрифтовая система Мозаики 7.0</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles/base/fonts.css">
   <style>
-    /* VoiceBox Editorial Design System Tokens — Bold, opinionated, magazine-style.
-       Sharp 0px geometry, flat zero-shadow surfaces, stark black-and-white contrast,
-       and a single scalpel red (#EF4444) accent. */
     :root {
-      --vb-primary: #0A0A0A;
-      --vb-red: #EF4444;
-      --vb-red-hover: #DC2626;
-      --vb-red-active: #B91C1C;
-      --vb-white: #FAFAFA;
-      --vb-surface: #F5F5F5;
-      --vb-raised: #E5E5E5;
-      --vb-ink: #0A0A0A;
-      --vb-ink-2: #525252;
-      --vb-ink-3: #A3A3A3;
-      --vb-border-subtle: #E5E5E5;
-      --vb-border-med: #D4D4D4;
-      --vb-border-strong: #0A0A0A;
-      --vb-ok: #16A34A;
-      --vb-warn: #CA8A04;
-      --vb-font-display: 'Karrenta Display', 'Karrenta Sans', 'Roboto', sans-serif;
-      --vb-font-ui: 'Karrenta Sans', 'Roboto', sans-serif;
-      --vb-font-mono: 'Karrenta Mono', monospace;
-      --vb-font-ext: 'Roboto', 'Karrenta Sans', sans-serif;
+      --kt-primary: #0A0A0A;
+      --kt-red: #EF4444;
+      --kt-red-hover: #DC2626;
+      --kt-red-active: #B91C1C;
+      --kt-white: #FAFAFA;
+      --kt-surface: #F5F5F5;
+      --kt-raised: #E5E5E5;
+      --kt-ink: #0A0A0A;
+      --kt-ink-2: #525252;
+      --kt-ink-3: #A3A3A3;
+      --kt-border-subtle: #E5E5E5;
+      --kt-border-med: #D4D4D4;
+      --kt-border-strong: #0A0A0A;
+      --kt-ok: #16A34A;
+      --kt-font-display: 'Karrenta Display', 'Karrenta Sans', sans-serif;
+      --kt-font-ui: 'Karrenta Sans', sans-serif;
+      --kt-font-radius: 'Karrenta Radius', 'Karrenta Sans', sans-serif;
+      --kt-font-mono: 'Karrenta Mono', monospace;
     }
 
     *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; }
-    html { scroll-behavior: smooth; background: var(--vb-white); color: var(--vb-ink); }
+    html { scroll-behavior: smooth; background: var(--kt-white); color: var(--kt-ink); }
     body {
       margin: 0;
-      background: var(--vb-white);
-      color: var(--vb-ink);
-      font-family: var(--vb-font-ui);
+      background: var(--kt-white);
+      color: var(--kt-ink);
+      font-family: var(--kt-font-ui);
       font-size: 16px;
       line-height: 1.7;
       -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font-family: inherit; }
-    :focus-visible { outline: 2px solid var(--vb-primary); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--kt-primary); outline-offset: 2px; }
 
-    .vb-container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
-    .vb-overline {
-      font-family: var(--vb-font-ui);
+    .kt-container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    .kt-overline {
+      font-family: var(--kt-font-ui);
       font-size: 11px;
       font-weight: 700;
       line-height: 1.4;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--vb-ink-2);
+      color: var(--kt-ink-2);
     }
 
-    /* ——— Masthead ——— */
-    .vb-header {
+    .kt-header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: var(--vb-white);
-      border-bottom: 2px solid var(--vb-border-strong);
+      background: var(--kt-white);
+      border-bottom: 2px solid var(--kt-border-strong);
     }
-    .vb-header-in {
+    .kt-header-in {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -75,657 +70,275 @@
       flex-wrap: wrap;
       padding: 8px 0;
     }
-    .vb-brand {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-      font-family: var(--vb-font-display);
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .vb-brand span {
-      font-family: var(--vb-font-mono);
-      font-size: 12px;
-      font-weight: 400;
-      color: var(--vb-ink-2);
-      border-left: 2px solid var(--vb-border-strong);
-      padding-left: 12px;
-    }
-    .vb-nav { display: flex; gap: 20px; flex-wrap: wrap; }
-    .vb-nav a {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 6px 0;
-      border-bottom: 3px solid transparent;
-    }
-    .vb-nav a:hover, .vb-nav a.is-active { border-bottom-color: var(--vb-red); }
-    .vb-lang-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+    .kt-brand { display: flex; align-items: baseline; gap: 12px; }
+    .kt-brand strong { font-family: var(--kt-font-display); font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+    .kt-brand span { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--kt-red); }
 
-    /* ——— Buttons (VoiceBox spec) ——— */
-    .vb-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 24px;
-      font-family: var(--vb-font-ui);
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      border: 2px solid var(--vb-primary);
-      cursor: pointer;
-      transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear;
-    }
-    .vb-btn-sm { padding: 6px 14px; font-size: 12px; }
-    .vb-btn-lg { padding: 14px 32px; font-size: 16px; }
-    .vb-btn-primary { background: var(--vb-primary); color: var(--vb-white); }
-    .vb-btn-primary:hover { background: var(--vb-red); border-color: var(--vb-red); }
-    .vb-btn-primary:active { background: var(--vb-red-active); border-color: var(--vb-red-active); }
-    .vb-btn-secondary { background: transparent; color: var(--vb-primary); }
-    .vb-btn-secondary:hover { background: var(--vb-primary); color: var(--vb-white); }
-    .vb-btn-ghost { background: transparent; color: var(--vb-primary); border-color: transparent; }
-    .vb-btn-ghost:hover { color: var(--vb-red); }
-    .vb-btn-destructive { background: var(--vb-red); color: var(--vb-white); border-color: var(--vb-red); }
-    .vb-btn-destructive:hover { background: var(--vb-red-hover); border-color: var(--vb-red-hover); }
-    .vb-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .kt-nav { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .kt-nav a { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 0; border-bottom: 3px solid transparent; }
+    .kt-nav a:hover, .kt-nav a.is-active { border-bottom-color: var(--kt-red); }
 
-    /* ——— Filter & Status Chips ——— */
-    .vb-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 14px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      background: transparent;
-      color: var(--vb-ink-2);
-      border: 2px solid var(--vb-border-med);
-      cursor: pointer;
-    }
-    .vb-chip:hover { border-color: var(--vb-primary); color: var(--vb-primary); }
-    .vb-chip.is-selected, .vb-chip[aria-pressed="true"] {
-      background: var(--vb-primary);
-      color: var(--vb-white);
-      border-color: var(--vb-primary);
-    }
-    .vb-status {
-      display: inline-flex;
-      padding: 4px 12px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      border: 2px solid var(--vb-primary);
-    }
-    .vb-status-ok { background: #F0FDF4; color: var(--vb-ok); border-color: var(--vb-ok); }
-    .vb-status-warn { background: #FEFCE8; color: var(--vb-warn); border-color: var(--vb-warn); }
-    .vb-status-err { background: #FEF2F2; color: var(--vb-red); border-color: var(--vb-red); }
-
-    /* ——— Sections ——— */
-    .vb-section { padding: 64px 0; border-bottom: 2px solid var(--vb-border-subtle); }
-    .vb-section-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-      margin-bottom: 32px;
-      padding-bottom: 16px;
-      border-bottom: 2px solid var(--vb-border-strong);
-    }
-    .vb-h1 {
-      font-family: var(--vb-font-display);
-      font-size: clamp(36px, 5.5vw, 56px);
-      font-weight: 700;
-      line-height: 1.05;
+    .kt-hero { padding: 64px 0 48px; border-bottom: 2px solid var(--kt-border-strong); }
+    .kt-hero h1 {
+      margin: 12px 0 20px;
+      font-family: var(--kt-font-display);
+      font-size: clamp(38px, 6vw, 64px);
+      font-weight: 900;
+      line-height: 1.02;
       letter-spacing: -0.03em;
-      margin: 12px 0 24px;
     }
-    .vb-h2 {
-      font-family: var(--vb-font-display);
-      font-size: clamp(26px, 3.6vw, 38px);
-      font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-      margin: 8px 0 0;
-    }
-    .vb-h3 {
-      font-family: var(--vb-font-display);
-      font-size: 24px;
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: -0.01em;
-      margin: 0 0 8px;
-    }
+    .kt-hero h1 em { font-style: normal; color: var(--kt-red); }
+    .kt-lede { max-width: 780px; font-size: 20px; line-height: 1.6; color: var(--kt-ink-2); margin: 0 0 28px; font-family: var(--kt-font-radius); }
+    .kt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 2px solid var(--kt-border-strong); }
+    .kt-stat { padding: 20px; border-right: 2px solid var(--kt-border-strong); background: var(--kt-white); }
+    .kt-stat:last-child { border-right: 0; }
+    .kt-stat b { display: block; font-family: var(--kt-font-display); font-size: 36px; font-weight: 900; line-height: 1.05; letter-spacing: -0.03em; }
+    .kt-stat small { display: block; margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kt-ink-2); }
 
-    .vb-pullquote {
-      border-left: 4px solid var(--vb-red);
-      padding: 8px 0 8px 24px;
-      margin: 24px 0 32px;
-      font-size: 20px;
-      line-height: 1.65;
-      color: var(--vb-ink);
-      max-width: 780px;
-    }
+    .kt-section { padding: 56px 0; border-bottom: 2px solid var(--kt-border-subtle); }
+    .kt-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+    .kt-sec-head h2 { margin: 6px 0 0; font-family: var(--kt-font-display); font-size: 36px; font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; }
 
-    .vb-metrics {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      border: 2px solid var(--vb-border-strong);
-      background: var(--vb-surface);
-      margin-top: 32px;
-    }
-    .vb-metric { padding: 20px 24px; border-right: 2px solid var(--vb-border-strong); }
-    .vb-metric:last-child { border-right: 0; }
-    .vb-metric b {
-      display: block;
-      font-family: var(--vb-font-display);
-      font-size: 36px;
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-    }
-    .vb-metric span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--vb-ink-2); }
-
-    /* ——— Cards ——— */
-    .vb-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-    .vb-card {
-      background: var(--vb-white);
-      border: 2px solid var(--vb-border-subtle);
+    .kt-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .kt-card {
+      background: var(--kt-white);
+      border: 2px solid var(--kt-border-subtle);
       padding: 24px;
-      transition: border-color 120ms linear;
-    }
-    .vb-card:hover { border-color: var(--vb-primary); }
-    .vb-card-elevated {
-      border-top: 4px solid var(--vb-red);
-      border-left: 2px solid var(--vb-border-subtle);
-      border-right: 2px solid var(--vb-border-subtle);
-      border-bottom: 2px solid var(--vb-border-subtle);
-    }
-    .vb-card-top {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color .12s ease;
     }
-    .vb-specimen-big {
-      font-size: clamp(36px, 4.5vw, 52px);
-      line-height: 1.1;
-      margin: 12px 0 16px;
-      padding: 16px 0;
-      border-top: 1px solid var(--vb-border-subtle);
-      border-bottom: 1px solid var(--vb-border-subtle);
-      word-break: break-word;
-    }
-    .vb-specimen-line { font-size: 16px; line-height: 1.6; color: var(--vb-ink-2); margin: 0 0 16px; }
-    .vb-meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-family: var(--vb-font-mono);
-      font-size: 12px;
-      color: var(--vb-ink-2);
-    }
+    .kt-card:hover { border-color: var(--kt-border-strong); }
+    .kt-card.is-featured { border-top: 4px solid var(--kt-red); }
+    .kt-card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .kt-badge { padding: 4px 10px; border: 2px solid var(--kt-primary); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .kt-badge.is-new { background: var(--kt-red); border-color: var(--kt-red); color: var(--kt-white); }
+    .kt-sample-big { font-size: 42px; line-height: 1.05; letter-spacing: -0.02em; padding: 12px 0; border-top: 1px solid var(--kt-border-subtle); border-bottom: 1px solid var(--kt-border-subtle); }
+    .kt-card p { margin: 0; font-size: 14px; color: var(--kt-ink-2); }
 
-    /* ——— Interactive Tester ——— */
-    .vb-tester-controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 16px;
-      padding: 24px;
-      background: var(--vb-surface);
-      border: 2px solid var(--vb-border-strong);
-      margin-bottom: 24px;
-    }
-    .vb-field label {
-      display: block;
+    .kt-tester { border: 2px solid var(--kt-border-strong); padding: 24px; background: var(--kt-surface); display: grid; gap: 18px; }
+    .kt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kt-chip {
+      padding: 6px 14px;
+      border: 2px solid var(--kt-border-med);
+      background: var(--kt-white);
+      color: var(--kt-ink-2);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      margin-bottom: 6px;
+      cursor: pointer;
     }
-    .vb-input, .vb-select {
+    .kt-chip:hover { border-color: var(--kt-primary); color: var(--kt-ink); }
+    .kt-chip.is-active { background: var(--kt-primary); color: var(--kt-white); border-color: var(--kt-primary); border-bottom: 3px solid var(--kt-red); }
+
+    .kt-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .kt-controls label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .kt-preview {
       width: 100%;
-      height: 44px;
-      background: var(--vb-white);
-      border: 2px solid var(--vb-border-med);
-      padding: 8px 14px;
-      font-size: 14px;
-      color: var(--vb-ink);
-    }
-    .vb-input:focus, .vb-select:focus { border-color: var(--vb-primary); outline: none; }
-    .vb-range { width: 100%; accent-color: var(--vb-primary); height: 28px; cursor: pointer; }
-    .vb-tester-stage {
-      width: 100%;
-      min-height: 180px;
-      padding: 28px;
-      background: var(--vb-white);
-      border: 2px solid var(--vb-border-strong);
-      color: var(--vb-ink);
+      min-height: 140px;
+      padding: 20px;
+      border: 2px solid var(--kt-border-strong);
+      background: var(--kt-white);
+      color: var(--kt-ink);
       resize: vertical;
-      line-height: 1.35;
     }
 
-    /* ——— Type Scale Table ——— */
-    .vb-scale-row {
-      display: grid;
-      grid-template-columns: 140px 160px 1fr;
-      gap: 20px;
-      align-items: baseline;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--vb-border-subtle);
+    .kt-quote {
+      margin: 28px 0 0;
+      padding: 16px 24px;
+      border-left: 4px solid var(--kt-red);
+      background: var(--kt-surface);
+      font-family: var(--kt-font-radius);
+      font-size: 20px;
+      font-style: italic;
+      line-height: 1.55;
     }
-    .vb-scale-row:hover { background: var(--vb-surface); }
-    .vb-scale-spec { font-family: var(--vb-font-mono); font-size: 12px; color: var(--vb-ink-2); }
 
-    /* ——— Glyph Matrix ——— */
-    .vb-glyphs {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-      border-top: 2px solid var(--vb-border-strong);
-      border-left: 2px solid var(--vb-border-strong);
-    }
-    .vb-glyph {
-      aspect-ratio: 1;
-      display: grid;
-      place-items: center;
-      border-right: 1px solid var(--vb-border-med);
-      border-bottom: 1px solid var(--vb-border-med);
+    .kt-glyph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
+    .kt-glyph {
+      border: 2px solid var(--kt-border-subtle);
+      background: var(--kt-white);
+      padding: 10px 4px;
+      text-align: center;
       font-size: 24px;
-      background: var(--vb-white);
-      position: relative;
-      cursor: default;
+      line-height: 1.1;
     }
-    .vb-glyph:hover { background: var(--vb-primary); color: var(--vb-white); }
-    .vb-glyph small {
-      position: absolute;
-      bottom: 3px;
-      right: 4px;
-      font-family: var(--vb-font-mono);
-      font-size: 9px;
-      opacity: 0.55;
-    }
+    .kt-glyph small { display: block; margin-top: 4px; font-family: var(--kt-font-mono); font-size: 9px; color: var(--kt-ink-3); }
+    .kt-glyph:hover { border-color: var(--kt-primary); background: var(--kt-surface); }
 
-    /* ——— Palette Swatches & Rules ——— */
-    .vb-swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
-    .vb-swatch { border: 2px solid var(--vb-border-strong); background: var(--vb-white); }
-    .vb-swatch i { display: block; height: 76px; border-bottom: 2px solid var(--vb-border-strong); }
-    .vb-swatch div { padding: 12px; }
-    .vb-swatch b { display: block; font-size: 14px; }
-    .vb-swatch code { font-family: var(--vb-font-mono); font-size: 12px; color: var(--vb-ink-2); }
+    .kt-footer { padding: 36px 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--kt-ink-2); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 
-    .vb-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .vb-rule { padding: 16px 20px; border: 2px solid var(--vb-border-subtle); background: var(--vb-surface); }
-    .vb-rule b { display: inline-block; margin-right: 8px; text-transform: uppercase; font-size: 12px; letter-spacing: 0.08em; }
-    .vb-rule.is-do b { color: var(--vb-ok); }
-    .vb-rule.is-dont b { color: var(--vb-red); }
-
-    .vb-footer {
-      padding: 40px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 13px;
-      color: var(--vb-ink-2);
-    }
-
-    body.is-embedded .external-only { display: none !important; }
-    @media (max-width: 820px) {
-      .vb-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .vb-metric { border-bottom: 2px solid var(--vb-border-strong); }
-      .vb-grid-2, .vb-rules { grid-template-columns: 1fr; }
-      .vb-scale-row { grid-template-columns: 1fr; gap: 6px; }
+    @media (max-width: 780px) {
+      .kt-stats { grid-template-columns: repeat(2, 1fr); }
+      .kt-cards { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header class="vb-header">
-    <div class="vb-container vb-header-in">
-      <div class="vb-brand">
-        KARRENTA TYPE
-        <span>ISSUE 6.3 · VOICEBOX</span>
+  <header class="kt-header">
+    <div class="kt-container kt-header-in">
+      <div class="kt-brand">
+        <strong>KARRENTA TYPE 7.0</strong>
+        <span>МОЗАИКА 7.0 · 4 СОБСТВЕННЫХ ШРИФТА</span>
       </div>
-      <nav class="vb-nav" aria-label="Sections">
-        <a href="#typefaces" class="is-active" data-t="nav_fonts">Шрифты</a>
-        <a href="#tester" data-t="nav_tester">Песочница</a>
-        <a href="#scale" data-t="nav_scale">Шкала</a>
-        <a href="#glyphs" data-t="nav_glyphs">Глифы</a>
-        <a href="#system" data-t="nav_system">VoiceBox</a>
+      <nav class="kt-nav" aria-label="Разделы">
+        <a href="#families" class="is-active">Гарнитуры</a>
+        <a href="#tester">Тестер 10 языков</a>
+        <a href="#glyphs">Матрица глифов</a>
       </nav>
-      <div class="vb-lang-bar" role="group" aria-label="Language">
-        <button type="button" class="vb-chip" data-lang="ru">RU</button>
-        <button type="button" class="vb-chip" data-lang="en">EN</button>
-        <button type="button" class="vb-chip" data-lang="pl">PL</button>
-        <button type="button" class="vb-chip" data-lang="be">BE</button>
-        <button type="button" class="vb-chip" data-lang="uk">UK</button>
-        <button type="button" class="vb-chip" data-lang="es">ES</button>
-        <button type="button" class="vb-chip" data-lang="tt">TT</button>
-        <a class="vb-btn vb-btn-primary vb-btn-sm external-only" href="./index.html" data-t="open_os">Открыть ОС</a>
-      </div>
     </div>
   </header>
 
-  <main class="vb-container">
-    <section class="vb-section">
-      <div class="vb-overline" data-t="hero_kicker">KARRENTAOS 6.3 · ТИПОГРАФИЧЕСКАЯ СИСТЕМА · 7 ЯЗЫКОВ</div>
-      <h1 class="vb-h1" data-t="hero_h1">ТРИ СОБСТВЕННЫХ ШРИФТА. ОДИН СТОРОННИЙ. НОЛЬ КОМПРОМИССОВ.</h1>
-      <blockquote class="vb-pullquote" data-t="hero_quote">
-        KarrentaOS 6.3 отказывается от внешних CDN и десятков случайных гарнитур. Вся система работает на трёх фирменных шрифтах — Karrenta Sans, Karrenta Display и Karrenta Mono — плюс локальный Roboto для Material 3. Полная поддержка 7 языков, включая польскую и татарскую диакритику.
-      </blockquote>
-      <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <a class="vb-btn vb-btn-primary" href="#tester" data-t="cta_test">Проверить шрифты</a>
-        <a class="vb-btn vb-btn-secondary" href="#glyphs" data-t="cta_glyphs">Таблица 292 глифов</a>
-      </div>
-      <div class="vb-metrics">
-        <div class="vb-metric"><b>3</b><span data-t="m_own">Собственных шрифта</span></div>
-        <div class="vb-metric"><b>1</b><span data-t="m_ext">Сторонний (Roboto)</span></div>
-        <div class="vb-metric"><b>292</b><span data-t="m_glyphs">Глифов на шрифт</span></div>
-        <div class="vb-metric"><b>7</b><span data-t="m_langs">Языков · RU EN PL BE UK ES TT</span></div>
+  <main class="kt-container">
+    <section class="kt-hero">
+      <div class="kt-overline">KARRENTAOS 7.0 · ТИПОГРАФИЧЕСКИЙ СТАНДАРТ</div>
+      <h1>Четыре гарнитуры.<br>Десять языков. <em>Karrenta Radius.</em></h1>
+      <p class="kt-lede">В KarrentaOS 7.0 сторонние гарнитуры полностью исключены. На смену внешнему шрифту пришёл новый собственный геометрический шрифт <strong>Karrenta Radius</strong> с открытой апертурой, циркульными пропорциями и полной поддержкой 10 языков — включая белорусскую латинку, латынь и дореформенный русский.</p>
+      <div class="kt-stats">
+        <div class="kt-stat"><b>4</b><small>Собственных шрифта</small></div>
+        <div class="kt-stat"><b>0</b><small>Сторонних и CDN</small></div>
+        <div class="kt-stat"><b>10</b><small>Языков системы</small></div>
+        <div class="kt-stat"><b>100–900</b><small>Вариативная ось wght</small></div>
       </div>
     </section>
 
-    <section class="vb-section" id="typefaces">
-      <div class="vb-section-head">
+    <section class="kt-section" id="families">
+      <div class="kt-sec-head">
         <div>
-          <div class="vb-overline" data-t="sec_fonts_over">01 / ГАРНИТУРЫ СИСТЕМЫ</div>
-          <h2 class="vb-h2" data-t="sec_fonts_h2">Четыре роли. Полная автономность.</h2>
-        </div>
-        <div style="display:flex;gap:8px">
-          <button type="button" class="vb-chip is-selected" data-card-weight="400">Regular 400</button>
-          <button type="button" class="vb-chip" data-card-weight="700">Bold 700</button>
+          <div class="kt-overline">01 · СЕМЕЙСТВА ГАРНИТУР</div>
+          <h2>Каталог KarrentaOS 7.0</h2>
         </div>
       </div>
-
-      <div class="vb-grid-2">
-        <article class="vb-card vb-card-elevated">
-          <div class="vb-card-top">
-            <h3 class="vb-h3">Karrenta Sans</h3>
-            <span class="vb-status vb-status-ok" data-t="badge_own">Собственный · #1</span>
+      <div class="kt-cards">
+        <article class="kt-card is-featured">
+          <div class="kt-card-top">
+            <span class="kt-overline">НОВИНКА 7.0 · ГЕОМЕТРИЧЕСКИЙ SANS</span>
+            <span class="kt-badge is-new">NEW · RADIUS</span>
           </div>
-          <div class="vb-specimen-big" data-card-specimen style="font-family:var(--vb-font-ui)">Аа Bb Ąą Әә 0123</div>
-          <p class="vb-specimen-line" style="font-family:var(--vb-font-ui)" data-sample-line>Zażółć gęślą jaźń · Съешь ещё этих мягких булок · Әтәч өйдә үсә</p>
-          <div class="vb-meta-row"><span>UI / BODY DEFAULT</span><span>400 + 700</span><span>WOFF · ~16 KB</span></div>
+          <div class="kt-sample-big" style="font-family:var(--kt-font-radius);font-weight:700">Karrenta Radius 7.0</div>
+          <p style="font-family:var(--kt-font-radius)">Фирменный геометрический шрифт с циркульными пропорциями и открытой разрядкой. Создан как тёплый графический контрапункт острым 0px углам Мозаики 7.0 и Zune-панорамам.</p>
         </article>
-
-        <article class="vb-card">
-          <div class="vb-card-top">
-            <h3 class="vb-h3">Karrenta Display</h3>
-            <span class="vb-status vb-status-ok" data-t="badge_own2">Собственный · #2</span>
+        <article class="kt-card">
+          <div class="kt-card-top">
+            <span class="kt-overline">ОСНОВНОЙ UI · РЕДАКЦИОННЫЙ</span>
+            <span class="kt-badge">SANS</span>
           </div>
-          <div class="vb-specimen-big" data-card-specimen style="font-family:var(--vb-font-display)">Аа Bb Ąą Әә 0123</div>
-          <p class="vb-specimen-line" style="font-family:var(--vb-font-display)" data-sample-line>Zażółć gęślą jaźń · Съешь ещё этих мягких булок · Әтәч өйдә үсә</p>
-          <div class="vb-meta-row"><span>HEADLINES / CLOCK</span><span>SUPERELLIPSE N=3.1</span><span>WOFF · ~16 KB</span></div>
+          <div class="kt-sample-big" style="font-family:var(--kt-font-ui);font-weight:700">Karrenta Sans 7.0</div>
+          <p>Высококонтрастный редакционный гротеск для длинных текстов, списков, меню, капсовых рубрик и чёткого рендеринга на любых дисплеях.</p>
         </article>
-
-        <article class="vb-card">
-          <div class="vb-card-top">
-            <h3 class="vb-h3">Karrenta Mono</h3>
-            <span class="vb-status vb-status-ok" data-t="badge_own3">Собственный · #3</span>
+        <article class="kt-card">
+          <div class="kt-card-top">
+            <span class="kt-overline">ЗАГОЛОВКИ И ZUNE-ЧАСЫ</span>
+            <span class="kt-badge">DISPLAY</span>
           </div>
-          <div class="vb-specimen-big" data-card-specimen style="font-family:var(--vb-font-mono)">0123456789 != {}</div>
-          <p class="vb-specimen-line" style="font-family:var(--vb-font-mono)" data-sample-line>Zażółć gęślą jaźń · Съешь ещё этих мягких булок · Әтәч өйдә үсә</p>
-          <div class="vb-meta-row"><span>TERMINAL / IDE / CALC</span><span>600 EM FIXED</span><span>WOFF · ~16 KB</span></div>
+          <div class="kt-sample-big" style="font-family:var(--kt-font-display);font-weight:900">Karrenta Display</div>
+          <p>Монументальный широкопропорциональный гротеск для журнальных шапок, пивотов Zune и крупных циферблатов рабочего стола.</p>
         </article>
-
-        <article class="vb-card">
-          <div class="vb-card-top">
-            <h3 class="vb-h3">Roboto</h3>
-            <span class="vb-status vb-status-warn" data-t="badge_ext">Сторонний · Единственный</span>
+        <article class="kt-card">
+          <div class="kt-card-top">
+            <span class="kt-overline">КОД · ТЕРМИНАЛ · ТЕЛЕМЕТРИЯ</span>
+            <span class="kt-badge">MONO</span>
           </div>
-          <div class="vb-specimen-big" data-card-specimen style="font-family:var(--vb-font-ext)">Аа Bb Ąą Әә 0123</div>
-          <p class="vb-specimen-line" style="font-family:var(--vb-font-ext)" data-sample-line>Zażółć gęślą jaźń · Съешь ещё этих мягких булок · Әтәч өйдә үсә</p>
-          <div class="vb-meta-row"><span>MATERIAL 3 / KONTUR</span><span>VARIABLE 100–900</span><span>LOCAL WOFF2</span></div>
+          <div class="kt-sample-big" style="font-family:var(--kt-font-mono);font-weight:700">Karrenta Mono 0x70</div>
+          <p style="font-family:var(--kt-font-mono)">Фиксированная ширина ячейки 600 em для Студии кода, Терминала 2.0, HEX-кодов и живой телеметрии.</p>
         </article>
       </div>
+      <blockquote class="kt-quote">«Редакционная дисциплина Мозаики 7.0: плоские поверхности, силовые 2px границы, один красный скальпель и четыре собственные гарнитуры.»</blockquote>
     </section>
 
-    <section class="vb-section" id="tester">
-      <div class="vb-section-head">
+    <section class="kt-section" id="tester">
+      <div class="kt-sec-head">
         <div>
-          <div class="vb-overline" data-t="sec_test_over">02 / ИНТЕРАКТИВНАЯ ПЕСОЧНИЦА</div>
-          <h2 class="vb-h2" data-t="sec_test_h2">Проверка на всех семи языках.</h2>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap" id="pangramBar">
-          <button type="button" class="vb-chip is-selected" data-pangram="pl">Polski</button>
-          <button type="button" class="vb-chip" data-pangram="ru">Русский</button>
-          <button type="button" class="vb-chip" data-pangram="en">English</button>
-          <button type="button" class="vb-chip" data-pangram="be">Беларуская</button>
-          <button type="button" class="vb-chip" data-pangram="uk">Українська</button>
-          <button type="button" class="vb-chip" data-pangram="es">Español</button>
-          <button type="button" class="vb-chip" data-pangram="tt">Татарча</button>
+          <div class="kt-overline">02 · ИНТЕРАКТИВНЫЙ ТЕСТЕР</div>
+          <h2>Проверка 10 языков</h2>
         </div>
       </div>
-
-      <div class="vb-tester-controls">
-        <div class="vb-field">
-          <label for="tFont" data-t="lbl_font">Гарнитура</label>
-          <select id="tFont" class="vb-select">
-            <option value="var(--vb-font-ui)">Karrenta Sans (Собственный)</option>
-            <option value="var(--vb-font-display)">Karrenta Display (Собственный)</option>
-            <option value="var(--vb-font-mono)">Karrenta Mono (Собственный)</option>
-            <option value="var(--vb-font-ext)">Roboto (Сторонний)</option>
-          </select>
+      <div class="kt-tester">
+        <div class="kt-chips" id="font-chips">
+          <button type="button" class="kt-chip is-active" data-font="'Karrenta Radius', sans-serif">Karrenta Radius</button>
+          <button type="button" class="kt-chip" data-font="'Karrenta Sans', sans-serif">Karrenta Sans</button>
+          <button type="button" class="kt-chip" data-font="'Karrenta Display', sans-serif">Karrenta Display</button>
+          <button type="button" class="kt-chip" data-font="'Karrenta Mono', monospace">Karrenta Mono</button>
         </div>
-        <div class="vb-field">
-          <label for="tWeight" data-t="lbl_weight">Насыщенность</label>
-          <select id="tWeight" class="vb-select">
-            <option value="400">400 — Regular</option>
-            <option value="700">700 — Bold</option>
-          </select>
+        <div class="kt-chips" id="lang-chips">
+          <button type="button" class="kt-chip is-active" data-lang="ru">Русский</button>
+          <button type="button" class="kt-chip" data-lang="be-latn">Biełaruskaja łacinka</button>
+          <button type="button" class="kt-chip" data-lang="la">Latina</button>
+          <button type="button" class="kt-chip" data-lang="ru-old">Русскій дореф.</button>
+          <button type="button" class="kt-chip" data-lang="en">English</button>
+          <button type="button" class="kt-chip" data-lang="be">Беларуская</button>
+          <button type="button" class="kt-chip" data-lang="uk">Українська</button>
+          <button type="button" class="kt-chip" data-lang="es">Español</button>
+          <button type="button" class="kt-chip" data-lang="tt">Татарча</button>
+          <button type="button" class="kt-chip" data-lang="pl">Polski</button>
         </div>
-        <div class="vb-field">
-          <label for="tSize"><span data-t="lbl_size">Кегль</span>: <strong id="tSizeOut">34px</strong></label>
-          <input id="tSize" class="vb-range" type="range" min="14" max="72" value="34">
+        <div class="kt-controls">
+          <label>Размер <input type="range" id="size-range" min="16" max="56" value="28"><span id="size-val">28px</span></label>
+          <label>Вес <input type="range" id="weight-range" min="200" max="900" step="100" value="600"><span id="weight-val">600</span></label>
         </div>
-        <div class="vb-field">
-          <label for="tTrack"><span data-t="lbl_track">Трекинг</span>: <strong id="tTrackOut">0em</strong></label>
-          <input id="tTrack" class="vb-range" type="range" min="-5" max="12" value="0">
-        </div>
-      </div>
-
-      <textarea id="testerStage" class="vb-tester-stage" aria-label="Font tester">Zażółć gęślą jaźń — ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż. KarrentaOS 6.3 (2026)</textarea>
-    </section>
-
-    <section class="vb-section" id="scale">
-      <div class="vb-section-head">
-        <div>
-          <div class="vb-overline" data-t="sec_scale_over">03 / ТИПОГРАФИЧЕСКАЯ ШКАЛА VOICEBOX</div>
-          <h2 class="vb-h2" data-t="sec_scale_h2">Иерархия без теней и градиентов.</h2>
-        </div>
-      </div>
-      <div>
-        <div class="vb-scale-row"><span class="vb-overline">Display</span><span class="vb-scale-spec">Karrenta Display · 56px / 1.05</span><div style="font-family:var(--vb-font-display);font-size:clamp(32px,4.5vw,56px);line-height:1.05;letter-spacing:-0.03em;font-weight:700">KarrentaOS 6.3</div></div>
-        <div class="vb-scale-row"><span class="vb-overline">Headline</span><span class="vb-scale-spec">Karrenta Display · 38px / 1.1</span><div style="font-family:var(--vb-font-display);font-size:38px;line-height:1.1;letter-spacing:-0.02em;font-weight:700">Zażółć gęślą jaźń · Шрифты</div></div>
-        <div class="vb-scale-row"><span class="vb-overline">Subhead</span><span class="vb-scale-spec">Karrenta Display · 24px / 1.2</span><div style="font-family:var(--vb-font-display);font-size:24px;line-height:1.2;letter-spacing:-0.01em;font-weight:700">Три собственных шрифта и один Roboto</div></div>
-        <div class="vb-scale-row"><span class="vb-overline">Body Large</span><span class="vb-scale-spec">Karrenta Sans · 20px / 1.65</span><div style="font-family:var(--vb-font-ui);font-size:20px;line-height:1.65">Чистая типографика на семи языках без обрыва диакритики и внешних CDN.</div></div>
-        <div class="vb-scale-row"><span class="vb-overline">Body</span><span class="vb-scale-spec">Karrenta Sans · 16px / 1.7</span><div style="font-family:var(--vb-font-ui);font-size:16px;line-height:1.7">Каждая кнопка, заголовок и поле ввода выровнены по единой модульной сетке 8 px.</div></div>
-        <div class="vb-scale-row"><span class="vb-overline">Code</span><span class="vb-scale-spec">Karrenta Mono · 14px / 1.6</span><div style="font-family:var(--vb-font-mono);font-size:14px;line-height:1.6">const fonts = ['Karrenta Sans', 'Karrenta Display', 'Karrenta Mono', 'Roboto'];</div></div>
+        <textarea class="kt-preview" id="preview-box" style="font-family:'Karrenta Radius', sans-serif;font-size:28px;font-weight:600">Съешь ещё этих мягких французских булок, да выпей же чаю — KarrentaOS 7.0 Мозаика.</textarea>
       </div>
     </section>
 
-    <section class="vb-section" id="glyphs">
-      <div class="vb-section-head">
+    <section class="kt-section" id="glyphs">
+      <div class="kt-sec-head">
         <div>
-          <div class="vb-overline" data-t="sec_glyph_over">04 / МАТРИЦА ГЛИФОВ</div>
-          <h2 class="vb-h2" data-t="sec_glyph_h2">Латиница, Польский, Кириллица и Татарский.</h2>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap" id="glyphFontBar">
-          <button type="button" class="vb-chip is-selected" data-gfont="var(--vb-font-ui)">Karrenta Sans</button>
-          <button type="button" class="vb-chip" data-gfont="var(--vb-font-display)">Karrenta Display</button>
-          <button type="button" class="vb-chip" data-gfont="var(--vb-font-mono)">Karrenta Mono</button>
-          <button type="button" class="vb-chip" data-gfont="var(--vb-font-ext)">Roboto</button>
+          <div class="kt-overline">03 · ДИАКРИТИКА И ИСТОРИЧЕСКИЕ ГЛИФЫ</div>
+          <h2>Покрытие всех 10 языков</h2>
         </div>
       </div>
-      <div class="vb-glyphs" id="glyphGrid"></div>
-    </section>
-
-    <section class="vb-section" id="system">
-      <div class="vb-section-head">
-        <div>
-          <div class="vb-overline" data-t="sec_sys_over">05 / ДИЗАЙН-СИСТЕМА VOICEBOX</div>
-          <h2 class="vb-h2" data-t="sec_sys_h2">Палитра, острые грани и правила.</h2>
-        </div>
-      </div>
-      <div class="vb-swatches" style="margin-bottom:32px">
-        <div class="vb-swatch"><i style="background:#0A0A0A"></i><div><b>Primary</b><code>#0A0A0A</code></div></div>
-        <div class="vb-swatch"><i style="background:#EF4444"></i><div><b>Accent Red</b><code>#EF4444</code></div></div>
-        <div class="vb-swatch"><i style="background:#FAFAFA"></i><div><b>Background</b><code>#FAFAFA</code></div></div>
-        <div class="vb-swatch"><i style="background:#F5F5F5"></i><div><b>Surface</b><code>#F5F5F5</code></div></div>
-        <div class="vb-swatch"><i style="background:#525252"></i><div><b>Text Secondary</b><code>#525252</code></div></div>
-        <div class="vb-swatch"><i style="background:#16A34A"></i><div><b>Success</b><code>#16A34A</code></div></div>
-      </div>
-      <div class="vb-rules">
-        <div class="vb-rule is-do"><b>DO</b> <span data-t="r_do1">Крупные заголовки в Karrenta Display (38px+) и плотный набор в Karrenta Sans.</span></div>
-        <div class="vb-rule is-dont"><b>DON'T</b> <span data-t="r_dont1">Не используйте более одного красного (#EF4444) акцента на экран.</span></div>
-        <div class="vb-rule is-do"><b>DO</b> <span data-t="r_do2">Чёткие рамки 2 px и нулевой радиус 0 px — форма строится контрастом.</span></div>
-        <div class="vb-rule is-dont"><b>DON'T</b> <span data-t="r_dont2">Никаких теней, размытия и сторонних CDN-шрифтов.</span></div>
-      </div>
+      <div class="kt-glyph-grid" id="glyph-grid" style="font-family:var(--kt-font-radius)"></div>
     </section>
   </main>
 
-  <footer class="vb-container vb-footer">
-    <strong>KARRENTAOS 6.3 · TYPE FOUNDRY</strong>
-    <span>Karrenta Sans · Karrenta Display · Karrenta Mono · Roboto</span>
+  <footer class="kt-container kt-footer">
+    <span>KARRENTAOS 7.0 · МОЗАИКА 7.0 · KARRENTA TYPE FOUNDRY</span>
+    <span>10 ЯЗЫКОВ · 4 ВАРИАТИВНЫХ .WOFF2</span>
   </footer>
 
   <script>
-    const PANGRAMS = {
-      pl: 'Zażółć gęślą jaźń — ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż. KarrentaOS 6.3 (2026)',
-      ru: 'Съешь ещё этих мягких французских булок да выпей чаю — 0123456789 № ₽',
-      en: 'The quick brown fox jumps over the lazy dog — KarrentaOS 6.3 Type System',
-      be: 'У ігліцы ўсё ёсць — Беларуская мова: Ўў Іі Ёё · KarrentaOS 6.3',
-      uk: 'Їжак є ґанок — Українська мова: Єє Іі Її Ґґ ₴ · KarrentaOS 6.3',
-      es: '¡Pingüino español con ñandú y música! ¿ÁÉÍÓÚÜÑ áéíóúüñ? €',
-      tt: 'Әтәч өйдә үсә, җырлый ңаң һавада — Әә Өө Үү Җҗ Ңң Һһ',
+    const SAMPLES = {
+      ru: 'Съешь ещё этих мягких французских булок, да выпей же чаю — KarrentaOS 7.0 Мозаика.',
+      'be-latn': 'Žyvie biełaruskaja łacinka: ščyra, čysta i ź nieabdymaŭnym rytmam — Ŭŭ Łł Čč Šš Žž Ćć Ńń Śś Źź.',
+      la: 'Sic itur ad astra: forma pura, ordo geometricus et claritas typographica — KarrentaOS VII.',
+      'ru-old': 'Съѣшь еще этихъ мягкихъ французскихъ булокъ да выпей чаю — Ѣѣ Іі Ѳѳ Ѵѵ, KarrentaOS 7.0.',
+      en: 'Pack my box with five dozen liquor jugs — Karrenta Radius 7.0 editorial precision.',
+      be: 'У іўі худы ёж і шэры воўк: Ўў Іі — беларуская кірыліца ў KarrentaOS 7.0.',
+      uk: 'Жебракують філософи при ґанку церкви в Гадячі — Єє Іі Її Ґґ.',
+      es: 'El veloz murciélago hindú comía feliz cardillo y kiwi — ÁÉÍÓÚÑÜ¿¡.',
+      tt: 'Татар теленең барлык хәрефләре — Әә Өө Үү Җҗ Ңң Һһ — төгәл һәм чиста.',
+      pl: 'Zażółć gęślą jaźń — Ąą Ćć Ęę Łł Ńń Óó Śś Źź Żż.',
     };
+    const GLYPHS = [
+      ...'ѢѣѲѳѴѵІі',
+      ...'ŬŭŁłČčŠšŽžĆćŃńŚśŹź',
+      ...'ĄąĘęÓóŻż',
+      ...'ЎўЄєЇїҐґ',
+      ...'ӘәӨөҮүҖҗҢңҺһ',
+      ...'ÁáÉéÍíÑñÚúÜü¿¡',
+      ...'0123456789§№«»—',
+    ];
+    const box = document.getElementById('preview-box');
+    const grid = document.getElementById('glyph-grid');
+    grid.innerHTML = GLYPHS.map(ch => `<div class="kt-glyph">${ch}<small>U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')}</small></div>`).join('');
 
-    const I18N = {
-      ru: {
-        nav_fonts: 'Шрифты', nav_tester: 'Песочница', nav_scale: 'Шкала', nav_glyphs: 'Глифы', nav_system: 'VoiceBox', open_os: 'Открыть ОС',
-        hero_kicker: 'KARRENTAOS 6.3 · ТИПОГРАФИЧЕСКАЯ СИСТЕМА · 7 ЯЗЫКОВ',
-        hero_h1: 'ТРИ СОБСТВЕННЫХ ШРИФТА. ОДИН СТОРОННИЙ. НОЛЬ КОМПРОМИССОВ.',
-        hero_quote: 'KarrentaOS 6.3 отказывается от внешних CDN и десятков случайных гарнитур. Вся система работает на трёх фирменных шрифтах — Karrenta Sans, Karrenta Display и Karrenta Mono — плюс локальный Roboto для Material 3. Полная поддержка 7 языков, включая польскую и татарскую диакритику.',
-        cta_test: 'Проверить шрифты', cta_glyphs: 'Таблица 292 глифов',
-        m_own: 'Собственных шрифта', m_ext: 'Сторонний (Roboto)', m_glyphs: 'Глифов на шрифт', m_langs: 'Языков · RU EN PL BE UK ES TT',
-        sec_fonts_over: '01 / ГАРНИТУРЫ СИСТЕМЫ', sec_fonts_h2: 'Четыре роли. Полная автономность.',
-        badge_own: 'Собственный · #1', badge_own2: 'Собственный · #2', badge_own3: 'Собственный · #3', badge_ext: 'Сторонний · Единственный',
-        sec_test_over: '02 / ИНТЕРАКТИВНАЯ ПЕСОЧНИЦА', sec_test_h2: 'Проверка на всех семи языках.',
-        lbl_font: 'Гарнитура', lbl_weight: 'Насыщенность', lbl_size: 'Кегль', lbl_track: 'Трекинг',
-        sec_scale_over: '03 / ТИПОГРАФИЧЕСКАЯ ШКАЛА VOICEBOX', sec_scale_h2: 'Иерархия без теней и градиентов.',
-        sec_glyph_over: '04 / МАТРИЦА ГЛИФОВ', sec_glyph_h2: 'Латиница, Польский, Кириллица и Татарский.',
-        sec_sys_over: '05 / ДИЗАЙН-СИСТЕМА VOICEBOX', sec_sys_h2: 'Палитра, острые грани и правила.',
-      },
-      en: {
-        nav_fonts: 'Typefaces', nav_tester: 'Tester', nav_scale: 'Scale', nav_glyphs: 'Glyphs', nav_system: 'VoiceBox', open_os: 'Launch OS',
-        hero_kicker: 'KARRENTAOS 6.3 · TYPOGRAPHY SYSTEM · 7 LANGUAGES',
-        hero_h1: 'THREE CUSTOM FONTS. ONE EXTERNAL. ZERO COMPROMISE.',
-        hero_quote: 'KarrentaOS 6.3 drops external CDNs and scattered system fallbacks. The entire OS runs on three custom typefaces — Karrenta Sans, Karrenta Display, and Karrenta Mono — plus bundled Roboto for Material 3. Full coverage across all 7 languages including Polish and Tatar diacritics.',
-        cta_test: 'Test Typefaces', cta_glyphs: '292-Glyph Matrix',
-        m_own: 'Custom Typefaces', m_ext: 'Third-Party (Roboto)', m_glyphs: 'Glyphs per Font', m_langs: 'Languages · RU EN PL BE UK ES TT',
-        sec_fonts_over: '01 / SYSTEM TYPEFACES', sec_fonts_h2: 'Four roles. 100% self-hosted.',
-        badge_own: 'Custom · #1', badge_own2: 'Custom · #2', badge_own3: 'Custom · #3', badge_ext: 'External · Sole 3rd-Party',
-        sec_test_over: '02 / INTERACTIVE SPECIMEN', sec_test_h2: 'Live test across all seven languages.',
-        lbl_font: 'Typeface', lbl_weight: 'Weight', lbl_size: 'Size', lbl_track: 'Tracking',
-        sec_scale_over: '03 / VOICEBOX TYPE SCALE', sec_scale_h2: 'Hierarchy through weight and contrast.',
-        sec_glyph_over: '04 / GLYPH MATRIX', sec_glyph_h2: 'Latin, Polish, Cyrillic & Tatar Extended.',
-        sec_sys_over: '05 / VOICEBOX DESIGN SYSTEM', sec_sys_h2: 'Palette, 0px geometry & editorial rules.',
-      },
-      pl: {
-        nav_fonts: 'Kroje', nav_tester: 'Tester', nav_scale: 'Skala', nav_glyphs: 'Glify', nav_system: 'VoiceBox', open_os: 'Otwórz OS',
-        hero_kicker: 'KARRENTAOS 6.3 · SYSTEM TYPOGRAFICZNY · 7 JĘZYKÓW',
-        hero_h1: 'TRZY WŁASNE KROJE. JEDEN ZEWNĘTRZNY. ZERO KOMPROMISÓW.',
-        hero_quote: 'KarrentaOS 6.3 rezygnuje z zewnętrznych CDN. Cały system działa na trzech własnych krojach — Karrenta Sans, Karrenta Display i Karrenta Mono — oraz lokalnym Roboto dla Material 3. Pełna obsługa 7 języków, w tym polskich znaków ĄĆĘŁŃÓŚŹŻ.',
-        cta_test: 'Przetestuj kroje', cta_glyphs: 'Matryca 292 glifów',
-        m_own: 'Własne kroje pisma', m_ext: 'Zewnętrzny (Roboto)', m_glyphs: 'Glifów na krój', m_langs: 'Języków · RU EN PL BE UK ES TT',
-        sec_fonts_over: '01 / KROJE SYSTEMOWE', sec_fonts_h2: 'Cztery role. Pełna niezależność.',
-        badge_own: 'Własny · #1', badge_own2: 'Własny · #2', badge_own3: 'Własny · #3', badge_ext: 'Zewnętrzny · Jedyny',
-        sec_test_over: '02 / INTERAKTYWNY TESTER', sec_test_h2: 'Sprawdź wszystkie siedem języków.',
-        lbl_font: 'Krój pisma', lbl_weight: 'Grubość', lbl_size: 'Rozmiar', lbl_track: 'Światło',
-        sec_scale_over: '03 / SKALA TYPOGRAFICZNA VOICEBOX', sec_scale_h2: 'Hierarchia bez cieni i gradientów.',
-        sec_glyph_over: '04 / MATRYCA GLIFÓW', sec_glyph_h2: 'Łacinka, Polski, Cyrylica i Tatarski.',
-        sec_sys_over: '05 / SYSTEM VOICEBOX', sec_sys_h2: 'Paleta, ostre krawędzie 0 px i zasady.',
-      },
-    };
-
-    const GLYPH_SET = (
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZ' +
-      'abcdefghijklmnopqrstuvwxyz' +
-      'ĄąĆćĘęŁłŃńÓóŚśŹźŻż' +
-      'ÁÉÍÓÚÜÑáéíóúüñ¿¡' +
-      'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ' +
-      'абвгдеёжзийклмнопрстуфхцчшщъыьэюя' +
-      'ЄєІіЇїҐґЎў' +
-      'ӘәӨөҮүҖҗҢңҺһ' +
-      '0123456789.,:;!?-—+=/()[]{}<>«»#@&%€₽₴№→←↑↓↔✓✦'
-    );
-
-    const params = new URLSearchParams(location.search);
-    if (params.get('embedded') === '1') document.body.classList.add('is-embedded');
-
-    function setLang(lang) {
-      const dict = I18N[lang] || I18N.ru;
-      document.documentElement.lang = lang;
-      document.querySelectorAll('[data-t]').forEach(el => {
-        if (dict[el.dataset.t]) el.textContent = dict[el.dataset.t];
-      });
-      document.querySelectorAll('[data-lang]').forEach(btn => {
-        btn.classList.toggle('is-selected', btn.dataset.lang === lang);
-      });
-      if (PANGRAMS[lang]) {
-        document.getElementById('testerStage').value = PANGRAMS[lang];
-        document.querySelectorAll('[data-pangram]').forEach(b => b.classList.toggle('is-selected', b.dataset.pangram === lang));
-      }
-    }
-
-    function renderGlyphs(fontVar) {
-      const grid = document.getElementById('glyphGrid');
-      grid.style.fontFamily = fontVar;
-      grid.innerHTML = Array.from(GLYPH_SET).map(ch =>
-        `<div class="vb-glyph" title="U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}">${ch}<small>${ch.codePointAt(0).toString(16).toUpperCase()}</small></div>`
-      ).join('');
-    }
-
-    const stage = document.getElementById('testerStage');
-    const tFont = document.getElementById('tFont');
-    const tWeight = document.getElementById('tWeight');
-    const tSize = document.getElementById('tSize');
-    const tTrack = document.getElementById('tTrack');
-    function syncTester() {
-      stage.style.fontFamily = tFont.value;
-      stage.style.fontWeight = tWeight.value;
-      stage.style.fontSize = tSize.value + 'px';
-      stage.style.letterSpacing = (Number(tTrack.value) / 100).toFixed(2) + 'em';
-      document.getElementById('tSizeOut').textContent = tSize.value + 'px';
-      document.getElementById('tTrackOut').textContent = (Number(tTrack.value) / 100).toFixed(2) + 'em';
-    }
-    [tFont, tWeight, tSize, tTrack].forEach(el => el.addEventListener('input', syncTester));
-
-    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
-    document.querySelectorAll('[data-pangram]').forEach(b => b.addEventListener('click', () => {
-      stage.value = PANGRAMS[b.dataset.pangram] || '';
-      document.querySelectorAll('[data-pangram]').forEach(x => x.classList.toggle('is-selected', x === b));
-    }));
-    document.querySelectorAll('[data-card-weight]').forEach(b => b.addEventListener('click', () => {
-      const w = b.dataset.cardWeight;
-      document.querySelectorAll('[data-card-specimen]').forEach(el => { el.style.fontWeight = w; });
-      document.querySelectorAll('[data-card-weight]').forEach(x => x.classList.toggle('is-selected', x === b));
-    }));
-    document.querySelectorAll('[data-gfont]').forEach(b => b.addEventListener('click', () => {
-      renderGlyphs(b.dataset.gfont);
-      document.querySelectorAll('[data-gfont]').forEach(x => x.classList.toggle('is-selected', x === b));
-    }));
-
-    setLang(params.get('lang') || 'ru');
-    syncTester();
-    renderGlyphs('var(--vb-font-ui)');
+    document.getElementById('font-chips').addEventListener('click', e => {
+      const b = e.target.closest('[data-font]'); if (!b) return;
+      document.querySelectorAll('#font-chips .kt-chip').forEach(x => x.classList.toggle('is-active', x === b));
+      box.style.fontFamily = b.dataset.font;
+      grid.style.fontFamily = b.dataset.font;
+    });
+    document.getElementById('lang-chips').addEventListener('click', e => {
+      const b = e.target.closest('[data-lang]'); if (!b) return;
+      document.querySelectorAll('#lang-chips .kt-chip').forEach(x => x.classList.toggle('is-active', x === b));
+      box.value = SAMPLES[b.dataset.lang] || SAMPLES.ru;
+    });
+    const sz = document.getElementById('size-range'), sv = document.getElementById('size-val');
+    const wt = document.getElementById('weight-range'), wv = document.getElementById('weight-val');
+    sz.addEventListener('input', () => { box.style.fontSize = sz.value + 'px'; sv.textContent = sz.value + 'px'; });
+    wt.addEventListener('input', () => { box.style.fontWeight = wt.value; wv.textContent = wt.value; });
   </script>
 </body>
 </html>

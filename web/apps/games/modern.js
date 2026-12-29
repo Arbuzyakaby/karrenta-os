@@ -1,5 +1,4 @@
-// KarrentaOS 6.0 — Интерфейсы приложения «Игры» для всех трёх оболочек:
-// Мозаика (mos-games), Контур (knt-games) и AstraSky (air-games).
+// KarrentaOS 7.0 — Интерфейс приложения «Игры» в единой системе Мозаика 7.0 (mos-games).
 import { esc, icon } from '../../ui/icons.js';
 import { MINES_PRESETS } from './engine.js';
 
@@ -204,23 +203,9 @@ function renderDpad(prefix, extra = '') {
   return `<div class="${prefix}-dpad" role="group" aria-label="Управление">${dirs}${extra}</div>`;
 }
 
-function renderHeader(prefix, design, view, records) {
+function renderHeader(prefix, _design, view, records) {
   const isHub = view === 'hub';
   const played = Number(records?.played || 0);
-  if (design === 'material') {
-    const pills = [{ id: 'hub', title: 'Все игры' }, ...GAMES_META.map(g => ({ id: g.id, title: g.title }))];
-    const seg = pills.map(p => {
-      const active = p.id === view;
-      const action = p.id === 'hub' ? 'games-hub' : 'games-open';
-      const idAttr = p.id === 'hub' ? '' : ` data-id="${esc(p.id)}"`;
-      return `<button type="button" class="knt-games-tab ${active ? 'selected' : ''}" aria-pressed="${active}" data-action="${action}"${idAttr}>${esc(p.title)}</button>`;
-    }).join('');
-    return `<header class="knt-games-head">
-      <nav class="knt-games-seg" aria-label="Выбор игры">${seg}</nav>
-      <span class="knt-games-played" title="Сыграно партий">${icon('sparkles')}<span>${played}</span></span>
-    </header>`;
-  }
-
   const meta = GAMES_META.find(g => g.id === view);
   const backBtn = isHub
     ? ''
@@ -381,29 +366,18 @@ function renderStage(prefix, view, records, data) {
   </section>`;
 }
 
-export function renderGamesModern(design, view, records, data) {
-  const isMosaic = design === 'mosaic';
-  const prefix = isMosaic ? 'mos-games' : 'knt-games';
+export function renderGamesModern(_design, view, records, data) {
+  const prefix = 'mos-games';
   const safeView = GAMES_META.some(g => g.id === view) ? view : 'hub';
   const body = safeView === 'hub'
-    ? renderHub(prefix, design, records)
+    ? renderHub(prefix, 'mosaic', records)
     : renderStage(prefix, safeView, records, data);
   return `<div class="${prefix} view-${esc(safeView)}" data-games-view="${esc(safeView)}">
-    ${renderHeader(prefix, design, safeView, records)}
+    ${renderHeader(prefix, 'mosaic', safeView, records)}
     <div class="${prefix}-body">${body}</div>
   </div>`;
 }
 
-export function renderGamesAstra(view, records, data) {
-  const prefix = 'air-games';
-  const safeView = GAMES_META.some(g => g.id === view) ? view : 'hub';
-  const body = safeView === 'hub'
-    ? renderHub(prefix, 'astrasky', records)
-    : renderStage(prefix, safeView, records, data);
-  return `<div class="${prefix} view-${esc(safeView)}" data-games-view="${esc(safeView)}">
-    ${renderHeader(prefix, 'astrasky', safeView, records)}
-    <div class="${prefix}-body">${body}</div>
-  </div>`;
-}
+export const renderGamesAstra = (view, records, data) => renderGamesModern('mosaic', view, records, data);
 
 export { bestLabelForGame, bestValueForGame, statusText, overlayState };

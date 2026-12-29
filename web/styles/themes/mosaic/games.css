@@ -1,9 +1,4 @@
-/* KarrentaOS 6.0 — Приложение «Игры»: Мозаика (mos-games), Контур (knt-games), AstraSky (air-games). */
-
-/* =====================================================================
-   Общая геометрия и вспомогательные сетки (все оболочки)
-   ===================================================================== */
-#desktop :is(.mos-games, .knt-games, .air-games) {
+#desktop .mos-games {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -14,10 +9,9 @@
   font-family: var(--user-font);
   overflow: hidden;
 }
-#desktop :is(.mos-games, .knt-games, .air-games) * { box-sizing: border-box; }
-#desktop :is(.mos-games, .knt-games, .air-games) button { cursor: pointer; font-family: inherit; }
-
-#desktop :is(.mos-games-body, .knt-games-body, .air-games-body) {
+#desktop .mos-games * { box-sizing: border-box; }
+#desktop .mos-games button { cursor: pointer; font-family: inherit; }
+#desktop .mos-games-body {
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -26,9 +20,7 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
-
-/* ---------- Сцена игры (Snake / Tetris / 2048) ---------- */
-#desktop :is(.mos-games-stage, .knt-games-stage, .air-games-stage) {
+#desktop .mos-games-stage {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -39,15 +31,14 @@
   max-width: 860px;
   margin: 0 auto;
 }
-#desktop :is(.mos-games-stage, .knt-games-stage, .air-games-stage).is-mines {
+#desktop .mos-games-stage.is-mines {
   flex-direction: column;
   justify-content: flex-start;
   align-items: stretch;
   gap: 10px;
   max-width: 760px;
 }
-
-#desktop :is(.mos-games-board-wrap, .knt-games-board-wrap, .air-games-board-wrap) {
+#desktop .mos-games-board-wrap {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,8 +46,7 @@
   min-width: 0;
   min-height: 0;
 }
-
-#desktop :is(.mos-games-canvas-frame, .knt-games-canvas-frame, .air-games-canvas-frame) {
+#desktop .mos-games-canvas-frame {
   position: relative;
   display: flex;
   align-items: center;
@@ -64,52 +54,50 @@
   overflow: hidden;
   max-width: 100%;
 }
-#desktop :is(.mos-games-canvas-frame, .knt-games-canvas-frame, .air-games-canvas-frame).is-square {
+#desktop .mos-games-canvas-frame.is-square {
   width: min(440px, 64cqh, 58cqi);
   aspect-ratio: 1;
 }
-#desktop :is(.mos-games-canvas-frame, .knt-games-canvas-frame, .air-games-canvas-frame).is-tetris {
+#desktop .mos-games-canvas-frame.is-tetris {
   height: min(520px, 74cqh);
   aspect-ratio: 1 / 2;
   max-width: min(280px, 52cqi);
 }
-#desktop :is(.mos-games-canvas-frame, .knt-games-canvas-frame, .air-games-canvas-frame) canvas {
+#desktop .mos-games-canvas-frame canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-
-/* Боковая колонка HUD */
-#desktop :is(.mos-games-side, .knt-games-side, .air-games-side) {
+#desktop .mos-games-side {
   display: flex;
   flex-direction: column;
   gap: 10px;
   flex: 0 0 clamp(210px, 28cqi, 250px);
   min-width: 0;
 }
-#desktop :is(.mos-games-hud, .knt-games-hud, .air-games-hud) {
+#desktop .mos-games-hud {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-#desktop :is(.mos-games-stat, .knt-games-stat, .air-games-stat) {
+#desktop .mos-games-stat {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 9px 11px;
   min-width: 0;
 }
-#desktop :is(.mos-games-stat, .knt-games-stat, .air-games-stat).is-wide {
+#desktop .mos-games-stat.is-wide {
   grid-column: 1 / -1;
 }
-#desktop :is(.mos-games-stat, .knt-games-stat, .air-games-stat) span {
+#desktop .mos-games-stat span {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .05em;
   text-transform: uppercase;
   opacity: .72;
 }
-#desktop :is(.mos-games-stat, .knt-games-stat, .air-games-stat) b {
+#desktop .mos-games-stat b {
   font-size: 20px;
   line-height: 1.15;
   font-weight: 700;
@@ -118,39 +106,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#desktop :is(.mos-games-stat, .knt-games-stat, .air-games-stat).is-wide b {
+#desktop .mos-games-stat.is-wide b {
   font-size: 14px;
 }
-
-#desktop :is(.mos-games-next-box, .knt-games-next-box, .air-games-next-box) {
+#desktop .mos-games-next-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
 }
-#desktop :is(.mos-games-next-box, .knt-games-next-box, .air-games-next-box) span {
+#desktop .mos-games-next-box span {
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: .05em;
   text-transform: uppercase;
   opacity: .75;
 }
-#desktop :is(.mos-games-next-box, .knt-games-next-box, .air-games-next-box) canvas {
+#desktop .mos-games-next-box canvas {
   width: 78px;
   height: 78px;
   display: block;
 }
-
-#desktop :is(.mos-games-actions, .knt-games-actions, .air-games-actions) {
+#desktop .mos-games-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-#desktop :is(.mos-games-actions, .knt-games-actions, .air-games-actions) > button {
+#desktop .mos-games-actions > button {
   flex: 1 1 calc(50% - 3px);
 }
-#desktop :is(.mos-games-btn, .knt-games-btn, .air-games-btn) {
+#desktop .mos-games-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -163,14 +149,12 @@
   white-space: nowrap;
   transition: transform .08s ease, filter .12s ease, background-color .12s ease;
 }
-#desktop :is(.mos-games-btn, .knt-games-btn, .air-games-btn):active:not(:disabled) { transform: scale(.97); }
-#desktop :is(.mos-games-btn, .knt-games-btn, .air-games-btn):disabled { opacity: .42; cursor: default; }
-#desktop :is(.mos-games-btn, .knt-games-btn, .air-games-btn).is-compact { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
-#desktop :is(.mos-games-btn, .knt-games-btn, .air-games-btn) .icon { width: 15px; height: 15px; }
-#desktop :is(.mos-games-btn, .knt-games-btn, .air-games-btn) svg:not(.icon) { width: 14px; height: 14px; }
-
-/* D-pad */
-#desktop :is(.mos-games-dpad, .knt-games-dpad, .air-games-dpad) {
+#desktop .mos-games-btn:active:not(:disabled) { transform: scale(.97); }
+#desktop .mos-games-btn:disabled { opacity: .42; cursor: default; }
+#desktop .mos-games-btn.is-compact { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+#desktop .mos-games-btn .icon { width: 15px; height: 15px; }
+#desktop .mos-games-btn svg:not(.icon) { width: 14px; height: 14px; }
+#desktop .mos-games-dpad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 38px);
@@ -179,7 +163,7 @@
   width: 100%;
   margin: 2px auto 0;
 }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn) {
+#desktop .mos-games-dpad-btn {
   display: grid;
   place-items: center;
   border: 0;
@@ -189,24 +173,21 @@
   line-height: 1;
   transition: transform .08s ease, filter .12s ease;
 }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn):active { transform: scale(.93); }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn) .icon { width: 18px; height: 18px; stroke-width: 2.2; }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn).d-up { grid-column: 2; grid-row: 1; }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn).d-left { grid-column: 1; grid-row: 2; }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn).d-down { grid-column: 2; grid-row: 2; }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn).d-right { grid-column: 3; grid-row: 2; }
-#desktop :is(.mos-games-dpad-btn, .knt-games-dpad-btn, .air-games-dpad-btn).d-rot { grid-column: 3; grid-row: 1; font-size: 17px; }
-
-#desktop :is(.mos-games-hint, .knt-games-hint, .air-games-hint) {
+#desktop .mos-games-dpad-btn:active { transform: scale(.93); }
+#desktop .mos-games-dpad-btn .icon { width: 18px; height: 18px; stroke-width: 2.2; }
+#desktop .mos-games-dpad-btn.d-up { grid-column: 2; grid-row: 1; }
+#desktop .mos-games-dpad-btn.d-left { grid-column: 1; grid-row: 2; }
+#desktop .mos-games-dpad-btn.d-down { grid-column: 2; grid-row: 2; }
+#desktop .mos-games-dpad-btn.d-right { grid-column: 3; grid-row: 2; }
+#desktop .mos-games-dpad-btn.d-rot { grid-column: 3; grid-row: 1; font-size: 17px; }
+#desktop .mos-games-hint {
   margin: 0;
   font-size: 11.5px;
   line-height: 1.35;
   opacity: .72;
 }
-#desktop :is(.mos-games-hint, .knt-games-hint, .air-games-hint).is-center { text-align: center; }
-
-/* Оверлей паузы / конца игры */
-#desktop :is(.mos-games-overlay, .knt-games-overlay, .air-games-overlay) {
+#desktop .mos-games-hint.is-center { text-align: center; }
+#desktop .mos-games-overlay {
   position: absolute;
   inset: 0;
   display: grid;
@@ -217,11 +198,11 @@
   transition: opacity .18s ease;
   z-index: 4;
 }
-#desktop :is(.mos-games-overlay, .knt-games-overlay, .air-games-overlay).is-visible {
+#desktop .mos-games-overlay.is-visible {
   opacity: 1;
   pointer-events: auto;
 }
-#desktop :is(.mos-games-overlay-card, .knt-games-overlay-card, .air-games-overlay-card) {
+#desktop .mos-games-overlay-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -230,50 +211,48 @@
   text-align: center;
   max-width: 280px;
 }
-#desktop :is(.mos-games-overlay-card, .knt-games-overlay-card, .air-games-overlay-card) h3 {
+#desktop .mos-games-overlay-card h3 {
   margin: 0;
   font-size: 20px;
   line-height: 1.2;
 }
-#desktop :is(.mos-games-overlay-card, .knt-games-overlay-card, .air-games-overlay-card) p {
+#desktop .mos-games-overlay-card p {
   margin: 0;
   font-size: 13px;
   opacity: .82;
 }
-#desktop :is(.mos-games-overlay-actions, .knt-games-overlay-actions, .air-games-overlay-actions) {
+#desktop .mos-games-overlay-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-top: 4px;
 }
-
-/* ---------- Сапёр ---------- */
-#desktop :is(.mos-games-mine-bar, .knt-games-mine-bar, .air-games-mine-bar) {
+#desktop .mos-games-mine-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
 }
-#desktop :is(.mos-games-diffs, .knt-games-diffs, .air-games-diffs) {
+#desktop .mos-games-diffs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-#desktop :is(.mos-games-chip, .knt-games-chip, .air-games-chip) {
+#desktop .mos-games-chip {
   height: 30px;
   padding: 0 12px;
   border: 0;
   font-size: 12.5px;
   font-weight: 600;
 }
-#desktop :is(.mos-games-mine-metrics, .knt-games-mine-metrics, .air-games-mine-metrics) {
+#desktop .mos-games-mine-metrics {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-#desktop :is(.mos-games-metric, .knt-games-metric, .air-games-metric) {
+#desktop .mos-games-metric {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -282,21 +261,20 @@
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
-#desktop :is(.mos-games-metric, .knt-games-metric, .air-games-metric) .icon,
-#desktop :is(.mos-games-metric, .knt-games-metric, .air-games-metric) svg { width: 14px; height: 14px; }
-#desktop :is(.mos-games-mine-controls, .knt-games-mine-controls, .air-games-mine-controls) {
+#desktop .mos-games-metric .icon, #desktop .mos-games-metric svg { width: 14px; height: 14px; }
+#desktop .mos-games-mine-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
 }
-#desktop :is(.mos-games-mine-status, .knt-games-mine-status, .air-games-mine-status) {
+#desktop .mos-games-mine-status {
   font-size: 13px;
   font-weight: 600;
   opacity: .84;
 }
-#desktop :is(.mos-games-mine-scroll, .knt-games-mine-scroll, .air-games-mine-scroll) {
+#desktop .mos-games-mine-scroll {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -305,7 +283,6 @@
   overflow: auto;
   padding: 6px;
 }
-
 #desktop .gm-mine-grid {
   display: grid;
   grid-template-columns: repeat(var(--mine-cols, 9), minmax(26px, 34px));
@@ -322,7 +299,6 @@
   grid-template-columns: repeat(var(--mine-cols, 16), minmax(22px, 29px));
   grid-template-rows: repeat(var(--mine-rows, 12), minmax(22px, 29px));
 }
-
 #desktop .gm-mine-cell {
   display: grid;
   place-items: center;
@@ -379,9 +355,7 @@
 #desktop.dark .gm-mine-cell.n-6 { color: #2dd4bf; }
 #desktop.dark .gm-mine-cell.n-7 { color: #e2e8f0; }
 #desktop.dark .gm-mine-cell.n-8 { color: #94a3b8; }
-
-/* ---------- 2048 ---------- */
-#desktop :is(.mos-games-2048-frame, .knt-games-2048-frame, .air-games-2048-frame) {
+#desktop .mos-games-2048-frame {
   position: relative;
   width: min(400px, 62cqh, 58cqi);
   aspect-ratio: 1;
@@ -422,7 +396,6 @@
   60% { transform: scale(1.08); }
   100% { transform: scale(1); }
 }
-/* Цветовая шкала плиток 2048 (читаемо в светлой и тёмной темах) */
 #desktop .gm-2048-cell[data-val="2"] { background: #eef2ff; color: #1e293b; }
 #desktop .gm-2048-cell[data-val="4"] { background: #fde68a; color: #451a03; }
 #desktop .gm-2048-cell[data-val="8"] { background: #fdba74; color: #ffffff; }
@@ -438,10 +411,6 @@
 #desktop.dark .gm-2048-cell[data-val="2"] { background: #334155; color: #f8fafc; }
 #desktop.dark .gm-2048-cell[data-val="4"] { background: #854d0e; color: #fef3c7; }
 #desktop.dark .gm-2048-cell[data-val="super"] { background: #1e1b4b; color: #fde047; }
-
-/* =====================================================================
-   МОЗАИКА (mos-games) — Metro Arcade Hub
-   ===================================================================== */
 #desktop .mos-games {
   padding: 14px 18px 18px;
   gap: 14px;
@@ -502,7 +471,6 @@
   font-weight: 700;
 }
 #desktop .mos-games-badge .icon { width: 15px; height: 15px; color: var(--tile-action); }
-
 #desktop .mos-games-hub {
   flex: 1;
   display: grid;
@@ -579,16 +547,13 @@
   font-size: 12.5px;
   opacity: .9;
 }
-
-#desktop .mos-games-canvas-frame,
-#desktop .mos-games-2048-frame {
+#desktop .mos-games-canvas-frame, #desktop .mos-games-2048-frame {
   border-radius: 4px;
   background: var(--tile-surface);
   border-top: 4px solid var(--game-color);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
 }
-#desktop .mos-games-stat,
-#desktop .mos-games-next-box {
+#desktop .mos-games-stat, #desktop .mos-games-next-box {
   border-radius: 3px;
   background: var(--tile-surface);
   border-left: 4px solid var(--game-color);
@@ -629,393 +594,41 @@
 #desktop .mos-games .gm-mine-cell { border-radius: 2px; }
 #desktop .mos-games .gm-2048-cell { border-radius: 3px; }
 #desktop .mos-games button:focus-visible { outline: 2px solid var(--tile-focus); outline-offset: -2px; }
-
-/* =====================================================================
-   КОНТУР (knt-games) — Material 3 Expressive
-   ===================================================================== */
-#desktop .knt-games {
-  padding: 14px 18px 18px;
-  gap: 14px;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-games-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex: none;
-}
-#desktop .knt-games-seg {
-  display: inline-flex;
-  align-items: stretch;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 3px;
-  gap: 3px;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-}
-#desktop .knt-games-seg::-webkit-scrollbar { display: none; }
-#desktop .knt-games-tab {
-  flex: none;
-  height: 34px;
-  padding: 0 15px;
-  border: 0;
-  border-radius: 100px;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color .14s ease, color .14s ease;
-}
-#desktop .knt-games-tab:hover { background: var(--md-sys-color-surface-container-highest); }
-#desktop .knt-games-tab.selected {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font-weight: 600;
-}
-#desktop .knt-games-played {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 100px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-#desktop .knt-games-played .icon { width: 15px; height: 15px; }
-
-#desktop .knt-games-hub {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(176px, 1fr);
-  gap: 14px;
-}
-#desktop .knt-games-tile {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  align-items: start;
-  gap: 12px;
-  padding: 20px 22px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 28px;
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  text-align: left;
-  transition: transform .12s ease, border-radius .14s ease, background-color .14s ease;
-}
-#desktop .knt-games-tile:hover {
-  background: color-mix(in srgb, var(--game-color) 11%, var(--md-sys-color-surface-container-low));
-  border-color: color-mix(in srgb, var(--game-color) 42%, var(--md-sys-color-outline-variant));
-}
-#desktop .knt-games-tile:active { transform: scale(.985); border-radius: 22px; }
-#desktop .knt-games-tile-art {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  padding: 10px;
-  border-radius: 20px;
-  background: var(--game-color);
-  color: #ffffff;
-  --game-dot: rgba(0, 0, 0, .35);
-}
-#desktop .knt-games-tile-art svg { width: 100%; height: 100%; }
-#desktop .knt-games-tile-best {
-  justify-self: end;
-  padding: 6px 12px;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  text-align: center;
-}
-#desktop .knt-games-tile-best b {
-  display: block;
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-#desktop .knt-games-tile-best small {
-  display: block;
-  font-size: 10.5px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-games-tile-copy { grid-column: 1 / -1; }
-#desktop .knt-games-tile-copy strong { display: block; font-size: 20px; font-weight: 600; line-height: 1.2; }
-#desktop .knt-games-tile-copy span { display: block; margin-top: 3px; font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); }
-
-#desktop .knt-games-canvas-frame,
-#desktop .knt-games-2048-frame {
-  border-radius: 26px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  box-shadow: var(--md-elevation);
-}
-#desktop .knt-games-stat,
-#desktop .knt-games-next-box {
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-games-btn { border-radius: 100px; }
-#desktop .knt-games-btn.is-primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-#desktop .knt-games-btn.is-accent { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
-#desktop .knt-games-btn.is-tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-#desktop .knt-games-btn.is-ghost { background: transparent; color: var(--md-sys-color-primary); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
-#desktop .knt-games-btn:hover:not(:disabled) { filter: brightness(.96); }
-#desktop.dark .knt-games-btn:hover:not(:disabled) { filter: brightness(1.1); }
-#desktop .knt-games-dpad-btn {
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-games-dpad-btn:hover { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-#desktop .knt-games-dpad-btn.d-rot { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-#desktop .knt-games-overlay { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); }
-#desktop .knt-games-overlay-card {
-  border-radius: 28px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  box-shadow: var(--md-elevation);
-}
-#desktop .knt-games-chip {
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  border: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-games-chip.selected {
-  border-color: transparent;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-games-metric {
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-}
-#desktop .knt-games .gm-mine-grid {
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 24px;
-}
-#desktop .knt-games .gm-mine-cell { border-radius: 8px; }
-#desktop .knt-games .gm-2048-cell { border-radius: 14px; }
-#desktop .knt-games button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -2px; }
-
-/* =====================================================================
-   ASTRASKY (air-games) — Воздушное стекло
-   ===================================================================== */
-#desktop .air-games {
-  padding: 16px 20px 18px;
-  gap: 14px;
-  color: var(--ink);
-}
-#desktop .air-games-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex: none;
-}
-#desktop .air-games-head-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-#desktop .air-games-heading h1 {
-  margin: 0;
-  font: 600 22px/1.15 var(--as-display, var(--user-font));
-}
-#desktop .air-games-heading small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-#desktop .air-games-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 13px 0 8px;
-  border: 1px solid var(--as-line);
-  border-radius: 999px;
-  background: var(--as-glass);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  backdrop-filter: blur(12px);
-}
-#desktop .air-games-back:hover { background: var(--as-card); }
-#desktop .air-games-back .icon { width: 17px; height: 17px; }
-#desktop .air-games-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--as-line);
-  background: var(--as-glass);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-#desktop .air-games-badge .icon { width: 15px; height: 15px; color: var(--kos-accent); }
-
-#desktop .air-games-hub {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(170px, 1fr);
-  gap: 14px;
-}
-#desktop .air-games-tile {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  align-items: start;
-  gap: 12px;
-  padding: 20px;
-  border: 1px solid var(--as-line);
-  border-radius: 22px;
-  background: var(--as-card);
-  color: var(--ink);
-  text-align: left;
-  box-shadow: var(--as-shadow-sm);
-  backdrop-filter: blur(14px);
-  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
-}
-#desktop .air-games-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--as-shadow-md);
-  border-color: color-mix(in srgb, var(--game-color) 45%, var(--as-line));
-}
-#desktop .air-games-tile-art {
-  width: 60px;
-  height: 60px;
-  padding: 10px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, var(--game-color), color-mix(in srgb, var(--game-color) 70%, #0f172a));
-  color: #ffffff;
-  --game-dot: rgba(0, 0, 0, .3);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--game-color) 32%, transparent);
-}
-#desktop .air-games-tile-art svg { width: 100%; height: 100%; }
-#desktop .air-games-tile-best {
-  justify-self: end;
-  text-align: right;
-}
-#desktop .air-games-tile-best b { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
-#desktop .air-games-tile-best small { font-size: 11px; color: var(--muted); }
-#desktop .air-games-tile-copy { grid-column: 1 / -1; }
-#desktop .air-games-tile-copy strong { display: block; font-size: 19px; font-weight: 600; }
-#desktop .air-games-tile-copy span { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
-
-#desktop .air-games-canvas-frame,
-#desktop .air-games-2048-frame {
-  border-radius: 20px;
-  background: var(--as-card);
-  border: 1px solid var(--as-line);
-  box-shadow: var(--as-shadow-md);
-}
-#desktop .air-games-stat,
-#desktop .air-games-next-box {
-  border-radius: 16px;
-  background: var(--as-card);
-  border: 1px solid var(--as-line);
-  box-shadow: var(--as-shadow-xs);
-}
-#desktop .air-games-btn { border-radius: 999px; }
-#desktop .air-games-btn.is-primary { background: var(--kos-accent); color: var(--on-accent, #ffffff); }
-#desktop .air-games-btn.is-accent { background: var(--game-color); color: #ffffff; }
-#desktop .air-games-btn.is-tonal { background: var(--as-well); color: var(--ink); border: 1px solid var(--as-line); }
-#desktop .air-games-btn.is-ghost { background: var(--as-glass); color: var(--ink); border: 1px solid var(--as-line); }
-#desktop .air-games-dpad-btn {
-  border-radius: 14px;
-  background: var(--as-card);
-  border: 1px solid var(--as-line);
-  color: var(--ink);
-  box-shadow: var(--as-shadow-xs);
-}
-#desktop .air-games-dpad-btn.d-rot { background: var(--kos-accent); color: var(--on-accent, #ffffff); border-color: transparent; }
-#desktop .air-games-overlay { background: rgba(15, 23, 42, 0.36); backdrop-filter: blur(8px); }
-#desktop .air-games-overlay-card {
-  border-radius: 22px;
-  background: var(--as-card-solid);
-  border: 1px solid var(--as-line);
-  color: var(--ink);
-  box-shadow: var(--as-shadow-lg);
-}
-#desktop .air-games-chip {
-  border-radius: 999px;
-  background: var(--as-card);
-  border: 1px solid var(--as-line);
-  color: var(--ink);
-}
-#desktop .air-games-chip.selected { background: var(--kos-accent); color: var(--on-accent, #ffffff); border-color: transparent; }
-#desktop .air-games-metric {
-  border-radius: 999px;
-  background: var(--as-card);
-  border: 1px solid var(--as-line);
-}
-#desktop .air-games .gm-mine-grid {
-  background: var(--as-card);
-  border: 1px solid var(--as-line);
-  border-radius: 18px;
-  box-shadow: var(--as-shadow-sm);
-}
-
-/* =====================================================================
-   Адаптивность (container queries)
-   ===================================================================== */
-@container app-window (max-width: 640px) {
-  #desktop :is(.mos-games-stage, .knt-games-stage, .air-games-stage):not(.is-mines) {
+@container app-window (max-width: 640px){
+#desktop .mos-games-stage:not(.is-mines) {
     flex-direction: column;
     justify-content: flex-start;
     padding-bottom: 10px;
   }
-  #desktop :is(.mos-games-side, .knt-games-side, .air-games-side) {
+#desktop .mos-games-side {
     flex: none;
     width: 100%;
     max-width: 440px;
   }
-  #desktop :is(.mos-games-canvas-frame, .knt-games-canvas-frame, .air-games-canvas-frame).is-square,
-  #desktop :is(.mos-games-2048-frame, .knt-games-2048-frame, .air-games-2048-frame) {
+#desktop .mos-games-canvas-frame.is-square, #desktop .mos-games-2048-frame {
     width: min(360px, 88cqi);
   }
-  #desktop :is(.mos-games-canvas-frame, .knt-games-canvas-frame, .air-games-canvas-frame).is-tetris {
+#desktop .mos-games-canvas-frame.is-tetris {
     height: min(400px, 52cqh);
     max-width: 210px;
   }
-  #desktop :is(.mos-games-hud, .knt-games-hud, .air-games-hud) {
+#desktop .mos-games-hud {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  #desktop :is(.mos-games-stat, .knt-games-stat, .air-games-stat).is-wide {
+#desktop .mos-games-stat.is-wide {
     grid-column: span 1;
   }
-  #desktop :is(.mos-games-hint, .knt-games-hint, .air-games-hint) { display: none; }
+#desktop .mos-games-hint { display: none; }
 }
-
-@container app-window (max-width: 480px) {
-  #desktop :is(.mos-games, .knt-games, .air-games) { padding: 10px 12px 12px; gap: 10px; }
-  #desktop :is(.mos-games-hub, .knt-games-hub, .air-games-hub) {
+@container app-window (max-width: 480px){
+#desktop .mos-games { padding: 10px 12px 12px; gap: 10px; }
+#desktop .mos-games-hub {
     grid-template-columns: 1fr;
     grid-auto-rows: minmax(112px, auto);
   }
-  #desktop :is(.mos-games-tile, .knt-games-tile, .air-games-tile) {
+#desktop .mos-games-tile {
     padding: 14px 16px;
   }
-  #desktop :is(.mos-games-badge, .knt-games-played, .air-games-badge) { display: none; }
-  #desktop .gm-mine-grid { gap: 2px; padding: 5px; }
+#desktop .mos-games-badge { display: none; }
+#desktop .gm-mine-grid { gap: 2px; padding: 5px; }
 }

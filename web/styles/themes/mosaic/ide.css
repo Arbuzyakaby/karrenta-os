@@ -1,9 +1,4 @@
-/* KarrentaOS 6.1 — Студия кода (IDE): Мозаика (.mos-ide), Контур (.knt-ide), AstraSky (.air-ide). */
-
-/* =====================================================================
-   Общая геометрия и строгая метрика редактора (пиксельное совпадение)
-   ===================================================================== */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) {
+#desktop .mos-ide {
   --ide-font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
   --ide-bg: #0f172a;
   --ide-surface: #111c33;
@@ -38,12 +33,10 @@
   color: var(--ide-text);
   container-type: inline-size;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) * { box-sizing: border-box; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) button { font-family: inherit; cursor: pointer; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .icon { width: 15px; height: 15px; flex: none; }
-
-/* ---------- Верхняя панель ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-topbar {
+#desktop .mos-ide * { box-sizing: border-box; }
+#desktop .mos-ide button { font-family: inherit; cursor: pointer; }
+#desktop .mos-ide .icon { width: 15px; height: 15px; flex: none; }
+#desktop .mos-ide .ide-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -54,13 +47,13 @@
   background: var(--ide-surface);
   border-bottom: 1px solid var(--ide-border);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-brand {
+#desktop .mos-ide .ide-brand {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-brand-mark {
+#desktop .mos-ide .ide-brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -69,12 +62,12 @@
   background: var(--ide-accent);
   color: #fff;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-brand-title {
+#desktop .mos-ide .ide-brand-title {
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-env-pill {
+#desktop .mos-ide .ide-env-pill {
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 700;
@@ -84,18 +77,18 @@
   border: 1px solid rgba(16, 185, 129, 0.35);
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-env-pill.is-offline {
+#desktop .mos-ide .ide-env-pill.is-offline {
   background: rgba(245, 158, 11, 0.16);
   color: #fbbf24;
   border-color: rgba(245, 158, 11, 0.38);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-toolbar {
+#desktop .mos-ide .ide-toolbar {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn {
+#desktop .mos-ide .ide-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -109,20 +102,20 @@
   white-space: nowrap;
   transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn:hover:not(:disabled) {
+#desktop .mos-ide .ide-btn:hover:not(:disabled) {
   background: rgba(148, 163, 184, 0.18);
   border-color: rgba(148, 163, 184, 0.36);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn:disabled { opacity: 0.45; cursor: default; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn-run {
+#desktop .mos-ide .ide-btn:disabled { opacity: 0.45; cursor: default; }
+#desktop .mos-ide .ide-btn-run {
   background: var(--ide-accent);
   border-color: transparent;
   color: #ffffff;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn-run:hover:not(:disabled) {
+#desktop .mos-ide .ide-btn-run:hover:not(:disabled) {
   background: #059669;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-icon-btn {
+#desktop .mos-ide .ide-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,23 +127,19 @@
   color: var(--ide-muted);
   transition: background 120ms ease, color 120ms ease;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-icon-btn:hover:not(:disabled) {
+#desktop .mos-ide .ide-icon-btn:hover:not(:disabled) {
   background: rgba(148, 163, 184, 0.16);
   color: var(--ide-text);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-icon-btn:disabled { opacity: 0.35; cursor: default; }
-
-/* ---------- Основная рабочая область ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-workspace {
+#desktop .mos-ide .ide-icon-btn:disabled { opacity: 0.35; cursor: default; }
+#desktop .mos-ide .ide-workspace {
   flex: 1;
   min-height: 0;
   min-width: 0;
   display: flex;
   overflow: hidden;
 }
-
-/* ---------- Боковая панель ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sidebar {
+#desktop .mos-ide .ide-sidebar {
   width: 232px;
   flex: 0 0 232px;
   min-height: 0;
@@ -159,13 +148,13 @@
   background: var(--ide-side-bg);
   border-right: 1px solid var(--ide-border);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-tabs {
+#desktop .mos-ide .ide-side-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-bottom: 1px solid var(--ide-border);
   flex: none;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-tab {
+#desktop .mos-ide .ide-side-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -178,13 +167,13 @@
   font-size: 11.5px;
   font-weight: 600;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-tab .icon { width: 13px; height: 13px; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-tab.is-active {
+#desktop .mos-ide .ide-side-tab .icon { width: 13px; height: 13px; }
+#desktop .mos-ide .ide-side-tab.is-active {
   color: var(--ide-text);
   border-bottom-color: var(--ide-accent-2);
   background: rgba(56, 189, 248, 0.08);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-actions {
+#desktop .mos-ide .ide-side-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -192,36 +181,34 @@
   border-bottom: 1px solid var(--ide-border);
   flex: none;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-heading {
+#desktop .mos-ide .ide-side-heading {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-btns {
+#desktop .mos-ide .ide-side-btns {
   display: flex;
   align-items: center;
   gap: 1px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-btns .ide-icon-btn { width: 24px; height: 24px; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-btns .icon { width: 14px; height: 14px; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-side-body {
+#desktop .mos-ide .ide-side-btns .ide-icon-btn { width: 24px; height: 24px; }
+#desktop .mos-ide .ide-side-btns .icon { width: 14px; height: 14px; }
+#desktop .mos-ide .ide-side-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 6px 0;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-empty-side {
+#desktop .mos-ide .ide-empty-side {
   padding: 18px 12px;
   font-size: 12px;
   color: var(--ide-muted);
   text-align: center;
 }
-
-/* ---------- Дерево файлов ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tree-row {
+#desktop .mos-ide .ide-tree-row {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -236,21 +223,21 @@
   white-space: nowrap;
   overflow: hidden;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tree-row:hover {
+#desktop .mos-ide .ide-tree-row:hover {
   background: rgba(148, 163, 184, 0.12);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tree-file.is-active {
+#desktop .mos-ide .ide-tree-file.is-active {
   background: rgba(56, 189, 248, 0.18);
   color: #ffffff;
   font-weight: 600;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tree-caret .icon { width: 12px; height: 12px; color: var(--ide-muted); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tree-ico .icon { width: 14px; height: 14px; color: #f59e0b; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tree-name {
+#desktop .mos-ide .ide-tree-caret .icon { width: 12px; height: 12px; color: var(--ide-muted); }
+#desktop .mos-ide .ide-tree-ico .icon { width: 14px; height: 14px; color: #f59e0b; }
+#desktop .mos-ide .ide-tree-name {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-lang-badge {
+#desktop .mos-ide .ide-lang-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -264,15 +251,13 @@
   background: var(--badge-color, #64748b);
   flex: none;
 }
-
-/* ---------- Поиск и структура ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-bar {
+#desktop .mos-ide .ide-search-bar {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 2px 8px 8px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-input {
+#desktop .mos-ide .ide-search-input {
   flex: 1;
   min-width: 0;
   height: 28px;
@@ -283,11 +268,10 @@
   font-size: 12px;
   outline: none;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-input:focus {
+#desktop .mos-ide .ide-search-input:focus {
   border-color: var(--ide-accent-2);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-hit,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-outline-row {
+#desktop .mos-ide .ide-search-hit, #desktop .mos-ide .ide-outline-row {
   display: flex;
   width: 100%;
   padding: 6px 10px;
@@ -298,17 +282,16 @@
   font-size: 12px;
   gap: 6px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-hit {
+#desktop .mos-ide .ide-search-hit {
   flex-direction: column;
   gap: 2px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-hit:hover,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-outline-row:hover {
+#desktop .mos-ide .ide-search-hit:hover, #desktop .mos-ide .ide-outline-row:hover {
   background: rgba(148, 163, 184, 0.12);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-loc { font-weight: 600; color: var(--ide-accent-2); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-loc em { font-style: normal; color: var(--ide-muted); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-search-line {
+#desktop .mos-ide .ide-search-loc { font-weight: 600; color: var(--ide-accent-2); }
+#desktop .mos-ide .ide-search-loc em { font-style: normal; color: var(--ide-muted); }
+#desktop .mos-ide .ide-search-line {
   font-family: var(--ide-font-mono);
   font-size: 11px;
   color: var(--ide-muted);
@@ -316,8 +299,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-outline-row { align-items: center; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind {
+#desktop .mos-ide .ide-outline-row { align-items: center; }
+#desktop .mos-ide .ide-sym-kind {
   font-family: var(--ide-font-mono);
   font-size: 10px;
   font-weight: 700;
@@ -327,34 +310,27 @@
   color: var(--ide-tok-kw);
   flex: none;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-fn,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-function,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-def {
+#desktop .mos-ide .ide-sym-kind.is-fn, #desktop .mos-ide .ide-sym-kind.is-function, #desktop .mos-ide .ide-sym-kind.is-def {
   background: rgba(96, 165, 250, 0.18);
   color: var(--ide-tok-fn);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-class,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-struct,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-enum,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-kind.is-trait {
+#desktop .mos-ide .ide-sym-kind.is-class, #desktop .mos-ide .ide-sym-kind.is-struct, #desktop .mos-ide .ide-sym-kind.is-enum, #desktop .mos-ide .ide-sym-kind.is-trait {
   background: rgba(45, 212, 191, 0.16);
   color: var(--ide-tok-type);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-name {
+#desktop .mos-ide .ide-sym-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sym-line {
+#desktop .mos-ide .ide-sym-line {
   font-family: var(--ide-font-mono);
   font-size: 11px;
   color: var(--ide-muted);
 }
-
-/* ---------- Основная колонка (вкладки + редактор + панель) ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-main {
+#desktop .mos-ide .ide-main {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -362,7 +338,7 @@
   flex-direction: column;
   overflow: hidden;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tabbar {
+#desktop .mos-ide .ide-tabbar {
   display: flex;
   align-items: stretch;
   gap: 0;
@@ -373,14 +349,14 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tabs-empty {
+#desktop .mos-ide .ide-tabs-empty {
   display: flex;
   align-items: center;
   padding: 0 12px;
   font-size: 12px;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tab {
+#desktop .mos-ide .ide-tab {
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -389,12 +365,12 @@
   background: transparent;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tab.is-active {
+#desktop .mos-ide .ide-tab.is-active {
   background: var(--ide-bg);
   color: var(--ide-text);
   border-top-color: var(--ide-accent-2);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tab-main {
+#desktop .mos-ide .ide-tab-main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -407,19 +383,19 @@
   font-weight: 600;
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-lang-dot {
+#desktop .mos-ide .ide-lang-dot {
   min-width: 24px;
   height: 14px;
   font-size: 8.5px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-dirty-dot {
+#desktop .mos-ide .ide-dirty-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #fbbf24;
   flex: none;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tab-close {
+#desktop .mos-ide .ide-tab-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -431,14 +407,12 @@
   background: transparent;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tab-close .icon { width: 12px; height: 12px; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-tab-close:hover {
+#desktop .mos-ide .ide-tab-close .icon { width: 12px; height: 12px; }
+#desktop .mos-ide .ide-tab-close:hover {
   background: rgba(148, 163, 184, 0.2);
   color: var(--ide-text);
 }
-
-/* ---------- Холст редактора: абсолютное совпадение метрик ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-editor-host {
+#desktop .mos-ide .ide-editor-host {
   position: relative;
   flex: 1 1 auto;
   min-height: 160px;
@@ -447,14 +421,14 @@
   overflow: hidden;
   background: var(--ide-bg);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-editor-wrap {
+#desktop .mos-ide .ide-editor-wrap {
   display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-gutter {
+#desktop .mos-ide .ide-gutter {
   flex: 0 0 50px;
   padding: 14px 10px 14px 0;
   background: rgba(2, 6, 23, 0.26);
@@ -467,19 +441,18 @@
   user-select: none;
   overflow: hidden;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-ln.is-cur {
+#desktop .mos-ide .ide-ln.is-cur {
   color: var(--ide-text);
   font-weight: 700;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-code-stack {
+#desktop .mos-ide .ide-code-stack {
   position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-textarea,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-highlight {
+#desktop .mos-ide .ide-textarea, #desktop .mos-ide .ide-highlight {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -498,13 +471,13 @@
   font-variant-ligatures: none;
   box-sizing: border-box;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-highlight {
+#desktop .mos-ide .ide-highlight {
   overflow: hidden;
   pointer-events: none;
   color: var(--ide-text);
   background: transparent;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-highlight code {
+#desktop .mos-ide .ide-highlight code {
   display: block;
   margin: 0;
   padding: 0;
@@ -512,7 +485,7 @@
   white-space: inherit;
   color: inherit;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-textarea {
+#desktop .mos-ide .ide-textarea {
   overflow: auto;
   resize: none;
   outline: none;
@@ -521,17 +494,17 @@
   caret-color: #f8fafc;
   -webkit-text-fill-color: transparent;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-textarea::selection {
+#desktop .mos-ide .ide-textarea::selection {
   background: rgba(56, 189, 248, 0.34);
   color: transparent;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-editor-empty {
+#desktop .mos-ide .ide-editor-empty {
   flex: 1;
   display: grid;
   place-items: center;
   padding: 24px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-empty-card {
+#desktop .mos-ide .ide-empty-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -540,26 +513,22 @@
   text-align: center;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-empty-card > .icon {
+#desktop .mos-ide .ide-empty-card > .icon {
   width: 36px;
   height: 36px;
   color: var(--ide-accent-2);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-empty-card h3 { margin: 0; color: var(--ide-text); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-empty-card p { margin: 0; font-size: 13px; }
-
-/* Токены подсветки */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-kw { color: var(--ide-tok-kw); font-weight: 600; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-str { color: var(--ide-tok-str); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-num { color: var(--ide-tok-num); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-com { color: var(--ide-tok-com); font-style: italic; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-fn { color: var(--ide-tok-fn); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-type { color: var(--ide-tok-type); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-tag { color: var(--ide-tok-tag); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .tok-attr { color: var(--ide-tok-attr); }
-
-/* ---------- Нижняя панель ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel {
+#desktop .mos-ide .ide-empty-card h3 { margin: 0; color: var(--ide-text); }
+#desktop .mos-ide .ide-empty-card p { margin: 0; font-size: 13px; }
+#desktop .mos-ide .tok-kw { color: var(--ide-tok-kw); font-weight: 600; }
+#desktop .mos-ide .tok-str { color: var(--ide-tok-str); }
+#desktop .mos-ide .tok-num { color: var(--ide-tok-num); }
+#desktop .mos-ide .tok-com { color: var(--ide-tok-com); font-style: italic; }
+#desktop .mos-ide .tok-fn { color: var(--ide-tok-fn); }
+#desktop .mos-ide .tok-type { color: var(--ide-tok-type); }
+#desktop .mos-ide .tok-tag { color: var(--ide-tok-tag); }
+#desktop .mos-ide .tok-attr { color: var(--ide-tok-attr); }
+#desktop .mos-ide .ide-panel {
   flex: 0 0 190px;
   display: flex;
   flex-direction: column;
@@ -567,10 +536,10 @@
   border-top: 1px solid var(--ide-border);
   background: var(--ide-surface);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel.is-collapsed {
+#desktop .mos-ide .ide-panel.is-collapsed {
   flex: 0 0 34px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel-bar {
+#desktop .mos-ide .ide-panel-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -579,13 +548,13 @@
   border-bottom: 1px solid var(--ide-border);
   flex: none;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel.is-collapsed .ide-panel-bar { border-bottom: 0; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel-tabs {
+#desktop .mos-ide .ide-panel.is-collapsed .ide-panel-bar { border-bottom: 0; }
+#desktop .mos-ide .ide-panel-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel-tab {
+#desktop .mos-ide .ide-panel-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -597,52 +566,52 @@
   font-size: 12px;
   font-weight: 600;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel-tab.is-active {
+#desktop .mos-ide .ide-panel-tab.is-active {
   color: var(--ide-text);
   background: rgba(56, 189, 248, 0.14);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-count-pill {
+#desktop .mos-ide .ide-count-pill {
   padding: 0 6px;
   font-size: 10px;
   background: rgba(244, 63, 94, 0.24);
   color: #fda4af;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel-content {
+#desktop .mos-ide .ide-panel-content {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel-empty {
+#desktop .mos-ide .ide-panel-empty {
   padding: 14px 16px;
   font-size: 12.5px;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-output-body {
+#desktop .mos-ide .ide-output-body {
   padding: 10px 14px;
   font-family: var(--ide-font-mono);
   font-size: 12.5px;
   line-height: 1.5;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-out-meta {
+#desktop .mos-ide .ide-out-meta {
   font-size: 11.5px;
   font-weight: 600;
   margin-bottom: 6px;
   color: var(--ide-muted);
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-out-meta.is-ok { color: #34d399; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-out-meta.is-err { color: #fb7185; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-out-pre {
+#desktop .mos-ide .ide-out-meta.is-ok { color: #34d399; }
+#desktop .mos-ide .ide-out-meta.is-err { color: #fb7185; }
+#desktop .mos-ide .ide-out-pre {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
   font: inherit;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-out-stderr { color: #fda4af; margin-top: 6px; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problems-list {
+#desktop .mos-ide .ide-out-stderr { color: #fda4af; margin-top: 6px; }
+#desktop .mos-ide .ide-problems-list {
   display: flex;
   flex-direction: column;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-row {
+#desktop .mos-ide .ide-problem-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -654,8 +623,8 @@
   font-size: 12px;
   text-align: left;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-row:hover { background: rgba(148, 163, 184, 0.1); }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-sev {
+#desktop .mos-ide .ide-problem-row:hover { background: rgba(148, 163, 184, 0.1); }
+#desktop .mos-ide .ide-problem-sev {
   font-family: var(--ide-font-mono);
   font-size: 10px;
   font-weight: 800;
@@ -663,23 +632,22 @@
   background: rgba(244, 63, 94, 0.22);
   color: #fda4af;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-row.is-warning .ide-problem-sev,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-row.is-warn .ide-problem-sev {
+#desktop .mos-ide .ide-problem-row.is-warning .ide-problem-sev, #desktop .mos-ide .ide-problem-row.is-warn .ide-problem-sev {
   background: rgba(245, 158, 11, 0.22);
   color: #fcd34d;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-row.is-info .ide-problem-sev {
+#desktop .mos-ide .ide-problem-row.is-info .ide-problem-sev {
   background: rgba(56, 189, 248, 0.22);
   color: #7dd3fc;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-msg { flex: 1; min-width: 0; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-problem-loc {
+#desktop .mos-ide .ide-problem-msg { flex: 1; min-width: 0; }
+#desktop .mos-ide .ide-problem-loc {
   font-family: var(--ide-font-mono);
   font-size: 11px;
   color: var(--ide-muted);
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-preview-frame {
+#desktop .mos-ide .ide-preview-frame {
   display: block;
   width: 100%;
   height: 100%;
@@ -687,9 +655,7 @@
   border: 0;
   background: #ffffff;
 }
-
-/* ---------- Строка состояния ---------- */
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-statusbar {
+#desktop .mos-ide .ide-statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -702,30 +668,25 @@
   font-size: 11.5px;
   font-weight: 500;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-status-left,
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-status-right {
+#desktop .mos-ide .ide-status-left, #desktop .mos-ide .ide-status-right {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-status-msg {
+#desktop .mos-ide .ide-status-msg {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-status-tools {
+#desktop .mos-ide .ide-status-tools {
   padding: 1px 6px;
   background: rgba(255, 255, 255, 0.14);
   font-size: 10.5px;
   white-space: nowrap;
 }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-status-item { white-space: nowrap; }
-#desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-status-lang { font-weight: 700; }
-
-/* =====================================================================
-   Мозаика (mos-ide) — резкий Metro Studio
-   ===================================================================== */
+#desktop .mos-ide .ide-status-item { white-space: nowrap; }
+#desktop .mos-ide .ide-status-lang { font-weight: 700; }
 #desktop .mos-ide {
   --ide-bg: #0f172a;
   --ide-surface: #132038;
@@ -742,177 +703,26 @@
 }
 #desktop .mos-ide .ide-tab.is-active { border-top-width: 3px; }
 #desktop .mos-ide .ide-statusbar { background: #0072c6; color: #fff; }
-
-/* =====================================================================
-   Контур (knt-ide) — Material 3 Expressive Code Studio
-   ===================================================================== */
-#desktop .knt-ide {
-  --ide-bg: #ffffff;
-  --ide-surface: #f3f6fc;
-  --ide-surface-2: #e7eef9;
-  --ide-side-bg: #eef3fa;
-  --ide-border: rgba(30, 41, 59, 0.11);
-  --ide-text: #172033;
-  --ide-muted: #5a6a85;
-  --ide-accent: #0f766e;
-  --ide-accent-2: #2563eb;
-  --ide-tok-kw: #7c3aed;
-  --ide-tok-str: #15803d;
-  --ide-tok-num: #b45309;
-  --ide-tok-com: #7c8aa5;
-  --ide-tok-fn: #1d4ed8;
-  --ide-tok-type: #0f766e;
-  --ide-tok-tag: #be123c;
-  --ide-tok-attr: #c2410c;
-  background: #edf2f9;
-}
-#desktop.dark .knt-ide {
-  --ide-bg: #111827;
-  --ide-surface: #161f31;
-  --ide-surface-2: #1f2a40;
-  --ide-side-bg: #0f1625;
-  --ide-border: rgba(148, 163, 184, 0.16);
-  --ide-text: #e5edf9;
-  --ide-muted: #93a4bf;
-  --ide-accent: #10b981;
-  --ide-accent-2: #60a5fa;
-  --ide-tok-kw: #c084fc;
-  --ide-tok-str: #86efac;
-  --ide-tok-num: #fbbf24;
-  --ide-tok-com: #64748b;
-  --ide-tok-fn: #60a5fa;
-  --ide-tok-type: #2dd4bf;
-  --ide-tok-tag: #f472b6;
-  --ide-tok-attr: #fb923c;
-  background: #0d1422;
-}
-#desktop .knt-ide .ide-brand-mark,
-#desktop .knt-ide .ide-btn,
-#desktop .knt-ide .ide-env-pill,
-#desktop .knt-ide .ide-panel-tab,
-#desktop .knt-ide .ide-search-input { border-radius: 999px; }
-#desktop .knt-ide .ide-icon-btn,
-#desktop .knt-ide .ide-tree-row,
-#desktop .knt-ide .ide-search-hit,
-#desktop .knt-ide .ide-outline-row,
-#desktop .knt-ide .ide-tab-close { border-radius: 10px; }
-#desktop .knt-ide .ide-lang-badge { border-radius: 5px; }
-#desktop .knt-ide .ide-workspace { gap: 8px; padding: 8px; }
-#desktop .knt-ide .ide-sidebar {
-  border-radius: 16px;
-  border: 1px solid var(--ide-border);
-  overflow: hidden;
-}
-#desktop .knt-ide .ide-main { gap: 8px; }
-#desktop .knt-ide .ide-tabbar {
-  background: var(--ide-surface);
-  border: 1px solid var(--ide-border);
-  border-radius: 14px;
-  padding: 4px 6px;
-  gap: 4px;
-  height: 40px;
-}
-#desktop .knt-ide .ide-tab {
-  border: 0;
-  border-radius: 999px;
-  padding: 0 2px;
-}
-#desktop .knt-ide .ide-tab.is-active {
-  background: var(--ide-bg);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
-}
-#desktop .knt-ide .ide-editor-host {
-  border: 1px solid var(--ide-border);
-  border-radius: 16px;
-  overflow: hidden;
-}
-#desktop .knt-ide .ide-textarea { caret-color: var(--ide-text); }
-#desktop .knt-ide .ide-panel {
-  border: 1px solid var(--ide-border);
-  border-radius: 16px;
-  overflow: hidden;
-}
-#desktop .knt-ide .ide-panel-bar { background: var(--ide-surface-2); }
-#desktop .knt-ide .ide-statusbar {
-  background: var(--ide-surface);
-  color: var(--ide-muted);
-  border-top: 1px solid var(--ide-border);
-}
-#desktop .knt-ide .ide-status-tools { background: rgba(37, 99, 235, 0.12); color: var(--ide-accent-2); border-radius: 999px; }
-
-/* =====================================================================
-   AstraSky (air-ide) — стеклянная IDE
-   ===================================================================== */
-#desktop .air-ide {
-  --ide-bg: rgba(15, 23, 42, 0.78);
-  --ide-surface: rgba(15, 23, 42, 0.56);
-  --ide-surface-2: rgba(30, 41, 59, 0.68);
-  --ide-side-bg: rgba(15, 23, 42, 0.48);
-  --ide-border: rgba(255, 255, 255, 0.16);
-  --ide-text: #f1f5f9;
-  --ide-muted: #a5b4fc;
-  --ide-accent: #10b981;
-  --ide-accent-2: #7dd3fc;
-  backdrop-filter: blur(22px);
-}
-#desktop:not(.dark) .air-ide {
-  --ide-bg: rgba(255, 255, 255, 0.78);
-  --ide-surface: rgba(248, 250, 252, 0.72);
-  --ide-surface-2: rgba(226, 232, 240, 0.7);
-  --ide-side-bg: rgba(241, 245, 249, 0.68);
-  --ide-border: rgba(30, 41, 59, 0.14);
-  --ide-text: #0f172a;
-  --ide-muted: #475569;
-  --ide-accent: #059669;
-  --ide-accent-2: #2563eb;
-  --ide-tok-kw: #6d28d9;
-  --ide-tok-str: #15803d;
-  --ide-tok-num: #b45309;
-  --ide-tok-com: #64748b;
-  --ide-tok-fn: #1d4ed8;
-  --ide-tok-type: #0f766e;
-  --ide-tok-tag: #be123c;
-  --ide-tok-attr: #c2410c;
-}
-#desktop:not(.dark) .air-ide .ide-textarea { caret-color: #0f172a; }
-#desktop .air-ide .ide-btn,
-#desktop .air-ide .ide-env-pill,
-#desktop .air-ide .ide-brand-mark,
-#desktop .air-ide .ide-panel-tab,
-#desktop .air-ide .ide-search-input { border-radius: 10px; }
-#desktop .air-ide .ide-lang-badge { border-radius: 4px; }
-#desktop .air-ide .ide-statusbar {
-  background: rgba(30, 58, 138, 0.62);
-  border-top: 1px solid var(--ide-border);
-}
-#desktop:not(.dark) .air-ide .ide-statusbar {
-  background: rgba(226, 232, 240, 0.85);
-  color: #1e293b;
-}
-
-/* =====================================================================
-   Адаптивность для узких окон (< 720px)
-   ===================================================================== */
-@container (max-width: 719px) {
-  #desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-workspace {
+@container (max-width: 719px){
+#desktop .mos-ide .ide-workspace {
     flex-direction: column;
   }
-  #desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-sidebar {
+#desktop .mos-ide .ide-sidebar {
     width: 100%;
     flex: 0 0 156px;
     border-right: 0;
     border-bottom: 1px solid var(--ide-border);
   }
-  #desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn span {
+#desktop .mos-ide .ide-btn span {
     display: none;
   }
-  #desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-btn-run span {
+#desktop .mos-ide .ide-btn-run span {
     display: inline;
   }
-  #desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-env-pill {
+#desktop .mos-ide .ide-env-pill {
     display: none;
   }
-  #desktop :is(.mos-ide, .knt-ide, .air-ide) .ide-panel {
+#desktop .mos-ide .ide-panel {
     flex: 0 0 148px;
   }
 }

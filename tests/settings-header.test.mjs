@@ -125,11 +125,10 @@ test('renderSettings preserves is-scrolled on same-view refresh and resets on vi
   }
 });
 
-test('Settings header CSS invariants prevent scroll-bounce, breakpoint mismatch, Heritage clash, and expressive interference', () => {
+test('Settings header CSS invariants prevent scroll-bounce and breakpoint mismatch in Mosaic 7.0', () => {
   const baseCss = readCss('web/styles/base/settings.css');
-  const astraCss = readCss('web/styles/themes/astrasky/settings.css');
   const mosaicCss = readCss('web/styles/themes/mosaic/settings.css');
-  const expressiveCss = readCss('web/styles/themes/mosaic/expressive.css');
+  const bundleCss = readCss('web/styles/mosaic-7.css');
 
   // 1. Window app-content locks overflow so .as-settings-main is the sole scrollport
   assert.match(baseCss, /#desktop \.window-settings \.app-content\s*\{[^}]*overflow:\s*hidden/);
@@ -137,25 +136,20 @@ test('Settings header CSS invariants prevent scroll-bounce, breakpoint mismatch,
 
   // 2. Fixed sticky header height & z-index >= 20, with NO height/padding/font-size mutation on .is-scrolled
   assert.match(baseCss, /#desktop \.as-page-bar\s*\{[^}]*position:\s*sticky[^}]*z-index:\s*20[^}]*height:\s*56px/s);
-  assert.ok(!/\.is-scrolled\s+\.as-page-bar\s*\{[^}]*(min-height|height|padding-top|padding-bottom)\s*:/s.test(baseCss), 'base/settings.css must not mutate header height/padding on .is-scrolled');
-  assert.ok(!/\.is-scrolled[^{]*\.as-trail[^{]*\{[^}]*font-size\s*:/s.test(astraCss), 'astrasky/settings.css must not mutate header font-size on .is-scrolled');
-  assert.ok(!/\.is-scrolled[^{]*\.as-trail[^{]*\{[^}]*font-size\s*:/s.test(mosaicCss), 'mosaic/settings.css must not mutate header font-size on .is-scrolled');
+  assert.ok(!/\.is-scrolled\s+\.as-page-bar\s*\{[^}]*(min-height|height|padding-top|padding-bottom)\s*:/s.test(baseCss));
+  assert.ok(!/\.is-scrolled[^{]*\.as-trail[^{]*\{[^}]*font-size\s*:/s.test(mosaicCss));
 
-  // 3. Unified 720px narrow breakpoint across base, astrasky, and mosaic (no 700px mismatch)
+  // 3. Unified 720px narrow breakpoint across base and mosaic
   assert.ok(baseCss.includes('@container app-window (max-width: 720px)'));
-  assert.ok(astraCss.includes('@container app-window (max-width: 720px)'));
   assert.ok(mosaicCss.includes('@container app-window (max-width: 720px)'));
-  assert.ok(!mosaicCss.includes('@container app-window (width < 700px)'), 'mosaic/settings.css must not keep mismatched 700px breakpoint');
+  assert.ok(!mosaicCss.includes('@container app-window (width < 700px)'));
 
-  // 4. Narrow header keeps single-line ellipsis (prevents 2-line wrap jump)
+  // 4. Narrow header keeps single-line ellipsis
   const narrowBase = baseCss.slice(baseCss.indexOf('@container app-window (max-width: 720px)'));
   assert.match(narrowBase, /#desktop \.as-trail h1\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/);
 
-  // 5. Heritage light + dark explicit header styling
-  assert.ok(astraCss.includes('#desktop[data-design="heritage"] .as-page-bar'));
-  assert.ok(astraCss.includes('#desktop[data-design="heritage"] .as-settings-main.is-scrolled .as-page-bar'));
-  assert.ok(astraCss.includes('#desktop.dark[data-design="heritage"] .as-settings-main.is-scrolled .as-page-bar'));
-
-  // 6. Kontur Expressive excludes header buttons from generic [class*="knt-"] button overrides
-  assert.ok(expressiveCss.includes(':not(.as-trail-root):not(.as-back):not(.as-bar-mod-btn)'));
+  // 5. Legacy astrasky & expressive CSS files are purged, and bundle has zero backdrop-filter
+  assert.equal(fs.existsSync(path.join(rootDir, 'web/styles/themes/astrasky')), false);
+  assert.equal(fs.existsSync(path.join(rootDir, 'web/styles/themes/mosaic/expressive.css')), false);
+  assert.ok(!/backdrop-filter\s*:/i.test(bundleCss), 'mosaic-7.css must not use backdrop-filter');
 });

@@ -1,6 +1,3 @@
-/* KarrentaOS 6.0 — Корзина: «Мозаика» (mos-trash) и «Контур» (knt-trash). */
-
-/* ==================== МОЗАИКА (Metro / Live-Tile) ==================== */
 #desktop .mos-trash {
   display: flex;
   flex-direction: column;
@@ -133,8 +130,7 @@
 }
 #desktop .mos-trash-tile[data-kind=folder] { --strip: #b74a10; }
 #desktop .mos-trash-tile[data-kind=image] { --strip: #7345bc; }
-#desktop .mos-trash-tile[data-kind=code],
-#desktop .mos-trash-tile[data-kind=data] { --strip: #007369; }
+#desktop .mos-trash-tile[data-kind=code], #desktop .mos-trash-tile[data-kind=data] { --strip: #007369; }
 #desktop .mos-trash-tile[data-kind=markdown] { --strip: #245cce; }
 #desktop .mos-trash-tile:hover {
   background: var(--tile-select);
@@ -280,284 +276,29 @@
   font: 400 13.5px/1.5 var(--user-font);
   color: var(--tile-muted);
 }
-
-/* ==================== КОНТУР (Material 3 Expressive) ==================== */
-#desktop .knt-trash {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  padding: 18px 20px;
-  gap: 16px;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  overflow: auto;
-}
-#desktop .knt-trash-banner {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 18px;
-  padding: 18px 22px;
-  border-radius: 24px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-trash-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-#desktop .knt-trash-icon {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-}
-#desktop .knt-trash-icon .app-icon.as-app {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-}
-#desktop .knt-trash-brand h1 {
-  margin: 0;
-  font: 500 24px/1.2 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-trash-brand p {
-  margin: 2px 0 0;
-  font: 400 13.5px/1.4 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-trash-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-#desktop .knt-trash-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 100px;
-  font: 500 13.5px/1 var(--user-font);
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: none;
-  transition: filter var(--t-fast), transform var(--t-fast), background-color var(--t-fast);
-}
-#desktop .knt-trash-pill .icon {
-  width: 17px;
-  height: 17px;
-  flex: none;
-}
-#desktop .knt-trash-pill.is-primary {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-#desktop .knt-trash-pill.is-tonal {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-trash-pill.is-danger {
-  background: color-mix(in srgb, var(--md-sys-color-error) 14%, var(--md-sys-color-surface-container-low));
-  color: var(--md-sys-color-error);
-}
-#desktop.dark .knt-trash-pill.is-danger {
-  background: color-mix(in srgb, var(--md-sys-color-error) 22%, var(--md-sys-color-surface-container));
-  color: #ffb4ab;
-}
-#desktop .knt-trash-pill:hover {
-  background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 0);
-}
-#desktop .knt-trash-pill:active {
-  transform: scale(.98);
-}
-#desktop .knt-trash-pill:focus-visible {
-  outline: 3px solid var(--md-sys-color-primary);
-  outline-offset: 2px;
-}
-#desktop .knt-trash-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
-  gap: 12px;
-  align-content: start;
-}
-#desktop .knt-trash-card {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  min-width: 0;
-  transition: background-color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
-}
-#desktop .knt-trash-card:hover {
-  background: var(--md-sys-color-surface-container);
-  border-color: var(--md-sys-color-outline);
-  box-shadow: var(--md-elevation);
-}
-#desktop .knt-trash-badge {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--md-sys-color-secondary-container);
-  flex: none;
-}
-#desktop .knt-trash-card[data-kind=folder] .knt-trash-badge {
-  background: var(--md-sys-color-tertiary-container);
-}
-#desktop .knt-trash-card[data-kind=image] .knt-trash-badge {
-  background: var(--md-sys-color-primary-container);
-}
-#desktop .knt-trash-badge svg {
-  width: 28px;
-  height: 28px;
-}
-#desktop .knt-trash-info {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-#desktop .knt-trash-info b {
-  font: 500 15px/1.3 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#desktop .knt-trash-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-#desktop .knt-trash-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 2px 9px;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface-variant);
-  font: 500 11.5px/1.4 var(--user-font);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#desktop .knt-trash-chip .icon {
-  width: 12px;
-  height: 12px;
-  flex: none;
-}
-#desktop .knt-trash-sub {
-  font: 400 12px/1.35 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-trash-empty {
-  flex: 1;
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 12px;
-  padding: 36px 24px;
-  border-radius: 28px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-trash-empty-ring {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-trash-empty-ring .icon {
-  width: 32px;
-  height: 32px;
-}
-#desktop .knt-trash-empty h2 {
-  margin: 4px 0 0;
-  font: 500 22px/1.25 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-trash-empty p {
-  margin: 0;
-  max-width: 38ch;
-  font: 400 14px/1.5 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* ==================== Адаптивность ==================== */
-@container app-window (width < 520px) {
-  #desktop .mos-trash-bar { padding: 12px 14px; }
-  #desktop .mos-trash-list { padding: 12px 14px; }
-  #desktop .mos-trash-tile {
+@container app-window (width < 520px){
+#desktop .mos-trash-bar { padding: 12px 14px; }
+#desktop .mos-trash-list { padding: 12px 14px; }
+#desktop .mos-trash-tile {
     grid-template-columns: 5px 34px minmax(0, 1fr);
     padding: 10px 10px 10px 0;
   }
-  #desktop .mos-trash-art { width: 34px; height: 34px; }
-  #desktop .mos-trash-art svg { width: 32px; height: 32px; }
-  #desktop .mos-trash-restore {
+#desktop .mos-trash-art { width: 34px; height: 34px; }
+#desktop .mos-trash-art svg { width: 32px; height: 32px; }
+#desktop .mos-trash-restore {
     grid-column: 2 / -1;
     justify-self: end;
     min-height: 34px;
     padding: 0 12px;
   }
-  #desktop .mos-trash-status { padding: 8px 14px; }
-  #desktop .knt-trash { padding: 12px; gap: 12px; }
-  #desktop .knt-trash-banner { padding: 14px 16px; border-radius: 20px; }
-  #desktop .knt-trash-card {
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: 10px 12px;
-    padding: 12px;
-  }
-  #desktop .knt-trash-badge { width: 42px; height: 42px; }
-  #desktop .knt-trash-card .knt-trash-pill {
-    grid-column: 1 / -1;
-    justify-self: end;
-    min-height: 36px;
-  }
+#desktop .mos-trash-status { padding: 8px 14px; }
 }
-@container app-window (width < 360px) {
-  #desktop .mos-trash-actions,
-  #desktop .knt-trash-actions { width: 100%; }
-  #desktop .mos-trash-actions .mos-trash-btn,
-  #desktop .knt-trash-actions .knt-trash-pill { flex: 1 1 auto; padding-inline: 10px; font-size: 12.5px; }
-  #desktop .mos-trash-heading h1,
-  #desktop .knt-trash-brand h1 { font-size: 20px; }
-  #desktop .mos-trash-badge,
-  #desktop .knt-trash-icon { display: none; }
+@container app-window (width < 360px){
+#desktop .mos-trash-actions { width: 100%; }
+#desktop .mos-trash-actions .mos-trash-btn { flex: 1 1 auto; padding-inline: 10px; font-size: 12.5px; }
+#desktop .mos-trash-heading h1 { font-size: 20px; }
+#desktop .mos-trash-badge { display: none; }
 }
-#desktop .window[data-vspan=xs] .mos-trash-bar,
-#desktop .window[data-vspan=xs] .knt-trash-banner { padding-block: 10px; }
-#desktop .window[data-vspan=xs] .mos-trash-badge,
-#desktop .window[data-vspan=xs] .mos-trash-empty-grid { display: none; }
-#desktop .window[data-vspan=xs] .mos-trash-empty,
-#desktop .window[data-vspan=xs] .knt-trash-empty { padding: 16px; min-height: 0; gap: 6px; }
-#desktop .window[data-vspan=xs] .knt-trash { padding: 10px; gap: 10px; }
+#desktop .window[data-vspan=xs] .mos-trash-bar { padding-block: 10px; }
+#desktop .window[data-vspan=xs] .mos-trash-badge, #desktop .window[data-vspan=xs] .mos-trash-empty-grid { display: none; }
+#desktop .window[data-vspan=xs] .mos-trash-empty { padding: 16px; min-height: 0; gap: 6px; }

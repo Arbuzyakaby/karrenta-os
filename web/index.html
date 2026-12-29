@@ -7,78 +7,29 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#dbe7ff">
-  <meta name="description" content="KarrentaOS 6.3 — your calm digital workspace in 7 languages (Russian, English, Belarusian, Ukrainian, Spanish, Tatar, Polish) with 3 custom KarrentaOS fonts + Roboto, KNFS 2, Kontur, Mosaic and AstraSky.">
-  <title>KarrentaOS — Ваше пространство</title>
+  <meta name="theme-color" content="#fafafa">
+  <meta name="description" content="KarrentaOS 7.0 — Мозаика 7.0: 4 собственных шрифта (Karrenta Sans, Karrenta Radius, Karrenta Display, Karrenta Mono), 10 языков, GPU-ускорение и KNFS 2.">
+  <title>KarrentaOS 7.0 — Мозаика</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <!-- Шрифты KarrentaOS 6.3 (3 собственных + 1 сторонний Roboto) и раскладка системы. -->
+  <!-- KarrentaOS 7.0: 4 собственных шрифта и единый ускоренный бандл Мозаики 7.0 -->
   <link rel="stylesheet" href="./styles/base/fonts.css">
-  <link rel="stylesheet" href="./styles/base/structure.css">
-  <link rel="stylesheet" href="./styles/base/components.css">
-  <link rel="stylesheet" href="./styles/base/desktop.css">
-  <link rel="stylesheet" href="./styles/base/settings.css">
-  <link rel="stylesheet" href="./styles/base/explorer.css">
-  <link rel="stylesheet" href="./styles/base/apps.css">
-  <link rel="stylesheet" href="./styles/base/paint.css">
-  <link rel="stylesheet" href="./styles/base/mobile.css">
-  <link rel="stylesheet" href="./styles/base/adaptive.css">
-  <link rel="stylesheet" href="./styles/base/air.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/structure.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/components.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/tokens.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/sky.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/materials.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/shell.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/settings.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/explorer.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/apps.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/paint.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/mobile.css">
-  <link rel="stylesheet" href="./styles/themes/astrasky/air.css">
-  <link rel="stylesheet" href="./styles/base/fit.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/shell.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/apps.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/material.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/files.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/board.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/studio.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/notes.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/tasks.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/calendar.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/focus.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/calculator.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/music.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/gallery.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/browser.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/agent.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/terminal.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/windows.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/trash.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/about.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/settings.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/expressive.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/telemetry.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/games.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/ide.css">
-  <link rel="stylesheet" href="./styles/themes/mosaic/dock.css">
-  <link rel="stylesheet" href="./anniversary/edition.css">
-  <link rel="stylesheet" href="./anniversary/widgets.css">
+  <link rel="stylesheet" href="./styles/mosaic-7.css">
 </head>
 <body>
-  <div id="desktop" class="desktop" data-wallpaper="dawn">
-    <div id="as-statusbar" class="as-statusbar"><b data-sb-time></b><span class="as-sb-island" aria-hidden="true"></span><button class="as-sb-status" data-shell="controls" aria-label="Центр управления"><svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a9 9 0 0 1 14 0M8 15.8a4.5 4.5 0 0 1 8 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg><span class="as-sb-battery"><i></i></span></button></div>
+  <div id="desktop" class="desktop" data-design="mosaic" data-wallpaper="editorial">
+    <div id="as-statusbar" class="as-statusbar"><b data-sb-time></b><span class="as-sb-island" aria-hidden="true"></span><button class="as-sb-status" data-shell="controls" aria-label="Центр управления"><svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12.5a9 9 0 0 1 14 0M8 15.8a4.5 4.5 0 0 1 8 0"/><rect x="11" y="18" width="2" height="2" fill="currentColor"/></svg><span class="as-sb-battery"><i></i></span></button></div>
     <main id="workspace" aria-label="Рабочий стол KarrentaOS">
-      <div class="desktop-intro"><div class="desktop-date" id="desktop-date"></div><div class="desktop-clock" id="desktop-clock"></div><p>Ясного неба над вашими делами.</p></div>
+      <div class="desktop-intro"><div class="desktop-date" id="desktop-date"></div><div class="desktop-clock" id="desktop-clock"></div><p>Порядок в форме, ясность в деле.</p></div>
       <nav id="desktop-shortcuts" class="desktop-shortcuts" aria-label="Приложения на рабочем столе"></nav>
       <div id="desktop-widgets" class="desktop-widgets" aria-label="Виджеты рабочего стола"></div>
-      <div class="desktop-signature"><span class="signature-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><linearGradient id="sigK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#4f46e5"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><path d="M32 2C9 2 2 9 2 32s7 30 30 30 30-7 30-30S55 2 32 2Z" fill="url(#sigK)"/><path d="M21 16v32M24 34l18-16M29 31l15 17" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M47 10c.5 3.4 1.8 4.7 5 5.2-3.2.5-4.5 1.8-5 5.2-.5-3.4-1.8-4.7-5-5.2 3.2-.5 4.5-1.8 5-5.2Z" fill="#e0f2fe"/></svg></span><span>KarrentaOS <span class="signature-version" data-release-version></span><small>Studio</small></span></div>
+      <div class="desktop-signature"><span class="signature-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect width="64" height="64" fill="#0A0A0A"/><path d="M15 14h8v36h-8V14Zm11 18 15-18h9L35.5 31.8 51.5 50h-9.2L26 32Z" fill="#FAFAFA"/><rect x="48" y="14" width="8" height="8" fill="#EF4444"/></svg></span><span>KarrentaOS <span class="signature-version" data-release-version></span><small>Мозаика</small></span></div>
       <div id="windows" class="windows"></div>
     </main>
-    <nav id="dock" class="kp kd" aria-label="Dock"></nav>
+    <nav id="dock" class="kp kd" aria-label="Панель задач"></nav>
     <div id="corner-drop" class="kos-drop" hidden></div>
     <div id="edge-top" class="kos-edge-top" aria-hidden="true"></div>
     <div id="overlays"></div>
-    <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div class="screen-dimmer" aria-hidden="true"></div>
     <input id="file-upload" type="file" hidden multiple>
   </div>

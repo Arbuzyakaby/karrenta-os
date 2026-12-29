@@ -1,6 +1,3 @@
-/* KarrentaOS 6.0 — Настройки: «Мозаика» (mos-settings) и «Контур» (knt-settings). */
-
-/* ==================== МОЗАИКА (Metro Control Panel) ==================== */
 #desktop .mos-settings {
   background: var(--tile-surface);
   color: var(--tile-ink);
@@ -18,17 +15,16 @@
   padding: 10px;
   color: var(--tile-ink);
 }
-#desktop .mos-settings .as-profile:hover,
-#desktop .mos-settings .as-profile.selected {
+#desktop .mos-settings .as-profile:hover, #desktop .mos-settings .as-profile.selected {
   background: var(--tile-select);
   border-color: var(--tile-focus);
 }
 #desktop .mos-settings .as-profile .avatar {
-  border-radius: 4px;
-  background: #245cce;
-  color: #fff;
+  border-radius: 0;
+  background: var(--mos-ink, #0A0A0A);
+  color: var(--mos-bg, #FAFAFA);
   box-shadow: none;
-  font-weight: 700;
+  font-weight: 800;
 }
 #desktop .mos-settings .as-profile b {
   color: var(--tile-ink);
@@ -103,15 +99,15 @@
   background-color: var(--tile-surface);
   border-bottom: 1px solid transparent;
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  
+  
 }
 #desktop .mos-settings .as-settings-main.is-scrolled .as-page-bar {
   background-color: var(--tile-panel);
   border-bottom-color: var(--tile-line);
   box-shadow: 0 2px 10px -4px rgba(10, 22, 48, .18);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  
+  
 }
 #desktop.dark .mos-settings .as-settings-main.is-scrolled .as-page-bar {
   box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .42);
@@ -147,19 +143,16 @@
 #desktop .mos-settings .as-trail > .icon {
   color: var(--tile-muted);
 }
-#desktop .mos-settings .as-page-head p,
-#desktop .mos-settings .as-help {
+#desktop .mos-settings .as-page-head p, #desktop .mos-settings .as-help {
   color: var(--tile-muted);
 }
-#desktop .mos-settings .as-group > h2,
-#desktop .mos-settings .mos-rec-section > h2 {
+#desktop .mos-settings .as-group > h2, #desktop .mos-settings .mos-rec-section > h2 {
   font: 500 16px/1.3 var(--user-font);
   color: var(--tile-ink);
   margin: 0;
   padding: 0 0 2px;
 }
-#desktop .mos-settings .as-rows,
-#desktop .mos-settings .settings-card {
+#desktop .mos-settings .as-rows, #desktop .mos-settings .settings-card {
   border-radius: 5px;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
@@ -172,8 +165,7 @@
   background: var(--tile-line);
   left: 16px;
 }
-#desktop .mos-settings .as-row.as-link:hover,
-#desktop .mos-settings button.as-row:hover {
+#desktop .mos-settings .as-row.as-link:hover, #desktop .mos-settings button.as-row:hover {
   background: var(--tile-select);
 }
 #desktop .mos-settings .as-row-icon {
@@ -182,8 +174,7 @@
 #desktop .mos-settings .as-row-text small {
   color: var(--tile-muted);
 }
-#desktop .mos-settings .as-text,
-#desktop .mos-settings .as-row-control select {
+#desktop .mos-settings .as-text, #desktop .mos-settings .as-row-control select {
   border-radius: 4px;
   background: var(--tile-field);
   color: var(--tile-ink);
@@ -290,8 +281,6 @@
 #desktop .mos-settings .design-picker small {
   color: var(--tile-muted);
 }
-
-/* Главная «Мозаики» */
 #desktop .mos-home {
   display: flex;
   flex-direction: column;
@@ -580,8 +569,6 @@
   height: 100%;
   background: var(--tile-action);
 }
-
-/* Телеметрия Rust в «Мозаике» */
 #desktop .mos-sys-telemetry {
   margin-top: 8px;
   padding: 14px 16px;
@@ -638,8 +625,6 @@
   color: var(--tile-ink);
   font-variant-numeric: tabular-nums;
 }
-
-/* Поддержка разделов персонализации и агента в «Мозаике» */
 #desktop .mos-settings :is(.as-storage, .as-profile-card, .as-update-card, .as-type-sample, .as-time-hero, .agent-settings-section) {
   border-radius: 5px;
   background: var(--tile-panel);
@@ -666,572 +651,110 @@
 #desktop .mos-settings .as-about :is(h1, p, .as-about-version) {
   color: #fff;
 }
-
-/* ==================== КОНТУР (Material 3 Settings Expressive) ==================== */
-#desktop .knt-settings {
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-settings .as-settings-side {
-  background: var(--md-sys-color-surface-container);
-  border-right: 1px solid var(--md-sys-color-outline-variant);
-  padding: 14px 12px;
-  gap: 12px;
-}
-#desktop .knt-settings .as-profile {
-  border-radius: 100px;
-  padding: 8px 14px 8px 8px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-settings .as-profile.selected,
-#desktop .knt-settings .as-profile:hover {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-settings .as-profile .avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  box-shadow: none;
-}
-#desktop .knt-settings .as-settings-search {
-  min-height: 48px;
-  border-radius: 100px;
-  border: 0;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  padding-inline: 16px;
-}
-#desktop .knt-settings .as-settings-search:focus-within {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -2px;
-}
-#desktop .knt-settings .as-nav-label {
-  color: var(--md-sys-color-on-surface-variant);
-  font: 500 12px/1.3 var(--user-font);
-  letter-spacing: .01em;
-  text-transform: none;
-  padding: 6px 14px 4px;
-}
-#desktop .knt-settings .as-nav-item {
-  border-radius: 100px;
-  min-height: 46px;
-  padding-inline: 14px;
-  color: var(--md-sys-color-on-surface);
-  font: 500 14px/1.25 var(--user-font);
-}
-#desktop .knt-settings .as-nav-item:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-}
-#desktop .knt-settings .as-nav-item.selected {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-settings .as-nav-item.selected::before {
-  display: none;
-}
-#desktop .knt-settings .as-nav-tile {
-  background: none;
-  box-shadow: none;
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-settings .as-nav-tile .icon {
-  color: currentColor;
-  width: 19px;
-  height: 19px;
-}
-#desktop .knt-settings .as-nav-item.selected .as-nav-tile {
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-settings .as-trail h1 {
-  color: var(--md-sys-color-on-surface);
-  font-family: var(--user-font);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -.01em;
-}
-#desktop .knt-settings .as-trail-root {
-  color: var(--md-sys-color-on-surface-variant);
-  font-family: var(--user-font);
-  font-size: 13.5px;
-  font-weight: 500;
-  border-radius: 100px;
-}
-#desktop .knt-settings .as-trail-root:hover {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-settings .as-trail > .icon {
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-settings .as-settings-main {
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-settings .as-page-bar {
-  background-color: var(--md-sys-color-surface);
-  border-bottom: 1px solid transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-#desktop .knt-settings .as-settings-main.is-scrolled .as-page-bar {
-  background-color: var(--md-sys-color-surface-container);
-  border-bottom-color: var(--md-sys-color-outline-variant);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-#desktop .knt-settings .as-back {
-  border-radius: 50%;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-settings .as-back:hover {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-settings .as-rows,
-#desktop .knt-settings .settings-card {
-  border-radius: 24px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  box-shadow: none;
-}
-#desktop .knt-settings .as-rows > .as-row + .as-row::before {
-  background: var(--md-sys-color-outline-variant);
-  left: 20px;
-  right: 20px;
-}
-#desktop .knt-settings .as-row.as-link:hover,
-#desktop .knt-settings button.as-row:hover {
-  background: var(--md-sys-color-surface-container-high);
-}
-#desktop .knt-settings .as-row-icon {
-  color: var(--md-sys-color-primary);
-}
-#desktop .knt-settings .as-row-text small {
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-settings .design-picker button {
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 2px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-settings .design-picker [aria-pressed=true] {
-  border-color: var(--md-sys-color-primary);
-  background: var(--md-sys-color-secondary-container);
-}
-
-/* Главная «Контура» */
-#desktop .knt-home {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-#desktop .knt-home-hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 24px 26px;
-  border-radius: 28px;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  box-shadow: none;
-}
-#desktop .knt-home-hero::after {
-  display: none;
-}
-#desktop .knt-home-avatar {
-  flex: none;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary) !important;
-  color: var(--md-sys-color-on-primary) !important;
-  box-shadow: none;
-  font-size: 26px;
-}
-#desktop .knt-home-hero-copy {
-  flex: 1;
-  min-width: 0;
-}
-#desktop .knt-home-hero h1 {
-  margin: 0;
-  font: 500 24px/1.2 var(--user-font);
-  color: var(--md-sys-color-on-primary-container);
-}
-#desktop .knt-home-hero p {
-  margin: 3px 0 0;
-  font: 400 13.5px/1.35 var(--user-font);
-  color: var(--md-sys-color-on-primary-container);
-  opacity: .88;
-}
-#desktop .knt-home-profile-btn {
-  border-radius: 100px !important;
-  background: var(--md-sys-color-primary) !important;
-  color: var(--md-sys-color-on-primary) !important;
-  white-space: nowrap;
-}
-#desktop .knt-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
-  gap: 10px;
-}
-#desktop .knt-quick-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 112px;
-  padding: 15px;
-  border-radius: 20px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
-}
-#desktop .knt-quick-card.is-on {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  border-color: transparent;
-}
-#desktop .knt-quick-card.is-wall {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-  border-color: transparent;
-  padding: 12px;
-}
-#desktop .knt-quick-card.is-wall .as-wall {
-  width: 100%;
-  height: 46px;
-  border-radius: 12px;
-  display: block;
-}
-#desktop .knt-quick-ico {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-primary);
-}
-#desktop .knt-quick-card.is-on .knt-quick-ico {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-#desktop .knt-quick-ico .icon { width: 20px; height: 20px; }
-#desktop .knt-quick-card b { font: 500 14px/1.25 var(--user-font); }
-#desktop .knt-quick-card small {
-  font: 400 12px/1.25 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-quick-card.is-on small,
-#desktop .knt-quick-card.is-wall small { color: inherit; opacity: .88; }
-#desktop .knt-quick-card:hover {
-  border-color: var(--md-sys-color-outline);
-  background-image: linear-gradient(color-mix(in srgb, currentColor 6%, transparent) 0 0);
-}
-#desktop .knt-quick-card:active { transform: scale(.985); }
-#desktop .knt-theme-seg:not(.as-lang-seg) {
-  border-radius: 100px;
-}
-#desktop .knt-settings .as-lang-seg {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-settings .as-lang-seg > button {
-  min-width: 0;
-  min-height: 40px;
-  padding: 6px 8px;
-  font: 500 13px/1.2 var(--user-font);
-  border-top: 0;
-}
-#desktop .knt-settings .as-lang-seg > button + button {
-  border-left: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-settings .as-lang-seg > button:nth-child(3n + 1) {
-  border-left: 0;
-}
-#desktop .knt-settings .as-lang-seg > button:nth-child(n + 4) {
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-}
-#desktop .knt-storage-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  padding: 18px 20px;
-  border-radius: 24px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  text-align: left;
-  cursor: pointer;
-}
-#desktop .knt-storage-card:hover {
-  background: var(--md-sys-color-surface-container-high);
-}
-#desktop .knt-storage-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-#desktop .knt-storage-ico {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  flex: none;
-}
-#desktop .knt-storage-ico .icon { width: 20px; height: 20px; }
-#desktop .knt-storage-head div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#desktop .knt-storage-head b { font: 500 15px/1.25 var(--user-font); }
-#desktop .knt-storage-head small { font: 400 12.5px/1.25 var(--user-font); color: var(--md-sys-color-on-surface-variant); }
-#desktop .knt-storage-head strong { font: 600 15px/1 var(--user-font); color: var(--md-sys-color-primary); font-variant-numeric: tabular-nums; }
-#desktop .knt-storage-track {
-  height: 8px;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-highest);
-  overflow: hidden;
-}
-#desktop .knt-storage-track i {
-  display: block;
-  height: 100%;
-  border-radius: 100px;
-  background: var(--md-sys-color-primary);
-}
-
-/* Телеметрия Rust в «Контуре» */
-#desktop .knt-sys-telemetry {
-  margin-top: 8px;
-  padding: 18px 20px;
-  border-radius: 24px;
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-#desktop .knt-sys-telemetry-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-#desktop .knt-sys-telemetry-ico {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  flex: none;
-}
-#desktop .knt-sys-telemetry-head div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-#desktop .knt-sys-telemetry-head b { font: 600 14px/1.25 var(--user-font); }
-#desktop .knt-sys-telemetry-head small { font: 400 12.5px/1.3 var(--user-font); opacity: .9; overflow-wrap: anywhere; }
-#desktop .knt-sys-telemetry-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#desktop .knt-sys-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 100px;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  font: 500 12.5px/1.2 var(--user-font);
-  font-variant-numeric: tabular-nums;
-}
-#desktop .knt-sys-chip small { opacity: .82; }
-
-/* Подразделы в «Контуре» */
-#desktop .knt-settings :is(.as-storage, .as-profile-card, .as-update-card, .as-type-sample, .as-time-hero, .agent-settings-section) {
-  border-radius: 24px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  box-shadow: none;
-}
-#desktop .knt-settings :is(.as-theme-card, .as-wall-choice, .as-presets > button, .agent-access-option, .kp-choice) {
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  box-shadow: none;
-}
-#desktop .knt-settings :is(.as-theme-card.selected, .as-wall-choice.chosen, .agent-access-option.selected, .kp-choice.selected) {
-  background: var(--md-sys-color-secondary-container);
-  border-color: var(--md-sys-color-primary);
-}
-#desktop .knt-settings .as-about {
-  border-radius: 28px;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  padding: 26px;
-}
-
-/* ==================== Узкие окна и мобильная навигация ==================== */
-@container app-window (max-width: 720px) {
-  #desktop :is(.mos-settings, .knt-settings) {
+@container app-window (max-width: 720px){
+#desktop .mos-settings {
     grid-template-columns: 1fr;
   }
-  #desktop :is(.mos-settings, .knt-settings).show-list .as-settings-main {
+#desktop .mos-settings.show-list .as-settings-main {
     display: none;
   }
-  #desktop :is(.mos-settings, .knt-settings).show-list .as-settings-side {
+#desktop .mos-settings.show-list .as-settings-side {
     display: flex;
     border-right: 0;
     width: 100%;
   }
-  #desktop :is(.mos-settings, .knt-settings).show-page .as-settings-side {
+#desktop .mos-settings.show-page .as-settings-side {
     display: none;
   }
-  #desktop :is(.mos-settings, .knt-settings).show-page .as-settings-main {
+#desktop .mos-settings.show-page .as-settings-main {
     display: block;
     width: 100%;
   }
-  #desktop :is(.mos-settings, .knt-settings).show-page .as-back {
+#desktop .mos-settings.show-page .as-back {
     display: grid;
   }
-  #desktop :is(.mos-settings, .knt-settings) .as-page-bar {
+#desktop .mos-settings .as-page-bar {
     padding: 0 14px;
     height: 52px;
     min-height: 52px;
   }
-  #desktop :is(.mos-settings, .knt-settings) .as-trail h1 {
+#desktop .mos-settings .as-trail h1 {
     font-size: 17px;
   }
-  #desktop :is(.mos-settings, .knt-settings) .as-settings-page {
+#desktop .mos-settings .as-settings-page {
     padding: 8px 14px 28px;
     gap: 16px;
   }
 }
-@container app-window (width < 520px) {
-  #desktop .mos-home-hero,
-  #desktop .knt-home-hero {
+@container app-window (width < 520px){
+#desktop .mos-home-hero {
     flex-wrap: wrap;
     padding: 16px;
   }
-  #desktop .mos-rec-grid {
+#desktop .mos-rec-grid {
     grid-template-columns: 1fr;
   }
-  #desktop :is(.mos-theme-seg, .knt-theme-seg):not(.as-lang-seg) {
+#desktop .mos-theme-seg:not(.as-lang-seg) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #desktop .knt-theme-seg:not(.as-lang-seg) {
-    border-radius: 16px;
-  }
-  #desktop :is(.mos-theme-seg, .knt-theme-seg):not(.as-lang-seg) > button {
+#desktop .mos-theme-seg:not(.as-lang-seg) > button {
     flex: none;
     min-width: 0;
   }
-  #desktop .mos-theme-seg:not(.as-lang-seg) > button:nth-child(odd) {
+#desktop .mos-theme-seg:not(.as-lang-seg) > button:nth-child(odd) {
     border-left: 0;
   }
-  #desktop .mos-theme-seg:not(.as-lang-seg) > button:nth-child(n + 3) {
+#desktop .mos-theme-seg:not(.as-lang-seg) > button:nth-child(n + 3) {
     border-top: 1px solid var(--tile-line);
   }
-  #desktop .knt-theme-seg:not(.as-lang-seg) > button:nth-child(odd) {
-    border-left: 0;
-  }
-  #desktop .knt-theme-seg:not(.as-lang-seg) > button:nth-child(n + 3) {
-    border-top: 1px solid var(--md-sys-color-outline-variant, var(--as-line-strong));
-  }
-  #desktop .mos-settings .as-row,
-  #desktop .knt-settings .as-row {
+#desktop .mos-settings .as-row {
     flex-wrap: wrap;
     gap: 8px 12px;
   }
-  #desktop .mos-settings .as-row.wide .as-row-control,
-  #desktop .knt-settings .as-row.wide .as-row-control {
+#desktop .mos-settings .as-row.wide .as-row-control {
     flex: 1 1 100%;
     max-width: 100%;
   }
 }
-@container app-window (max-width: 420px) {
-  #desktop .mos-settings .as-lang-seg,
-  #desktop .knt-settings .as-lang-seg {
+@container app-window (max-width: 420px){
+#desktop .mos-settings .as-lang-seg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #desktop .mos-settings .as-lang-seg > button:nth-child(3n + 1) {
+#desktop .mos-settings .as-lang-seg > button:nth-child(3n + 1) {
     border-left: 1px solid var(--tile-line);
   }
-  #desktop .mos-settings .as-lang-seg > button:nth-child(2n + 1) {
+#desktop .mos-settings .as-lang-seg > button:nth-child(2n + 1) {
     border-left: 0;
   }
-  #desktop .mos-settings .as-lang-seg > button:nth-child(2n) {
+#desktop .mos-settings .as-lang-seg > button:nth-child(2n) {
     border-left: 1px solid var(--tile-line);
   }
-  #desktop .mos-settings .as-lang-seg > button:nth-child(n + 3) {
+#desktop .mos-settings .as-lang-seg > button:nth-child(n + 3) {
     border-top: 1px solid var(--tile-line);
   }
-  #desktop .knt-settings .as-lang-seg > button:nth-child(3n + 1) {
-    border-left: 1px solid var(--md-sys-color-outline-variant);
-  }
-  #desktop .knt-settings .as-lang-seg > button:nth-child(2n + 1) {
-    border-left: 0;
-  }
-  #desktop .knt-settings .as-lang-seg > button:nth-child(2n) {
-    border-left: 1px solid var(--md-sys-color-outline-variant);
-  }
-  #desktop .knt-settings .as-lang-seg > button:nth-child(n + 3) {
-    border-top: 1px solid var(--md-sys-color-outline-variant);
-  }
 }
-@container app-window (width < 360px) {
-  #desktop .mos-home-avatar,
-  #desktop .knt-home-avatar { width: 44px; height: 44px; font-size: 20px; }
-  #desktop .mos-home-profile-btn,
-  #desktop .knt-home-profile-btn { width: 100%; justify-content: center; }
-  #desktop .mos-quick-grid,
-  #desktop .knt-quick-grid { grid-template-columns: 1fr 1fr; }
-  #desktop .mos-quick-tile,
-  #desktop .knt-quick-card { min-height: 96px; padding: 10px; }
-  #desktop .mos-settings .as-row-control select,
-  #desktop .knt-settings .as-row-control select { min-width: 0; width: 100%; }
+@container app-window (width < 360px){
+#desktop .mos-home-avatar { width: 44px; height: 44px; font-size: 20px; }
+#desktop .mos-home-profile-btn { width: 100%; justify-content: center; }
+#desktop .mos-quick-grid { grid-template-columns: 1fr 1fr; }
+#desktop .mos-quick-tile { min-height: 96px; padding: 10px; }
+#desktop .mos-settings .as-row-control select { min-width: 0; width: 100%; }
 }
-#desktop .window[data-vspan=xs] :is(.mos-settings, .knt-settings) .as-page-bar {
+#desktop .window[data-vspan=xs] .mos-settings .as-page-bar {
   height: 44px;
   min-height: 44px;
   padding-block: 0;
 }
-#desktop .window[data-vspan=xs] :is(.mos-home-hero, .knt-home-hero) {
+#desktop .window[data-vspan=xs] .mos-home-hero {
   padding: 12px 14px;
 }
-#desktop .window[data-vspan=xs] :is(.mos-home-avatar, .knt-home-avatar) {
+#desktop .window[data-vspan=xs] .mos-home-avatar {
   width: 40px;
   height: 40px;
   font-size: 18px;
 }
-
-/* ==================== KOS 6.1: Адаптация новых компонентов для Мозаики и Контура ==================== */
-#desktop .mos-settings .as-filter-pill,
-#desktop .mos-settings .as-bar-mod-btn,
-#desktop .mos-settings .as-qp-card,
-#desktop .mos-settings .as-accent-bar,
-#desktop .mos-settings .as-changed-bar,
-#desktop .mos-settings .as-empty-card,
-#desktop .mos-settings .as-diag-card,
-#desktop .mos-settings .as-json-box,
-#desktop .mos-settings .as-kbd-banner,
-#desktop .mos-settings .as-live-preview {
+#desktop .mos-settings .as-filter-pill, #desktop .mos-settings .as-bar-mod-btn, #desktop .mos-settings .as-qp-card, #desktop .mos-settings .as-accent-bar, #desktop .mos-settings .as-changed-bar, #desktop .mos-settings .as-empty-card, #desktop .mos-settings .as-diag-card, #desktop .mos-settings .as-json-box, #desktop .mos-settings .as-kbd-banner, #desktop .mos-settings .as-live-preview {
   border-radius: 5px;
   background: var(--tile-panel);
   border-color: var(--tile-line);
@@ -1243,14 +766,10 @@
   color: var(--tile-on-action);
   border-color: transparent;
 }
-#desktop .mos-settings .as-filter-pill .icon,
-#desktop .mos-settings .as-bar-mod-btn .icon,
-#desktop .mos-settings .as-head-reset .icon,
-#desktop .mos-settings .as-row-reset .icon {
+#desktop .mos-settings .as-filter-pill .icon, #desktop .mos-settings .as-bar-mod-btn .icon, #desktop .mos-settings .as-head-reset .icon, #desktop .mos-settings .as-row-reset .icon {
   color: currentColor;
 }
-#desktop .mos-settings .as-bar-mod-btn,
-#desktop .mos-settings .as-row-reset {
+#desktop .mos-settings .as-bar-mod-btn, #desktop .mos-settings .as-row-reset {
   color: var(--tile-action);
 }
 #desktop .mos-settings .as-bar-mod-btn:hover {
@@ -1283,86 +802,12 @@
   background: var(--tile-field);
   border-color: var(--tile-line);
 }
-
-#desktop .knt-settings .as-filter-pill,
-#desktop .knt-settings .as-bar-mod-btn {
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  border-color: var(--md-sys-color-outline-variant);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-settings .as-bar-mod-btn:hover {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  border-color: transparent;
-}
-#desktop .knt-settings .as-filter-pill .icon,
-#desktop .knt-settings .as-bar-mod-btn .icon,
-#desktop .knt-settings .as-head-reset .icon,
-#desktop .knt-settings .as-row-reset .icon {
-  color: currentColor;
-}
-#desktop .knt-settings .as-row-reset {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-settings .as-qp-title .icon {
-  color: var(--md-sys-color-primary);
-}
-#desktop .knt-settings .as-qp-badge {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-settings .as-qp-card.is-active .as-qp-badge {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-#desktop .knt-settings .as-filter-pill.is-active {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  border-color: transparent;
-}
-#desktop .knt-settings .as-qp-card,
-#desktop .knt-settings .as-accent-bar,
-#desktop .knt-settings .as-changed-bar,
-#desktop .knt-settings .as-empty-card,
-#desktop .knt-settings .as-diag-card,
-#desktop .knt-settings .as-json-box,
-#desktop .knt-settings .as-kbd-banner,
-#desktop .knt-settings .as-live-preview {
-  border-radius: 22px;
-  background: var(--md-sys-color-surface-container-low);
-  border-color: var(--md-sys-color-outline-variant);
-  color: var(--md-sys-color-on-surface);
-  box-shadow: none;
-}
-#desktop .knt-settings .as-qp-card.is-active {
-  background: var(--md-sys-color-secondary-container);
-  border-color: var(--md-sys-color-primary);
-  box-shadow: none;
-}
-#desktop .knt-settings .as-nav-badge {
-  border-radius: 100px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-#desktop .knt-settings .as-hex-input {
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  border-color: var(--md-sys-color-outline-variant);
-}
-
-/* Mosaic High-Contrast Mode */
-#desktop.high-contrast .mos-settings .as-page-bar,
-#desktop.high-contrast .mos-settings .as-settings-main.is-scrolled .as-page-bar {
+#desktop.high-contrast .mos-settings .as-page-bar, #desktop.high-contrast .mos-settings .as-settings-main.is-scrolled .as-page-bar {
   background-color: #ffffff;
   border-bottom: 2px solid #000000;
   box-shadow: none;
 }
-#desktop.high-contrast .mos-settings .as-trail h1,
-#desktop.high-contrast .mos-settings .as-trail-root,
-#desktop.high-contrast .mos-settings .as-trail > .icon,
-#desktop.high-contrast .mos-settings .as-back {
+#desktop.high-contrast .mos-settings .as-trail h1, #desktop.high-contrast .mos-settings .as-trail-root, #desktop.high-contrast .mos-settings .as-trail > .icon, #desktop.high-contrast .mos-settings .as-back {
   color: #000000;
 }
 #desktop.high-contrast .mos-settings .as-trail-root:hover {
@@ -1383,16 +828,12 @@
   border-color: #000000;
   color: #000000;
 }
-#desktop.dark.high-contrast .mos-settings .as-page-bar,
-#desktop.dark.high-contrast .mos-settings .as-settings-main.is-scrolled .as-page-bar {
+#desktop.dark.high-contrast .mos-settings .as-page-bar, #desktop.dark.high-contrast .mos-settings .as-settings-main.is-scrolled .as-page-bar {
   background-color: #0b0e14;
   border-bottom: 2px solid #ffffff;
   box-shadow: none;
 }
-#desktop.dark.high-contrast .mos-settings .as-trail h1,
-#desktop.dark.high-contrast .mos-settings .as-trail-root,
-#desktop.dark.high-contrast .mos-settings .as-trail > .icon,
-#desktop.dark.high-contrast .mos-settings .as-back {
+#desktop.dark.high-contrast .mos-settings .as-trail h1, #desktop.dark.high-contrast .mos-settings .as-trail-root, #desktop.dark.high-contrast .mos-settings .as-trail > .icon, #desktop.dark.high-contrast .mos-settings .as-back {
   color: #ffffff;
 }
 #desktop.dark.high-contrast .mos-settings .as-trail-root:hover {

@@ -1,4 +1,4 @@
-// KarrentaOS 6.0 — «Мозаика» (mos-music) и «Контур» (knt-music) для Музыки.
+// KarrentaOS 7.0 — Музыка (Мозаика 7.0).
 // Аудиодвижок и обработчики остаются в music.js.
 import { esc, icon } from '../ui/icons.js';
 
@@ -29,9 +29,9 @@ function artwork(prefix, s, t, isMosaic) {
   </div>`;
 }
 
-export function renderMusicModern(design, { s, t, tracks, pct, bars, total, listOpen, formatTime, icon: ic }) {
-  const isMosaic = design === 'mosaic';
-  const prefix = isMosaic ? 'mos-music' : 'knt-music';
+export function renderMusicModern(_design, { s, t, tracks, pct, bars, total, listOpen, formatTime, icon: ic }) {
+  const isMosaic = true;
+  const prefix = 'mos-music';
   const remaining = Math.max(0, t.duration - s.elapsed);
   const stateLabel = s.playing ? `${bars}<span>Сейчас играет</span>` : '<span>На паузе</span>';
 

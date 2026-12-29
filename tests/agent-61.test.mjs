@@ -84,14 +84,14 @@ test('toolCapability and approvalRequired match KarrentaOS 6.0 rules', () => {
   }
 });
 
-test('system prompt reflects KarrentaOS 6.0 and new presets', () => {
-  const prompt = buildSystemPrompt(new Date('2026-12-27T12:00:00Z'), 'Europe/Minsk');
-  assert.match(prompt, /KarrentaOS 6\.0/);
-  for (const preset of ['dawn', 'zenith', 'cirrus', 'dusk', 'aurora', 'nebula', 'altitude']) {
+test('system prompt reflects KarrentaOS 7.0, Mosaic 7.0, 10 languages, and presets', () => {
+  const prompt = buildSystemPrompt(new Date('2026-12-29T12:00:00Z'), 'Europe/Minsk');
+  assert.match(prompt, /KarrentaOS 7\.0/);
+  for (const preset of ['editorial', 'zune', 'construct', 'monolith']) {
     assert.ok(prompt.includes(preset), `prompt lists preset ${preset}`);
   }
-  assert.ok(!prompt.includes('mint, lagoon, pearl'), 'retired presets removed');
-  for (const token of ['ide_run', 'browser_search', 'browser_read', 'games_open', 'telemetry_snapshot', 'note_pin', 'note_template', 'neofetch', 'sysinfo', 'mosaic', 'material', 'astrasky']) {
+  assert.ok(!prompt.includes('astrasky'), 'retired design removed from prompt');
+  for (const token of ['ide_run', 'browser_search', 'browser_read', 'games_open', 'telemetry_snapshot', 'note_pin', 'note_template', 'neofetch', 'sysinfo', 'karrenta-radius', 'be-latn', 'ru-old']) {
     assert.ok(prompt.includes(token), `prompt mentions ${token}`);
   }
 });

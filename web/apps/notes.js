@@ -1,7 +1,6 @@
 import { api, local, formatDate, download } from './shared.js';
 import { esc, icon } from '../ui/icons.js';
 import { formatDateLocale, formatDateTimeLocale, getLang } from '../core/i18n.js';
-import { skyEmpty } from '../ui/empty.js';
 import { renderNotesModern, renderOutlineItems } from './notes-modern.js';
 import {
   NOTE_TEMPLATES,
@@ -289,9 +288,7 @@ export function renderNotes() {
     metricsOf: noteMetrics,
   };
 
-  if (design === 'mosaic' || design === 'material') {
-    return renderNotesModern(design, ctx);
-  }
+  return renderNotesModern('mosaic', ctx);
   return renderAstraNotes(ctx);
 }
 
@@ -371,7 +368,7 @@ export function bindNoteKeys(root) {
   }
 
   // Bind on the inner notes shell so apps/index.js `root.onkeydown` does not overwrite it.
-  const shell = root.querySelector('.mos-notes, .knt-notes, .air-notes');
+  const shell = root.querySelector('.mos-notes');
   if (!shell) return;
 
   shell.onkeydown = e => {
@@ -626,7 +623,7 @@ export function notesClick(id, e, root, action, key) {
     ns.findIndex = 0;
     ns.templateMenu = false;
     ns.exportMenu = false;
-    if (root.querySelector('.air-notes, .mos-notes, .knt-notes')?.offsetWidth < 600) ns.sidebar = false;
+    if (root.querySelector('.mos-notes')?.offsetWidth < 600) ns.sidebar = false;
     api.refresh('notes');
     return;
   }

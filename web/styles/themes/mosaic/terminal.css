@@ -1,11 +1,4 @@
-/* =====================================================================
- * KarrentaOS 6.0 — Терминал 2.0 (Мозаика: mos-* · Контур: knt-* · AstraSky)
- * ===================================================================== */
-
-#desktop .mos-term *,
-#desktop .knt-term * { box-sizing: border-box; }
-
-/* ——— Цветовые схемы вывода (4 темы) ——— */
+#desktop .mos-term * { box-sizing: border-box; }
 #desktop [data-term-scheme="night"] {
   --tm-bg: #081122;
   --tm-fg: #e6efff;
@@ -62,10 +55,6 @@
   --tm-match-bar: #ca8a04;
   --tm-ok: #15803d;
 }
-
-/* =====================================================================
- * МОЗАИКА (Sharp architectural console, tile accents, crisp dividers)
- * ===================================================================== */
 #desktop .terminal-layout.mos-term {
   display: flex;
   flex-direction: column;
@@ -79,8 +68,6 @@
   font-family: var(--user-font);
   overflow: hidden;
 }
-
-/* Tab Bar */
 #desktop .mos-tm-tabs {
   display: flex;
   align-items: stretch;
@@ -159,8 +146,6 @@
 }
 #desktop .mos-tm-tab-add:hover { background: #245cce; color: #fff; }
 #desktop .mos-tm-tab-add .icon { width: 14px; height: 14px; }
-
-/* Toolbar */
 #desktop .mos-tm-top {
   display: flex;
   align-items: center;
@@ -186,7 +171,6 @@
 }
 #desktop .mos-tm-cwd .icon { width: 14px; height: 14px; flex: none; }
 #desktop .mos-tm-cwd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 #desktop .mos-tm-quicks { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
 #desktop .mos-tm-quick {
   min-height: 26px;
@@ -204,7 +188,6 @@
 #desktop .mos-tm-quick.t4 { background: #475569; }
 #desktop .mos-tm-quick.t5 { background: #b43459; }
 #desktop .mos-tm-quick:hover { outline: 2px solid #ffffff99; outline-offset: -2px; }
-
 #desktop .mos-tm-tools { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
 #desktop .mos-tm-tool {
   display: inline-flex;
@@ -221,11 +204,8 @@
   font: 600 11px/1 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
   cursor: pointer;
 }
-#desktop .mos-tm-tool:hover,
-#desktop .mos-tm-tool.is-active { background: #245cce; border-color: #60a5fa; color: #fff; }
+#desktop .mos-tm-tool:hover, #desktop .mos-tm-tool.is-active { background: #245cce; border-color: #60a5fa; color: #fff; }
 #desktop .mos-tm-tool .icon { width: 13px; height: 13px; }
-
-/* Search Bar */
 #desktop .mos-tm-search {
   display: flex;
   align-items: center;
@@ -261,8 +241,6 @@
 }
 #desktop .mos-tm-icon-btn:hover { color: #fff; }
 #desktop .mos-tm-icon-btn .icon { width: 13px; height: 13px; }
-
-/* Output Viewport */
 #desktop .terminal-layout.mos-term .terminal-output.mos-tm-output {
   flex: 1 1 auto;
   min-height: 0;
@@ -330,8 +308,6 @@
 }
 #desktop .mos-tm-exit.ok { background: #10b98130; color: var(--tm-ok); }
 #desktop .mos-tm-exit.err { background: #e11d4844; color: var(--tm-err); }
-
-/* Suggestion Bar */
 #desktop .mos-tm-suggest {
   display: flex;
   align-items: center;
@@ -351,8 +327,6 @@
   cursor: pointer;
 }
 #desktop .mos-tm-chip:hover { background: #245cce; color: #fff; }
-
-/* Prompt */
 #desktop .terminal-prompt.mos-tm-prompt {
   display: flex;
   align-items: center;
@@ -386,428 +360,20 @@
   padding: 0 !important;
 }
 #desktop .mos-tm-prompt input::placeholder { color: #7f97bf; }
-
-
-/* =====================================================================
- * КОНТУР (Material 3 Expressive tonal shell + pill controls + console)
- * ===================================================================== */
-#desktop .terminal-layout.knt-term {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  min-width: 0;
-  padding: 8px 10px 10px;
-  gap: 7px;
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  font-family: var(--user-font);
-  overflow: hidden;
+#desktop .window[data-vspan=xs] .mos-tm-top { padding: 3px 6px; gap: 4px; }
+#desktop .window[data-vspan=xs] .mos-tm-output { padding: 8px 10px; }
+#desktop .window[data-vspan=xs] .mos-tm-tabs { min-height: 24px; }
+@container app-window (width < 520px){
+#desktop .mos-tm-scheme span { display: none; }
+#desktop .mos-tm-ts { display: none; }
 }
-
-/* Tab Bar */
-#desktop .knt-tm-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+@container app-window (width < 460px){
+#desktop .mos-tm-user { display: none; }
+#desktop .mos-tm-path { max-width: 38%; }
+#desktop .mos-tm-quick { padding: 0 7px; font-size: 11px; }
 }
-#desktop .knt-tm-tabs-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-#desktop .knt-tm-tabs-list::-webkit-scrollbar { display: none; }
-#desktop .knt-tm-tab {
-  display: inline-flex;
-  align-items: center;
-  max-width: 170px;
-  min-width: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
-  transition: background-color 140ms ease, color 140ms ease;
-}
-#desktop .knt-tm-tab.is-active {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-#desktop .knt-tm-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 100px;
-  background: transparent;
-  color: inherit;
-  font: 500 12px/1 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  cursor: pointer;
-  min-width: 0;
-}
-#desktop .knt-tm-tab-btn .icon { width: 13px; height: 13px; flex: none; }
-#desktop .knt-tm-tab-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#desktop .knt-tm-tab-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-#desktop .knt-tm-tab-x:hover { background: var(--md-sys-color-surface-container-highest); }
-#desktop .knt-tm-tab-x .icon { width: 12px; height: 12px; }
-#desktop .knt-tm-tab-add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  cursor: pointer;
-  flex: none;
-}
-#desktop .knt-tm-tab-add:hover { box-shadow: var(--md-elevation); }
-#desktop .knt-tm-tab-add .icon { width: 15px; height: 15px; }
-
-/* Toolbar */
-#desktop .knt-tm-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-#desktop .knt-tm-cwd {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 5px 12px;
-  border-radius: 100px;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  font: 500 12px/1.2 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-}
-#desktop .knt-tm-cwd .icon { width: 14px; height: 14px; flex: none; }
-#desktop .knt-tm-cwd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-#desktop .knt-tm-quicks { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
-#desktop .knt-tm-quick {
-  min-height: 28px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font: 500 11.5px/1 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  cursor: pointer;
-}
-#desktop .knt-tm-quick.t5 {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-#desktop .knt-tm-quick:hover { box-shadow: var(--md-elevation); }
-
-#desktop .knt-tm-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-#desktop .knt-tm-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  font: 500 11.5px/1 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  cursor: pointer;
-}
-#desktop .knt-tm-tool:hover,
-#desktop .knt-tm-tool.is-active {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-#desktop .knt-tm-tool .icon { width: 13px; height: 13px; }
-
-/* Search Bar */
-#desktop .knt-tm-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-tm-search .icon { width: 14px; height: 14px; color: var(--md-sys-color-primary); flex: none; }
-#desktop .knt-tm-search input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0 !important;
-  outline: 0;
-  background: transparent !important;
-  color: var(--md-sys-color-on-surface);
-  font: 500 12px/1.3 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  box-shadow: none !important;
-  padding: 2px 0 !important;
-}
-#desktop .knt-tm-search-count { font: 600 11px/1 'Cascadia Code', monospace; color: var(--md-sys-color-primary); white-space: nowrap; }
-#desktop .knt-tm-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
-}
-#desktop .knt-tm-icon-btn:hover { background: var(--md-sys-color-surface-container-highest); }
-#desktop .knt-tm-icon-btn .icon { width: 13px; height: 13px; }
-
-/* Output Viewport */
-#desktop .terminal-layout.knt-term .terminal-output.knt-tm-output {
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 14px 16px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--tm-bg, #121826);
-  color: var(--tm-fg, #e6ecfb);
-  font: 400 var(--term-size, 13px)/1.56 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-#desktop .knt-term .terminal-line { padding: 1px 0; }
-#desktop .knt-term .terminal-line.welcome { color: var(--tm-welcome); margin-bottom: 6px; }
-#desktop .knt-term .terminal-line.command {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--tm-cmd);
-  font-weight: 600;
-  margin-block: 4px 2px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: #ffffff08;
-}
-#desktop .knt-term .terminal-line.error {
-  color: var(--tm-err);
-  background: var(--tm-err-bg);
-  padding: 3px 10px;
-  border-radius: 8px;
-}
-#desktop .knt-term .terminal-line.is-match {
-  background: var(--tm-match-bg);
-  border-radius: 6px;
-  padding-inline: 8px;
-}
-#desktop .knt-tm-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  order: 2;
-  margin-left: auto;
-}
-#desktop .knt-tm-text { min-width: 0; overflow-wrap: anywhere; }
-#desktop .knt-tm-ts { font-size: 10px; color: var(--tm-muted); font-weight: 500; }
-#desktop .knt-tm-exit {
-  display: inline-block;
-  min-width: 18px;
-  padding: 1px 5px;
-  border-radius: 100px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-}
-#desktop .knt-tm-exit.ok { background: #10b98130; color: var(--tm-ok); }
-#desktop .knt-tm-exit.err { background: #be123c44; color: var(--tm-err); }
-
-/* Suggestion Bar */
-#desktop .knt-tm-suggest {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 2px 4px;
-}
-#desktop .knt-tm-chip {
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font: 500 11.5px/1.2 'Cascadia Code', monospace;
-  cursor: pointer;
-}
-#desktop .knt-tm-chip:hover {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-
-/* Prompt */
-#desktop .terminal-prompt.knt-tm-prompt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  margin: 0;
-  border: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  font: 500 var(--term-size, 13px)/1.2 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  min-width: 0;
-}
-#desktop .terminal-prompt.knt-tm-prompt:focus-within {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -2px;
-}
-#desktop .terminal-prompt.knt-tm-prompt > .knt-tm-user {
-  padding: 3px 9px;
-  border-radius: 100px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font-size: 11.5px;
-  flex: none;
-}
-#desktop .knt-tm-path {
-  color: var(--md-sys-color-primary);
-  max-width: 28%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#desktop .knt-tm-sigil { font-weight: 700; flex: none; }
-#desktop .knt-tm-sigil.is-ok { color: #059669; }
-#desktop .knt-tm-sigil.is-err { color: #e11d48; }
-#desktop.dark .knt-tm-sigil.is-ok { color: #34d399; }
-#desktop.dark .knt-tm-sigil.is-err { color: #fb7185; }
-#desktop .terminal-prompt.knt-tm-prompt input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0 !important;
-  outline: 0;
-  background: transparent !important;
-  color: var(--md-sys-color-on-surface);
-  font: inherit;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-
-/* ——— AstraSky lightweight Терминал 2.0 enhancements ——— */
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 6px;
-  overflow-x: auto;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-tab {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 8px;
-  background: #ffffff14;
-  font-size: 11.5px;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-tab.is-active {
-  background: #ffffff28;
-  font-weight: 600;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-tab button,
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-tabs > button {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 4px 8px;
-  cursor: pointer;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-search,
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-suggest {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px 0;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-suggest button {
-  border: 0;
-  border-radius: 6px;
-  background: #ffffff1a;
-  color: inherit;
-  padding: 3px 8px;
-  cursor: pointer;
-  font-size: 11.5px;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .terminal-output {
-  font-size: var(--term-size, 13px);
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .terminal-line.is-match {
-  background: var(--tm-match-bg, #f59e0b38);
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-exit {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 4px;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
-}
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-exit.ok { background: #10b98133; color: #34d399; }
-#desktop .terminal-layout:not(.mos-term):not(.knt-term) .term-exit.err { background: #e11d4844; color: #fda4af; }
-
-/* ——— Адаптив (320px и vspan=xs) ——— */
-#desktop .window[data-vspan=xs] :is(.mos-tm-top, .knt-tm-top) { padding: 3px 6px; gap: 4px; }
-#desktop .window[data-vspan=xs] :is(.mos-tm-output, .knt-tm-output) { padding: 8px 10px; }
-#desktop .window[data-vspan=xs] :is(.mos-tm-tabs, .knt-tm-tabs) { min-height: 24px; }
-
-@container app-window (width < 520px) {
-  #desktop .mos-tm-scheme span,
-  #desktop .knt-tm-scheme span { display: none; }
-  #desktop .mos-tm-ts,
-  #desktop .knt-tm-ts { display: none; }
-}
-@container app-window (width < 460px) {
-  #desktop .mos-tm-user,
-  #desktop .knt-tm-user { display: none; }
-  #desktop .mos-tm-path,
-  #desktop .knt-tm-path { max-width: 38%; }
-  #desktop .terminal-layout.knt-term { padding: 6px; gap: 5px; }
-  #desktop .mos-tm-quick,
-  #desktop .knt-tm-quick { padding: 0 7px; font-size: 11px; }
-}
-@container app-window (width < 360px) {
-  #desktop .mos-tm-path,
-  #desktop .knt-tm-path { display: none; }
-  #desktop .mos-tm-cwd,
-  #desktop .knt-tm-cwd { max-width: 100%; }
-  #desktop .mos-tm-top,
-  #desktop .knt-tm-top { gap: 4px; padding: 5px 6px; }
+@container app-window (width < 360px){
+#desktop .mos-tm-path { display: none; }
+#desktop .mos-tm-cwd { max-width: 100%; }
+#desktop .mos-tm-top { gap: 4px; padding: 5px 6px; }
 }

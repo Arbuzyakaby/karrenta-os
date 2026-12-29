@@ -89,28 +89,11 @@
   & .lib-columns, & .lib-section h2 small { color:var(--tile-muted) }
   & button:focus-visible { outline:3px solid var(--tile-focus) }
 }
-
-/* Keep the real window controls and menu in the same row as the board tools. */
-#desktop[data-design=mosaic] .window.window-files {
-  & .window-titlebar {
-    position:absolute; inset:0 0 auto; z-index:2; height:66px; min-height:66px;
-    background:transparent !important; color:var(--tile-ink); box-shadow:none; pointer-events:none;
-  }
-  & .window-app-label, & .window-controls { pointer-events:auto }
-  & .window-app-label { margin-inline:0; max-width:240px; color:var(--tile-ink); font:400 26px/34px var(--user-font); letter-spacing:-.7px; padding-left:12px }
-  & .window-app-glyph { display:none }
-  & .window-controls button { color:var(--tile-ink) }
-  & .window-controls .wc-close i { color:var(--tile-ink) !important }
-  & .window-controls .wc-close:hover i { color:white !important }
-  & .window-controls button:not(:last-child):hover { background:var(--tile-line) }
-  & .window-number { color:var(--tile-ink); background:var(--tile-line) }
-  &:is([data-span=xs],[data-span=s],[data-narrow=true]) .window-titlebar {
-    position:relative; pointer-events:auto; background:var(--tile-surface) !important; height:48px; min-height:48px;
-  }
-  &:is([data-span=xs],[data-span=s]) .window-app-label { font-size:22px; padding-left:6px }
+#desktop .lib.tiled .board-top {
+  padding: 10px 16px !important;
+  min-height: 48px !important;
+  gap: 8px;
 }
-#desktop[data-design=mosaic][data-buttons-side=left] .window-files .board-top { padding-inline:162px 242px }
-#desktop[data-design=mosaic] .window-files:is([data-span=xs],[data-span=s]) .board-top { padding:0 14px; min-height:44px }
 #desktop .window[data-vspan=xs] .lib.tiled { --unit:32px; --pad:10px; --square:102px }
 #desktop .window[data-vspan=xs] .lib.tiled .board-top { padding-top:4px }
 #desktop .window[data-vspan=xs] .lib.tiled {
@@ -120,8 +103,8 @@
   & .lib-status .lib-btn { height:32px }
   & .lib-location { padding-block:0 }
 }
-@container app-window (width < 640px) {
-  #desktop .lib.tiled {
+@container app-window (width < 640px){
+#desktop .lib.tiled {
     --pad:16px; --gap:8px;
     & .board-top { gap:10px; padding:0 16px; min-height:44px }
     & .board-home { --square:122px; grid-template-columns:1fr }
@@ -133,8 +116,8 @@
     & .lib-status:has(.lib-actions b) .lib-actions { margin:auto }
   }
 }
-@container app-window (width < 520px) {
-  #desktop .lib.tiled {
+@container app-window (width < 520px){
+#desktop .lib.tiled {
     --pad:12px; --square:116px;
     & .board-top { padding-top:8px; gap:8px }
     & .lib-search { flex:1 }

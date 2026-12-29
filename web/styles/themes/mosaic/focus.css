@@ -1,6 +1,4 @@
-/* Фокус — Мозаика (mos-*) и Контур (knt-*) */
-
-#desktop :is(.mos-focus, .knt-focus) {
+#desktop .mos-focus {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -12,12 +10,8 @@
   box-sizing: border-box;
   font-family: var(--user-font);
 }
-#desktop :is(.mos-focus, .knt-focus) * { box-sizing: border-box; }
-#desktop :is(.mos-focus, .knt-focus) button { cursor: pointer; }
-
-/* ==========================================================================
-   МОЗАИКА (mos-focus)
-   ========================================================================== */
+#desktop .mos-focus * { box-sizing: border-box; }
+#desktop .mos-focus button { cursor: pointer; }
 #desktop .mos-focus {
   --mode-bg: #245cce;
   background: var(--tile-surface);
@@ -27,7 +21,6 @@
 }
 #desktop .mos-focus.mode-long { --mode-bg: #7345bc; }
 #desktop .mos-focus.mode-break { --mode-bg: #007369; }
-
 #desktop .mos-focus-pivots {
   display: flex;
   align-items: center;
@@ -56,7 +49,6 @@
   font-weight: 700;
   box-shadow: inset 0 -3px var(--tile-action);
 }
-
 #desktop .mos-focus-stage {
   display: flex;
   flex-direction: column;
@@ -132,7 +124,6 @@
   height: 10px;
   background: linear-gradient(to right, #fff var(--elapsed, 0%), rgba(255, 255, 255, 0.22) 0);
 }
-
 #desktop .mos-focus-actions {
   display: grid;
   grid-template-columns: 1fr 1.6fr 1fr;
@@ -164,7 +155,6 @@
   background: var(--tile-action);
   filter: brightness(1.08);
 }
-
 #desktop .mos-focus-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -196,221 +186,16 @@
   outline: 2px solid var(--tile-focus);
   outline-offset: -2px;
 }
-
-/* ==========================================================================
-   КОНТУР (knt-focus)
-   ========================================================================== */
-#desktop .knt-focus {
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  padding: 16px 20px 18px;
-  gap: 14px;
-  align-items: center;
+@container app-window (width < 480px){
+#desktop .mos-focus { padding: 12px; gap: 10px; }
+#desktop .mos-focus-actions { grid-template-columns: 1fr 1fr; }
+#desktop .mos-focus-go { grid-column: 1 / -1; order: -1; }
 }
-#desktop .knt-focus-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 580px;
-  flex: none;
+@container app-window (width < 360px){
+#desktop .mos-focus-stats { grid-template-columns: 1fr; }
+#desktop .mos-focus-pivots button { font-size: 14px; }
+#desktop .mos-focus-clock { font-size: 54px; }
 }
-#desktop .knt-focus-head h1 {
-  margin: 0;
-  font: 500 clamp(20px, 3.2cqw, 26px)/1.2 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-  text-align: center;
-}
-#desktop .knt-focus-seg {
-  display: inline-flex;
-  align-items: stretch;
-  max-width: 100%;
-  border: 1px solid var(--md-sys-color-outline);
-  border-radius: 100px;
-  overflow: hidden;
-}
-#desktop .knt-focus-seg button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 8px 16px;
-  border: 0;
-  background: transparent;
-  color: var(--md-sys-color-on-surface);
-  font: 500 13px/1.15 var(--user-font);
-  text-align: left;
-  white-space: nowrap;
-}
-#desktop .knt-focus-seg button + button { border-left: 1px solid var(--md-sys-color-outline); }
-#desktop .knt-focus-seg button .icon { width: 17px; height: 17px; flex: none; }
-#desktop .knt-focus-seg button small { display: block; font: 400 11px/1.1 var(--user-font); opacity: 0.78; }
-#desktop .knt-focus-seg button.selected {
-  background: var(--md-selected);
-  color: var(--md-selected-text);
-}
-
-#desktop .knt-focus-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  width: 100%;
-  max-width: 520px;
-  padding: 24px 20px;
-  border-radius: 28px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  flex: 1;
-  min-height: 0;
-}
-#desktop .knt-focus-dial {
-  position: relative;
-  width: min(260px, 68cqw, 46cqh);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-}
-#desktop .knt-focus-dial svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-#desktop .knt-focus-dial circle {
-  fill: none;
-  stroke-width: 12;
-}
-#desktop .knt-focus-dial .track {
-  stroke: var(--md-sys-color-surface-container-highest);
-}
-#desktop .knt-focus-dial .bar {
-  stroke: var(--md-sys-color-primary);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-}
-#desktop .knt-focus.mode-long .knt-focus-dial .bar {
-  stroke: var(--md-sys-color-tertiary, var(--md-sys-color-primary));
-}
-#desktop .knt-focus.mode-break .knt-focus-dial .bar {
-  stroke: var(--md-sys-color-secondary, #00695e);
-}
-#desktop .knt-dial-center {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-  padding: 0 22px;
-}
-#desktop .knt-dial-center [data-focus-clock] {
-  font: 500 clamp(38px, 11cqw, 56px)/1 var(--user-font);
-  letter-spacing: -0.03em;
-  color: var(--md-sys-color-on-surface);
-  font-variant-numeric: tabular-nums;
-}
-#desktop .knt-dial-center small {
-  font: 400 12px/1.25 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant);
-  max-width: 18ch;
-}
-
-#desktop .knt-focus-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex: none;
-}
-#desktop .knt-focus-circle {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
-}
-#desktop .knt-focus-circle .icon { width: 21px; height: 21px; }
-#desktop .knt-focus-circle:hover { background: var(--md-selected); color: var(--md-selected-text); }
-#desktop .knt-focus-go {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 52px;
-  min-width: 148px;
-  padding: 0 26px;
-  border: 0;
-  border-radius: 100px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font: 500 15px/1 var(--user-font);
-  box-shadow: var(--md-elevation);
-}
-#desktop .knt-focus.running .knt-focus-go {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-#desktop .knt-focus-go .icon { width: 20px; height: 20px; }
-
-#desktop .knt-focus-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 520px;
-  flex: none;
-}
-#desktop .knt-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 12px 10px;
-  border-radius: 20px;
-  background: var(--md-sys-color-surface-container);
-  text-align: center;
-}
-#desktop .knt-stat b {
-  font: 500 clamp(20px, 3.2cqw, 26px)/1.1 var(--user-font);
-  color: var(--md-sys-color-on-surface);
-  font-variant-numeric: tabular-nums;
-}
-#desktop .knt-stat small {
-  font: 400 12px/1.2 var(--user-font);
-  color: var(--md-sys-color-on-surface-variant);
-}
-#desktop .knt-focus button:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -2px;
-}
-
-/* ---------- Адаптив ---------- */
-@container app-window (width < 480px) {
-  #desktop :is(.mos-focus, .knt-focus) { padding: 12px; gap: 10px; }
-  #desktop .mos-focus-actions { grid-template-columns: 1fr 1fr; }
-  #desktop .mos-focus-go { grid-column: 1 / -1; order: -1; }
-  #desktop .knt-focus-seg button { padding: 7px 10px; font-size: 12px; }
-  #desktop .knt-focus-seg button .icon { display: none; }
-  #desktop .knt-focus-card { padding: 16px 12px; border-radius: 22px; }
-  #desktop .knt-focus-go { min-width: 124px; padding: 0 18px; }
-}
-@container app-window (width < 360px) {
-  #desktop :is(.mos-focus-stats, .knt-focus-stats) { grid-template-columns: 1fr; }
-  #desktop .mos-focus-pivots button { font-size: 14px; }
-  #desktop .mos-focus-clock { font-size: 54px; }
-}
-#desktop .window[data-vspan="xs"] :is(.mos-focus-stats, .knt-focus-stats, .mos-focus-kicker, .knt-focus-head h1) { display: none; }
+#desktop .window[data-vspan="xs"] :is(.mos-focus-stats, .mos-focus-kicker) { display: none; }
 #desktop .window[data-vspan="xs"] .mos-focus-tile { padding: 14px 12px 22px; }
 #desktop .window[data-vspan="xs"] .mos-focus-clock { font-size: 46px; }
-#desktop .window[data-vspan="xs"] .knt-focus-card { flex-direction: row; padding: 10px 14px; }
-#desktop .window[data-vspan="xs"] .knt-focus-dial { width: 120px; }
-#desktop .window[data-vspan="xs"] .knt-dial-center [data-focus-clock] { font-size: 26px; }
-#desktop .window[data-vspan="xs"] .knt-dial-center small { display: none; }

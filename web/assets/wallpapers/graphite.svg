@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="iso" width="96" height="96" patternUnits="userSpaceOnUse">
+      <path d="M0 48L48 0L96 48L48 96Z" fill="none" stroke="#FAFAFA" stroke-opacity="0.045" stroke-width="1"/>
+      <path d="M48 0V96M0 48H96" fill="none" stroke="#FAFAFA" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="#111111"/>
+  <rect width="1920" height="1080" fill="url(#iso)"/>
+  <!-- Calm precision graphite blocks -->
+  <rect x="96" y="96" width="1728" height="888" fill="none" stroke="#FAFAFA" stroke-opacity="0.08" stroke-width="2"/>
+  <rect x="96" y="96" width="8" height="160" fill="#EF4444"/>
+  <rect x="1816" y="824" width="8" height="160" fill="#FAFAFA" fill-opacity="0.7"/>
+  <!-- Minimal horizon rule -->
+  <line x1="96" y1="540" x2="1824" y2="540" stroke="#FAFAFA" stroke-opacity="0.06" stroke-width="1.5"/>
+  <rect x="912" y="536" width="96" height="8" fill="#EF4444"/>
+</svg>

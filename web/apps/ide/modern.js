@@ -1,5 +1,4 @@
-// KarrentaOS 6.0 — Интерфейсы приложения «Студия кода» (IDE) для всех трёх оболочек:
-// Мозаика (mos-ide), Контур (knt-ide) и AstraSky (air-ide).
+// KarrentaOS 7.0 — Интерфейс приложения «Студия кода» (IDE) в Мозаике 7.0 (mos-ide).
 import { esc, icon } from '../../ui/icons.js';
 import {
   countLines,
@@ -274,11 +273,7 @@ function renderIdeShell(shellClass, state) {
   </div>`;
 }
 
-export function renderIdeModern(design, state = {}) {
-  const cls = design === 'material' ? 'knt-ide' : 'mos-ide';
-  return renderIdeShell(cls, state);
+export function renderIdeModern(_design, state = {}) {
+  return renderIdeShell('mos-ide', state);
 }
-
-export function renderIdeAstra(state = {}) {
-  return renderIdeShell('air-ide', state);
-}
+export const renderIdeAstra = (state = {}) => renderIdeShell('mos-ide', state);

@@ -89,16 +89,10 @@ test('routing helpers classify URLs, build/parse search URLs, build proxy URLs, 
   assert.ok(longLabel.endsWith('…'));
 });
 
-for (const design of ['mosaic', 'material']) {
+for (const design of ['mosaic']) {
   test(`renderBrowserModern (${design}): start page renders with quick dial and embedded engine footer`, () => {
     const html = renderBrowserModern(design, makeApi(design), makeBrowser({ url: 'karrenta://start' }));
-    if (design === 'material') {
-      assert.ok(html.includes('knt-br-wordmark'));
-      assert.ok(html.includes('knt-br-shortcuts'));
-      assert.ok(html.includes('knt-br-chrome'));
-    } else {
-      assert.ok(html.includes('За следующей идеей.'));
-    }
+    assert.ok(html.includes('За следующей идеей.'));
     assert.ok(html.includes('https://ru.wikipedia.org'));
     assert.ok(html.includes('https://github.com'));
     assert.ok(html.includes('karrenta://fonts'));
@@ -227,13 +221,13 @@ for (const design of ['mosaic', 'material']) {
   });
 }
 
-test('renderBrowserView (astrasky): renders embedded iframe and search results safely', () => {
-  const api = makeApi('astrasky');
+test('renderBrowserView (mosaic 7.0): renders embedded iframe and search results safely', () => {
+  const api = makeApi('mosaic');
   const frameHtml = renderBrowserView(
     api,
     makeBrowser(
       { url: 'https://example.com/', loading: false },
-      { engineStatus: { checked: true, available: true, token: 'xyz', version: '6.0' } },
+      { engineStatus: { checked: true, available: true, token: 'xyz', version: '7.0' } },
     ),
   );
   assert.ok(frameHtml.includes('browser-layout'));
@@ -248,7 +242,7 @@ test('renderBrowserView (astrasky): renders embedded iframe and search results s
     makeBrowser(
       { url: searchUrl(q, 'wikipedia') },
       {
-        engineStatus: { checked: true, available: true, token: 'xyz', version: '6.0' },
+        engineStatus: { checked: true, available: true, token: 'xyz', version: '7.0' },
         searchCache: {
           'wikipedia:rust': {
             loading: false,
@@ -262,24 +256,22 @@ test('renderBrowserView (astrasky): renders embedded iframe and search results s
       },
     ),
   );
-  assert.ok(searchHtml.includes('browser-search-results'));
+  assert.ok(searchHtml.includes('mos-br-search-results'));
   assert.ok(searchHtml.includes('https://ru.wikipedia.org/wiki/Rust'));
   assert.ok(searchHtml.includes('Язык программирования'));
 });
 
-test('karrenta://fonts resolves and renders embedded VoiceBox font showcase across all designs', () => {
+test('karrenta://fonts resolves and renders embedded Karrenta Type 7.0 showcase', () => {
   assert.equal(resolveAddress('karrenta://fonts'), 'karrenta://fonts');
   assert.equal(isLikelyUrl('karrenta://fonts'), true);
-  assert.equal(siteLabel('karrenta://fonts'), 'Шрифты 6.3');
+  assert.equal(siteLabel('karrenta://fonts'), 'Шрифты 7.0');
   assert.equal(isLikelyUrl('karrenta://whats-new'), false);
 
-  for (const design of ['mosaic', 'material', 'astrasky']) {
-    const html = renderBrowserView(
-      makeApi(design),
-      makeBrowser({ url: 'karrenta://fonts' }),
-    );
-    assert.ok(html.includes('is-frame'), `${design}: full-bleed frame class`);
-    assert.ok(html.includes('./fonts.html?'), `${design}: points to fonts.html`);
-    assert.ok(html.includes('embedded=1'), `${design}: passes embedded=1`);
-  }
+  const html = renderBrowserView(
+    makeApi('mosaic'),
+    makeBrowser({ url: 'karrenta://fonts' }),
+  );
+  assert.ok(html.includes('is-frame'), 'full-bleed frame class');
+  assert.ok(html.includes('./fonts.html?'), 'points to fonts.html');
+  assert.ok(html.includes('embedded=1'), 'passes embedded=1');
 });

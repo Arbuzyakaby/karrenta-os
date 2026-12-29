@@ -28,10 +28,9 @@ const scheduleDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(
 
 export function renderPaint() {
   ensureDoc();
-  const design = api.state.settings.design;
   const pictures = P.dialog === 'open' ? images() : [];
-  if (!doc || design === 'astrasky' || !design) return renderAlbum(P, doc, pictures);
-  return renderStudio(P, doc, pictures, design);
+  if (!doc) return renderAlbum(P, doc, pictures);
+  return renderStudio(P, doc, pictures, 'mosaic');
 }
 // Открыть картинку из Галереи (или из Проводника) — новым рисунком или слоем.
 export function launchPaint(params = {}) { if (params.fileId) { if (doc) setTimeout(() => openFile(params.fileId, false), 0); else P.pendingFile = params.fileId; } }

@@ -13,7 +13,7 @@ const MAX_LINES = 160;
 const MIN_FONT = 11;
 const MAX_FONT = 18;
 const DEFAULT_FONT = 13;
-const VALID_DESIGNS = new Set(['mosaic', 'material', 'astrasky']);
+const VALID_LANGS = new Set(['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old']);
 const bootedAt = Date.now();
 
 function nowStamp() {
@@ -180,23 +180,19 @@ function renderAstroTerminal(s, cwdPath) {
 export function renderTerminal() {
   const s = ensureTerminalState();
   const cwdPath = shortCwd(terminalCwd());
-  const design = api?.state?.settings?.design;
-  if (['mosaic', 'material'].includes(design)) {
-    return renderTerminalModern(design, {
-      lines: s.lines,
-      cwdPath,
-      tabs: s.tabs.map((t, i) => ({ index: i, title: tabTitle(t), cwd: shortCwd(t.cwd), active: i === s.active })),
-      active: s.active,
-      fontSize: s.fontSize,
-      scheme: s.scheme,
-      schemeLabel: SCHEME_LABELS[s.scheme] || 'Ночь',
-      searchOpen: s.searchOpen,
-      searchQuery: s.searchQuery,
-      suggestions: s.suggestions,
-      lastExit: s.lastExit,
-    });
-  }
-  return renderAstroTerminal(s, cwdPath);
+  return renderTerminalModern('mosaic', {
+    lines: s.lines,
+    cwdPath,
+    tabs: s.tabs.map((t, i) => ({ index: i, title: tabTitle(t), cwd: shortCwd(t.cwd), active: i === s.active })),
+    active: s.active,
+    fontSize: s.fontSize,
+    scheme: s.scheme,
+    schemeLabel: SCHEME_LABELS[s.scheme] || 'Ночь',
+    searchOpen: s.searchOpen,
+    searchQuery: s.searchQuery,
+    suggestions: s.suggestions,
+    lastExit: s.lastExit,
+  });
 }
 
 async function runSandboxTask(code, workerSource, timeoutMs) {
@@ -265,17 +261,6 @@ function buildHostHooks(s) {
       api.applySettings();
       return 'Оформление изменено: ' + api.state.settings.theme;
     },
-    design: args => {
-      const cur = api.state.settings.design || 'astrasky';
-      if (!args[0]) return `Текущее оформление: ${cur}\nДоступно: mosaic, material, astrasky`;
-      const next = args[0].toLowerCase();
-      if (!VALID_DESIGNS.has(next)) throw new Error('Неизвестное оформление. Используйте: mosaic, material, astrasky');
-      api.state.settings.design = next;
-      api.persist();
-      api.applySettings();
-      api.refresh?.();
-      return 'Оформление переключено: ' + next;
-    },
     date: () => new Date().toLocaleString('ru-RU', { timeZone: api.state.settings.clockZone || 'Europe/Minsk' }),
     whoami: () => `${api.state.settings.name || 'Гость'} (guest)`,
     uptime: () => {
@@ -295,7 +280,7 @@ function buildHostHooks(s) {
       return formatNeofetch({
         label: release.label,
         codename: release.codename,
-        design: api.state.settings.design || 'astrasky',
+        design: 'mosaic',
         filesCount: activeFiles().length,
         cwdPath: shortCwd(s.cwd),
         os: snap?.server?.os || 'KarrentaOS Web',
@@ -348,8 +333,8 @@ export function terminalRun(command) {
   const cmdLine = { text: api.fs.path(s.cwd) + ' ❯ ' + raw, kind: 'command', ts: nowStamp(), exitCode: 0 };
   s.lines.push(cmdLine);
 
-  const result = raw === 'anniversary' ? (api.open('museum',{page:'home'}),{output:'KarrentaOS 6.2 · International',exitCode:0})
-    : raw === 'kos --history' ? {output:api.edition.history(),exitCode:0}
+  const result = raw === 'kos --history'
+    ? { output: release.history.map(r => `${r.date}  ${r.version}  ${r.changes[0].slice(0, 100)}`).join('\n'), exitCode: 0 }
     : executePipeline(api.fs, s, raw, buildHostHooks(s));
   cmdLine.exitCode = result.exitCode;
 

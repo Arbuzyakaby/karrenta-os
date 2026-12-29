@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   SUPPORTED_LANGS,
+  loadAllLangs,
   setLang,
   getLang,
   localeTag,
@@ -21,14 +22,19 @@ import {
 
 import * as packEn from '../web/core/i18n/en.js';
 import * as packBe from '../web/core/i18n/be.js';
+import * as packBeLatn from '../web/core/i18n/be-latn.js';
 import * as packUk from '../web/core/i18n/uk.js';
 import * as packEs from '../web/core/i18n/es.js';
 import * as packTt from '../web/core/i18n/tt.js';
 import * as packPl from '../web/core/i18n/pl.js';
+import * as packLa from '../web/core/i18n/la.js';
+import * as packRuOld from '../web/core/i18n/ru-old.js';
 import { applyAppearance } from '../web/ui/customization.js';
 
+await loadAllLangs();
+
 test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
-  assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'uk', 'es', 'tt', 'pl']);
+  assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old']);
 
   assert.equal(setLang('unknown'), 'ru');
   assert.equal(getLang(), 'ru');
@@ -41,13 +47,16 @@ test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
   assert.equal(localeTag('ru'), 'ru-RU');
   assert.equal(localeTag('en'), 'en-US');
   assert.equal(localeTag('be'), 'be-BY');
+  assert.equal(localeTag('be-latn'), 'be-Latn-BY');
   assert.equal(localeTag('uk'), 'uk-UA');
   assert.equal(localeTag('es'), 'es-ES');
   assert.equal(localeTag('tt'), 'tt-RU');
   assert.equal(localeTag('pl'), 'pl-PL');
+  assert.equal(localeTag('la'), 'la');
+  assert.equal(localeTag('ru-old'), 'ru-RU');
   assert.equal(t('Привет', 'Hello'), 'Hello');
 
-  for (const lang of ['be', 'uk', 'es', 'tt', 'pl']) {
+  for (const lang of ['be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old']) {
     assert.equal(setLang(lang), lang);
     assert.equal(getLang(), lang);
   }
@@ -185,8 +194,8 @@ test('translateText applies dynamic regex patterns accurately', () => {
   assert.equal(translateText('120 строк'), '120 lines');
   assert.equal(translateText('42 слов'), '42 words');
   assert.equal(translateText('Браузер · 6.0'), 'Browser · 6.0');
-  assert.equal(translateText('KarrentaOS 6.0 · Мозаика'), 'KarrentaOS 6.0 · Mosaic');
-  assert.equal(translateText('KarrentaOS 6.0 · Контур'), 'KarrentaOS 6.0 · Kontur');
+  assert.equal(translateText('KarrentaOS 7.0 · Мозаика 7.0'), 'KarrentaOS 7.0 · Mosaic 7.0');
+  assert.equal(translateText('KarrentaOS 7.0 · Мозаика'), 'KarrentaOS 7.0 · Mosaic');
   assert.equal(translateText('12 яд.'), '12 cores');
   assert.equal(translateText('6 ядер · 12 потоков'), '6 cores · 12 threads');
   assert.equal(translateText('Поток 1'), 'Thread 1');
@@ -261,43 +270,38 @@ test('translateTree respects skip tags/classes and translates text + safe attrs 
   setLang('ru');
 });
 
-test('brandLogo, brandWordmark, BRAND_MARK_PATH, and favicon.svg emit valid Prism-K SVGs', () => {
+test('brandLogo, brandWordmark, BRAND_MARK_PATH, and favicon.svg emit valid Mosaic 7.0 SVGs', () => {
   assert.equal(typeof BRAND_MARK_PATH, 'string');
-  assert.ok(BRAND_MARK_PATH.startsWith('M') && BRAND_MARK_PATH.length > 80);
+  assert.ok(BRAND_MARK_PATH.startsWith('M') && BRAND_MARK_PATH.length > 40);
 
   const c1 = brandLogo(32, 'color');
   const c2 = brandLogo(48, 'color');
   assert.match(c1, /^<svg class="karrenta-logo karrenta-logo-color" width="32" height="32" viewBox="0 0 64 64"/);
   assert.match(c2, /^<svg class="karrenta-logo karrenta-logo-color" width="48" height="48" viewBox="0 0 64 64"/);
-  assert.ok(c1.includes('#2563eb') && c1.includes('#4f46e5') && c1.includes('#06b6d4'));
+  assert.ok(c1.includes('#0A0A0A') && c1.includes('#EF4444'));
   assert.ok(c1.includes('</svg>'));
-
-  const id1 = c1.match(/linearGradient id="([^"]+)"/)?.[1];
-  const id2 = c2.match(/linearGradient id="([^"]+)"/)?.[1];
-  assert.ok(id1 && id2 && id1 !== id2, 'color logos must have unique gradient IDs');
 
   const mono = brandLogo(24, 'mono');
   assert.match(mono, /^<svg class="karrenta-logo karrenta-logo-mono" width="24" height="24" viewBox="0 0 64 64"/);
   assert.ok(mono.includes('currentColor'));
-  assert.ok(!mono.includes('<linearGradient'));
 
   const wm = brandWordmark('hero-mark');
   assert.ok(wm.startsWith('<span class="karrenta-wordmark hero-mark">'));
   assert.ok(wm.includes('karrenta-logo-color'));
-  assert.ok(wm.includes('<span>Karrenta<b>OS</b></span></span>'));
+  assert.ok(wm.includes('<span>KARRENTA<b>OS</b></span></span>'));
 
   const favicon = fs.readFileSync(new URL('../web/favicon.svg', import.meta.url), 'utf8');
   assert.ok(favicon.includes('viewBox="0 0 64 64"'));
-  assert.ok(favicon.includes('#2563eb') && favicon.includes('#4f46e5') && favicon.includes('#06b6d4'));
+  assert.ok(favicon.includes('#0A0A0A') && favicon.includes('#EF4444'));
 });
 
-test('all 5 locale packs (en, be, uk, es, tt) have 100% exact & phrase key parity and valid placeholders', () => {
+test('all 9 locale packs (en, be, be-latn, uk, es, tt, pl, la, ru-old) have 100% exact & phrase key parity and valid placeholders', () => {
   const enExactKeys = Object.keys(packEn.exact);
   const enPhraseKeys = Object.keys(packEn.phrases);
-  assert.ok(enExactKeys.length >= 1700, `expected >= 1700 keys, got ${enExactKeys.length}`);
-  assert.ok(enPhraseKeys.length >= 150, `expected >= 150 phrase templates, got ${enPhraseKeys.length}`);
+  assert.ok(enExactKeys.length >= 1900, `expected >= 1900 keys, got ${enExactKeys.length}`);
+  assert.ok(enPhraseKeys.length >= 200, `expected >= 200 phrase templates, got ${enPhraseKeys.length}`);
 
-  for (const [code, pack] of [['be', packBe], ['uk', packUk], ['es', packEs], ['tt', packTt], ['pl', packPl]]) {
+  for (const [code, pack] of [['be', packBe], ['be-latn', packBeLatn], ['uk', packUk], ['es', packEs], ['tt', packTt], ['pl', packPl], ['la', packLa], ['ru-old', packRuOld]]) {
     assert.deepEqual(Object.keys(pack.exact).sort(), [...enExactKeys].sort(), `${code} exact key parity`);
     assert.deepEqual(Object.keys(pack.phrases).sort(), [...enPhraseKeys].sort(), `${code} phrase key parity`);
     for (const k of enExactKeys) {
@@ -358,14 +362,20 @@ test('translateText and lossless translateTree switch cleanly across ru, be, uk,
   setLang('ru');
 });
 
-test('extended Cyrillic & Latin-ext Roboto fonts and 3 custom KarrentaOS fonts are bundled and configured', () => {
-  for (const file of ['cyrillic-ext.woff2', 'cyrillic.woff2', 'latin-ext.woff2', 'latin.woff2']) {
-    const p = new URL(`../web/assets/roboto/${file}`, import.meta.url);
+test('4 custom KarrentaOS fonts (including Karrenta Radius) are bundled with zero Roboto', () => {
+  assert.equal(fs.existsSync(new URL('../web/assets/roboto', import.meta.url)), false, 'Roboto folder must be removed');
+  for (const file of [
+    'karrenta-sans-latin.woff2', 'karrenta-sans-cyrillic-ext.woff2',
+    'karrenta-radius-latin.woff2', 'karrenta-radius-cyrillic-ext.woff2',
+    'karrenta-display-latin.woff2', 'karrenta-display-cyrillic-ext.woff2',
+    'karrenta-mono-latin.woff2', 'karrenta-mono-cyrillic-ext.woff2',
+  ]) {
+    const p = new URL(`../web/assets/fonts/${file}`, import.meta.url);
     assert.ok(fs.existsSync(p) && fs.statSync(p).size > 10000, `missing or empty ${file}`);
   }
   const fontsCss = fs.readFileSync(new URL('../web/styles/base/fonts.css', import.meta.url), 'utf8');
-  assert.ok(fontsCss.includes('cyrillic-ext.woff2') && fontsCss.includes('latin-ext.woff2'));
-  assert.ok(fontsCss.includes('karrenta-sans-latin.woff2') && fontsCss.includes('karrenta-display-latin.woff2') && fontsCss.includes('karrenta-mono-latin.woff2'));
+  assert.ok(!/roboto/i.test(fontsCss), 'fonts.css must not reference Roboto');
+  assert.ok(fontsCss.includes('karrenta-sans-latin.woff2') && fontsCss.includes('karrenta-radius-latin.woff2') && fontsCss.includes('karrenta-display-latin.woff2') && fontsCss.includes('karrenta-mono-latin.woff2'));
 
   const styleMap = new Map();
   const fakeRoot = {
@@ -374,9 +384,11 @@ test('extended Cyrillic & Latin-ext Roboto fonts and 3 custom KarrentaOS fonts a
     classList: { toggle() {} },
     offsetWidth: 0,
   };
-  applyAppearance(fakeRoot, { language: 'tt', font: 'karrenta-sans', design: 'astrasky' });
-  assert.ok(styleMap.get('--user-font').includes('Karrenta Sans'), 'Custom Karrenta Sans supports Tatar and Polish natively');
-  applyAppearance(fakeRoot, { language: 'pl', font: 'karrenta-display', design: 'mosaic' });
+  applyAppearance(fakeRoot, { language: 'be-latn', font: 'karrenta-radius' });
+  assert.ok(styleMap.get('--user-font').includes('Karrenta Radius'), 'Karrenta Radius applies cleanly');
+  applyAppearance(fakeRoot, { language: 'ru-old', font: 'karrenta-sans' });
+  assert.ok(styleMap.get('--user-font').includes('Karrenta Sans'));
+  applyAppearance(fakeRoot, { language: 'la', font: 'karrenta-display' });
   assert.ok(styleMap.get('--user-font').includes('Karrenta Display'));
 });
 

@@ -220,8 +220,7 @@ test('SSR render for mosaic, material, and astrasky escapes XSS and exposes requ
 
   for (const [label, html, expectedCls] of [
     ['mosaic', renderIdeModern('mosaic', state), 'mos-ide'],
-    ['material', renderIdeModern('material', state), 'knt-ide'],
-    ['astrasky', renderIdeAstra(state), 'air-ide'],
+    ['compat', renderIdeAstra(state), 'mos-ide'],
   ]) {
     assert.ok(html.includes(expectedCls), `${label}: root class`);
     assert.ok(html.includes('data-field="ide-editor"'), `${label}: editor textarea`);

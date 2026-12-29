@@ -229,9 +229,7 @@ function converter(c) {
 }
 export function renderCalculator() {
   const c = state(), mode = c.mode;
-  const design = api?.state?.settings?.design;
-  if (['mosaic', 'material'].includes(design)) {
-    return renderCalculatorModern(design, {
+  return renderCalculatorModern('mosaic', {
       c,
       modes: MODES,
       bases: BASES,
@@ -253,14 +251,6 @@ export function renderCalculator() {
       pretty,
       prettyProg,
     });
-  }
-  if (mode === 'convert') return `<div class="air-calc mode-convert">${head(c)}${converter(c)}</div>`;
-  const pad = mode === 'programmer' ? bases(c) + keys(PROG, c, 'prog', 5) : `${memory(c)}${mode === 'science' ? keys(SCIENCE, c, 'sci', 5) : ''}${keys(BASIC, c, 'basic', 4)}`;
-  return `<div class="air-calc mode-${mode}">
-    ${head(c)}
-    <div class="air-calc-body"><div class="air-calc-main">${screen(c)}${pad}</div>
-    <aside class="air-calc-side"><header><b>Журнал</b><small>${(c.tape || []).filter(t => (t.mode === 'programmer') === (c.mode === 'programmer')).length || 'пусто'}</small></header>${tapeList(c, 'air-calc-history')}</aside></div>
-  </div>`;
 }
 
 // ---------- Ввод ----------

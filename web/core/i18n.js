@@ -1,40 +1,84 @@
-// KarrentaOS 6.3 — Localization engine (RU / EN / BE / UK / ES / TT / PL)
-// with exact dictionaries, parameterized dynamic regex patterns, lossless multi-language
-// DOM tree translation, and MutationObserver wiring.
+// KarrentaOS 7.0 — Localization engine (10 languages: RU / EN / BE / BE-LATN / UK / ES / TT / PL / LA / RU-OLD)
+// Lazy-loaded locale packs, parameterized dynamic regex patterns, lossless multi-language
+// DOM tree translation, and MutationObserver suppression during full-tree passes.
 
-import * as packEn from './i18n/en.js';
-import * as packBe from './i18n/be.js';
-import * as packUk from './i18n/uk.js';
-import * as packEs from './i18n/es.js';
-import * as packTt from './i18n/tt.js';
-import * as packPl from './i18n/pl.js';
-
-export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'uk', 'es', 'tt', 'pl'];
+export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old'];
 
 export const LANG_META = Object.freeze({
   ru: { name: 'Русский', short: 'RU', locale: 'ru-RU' },
   en: { name: 'English', short: 'EN', locale: 'en-US' },
   be: { name: 'Беларуская', short: 'BE', locale: 'be-BY' },
+  'be-latn': { name: 'Biełaruskaja (Łacinka)', short: 'ŁA', locale: 'be-Latn-BY' },
   uk: { name: 'Українська', short: 'UK', locale: 'uk-UA' },
   es: { name: 'Español', short: 'ES', locale: 'es-ES' },
   tt: { name: 'Татарча', short: 'TT', locale: 'tt-RU' },
   pl: { name: 'Polski', short: 'PL', locale: 'pl-PL' },
+  la: { name: 'Latina', short: 'LA', locale: 'la' },
+  'ru-old': { name: 'Русскій (дореф.)', short: 'ЯТЬ', locale: 'ru-RU' },
 });
 
-const PACKS = {
-  en: packEn,
-  be: packBe,
-  uk: packUk,
-  es: packEs,
-  tt: packTt,
-  pl: packPl,
+const PACK_LOADERS = {
+  en: () => import('./i18n/en.js'),
+  be: () => import('./i18n/be.js'),
+  'be-latn': () => import('./i18n/be-latn.js'),
+  uk: () => import('./i18n/uk.js'),
+  es: () => import('./i18n/es.js'),
+  tt: () => import('./i18n/tt.js'),
+  pl: () => import('./i18n/pl.js'),
+  la: () => import('./i18n/la.js'),
+  'ru-old': () => import('./i18n/ru-old.js'),
 };
+
+const PACKS = Object.create(null);
+const PENDING_LOADS = new Map();
 
 let currentLang = 'ru';
 let hasTranslatedDom = false;
 
+export function registerLangPack(lang, pack) {
+  if (lang && pack) PACKS[lang] = pack;
+}
+
+export function isLangLoaded(lang = getLang()) {
+  return lang === 'ru' || Boolean(PACKS[lang]);
+}
+
+export async function ensureLangLoaded(lang = getLang()) {
+  const resolved = SUPPORTED_LANGS.includes(lang) ? lang : 'ru';
+  if (resolved === 'ru') return null;
+  if (PACKS[resolved]) return PACKS[resolved];
+  if (PENDING_LOADS.has(resolved)) return PENDING_LOADS.get(resolved);
+  const loader = PACK_LOADERS[resolved];
+  if (!loader) return null;
+  const p = loader()
+    .then(mod => {
+      PACKS[resolved] = mod;
+      PENDING_LOADS.delete(resolved);
+      return mod;
+    })
+    .catch(err => {
+      PENDING_LOADS.delete(resolved);
+      throw err;
+    });
+  PENDING_LOADS.set(resolved, p);
+  return p;
+}
+
+export async function loadAllLangs() {
+  await Promise.all(Object.keys(PACK_LOADERS).map(l => ensureLangLoaded(l)));
+  return PACKS;
+}
+
 export function setLang(lang) {
   currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'ru';
+  if (currentLang !== 'ru' && !PACKS[currentLang]) {
+    const target = currentLang;
+    ensureLangLoaded(target).then(() => {
+      if (currentLang === target && typeof document === 'object' && document.body) {
+        translateTree(document.body);
+      }
+    }).catch(() => {});
+  }
   return currentLang;
 }
 
@@ -46,7 +90,7 @@ export function localeTag(lang = getLang()) {
   return LANG_META[lang]?.locale || 'ru-RU';
 }
 
-// Built-in calendar data for locales absent from Chromium/Edge ICU (be-BY, tt-RU).
+// Built-in calendar data for locales absent from or non-standard in Chromium/Edge ICU.
 const BUILTIN_CALENDAR = Object.freeze({
   be: Object.freeze({
     monthsNom: ['студзень', 'люты', 'сакавік', 'красавік', 'май', 'чэрвень', 'ліпень', 'жнівень', 'верасень', 'кастрычнік', 'лістапад', 'снежань'],
@@ -56,6 +100,14 @@ const BUILTIN_CALENDAR = Object.freeze({
     weekdaysShort: ['нд', 'пн', 'аў', 'ср', 'чц', 'пт', 'сб'],
     weekdaysNarrow: ['Н', 'П', 'А', 'С', 'Ч', 'П', 'С'],
   }),
+  'be-latn': Object.freeze({
+    monthsNom: ['studzień', 'luty', 'sakavik', 'krasavik', 'maj', 'červień', 'lipień', 'žnivień', 'vierasień', 'kastryčnik', 'listapad', 'sniežań'],
+    monthsGen: ['studzienia', 'lutaha', 'sakavika', 'krasavika', 'maja', 'červienia', 'lipienia', 'žniŭnia', 'vierasnia', 'kastryčnika', 'listapada', 'sniežnia'],
+    monthsShort: ['studz', 'lut', 'sak', 'kras', 'maj', 'červ', 'lip', 'žn', 'vier', 'kast', 'list', 'sniež'],
+    weekdaysLong: ['niadziela', 'paniadziełak', 'aŭtorak', 'sierada', 'čacvier', 'piatnica', 'subota'],
+    weekdaysShort: ['nd', 'pn', 'aŭ', 'sr', 'čc', 'pt', 'sb'],
+    weekdaysNarrow: ['N', 'P', 'A', 'S', 'Č', 'P', 'S'],
+  }),
   tt: Object.freeze({
     monthsNom: ['гыйнвар', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
     monthsGen: ['гыйнвар', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
@@ -63,6 +115,22 @@ const BUILTIN_CALENDAR = Object.freeze({
     weekdaysLong: ['якшәмбе', 'дүшәмбе', 'сишәмбе', 'чәршәмбе', 'пәнҗешәмбе', 'җомга', 'шимбә'],
     weekdaysShort: ['яш', 'дш', 'сш', 'чш', 'пш', 'җм', 'шб'],
     weekdaysNarrow: ['Я', 'Д', 'С', 'Ч', 'П', 'Җ', 'Ш'],
+  }),
+  la: Object.freeze({
+    monthsNom: ['Ianuarius', 'Februarius', 'Martius', 'Aprilis', 'Maius', 'Iunius', 'Iulius', 'Augustus', 'September', 'October', 'November', 'December'],
+    monthsGen: ['Ianuarii', 'Februarii', 'Martii', 'Aprilis', 'Maii', 'Iunii', 'Iulii', 'Augusti', 'Septembris', 'Octobris', 'Novembris', 'Decembris'],
+    monthsShort: ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    weekdaysLong: ['dies Solis', 'dies Lunae', 'dies Martis', 'dies Mercurii', 'dies Iovis', 'dies Veneris', 'dies Saturni'],
+    weekdaysShort: ['Sol', 'Lun', 'Mar', 'Mer', 'Iov', 'Ven', 'Sat'],
+    weekdaysNarrow: ['S', 'L', 'M', 'M', 'I', 'V', 'S'],
+  }),
+  'ru-old': Object.freeze({
+    monthsNom: ['январь', 'февраль', 'мартъ', 'апрѣль', 'май', 'іюнь', 'іюль', 'августъ', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+    monthsGen: ['января', 'февраля', 'марта', 'апрѣля', 'мая', 'іюня', 'іюля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+    monthsShort: ['янв', 'фев', 'мар', 'апр', 'май', 'іюн', 'іюл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+    weekdaysLong: ['воскресенье', 'понедѣльникъ', 'вторникъ', 'среда', 'четвергъ', 'пятница', 'суббота'],
+    weekdaysShort: ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'],
+    weekdaysNarrow: ['В', 'П', 'В', 'С', 'Ч', 'П', 'С'],
   }),
 });
 
@@ -259,10 +327,10 @@ const DICT_PATTERNS = [
   [/^минут$/, (_m, _d, p) => p.minutes_word],
   [/^4 игры · сыграйте партию$/, (_m, _d, p) => p.four_games_play],
   [/^Rust IDE · (\d+) файлов$/, (m, _d, p) => fmt(p.rust_ide_files, m[1])],
-  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.kos_design_theme_mod, m[1], d[m[2]] || m[2], d[m[3]] || m[3], m[4])],
-  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)$/, (m, d, p) => fmt(p.kos_design_theme, m[1], d[m[2]] || m[2], d[m[3]] || m[3])],
-  [/^(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.design_theme_mod, d[m[1]] || m[1], d[m[2]] || m[2], m[3])],
-  [/^(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(светлая тема|тёмная тема)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.kos_design_theme_mod, m[1], d[m[2]] || m[2], d[m[3]] || m[3], m[4])],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)$/, (m, d, p) => fmt(p.kos_design_theme, m[1], d[m[2]] || m[2], d[m[3]] || m[3])],
+  [/^(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.design_theme_mod, d[m[1]] || m[1], d[m[2]] || m[2], m[3])],
+  [/^(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
   [/^Панель управления\s*·\s*KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.control_panel_kos, m[1])],
   [/^Выпуск от (.+?)\.\s*Все 18 приложений адаптированы под «Мозаику» и «Контур»\.$/, (m, _d, p) => fmt(p.release_from_18, m[1])],
   [/^Выпуск от (.+?)\s*·\s*три оформления, 18 приложений и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_3, m[1])],
@@ -304,8 +372,8 @@ const DICT_PATTERNS = [
   [/^(\d+)\s*строк$/, (m, _d, p) => fmt(p.n_lines, m[1])],
   [/^(\d+)\s*слов$/, (m, _d, p) => fmt(p.n_words, m[1])],
   [/^Браузер\s*·\s*(.+)$/, (m, _d, p) => fmt(p.browser_ver, m[1])],
-  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика|Контур|AstraSky|Heritage)$/, (m, d, p) => fmt(p.kos_design, m[1], d[m[2]] || m[2])],
-  [/^(Мозаика|Контур|AstraSky|Heritage)\s*·\s*(Светлая|Тёмная|Как в системе|По солнцу)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика 7\.0|Мозаика)$/, (m, d, p) => fmt(p.kos_design, m[1], d[m[2]] || m[2])],
+  [/^(Мозаика 7\.0|Мозаика)\s*·\s*(Светлая|Тёмная|Как в системе|По солнцу)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
   // Telemetry live patterns
   [/^(\d+(?:\.\d+)?)%\s*·\s*(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.$/, (m, _d, p) => fmt(p.cpu_pct_ct, m[1], m[2], m[3])],
   [/^(\d+(?:\.\d+)?)%\s*·\s*(\d+)\s*яд\.$/, (m, _d, p) => fmt(p.cpu_pct_c, m[1], m[2])],
@@ -491,16 +559,22 @@ export function translateText(text, lang = getLang()) {
 }
 
 // ——— Safe, lossless multi-language DOM translation ———
+const SKIP_TEXT_ONLY_SELECTOR = 'textarea, .note-body';
 const SKIP_TEXT_SELECTOR =
   'script, style, textarea, code, pre, [data-no-i18n], .terminal-output, .ide-code-layer, .ide-highlight, .note-body, .br-frame';
 const SKIP_ATTR_SELECTOR =
   'script, style, code, pre, [data-no-i18n], .terminal-output, .ide-code-layer, .ide-highlight, .br-frame';
 const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label'];
 const observers = new WeakMap();
+const activeObservers = new Set();
 const originalText = new WeakMap();
 const lastTranslatedText = new WeakMap();
 const originalAttrs = new WeakMap();
 const lastTranslatedAttrs = new WeakMap();
+
+function discardObserverRecords() {
+  for (const obs of activeObservers) obs.takeRecords();
+}
 
 function shouldSkipText(el) {
   if (!el || el.nodeType !== 1) return false;
@@ -516,8 +590,7 @@ function shouldSkipAttrs(el) {
   return false;
 }
 
-function translateElementAttrs(el, lang = getLang()) {
-  if (!el || el.nodeType !== 1 || shouldSkipAttrs(el)) return;
+function translateElementAttrsFast(el, lang = getLang()) {
   let origMap = originalAttrs.get(el);
   let lastMap = lastTranslatedAttrs.get(el);
   for (let i = 0; i < TRANSLATED_ATTRS.length; i++) {
@@ -545,9 +618,12 @@ function translateElementAttrs(el, lang = getLang()) {
   }
 }
 
-function translateTextNode(node, lang = getLang()) {
-  if (!node || node.nodeType !== 3) return;
-  if (shouldSkipText(node.parentElement)) return;
+function translateElementAttrs(el, lang = getLang()) {
+  if (!el || el.nodeType !== 1 || shouldSkipAttrs(el)) return;
+  translateElementAttrsFast(el, lang);
+}
+
+function translateTextNodeFast(node, lang = getLang()) {
   const val = node.nodeValue;
   if (!val || !val.trim()) return;
   let source;
@@ -562,20 +638,34 @@ function translateTextNode(node, lang = getLang()) {
   lastTranslatedText.set(node, next);
 }
 
+function translateTextNode(node, lang = getLang()) {
+  if (!node || node.nodeType !== 3) return;
+  if (shouldSkipText(node.parentElement)) return;
+  translateTextNodeFast(node, lang);
+}
+
 export function translateTree(root) {
   const lang = getLang();
   if (!root) return;
   if (lang === 'ru' && !hasTranslatedDom) return;
-  if (lang !== 'ru') hasTranslatedDom = true;
+  if (lang !== 'ru') {
+    if (!PACKS[lang]) return;
+    hasTranslatedDom = true;
+  }
 
   if (root.nodeType === 3) {
     translateTextNode(root, lang);
+    discardObserverRecords();
     return;
   }
   if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
   if (root.nodeType === 1) {
-    if (!shouldSkipAttrs(root)) translateElementAttrs(root, lang);
-    if (shouldSkipText(root)) return;
+    if (shouldSkipAttrs(root)) return;
+    translateElementAttrsFast(root, lang);
+    if (shouldSkipText(root)) {
+      discardObserverRecords();
+      return;
+    }
   }
 
   const doc = root.ownerDocument || (typeof document === 'object' ? document : null);
@@ -583,19 +673,24 @@ export function translateTree(root) {
     const walker = doc.createTreeWalker(root, 5 /* SHOW_ELEMENT | SHOW_TEXT */, {
       acceptNode(node) {
         if (node.nodeType === 1) {
-          if (shouldSkipAttrs(node) && shouldSkipText(node)) return 2 /* FILTER_REJECT */;
+          if (typeof node.matches === 'function' && node.matches(SKIP_ATTR_SELECTOR)) return 2 /* FILTER_REJECT */;
           return 1 /* FILTER_ACCEPT */;
         }
-        if (node.nodeType === 3 && shouldSkipText(node.parentElement)) return 2 /* FILTER_REJECT */;
-        return 1 /* FILTER_ACCEPT */;
+        if (node.nodeType === 3) {
+          const parent = node.parentElement;
+          if (parent && typeof parent.matches === 'function' && parent.matches(SKIP_TEXT_ONLY_SELECTOR)) return 2;
+          return 1;
+        }
+        return 1;
       },
     });
     let current = walker.nextNode();
     while (current) {
-      if (current.nodeType === 1) translateElementAttrs(current, lang);
-      else if (current.nodeType === 3) translateTextNode(current, lang);
+      if (current.nodeType === 1) translateElementAttrsFast(current, lang);
+      else if (current.nodeType === 3) translateTextNodeFast(current, lang);
       current = walker.nextNode();
     }
+    discardObserverRecords();
     return;
   }
 
@@ -603,6 +698,7 @@ export function translateTree(root) {
   const kids = root.childNodes;
   if (!kids) return;
   for (let i = 0; i < kids.length; i++) translateTree(kids[i]);
+  discardObserverRecords();
 }
 
 export function installDomI18n(root) {
@@ -617,7 +713,7 @@ export function installDomI18n(root) {
   const flush = () => {
     scheduled = false;
     const lang = getLang();
-    if (lang === 'ru') {
+    if (lang === 'ru' || !PACKS[lang]) {
       pendingNodes.clear();
       pendingAttrs.clear();
       return;
@@ -628,6 +724,7 @@ export function installDomI18n(root) {
     pendingNodes.clear();
     for (let i = 0; i < attrs.length; i++) translateElementAttrs(attrs[i], lang);
     for (let i = 0; i < nodes.length; i++) translateTree(nodes[i]);
+    observer.takeRecords();
   };
 
   const schedule = () => {
@@ -662,6 +759,7 @@ export function installDomI18n(root) {
   });
 
   observers.set(target, observer);
+  activeObservers.add(observer);
   if (getLang() !== 'ru') translateTree(target);
   return observer;
 }

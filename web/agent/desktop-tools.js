@@ -7,7 +7,7 @@ import { scheduleAdd, scheduleList, scheduleCancel } from './schedule.js';
 import { formatDateTimeLocale } from '../core/i18n.js';
 
 const text = (value, max) => String(value ?? '').slice(0, max);
-const SECTION_NAMES = { ...SECTIONS, appearance: SECTIONS.personalization, material: SECTIONS.sky };
+const SECTION_NAMES = { ...SECTIONS, appearance: SECTIONS.personalization, shellTheme: SECTIONS.mosaic };
 
 function windowOf(api, id) {
   const list = api.windowsInfo?.() || [];

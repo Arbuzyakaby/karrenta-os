@@ -7,10 +7,10 @@ const windowsName = release => { const build = Number(String(release || '').spli
 const driveIcon = d => d.kind === 'removable' ? 'usb' : d.kind === 'network' ? 'netdrive' : d.kind === 'optical' ? 'disc' : d.system ? 'sysdrive' : 'drive';
 const columns = list => { const shown = list.slice(0, 6); return [shown.filter((_, i) => i % 2 === 0), shown.filter((_, i) => i % 2 === 1)]; };
 
-export function renderWindowsModern(design, api, w, { local = true } = {}) {
-  const isMos = design === 'mosaic';
-  const p = isMos ? 'mos-brg' : 'knt-brg';
-  const rootCls = isMos ? 'mos-bridge' : 'knt-bridge';
+export function renderWindowsModern(_design, api, w, { local = true } = {}) {
+  const isMos = true;
+  const p = 'mos-brg';
+  const rootCls = 'mos-bridge';
 
   const devices = list => columns(list).flatMap((column, side) => column.map((d, k) => {
     const removable = d.kind === 'removable';

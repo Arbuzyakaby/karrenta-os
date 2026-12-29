@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <rect width="1920" height="1080" fill="#FAFAFA"/>
+  <!-- High-contrast razor diagonal split -->
+  <polygon points="1220,0 1920,0 1920,1080 680,1080" fill="#0A0A0A"/>
+  <polygon points="1150,0 1220,0 680,1080 610,1080" fill="#EF4444"/>
+  <!-- Parallel fine razor lines -->
+  <line x1="1118" y1="0" x2="578" y2="1080" stroke="#0A0A0A" stroke-width="3"/>
+  <line x1="1102" y1="0" x2="562" y2="1080" stroke="#0A0A0A" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Stepped monochrome bars on dark side -->
+  <rect x="1440" y="180" width="360" height="24" fill="#FAFAFA"/>
+  <rect x="1440" y="220" width="240" height="24" fill="#EF4444"/>
+  <rect x="1440" y="260" width="120" height="24" fill="#404040"/>
+  <!-- Counter-bars on light side -->
+  <rect x="120" y="820" width="260" height="18" fill="#0A0A0A"/>
+  <rect x="120" y="852" width="160" height="18" fill="#EF4444"/>
+</svg>

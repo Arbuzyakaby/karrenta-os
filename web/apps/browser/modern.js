@@ -5,7 +5,7 @@ import { release } from '../../core/release.js';
 const SPEED_DIAL = [
   { name: 'Википедия', sub: 'Энциклопедия', url: 'https://ru.wikipedia.org', glyph: 'globe', tone: 't0' },
   { name: 'GitHub', sub: 'Репозитории и код', url: 'https://github.com', glyph: 'terminal', tone: 't5' },
-  { name: 'Музей', sub: 'История KarrentaOS', url: 'karrenta://museum', glyph: 'spark', tone: 't4' },
+  { name: 'Шрифты 7.0', sub: 'Karrenta Type 7.0', url: 'karrenta://fonts', glyph: 'spark', tone: 't4' },
   { name: 'Руководство', sub: 'Справка KarrentaOS', url: 'karrenta://guide', glyph: 'note', tone: 't1' },
   { name: 'Закладки', sub: 'Сохранённые сайты', url: 'karrenta://bookmarks', glyph: 'star', tone: 't3' },
   { name: 'Загрузки', sub: 'Файлы KNFS', url: 'karrenta://downloads', glyph: 'download', tone: 't2' },
@@ -21,8 +21,7 @@ const GUIDE_ITEMS = [
 
 const NAV_ITEMS = [
   ['karrenta://start', 'Обзор', 'home'],
-  ['karrenta://museum', 'Музей', 'spark'],
-  ['karrenta://fonts', 'Шрифты 6.3', 'note'],
+  ['karrenta://fonts', 'Шрифты 7.0', 'note'],
   ['karrenta://bookmarks', 'Закладки', 'star'],
   ['karrenta://history', 'История', 'clock'],
   ['karrenta://downloads', 'Загрузки', 'download'],
@@ -101,14 +100,11 @@ function renderSearchPage(p, url, browser, engineStatus) {
     if (!safeResults.length) {
       body = `<div class="${p}-search-state"><h2>Ничего не найдено</h2><p>Попробуйте изменить запрос или переключить источник поиска.</p></div>`;
     } else {
-      body = `<div class="${p}-search-results">${safeResults.map((r, idx) => {
+      body = `<div class="${p}-search-results">${safeResults.map(r => {
         const domain = r.domain || siteLabel(r.url);
         const title = r.title || domain;
         const snippet = r.snippet || '';
-        const letter = (domain.replace(/^www\./, '').trim()[0] || '·').toUpperCase();
-        const meta = p === 'knt-br'
-          ? `<span class="knt-br-result-head"><span class="knt-br-result-badge b${idx % 4}" aria-hidden="true">${esc(letter)}</span><span class="${p}-result-meta"><b>${esc(domain)}</b><small>${esc(r.url)}</small></span></span>`
-          : `<span class="${p}-result-meta"><b>${esc(domain)}</b><small>${esc(r.url)}</small></span>`;
+        const meta = `<span class="${p}-result-meta"><b>${esc(domain)}</b><small>${esc(r.url)}</small></span>`;
         return `<button type="button" class="${p}-result" data-action="browser-nav" data-id="${esc(r.url)}">
           ${meta}
           <span class="${p}-result-title">${esc(title)}</span>
@@ -130,10 +126,10 @@ function renderSearchPage(p, url, browser, engineStatus) {
   </section>`;
 }
 
-export function renderBrowserModern(design, api, browser) {
-  const isMos = design === 'mosaic';
-  const p = isMos ? 'mos-br' : 'knt-br';
-  const rootCls = isMos ? 'mos-browser' : 'knt-browser';
+export function renderBrowserModern(_design, api, browser) {
+  const isMos = true;
+  const p = 'mos-br';
+  const rootCls = 'mos-browser';
   const tab = browser.tabs[browser.active];
   const url = tab.url;
   const isSearch = url.startsWith('karrenta://search?');
@@ -164,61 +160,37 @@ export function renderBrowserModern(design, api, browser) {
 
   let content = '';
   if (url === 'karrenta://start') {
-    const recent = history.slice(0, isMos ? 6 : 4);
-    const shownBm = bookmarks.slice(0, isMos ? 6 : 4);
-    if (isMos) {
-      content = `<section class="mos-br-home">
-        <div class="mos-br-hero">
-          <div class="mos-br-hero-top">
-            <span class="mos-br-mark" aria-hidden="true">k.</span>
-            <div>
-              <h1>За следующей идеей.</h1>
-              <p>Karrenta Browser ${esc(release.label)} · ${esc(release.codename)}</p>
-            </div>
-          </div>
-          <form class="mos-br-search" data-form="browser-search">${icon('search')}<input name="url" placeholder="Поиск или адрес сайта" aria-label="Поисковый запрос" autocomplete="off"><button type="submit" aria-label="Искать">${icon('chevron')}</button></form>
-        </div>
-        <div class="mos-br-section">
-          <h2>Быстрый старт</h2>
-          <div class="mos-br-tiles">
-            ${SPEED_DIAL.map(d => `<button type="button" class="mos-br-tile ${d.tone}" data-action="browser-nav" data-id="${esc(d.url)}">${icon(d.glyph)}<span class="mos-br-tile-copy"><b>${esc(d.name)}</b><small>${esc(d.sub)}</small></span></button>`).join('')}
+    const recent = history.slice(0, 6);
+    const shownBm = bookmarks.slice(0, 6);
+    content = `<section class="mos-br-home">
+      <div class="mos-br-hero">
+        <div class="mos-br-hero-top">
+          <span class="mos-br-mark" aria-hidden="true">k.</span>
+          <div>
+            <h1>За следующей идеей.</h1>
+            <p>Karrenta Browser ${esc(release.label)} · ${esc(release.codename)}</p>
           </div>
         </div>
-        <div class="mos-br-cols">
-          <section class="mos-br-panel">
-            <header><h2>Избранное</h2><button type="button" class="mos-br-more" data-action="browser-nav" data-id="karrenta://bookmarks">Все</button></header>
-            ${shownBm.length ? `<div class="mos-br-list">${shownBm.map((a, i) => savedLink(a, i)).join('')}</div>` : '<p class="mos-br-muted">Сохраните страницу звёздочкой у адресной строки.</p>'}
-          </section>
-          <section class="mos-br-panel">
-            <header><h2>Недавно открывали</h2><button type="button" class="mos-br-more" data-action="browser-nav" data-id="karrenta://history">Вся</button></header>
-            ${recent.length ? `<div class="mos-br-list">${recent.map((item, i) => savedLink(item.url, i + 2)).join('')}</div>` : '<p class="mos-br-muted">Здесь появятся ваши последние маршруты.</p>'}
-          </section>
+        <form class="mos-br-search" data-form="browser-search">${icon('search')}<input name="url" placeholder="Поиск или адрес сайта" aria-label="Поисковый запрос" autocomplete="off"><button type="submit" aria-label="Искать">${icon('chevron')}</button></form>
+      </div>
+      <div class="mos-br-section">
+        <h2>Быстрый старт</h2>
+        <div class="mos-br-tiles">
+          ${SPEED_DIAL.map(d => `<button type="button" class="mos-br-tile ${d.tone}" data-action="browser-nav" data-id="${esc(d.url)}">${icon(d.glyph)}<span class="mos-br-tile-copy"><b>${esc(d.name)}</b><small>${esc(d.sub)}</small></span></button>`).join('')}
         </div>
-        <footer class="mos-br-foot">${icon('globe')}<span>Встроенный движок Karrenta · сайты открываются прямо в окне</span></footer>
-      </section>`;
-    } else {
-      content = `<section class="knt-br-home">
-        <div class="knt-br-hero">
-          <div class="knt-br-wordmark" aria-hidden="true"><span class="g0">K</span><span class="g1">a</span><span class="g2">r</span><span class="g0">r</span><span class="g3">e</span><span class="g1">n</span><span class="g2">t</span><span class="g0">a</span></div>
-          <p class="knt-br-kicker">Браузер · ${esc(release.label)}</p>
-          <form class="knt-br-search" data-form="browser-search">${icon('search')}<input name="url" placeholder="Поиск в сети или введите адрес" aria-label="Поисковый запрос" autocomplete="off"><button type="submit" aria-label="Искать">${icon('arrowRight')}</button></form>
-          <div class="knt-br-shortcuts">
-            ${SPEED_DIAL.map((d, i) => `<button type="button" class="knt-br-shortcut s${i % 6}" data-action="browser-nav" data-id="${esc(d.url)}"><span class="knt-br-shortcut-ico">${icon(d.glyph)}</span><span class="knt-br-shortcut-label">${esc(d.name)}</span></button>`).join('')}
-          </div>
-        </div>
-        <div class="knt-br-sheets">
-          <section class="knt-br-sheet">
-            <header><h2>Избранное</h2><button type="button" class="knt-br-text-btn" data-action="browser-nav" data-id="karrenta://bookmarks">Все</button></header>
-            ${shownBm.length ? `<div class="knt-br-list">${shownBm.map((a, i) => savedLink(a, i)).join('')}</div>` : '<p class="knt-br-muted">Сохраните страницу звёздочкой в адресной строке.</p>'}
-          </section>
-          <section class="knt-br-sheet">
-            <header><h2>Недавно открывали</h2><button type="button" class="knt-br-text-btn" data-action="browser-nav" data-id="karrenta://history">Вся</button></header>
-            ${recent.length ? `<div class="knt-br-list">${recent.map((item, i) => savedLink(item.url, i + 2)).join('')}</div>` : '<p class="knt-br-muted">Здесь появятся ваши последние маршруты.</p>'}
-          </section>
-        </div>
-        <footer class="knt-br-foot">${icon('globe')}<span>Встроенный движок Karrenta · сайты открываются прямо в окне</span></footer>
-      </section>`;
-    }
+      </div>
+      <div class="mos-br-cols">
+        <section class="mos-br-panel">
+          <header><h2>Избранное</h2><button type="button" class="mos-br-more" data-action="browser-nav" data-id="karrenta://bookmarks">Все</button></header>
+          ${shownBm.length ? `<div class="mos-br-list">${shownBm.map((a, i) => savedLink(a, i)).join('')}</div>` : '<p class="mos-br-muted">Сохраните страницу звёздочкой у адресной строки.</p>'}
+        </section>
+        <section class="mos-br-panel">
+          <header><h2>Недавно открывали</h2><button type="button" class="mos-br-more" data-action="browser-nav" data-id="karrenta://history">Вся</button></header>
+          ${recent.length ? `<div class="mos-br-list">${recent.map((item, i) => savedLink(item.url, i + 2)).join('')}</div>` : '<p class="mos-br-muted">Здесь появятся ваши последние маршруты.</p>'}
+        </section>
+      </div>
+      <footer class="mos-br-foot">${icon('globe')}<span>Встроенный движок Karrenta · сайты открываются прямо в окне</span></footer>
+    </section>`;
   } else if (isSearch) {
     content = renderSearchPage(p, url, browser, engineStatus);
   } else if (url === 'karrenta://bookmarks' || url === 'karrenta://history') {
@@ -261,7 +233,7 @@ export function renderBrowserModern(design, api, browser) {
       lang: s.language || 'ru',
       embedded: '1',
     });
-    content = `<div class="br-viewport"><iframe class="br-frame" src="./fonts.html?${esc(qs.toString())}" title="Karrenta Type 6.3"></iframe></div>`;
+    content = `<div class="br-viewport"><iframe class="br-frame" src="./fonts.html?${esc(qs.toString())}" title="Karrenta Type 7.0"></iframe></div>`;
   } else if (internal) {
     content = `<article class="${p}-library ${p}-guide">
       <header class="${p}-lib-head">
@@ -322,7 +294,6 @@ export function renderBrowserModern(design, api, browser) {
       </label>
     </aside>
     <div class="${p}-main">
-      ${isMos ? '' : `<div class="knt-br-chrome">`}
       <nav class="${p}-tabs" aria-label="Вкладки">
         <div class="${p}-tabs-scroll">
           ${browser.tabs.map((t, i) => {
@@ -340,14 +311,13 @@ export function renderBrowserModern(design, api, browser) {
         <button type="button" class="${p}-icon-btn" data-action="browser-refresh" aria-label="Обновить" title="Обновить">${icon('refresh')}</button>
         <form class="address-bar ${p}-address" data-form="browser-address">
           ${icon(isSearch ? 'search' : internal ? 'leaf' : 'globe')}
-          <input name="url" value="${esc(addressValue)}" placeholder="${isMos ? 'Поиск или адрес сайта' : 'Поиск в сети или введите адрес'}" aria-label="Адрес страницы" autocomplete="off">
-          <button type="submit" aria-label="Перейти">${icon(isMos ? 'chevron' : 'arrowRight')}</button>
+          <input name="url" value="${esc(addressValue)}" placeholder="Поиск или адрес сайта" aria-label="Адрес страницы" autocomplete="off">
+          <button type="submit" aria-label="Перейти">${icon('chevron')}</button>
         </form>
         <button type="button" class="${p}-icon-btn ${tab.reader ? 'is-active' : ''}" data-action="browser-reader" ${safeExternal ? '' : 'disabled'} aria-label="Режим чтения" aria-pressed="${Boolean(tab.reader)}" title="Режим чтения">${icon('note')}</button>
         ${safeExternal ? `<a class="${p}-icon-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть в системном браузере" title="Открыть в системном браузере">${icon('external')}</a>` : ''}
         <button type="button" class="${p}-icon-btn ${isBookmarked ? 'favorite-active' : ''}" data-action="browser-bookmark" aria-label="${isBookmarked ? 'Убрать закладку' : 'Добавить закладку'}" aria-pressed="${isBookmarked}" title="${isBookmarked ? 'Убрать закладку' : 'Добавить закладку'}">${icon(isBookmarked ? 'starFill' : 'star')}</button>
       </div>
-      ${isMos ? '' : `</div>`}
       <div class="${p}-page ${isEmbeddedFrame ? 'is-frame' : ''}">${content}</div>
     </div>
   </div>`;
