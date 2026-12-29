@@ -77,6 +77,7 @@ function renderMosaicCalendar(data, api) {
     <header class="mos-cal-head">
       <div class="mos-cal-title"><h1>${esc(monthName)} <span>${year}</span></h1><small>${esc(tz)}</small></div>
       <div class="mos-cal-tools">
+        <nav class="mos-cal-pivots" aria-label="Вид календаря">${[['month', 'Месяц'], ['week', 'Неделя'], ['day', 'День']].map(([id, text]) => `<button class="${id === mode ? 'selected' : ''}" data-action="calendar-mode" data-id="${id}" aria-pressed="${id === mode}">${text}</button>`).join('')}</nav>
         <div class="mos-cal-nav">
           <button class="mos-cal-icon" data-action="calendar-prev" aria-label="${prevLabel}" title="${prevLabel}">${icon('back')}</button>
           <button class="mos-cal-flat" data-action="calendar-today">Сегодня</button>
@@ -85,8 +86,7 @@ function renderMosaicCalendar(data, api) {
         <button class="mos-cal-cta" data-action="calendar-compose" aria-label="Новое событие" title="Новое событие">${icon('plus')}<span>Событие</span></button>
       </div>
     </header>
-    <nav class="mos-cal-pivots" aria-label="Вид календаря">${[['month', 'Месяц'], ['week', 'Неделя'], ['day', 'День']].map(([id, text]) => `<button class="${id === mode ? 'selected' : ''}" data-action="calendar-mode" data-id="${id}" aria-pressed="${id === mode}">${text}</button>`).join('')}</nav>
-    <div class="mos-cal-body">${side}<section class="mos-cal-board">${board}</section></div>
+    <div class="mos-cal-body"><section class="mos-cal-board">${board}</section>${side}</div>
   </div>`;
 }
 

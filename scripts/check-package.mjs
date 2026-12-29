@@ -32,16 +32,20 @@ for (const name of [
   'web/system/telemetry.js', 'web/apps/telemetry-view.js',
   'web/apps/games/engine.js', 'web/apps/games/index.js', 'web/apps/games/modern.js',
   'web/apps/ide/engine.js', 'web/apps/ide/index.js', 'web/apps/ide/modern.js',
-  'web/core/i18n.js', 'web/core/i18n/en.js', 'web/core/i18n/be.js', 'web/core/i18n/uk.js', 'web/core/i18n/es.js', 'web/core/i18n/tt.js', 'web/ui/brand.js',
+  'web/core/i18n.js', 'web/core/i18n/en.js', 'web/core/i18n/be.js', 'web/core/i18n/uk.js', 'web/core/i18n/es.js', 'web/core/i18n/tt.js', 'web/core/i18n/pl.js', 'web/ui/brand.js',
+  'web/styles/base/fonts.css',
   'web/styles/themes/mosaic/games.css', 'web/styles/themes/mosaic/ide.css',
   'web/styles/themes/mosaic/dock.css',
-  'web/whats-new.html',
+  'web/fonts.html',
   'web/vendor/thesvg.svg', 'web/vendor/material-colors.js', 'web/vendor/material-icons.js',
+  'web/assets/fonts/karrenta-sans-regular.woff', 'web/assets/fonts/karrenta-sans-bold.woff',
+  'web/assets/fonts/karrenta-display-regular.woff', 'web/assets/fonts/karrenta-display-bold.woff',
+  'web/assets/fonts/karrenta-mono-regular.woff', 'web/assets/fonts/karrenta-mono-bold.woff',
   'web/assets/roboto/cyrillic-ext.woff2', 'web/assets/roboto/cyrillic.woff2', 'web/assets/roboto/latin-ext.woff2', 'web/assets/roboto/latin.woff2'
 ]) {
   const packedBytes = entry(name, null);
   const local = readFileSync(new URL(name,root));
-  const equal = name.endsWith('.woff2') ? packedBytes.equals(local) :
+  const equal = /\.(woff2?|png|webp)$/.test(name) ? packedBytes.equals(local) :
     packedBytes.toString().replaceAll('\r\n','\n') === local.toString().replaceAll('\r\n','\n');
   if (!equal) throw new Error('Stale ZIP entry: ' + name);
 }

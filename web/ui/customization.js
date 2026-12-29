@@ -12,10 +12,10 @@ import { SCALES, resolveScale, autoScale, maxScale, setScale } from '../system/s
 export const appearanceDefaults = DEFAULTS;
 export const designs = { mosaic: 'Мозаика', material: 'Контур', astrasky: 'AstraSky', heritage: 'Heritage' };
 export function designPicker(s) {
-  return looseGroup(release.channel === 'WIP' ? 'Оформление системы · WIP' : 'Оформление системы', '<div class="design-picker">' + Object.entries(designs).map(([id, name]) =>
+  return looseGroup(release.channel === 'WIP' ? 'Оформление системы · WIP' : 'Оформление системы', '<div class="design-picker">' + Object.entries(designs).filter(([id]) => id !== 'heritage').map(([id, name]) =>
     `<button data-design-choice="${id}" aria-pressed="${s.design === id}">
       <span class="design-preview preview-${id}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span><b>${name}</b><small>${id === 'mosaic' ? 'Цветные плитки' : id === 'material' ? 'Мягкие оттенки' : id === 'heritage' ? 'Матовое стекло 1.0' : 'Небо и стекло'}</small></span>
+      <span><b>${name}</b><small>${id === 'mosaic' ? 'Цветные плитки' : id === 'material' ? 'Мягкие оттенки' : 'Небо и стекло'}</small></span>
       ${s.design === id ? icon('check') : ''}
     </button>`).join('') + '</div>');
 }
@@ -54,22 +54,13 @@ const SPRINGS = [
   'linear(0, .009, .035 2.1%, .141 4.4%, .281 6.7%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.035 21.3%, 1.042 23.5%, 1.03 27.6%, 1.002 35.4%, .995 41%, 1)',
   'linear(0, .007, .029 2.2%, .118 4.7%, .625 14.4%, .826 19%, .953, 1.033 28.6%, 1.068 32.4%, 1.076 35.5%, 1.065 39.7%, 1.024 48.5%, .996 57.6%, .991 63.6%, 1)',
 ];
+// KarrentaOS 6.3: ровно 3 собственных шрифта (Karrenta Sans, Karrenta Display, Karrenta Mono)
+// и 1 сторонний шрифт (Roboto). Все 4 гарнитуры имеют полное покрытие 7 языков (RU, EN, BE, UK, ES, TT, PL).
 const FONTS = {
-  roboto: "'Roboto','Onest','Segoe UI',sans-serif",
-  astra: "'Manrope','Onest','Roboto','Segoe UI Variable','Segoe UI',sans-serif",
-  system: "'Segoe UI Variable','Segoe UI','Roboto',sans-serif",
-  onest: "'Onest','Roboto','Segoe UI Variable','Segoe UI',sans-serif",
-  humanist: "'Trebuchet MS','Onest','Roboto','Segoe UI',sans-serif",
-  classic: "Georgia,'Times New Roman',serif",
-  mono: "'Cascadia Code','Consolas',monospace",
-  readable: "Verdana,'Roboto','Segoe UI',sans-serif",
-};
-// Татарская расширенная кириллица (ӘәӨөҮүҖҗҢңҺһ) отсутствует в Manrope, Trebuchet MS и Georgia —
-// подбираем родственный шрифт с полным набором глифов, чтобы слова не «рвались» посередине.
-const FONTS_EXT_CYRILLIC = {
-  astra: "'Onest','Roboto','Segoe UI Variable','Segoe UI',sans-serif",
-  humanist: "'Onest','Roboto','Segoe UI',sans-serif",
-  classic: "'Times New Roman','Noto Serif',Georgia,serif",
+  'karrenta-sans': "'Karrenta Sans','Roboto',sans-serif",
+  'karrenta-display': "'Karrenta Display','Karrenta Sans','Roboto',sans-serif",
+  'karrenta-mono': "'Karrenta Mono','Roboto',monospace",
+  roboto: "'Roboto','Karrenta Sans',sans-serif",
 };
 function hueOf(hex) {
   const [r, g, b] = hex.slice(1).match(/../g).map(h => parseInt(h, 16) / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -108,13 +99,13 @@ export function applyAppearance(root, settings) {
   set('--dock-magnify', s.dockMagnify && !touch ? s.dockMagnifyScale / 100 : 0);
   set('--mos-radius', s.mosaicTileRadius + 'px');
   set('--mos-gap', ({ tight: '6px', normal: '10px', airy: '14px' })[s.mosaicGridGap] || '10px');
-  // KOS 6.1: переменные и data-атрибуты новых настроек
-  const monoMap = { cascadia: "'Cascadia Code','Cascadia Mono','Consolas',monospace", jetbrains: "'JetBrains Mono','Cascadia Code','Consolas',monospace", consolas: "'Consolas','Courier New',monospace", system: "ui-monospace,SFMono-Regular,'Menlo',monospace" };
+  // KOS 6.3: единая моноширинная гарнитура Karrenta Mono
+  const monoMap = { 'karrenta-mono': "'Karrenta Mono',monospace" };
   const lhMap = { compact: '1.25', normal: '1.45', relaxed: '1.68' };
   const animMultMap = { fast: '0.6', normal: '1', slow: '1.45' };
   set('--kos-text-scale', ((s.textScale ?? 100) / 100).toFixed(3));
   set('--kos-line-height', lhMap[s.lineHeight] || '1.45');
-  set('--mono-font', monoMap[s.monoFont] || monoMap.cascadia);
+  set('--mono-font', monoMap[s.monoFont] || monoMap['karrenta-mono']);
   set('--inactive-dim-level', ((s.inactiveDimLevel ?? 12) / 100).toFixed(2));
   set('--wall-vignette', ((s.wallpaperVignette ?? 0) / 100).toFixed(2));
   set('--desk-icon-gap', (s.desktopIconGap ?? 10) + 'px');
@@ -123,7 +114,7 @@ export function applyAppearance(root, settings) {
   set('--window-snap-gap', (s.windowGap ?? 8) + 'px');
   set('--display-warmth', ((s.warmthLevel ?? 0) / 100).toFixed(2));
   if (s.ecoBlur) { set('--glass-blur', '0px'); set('--dock-blur', '0px'); }
-  const resolvedFont = (s.language === 'tt' && FONTS_EXT_CYRILLIC[s.font]) || FONTS[s.font] || (palette ? FONTS.roboto : (s.language === 'tt' ? FONTS_EXT_CYRILLIC.astra : FONTS.astra));
+  const resolvedFont = FONTS[s.font] || (palette ? FONTS.roboto : FONTS['karrenta-sans']);
   set('--user-font', resolvedFont);
   const data = {
     design: s.design, dockStyle: s.dockStyle, dockLabels: s.dockLabels, dockPosition: s.dockPosition, dockIndicator: s.dockIndicator, dockPinnedApps: s.dockPinned,
@@ -192,7 +183,7 @@ export function applyScale(root, s) {
 const L = {
   design: designs,
   theme: { light: 'Светлая', dark: 'Тёмная', auto: 'Как в системе', sun: 'По солнцу' },
-  font: { native: 'По оформлению', roboto: 'Roboto', astra: 'Manrope — AstraSky', system: 'Segoe UI — системный', onest: 'Onest — мягкий', humanist: 'Гуманистический', classic: 'С засечками', mono: 'Моноширинный', readable: 'Крупный и читаемый' },
+  font: { native: 'По оформлению', 'karrenta-sans': 'Karrenta Sans — фирменный', 'karrenta-display': 'Karrenta Display — акцентный', 'karrenta-mono': 'Karrenta Mono — моноширинный', roboto: 'Roboto — сторонний' },
   fontWeight: { light: 'Тонкий', normal: 'Обычный', bold: 'Плотный' }, iconWeight: { light: 'Тонкие', normal: 'Обычные', bold: 'Жирные' },
   density: { compact: 'Компактно', normal: 'Обычно', spacious: 'Просторно' },
   iconShape: { squircle: 'Суперэллипс', circle: 'Круг', square: 'Квадрат' }, iconStyle: { color: 'Цветные', tinted: 'В оттенке акцента', mono: 'Монохромные' },
@@ -223,7 +214,7 @@ const L = {
   nightLightSchedule: { manual: 'Вручную', evening: 'Вечером, с 20:00 до 7:00' },
   colorFilter: { none: 'Без фильтра', grayscale: 'Оттенки серого', invert: 'Инверсия', sepia: 'Сепия', protanopia: 'Протанопия (красный)', deuteranopia: 'Дейтеранопия (зелёный)', tritanopia: 'Тританопия (синий)' },
   touchMode: { auto: 'Автоматически', on: 'Включён', off: 'Выключен' }, focusRing: { normal: 'Обычная', glow: 'Сияние', bold: 'Толстая' }, scrollbars: { auto: 'Тонкие', wide: 'Широкие', hidden: 'Скрытые' }, letterSpacing: { normal: 'Обычный', wide: 'Увеличенный' },
-  language: { ru: 'Русский', en: 'English', be: 'Беларуская', uk: 'Українська', es: 'Español', tt: 'Татарча' },
+  language: { ru: 'Русский', en: 'English', be: 'Беларуская', uk: 'Українська', es: 'Español', tt: 'Татарча', pl: 'Polski' },
   clockFormat: { 24: '24 часа', 12: '12 часов' }, clockZone: { 'Europe/Minsk': 'Минск', local: 'Как на устройстве', UTC: 'UTC', 'Europe/Moscow': 'Москва', 'Europe/Kyiv': 'Киев', 'Asia/Almaty': 'Алматы', 'Europe/London': 'Лондон', 'America/New_York': 'Нью-Йорк', 'Asia/Tokyo': 'Токио' },
   dateStyle: { long: 'Пятница, 20 ноября', short: 'пт, 20 нояб.', numeric: '20.11.2026' }, weekStart: { mon: 'Понедельник', sun: 'Воскресенье' },
   autoLock: { never: 'Никогда', 5: 'Через 5 минут', 15: 'Через 15 минут', 30: 'Через 30 минут', 60: 'Через час' },
@@ -231,7 +222,7 @@ const L = {
   hotCornerTL: Object.fromEntries(HOT_ACTIONS), hotCornerTR: Object.fromEntries(HOT_ACTIONS), hotCornerBL: Object.fromEntries(HOT_ACTIONS), hotCornerBR: Object.fromEntries(HOT_ACTIONS),
   // KOS 6.1
   lineHeight: { compact: 'Плотный (1.25)', normal: 'Обычный (1.45)', relaxed: 'Свободный (1.68)' },
-  monoFont: { cascadia: 'Cascadia Code', jetbrains: 'JetBrains Mono', consolas: 'Consolas', system: 'Системный моноширинный' },
+  monoFont: { 'karrenta-mono': 'Karrenta Mono' },
   windowShadowDepth: { none: 'Нет (плоский)', soft: 'Мягкие', medium: 'Средние', deep: 'Глубокие' },
   scrollbarStyle: { auto: 'Обычные', thin: 'Тонкие', hidden: 'Скрытые' },
   focusRingStyle: { accent: 'Акцентная', high: 'Высококонтрастная', subtle: 'Деликатная' },
@@ -279,7 +270,10 @@ const ICONS = {
 const controlFor = (key, s) => {
   const item = SETTING[key], value = s[key];
   if (item.type === 'bool') return `<button role="switch" aria-checked="${Boolean(value)}" aria-label="${esc(item.label)}" class="toggle ${value ? 'on' : ''}" data-custom-toggle="${key}"><i></i></button>`;
-  if (item.type === 'enum') return `<select data-custom="${key}" aria-label="${esc(item.label)}">${item.values.map(v => `<option value="${esc(v)}" ${String(value) === v ? 'selected' : ''}>${esc(valueLabel(key, v))}</option>`).join('')}</select>`;
+  if (item.type === 'enum') {
+    const opts = key === 'design' ? item.values.filter(v => v !== 'heritage') : item.values;
+    return `<select data-custom="${key}" aria-label="${esc(item.label)}">${opts.map(v => `<option value="${esc(v)}" ${String(value) === v ? 'selected' : ''}>${esc(valueLabel(key, v))}</option>`).join('')}</select>`;
+  }
   if (item.type === 'range') { const unit = item.unit || ''; return `<span class="as-range"><input type="range" min="${item.min}" max="${item.max}" step="1" value="${value}" data-custom="${key}" data-unit="${esc(unit)}" aria-label="${esc(item.label)}" style="--fill:${((value - item.min) / (item.max - item.min) * 100).toFixed(1)}%"><output data-output="${key}">${value}${esc(unit)}</output></span>`; }
   if (item.type === 'text') return `<input class="as-text" data-custom="${key}" value="${esc(value)}" maxlength="${item.max}" aria-label="${esc(item.label)}">`;
   if (item.type === 'color') return `<input type="color" data-custom="${key}" value="${esc(value)}" aria-label="${esc(item.label)}">`;
@@ -574,7 +568,7 @@ export const SETTINGS_SHORTCUTS = [
 const shortcutList = list => `<div class="kos-shortcuts as-shortcuts">${list.map(([keys, text]) => `<div class="kos-shortcut"><span>${esc(text)}</span><kbd>${keys.split(' + ').map(k => `<b>${esc(k)}</b>`).join('<i>+</i>')}</kbd></div>`).join('')}</div>`;
 export function keyboardPage() {
   return `${intro('Горячие клавиши', 'Полный справочник сочетаний клавиш, жестов и быстрых действий KarrentaOS.')}
-  <div class="as-kbd-banner">${icon('keys')}<div><b>Быстрая навигация</b><small>Сочетания работают во всех оформлениях: Мозаика, Контур, AstraSky и Heritage.</small></div><span class="as-pill">${SHORTCUTS.length + EXPLORER_SHORTCUTS.length + SETTINGS_SHORTCUTS.length} команд</span></div>
+  <div class="as-kbd-banner">${icon('keys')}<div><b>Быстрая навигация</b><small>Сочетания работают во всех оформлениях: Мозаика, Контур и AstraSky.</small></div><span class="as-pill">${SHORTCUTS.length + EXPLORER_SHORTCUTS.length + SETTINGS_SHORTCUTS.length} команд</span></div>
   ${looseGroup('Система и окна', shortcutList(SHORTCUTS))}
   ${looseGroup('Проводник', shortcutList(EXPLORER_SHORTCUTS))}
   ${looseGroup('Настройки и ползунки', shortcutList(SETTINGS_SHORTCUTS))}`;

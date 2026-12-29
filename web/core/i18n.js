@@ -1,4 +1,4 @@
-// KarrentaOS 6.2 «International» — Localization engine (RU / EN / BE / UK / ES / TT)
+// KarrentaOS 6.3 — Localization engine (RU / EN / BE / UK / ES / TT / PL)
 // with exact dictionaries, parameterized dynamic regex patterns, lossless multi-language
 // DOM tree translation, and MutationObserver wiring.
 
@@ -7,8 +7,9 @@ import * as packBe from './i18n/be.js';
 import * as packUk from './i18n/uk.js';
 import * as packEs from './i18n/es.js';
 import * as packTt from './i18n/tt.js';
+import * as packPl from './i18n/pl.js';
 
-export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'uk', 'es', 'tt'];
+export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'uk', 'es', 'tt', 'pl'];
 
 export const LANG_META = Object.freeze({
   ru: { name: 'Русский', short: 'RU', locale: 'ru-RU' },
@@ -17,6 +18,7 @@ export const LANG_META = Object.freeze({
   uk: { name: 'Українська', short: 'UK', locale: 'uk-UA' },
   es: { name: 'Español', short: 'ES', locale: 'es-ES' },
   tt: { name: 'Татарча', short: 'TT', locale: 'tt-RU' },
+  pl: { name: 'Polski', short: 'PL', locale: 'pl-PL' },
 });
 
 const PACKS = {
@@ -25,6 +27,7 @@ const PACKS = {
   uk: packUk,
   es: packEs,
   tt: packTt,
+  pl: packPl,
 };
 
 let currentLang = 'ru';

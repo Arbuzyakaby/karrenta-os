@@ -22,7 +22,7 @@ const GUIDE_ITEMS = [
 const NAV_ITEMS = [
   ['karrenta://start', 'Обзор', 'home'],
   ['karrenta://museum', 'Музей', 'spark'],
-  ['karrenta://whats-new', 'Обзор 6.2', 'spark'],
+  ['karrenta://fonts', 'Шрифты 6.3', 'note'],
   ['karrenta://bookmarks', 'Закладки', 'star'],
   ['karrenta://history', 'История', 'clock'],
   ['karrenta://downloads', 'Загрузки', 'download'],
@@ -148,8 +148,8 @@ export function renderBrowserModern(design, api, browser) {
   const engineStatus = browser.engineStatus || { checked: false, available: false, token: '' };
   const parsedSearch = isSearch ? parseSearchUrl(url) : null;
   const addressValue = url === 'karrenta://start' ? '' : isSearch ? (parsedSearch?.query || '') : url;
-  const isWhatsNew = url === 'karrenta://whats-new';
-  const isEmbeddedFrame = isWhatsNew || (safeExternal && !tab.reader && Boolean(engineStatus.available));
+  const isFonts = url === 'karrenta://fonts';
+  const isEmbeddedFrame = isFonts || (safeExternal && !tab.reader && Boolean(engineStatus.available));
 
   const navBtn = ([path, text, glyph]) => {
     const active = url === path;
@@ -255,15 +255,13 @@ export function renderBrowserModern(design, api, browser) {
         ${files.length ? `<div class="${p}-lib-grid">${files.map((f, i) => `<button type="button" class="${p}-link ${p}-lt-${i % 6}" data-open-file="${esc(f.id)}"><span class="${p}-link-ico">${icon(f.type === 'folder' ? 'folder' : 'file')}</span><span class="${p}-link-text"><b>${esc(f.name)}</b><small>${esc(api.fs.path(f.id))}</small></span>${icon('chevron', `${p}-link-end`)}</button>`).join('')}</div>` : `<div class="${p}-empty">${icon('download')}<h2>Нет загрузок</h2><p>Выберите сохранённый на компьютере файл для импорта.</p></div>`}
       </div>
     </article>`;
-  } else if (isWhatsNew) {
+  } else if (isFonts) {
     const s = api?.state?.settings || {};
     const qs = new URLSearchParams({
-      design: isMos ? 'mosaic' : 'material',
-      dark: s.dark ? '1' : '0',
       lang: s.language || 'ru',
       embedded: '1',
     });
-    content = `<div class="br-viewport"><iframe class="br-frame" src="./whats-new.html?${esc(qs.toString())}" title="Обзор KarrentaOS 6.2"></iframe></div>`;
+    content = `<div class="br-viewport"><iframe class="br-frame" src="./fonts.html?${esc(qs.toString())}" title="Karrenta Type 6.3"></iframe></div>`;
   } else if (internal) {
     content = `<article class="${p}-library ${p}-guide">
       <header class="${p}-lib-head">

@@ -1916,7 +1916,17 @@ export const exact = {
   "Отказать": "Deny",
   "Текущее содержимое": "Current content",
   "Новый текст": "New text",
-  "Файлы KNFS · до 8 вложений": "KNFS files · up to 8 attachments"
+  "Файлы KNFS · до 8 вложений": "KNFS files · up to 8 attachments",
+  "Шрифты 6.3": "Fonts 6.3",
+  "Polski": "Polski",
+  "Karrenta Sans — фирменный": "Karrenta Sans — signature",
+  "Karrenta Display — акцентный": "Karrenta Display — display",
+  "Karrenta Mono — моноширинный": "Karrenta Mono — monospace",
+  "Roboto — сторонний": "Roboto — third-party",
+  "3 собственных шрифта KarrentaOS и сторонний Roboto": "3 custom KarrentaOS fonts and bundled Roboto",
+  "Собственный моноширинный шрифт Karrenta Mono": "Custom Karrenta Mono monospace typeface",
+  "Орбиты и акценты": "Orbits & accents",
+  "Металлические акценты, юбилейные эмблемы и 13 обоев": "Metallic accents, anniversary emblems, and 13 wallpapers"
 };
 
 export const phrases = {

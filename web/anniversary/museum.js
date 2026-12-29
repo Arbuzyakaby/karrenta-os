@@ -24,7 +24,7 @@ const HALLS = [
   ['dna', 'Эволюция', 'clock', '7 поколений'],
   ['compare', 'Сравнение', 'layout', 'Тогда и сейчас'],
   ['demo', 'Стенды 1.0 / 2.0', 'play', 'Живые сборки'],
-  ['collection', 'Коллекция', 'palette', 'Heritage и орбиты'],
+  ['collection', 'Коллекция', 'palette', 'Орбиты и акценты'],
   ['puzzle', 'Экспонат', 'grid', 'Пазл эмблемы'],
 ];
 
@@ -95,7 +95,7 @@ const EPOCHS = [
     title: 'Юбилейный выпуск',
     date: '28 дек 2026',
     apps: '30 приложений',
-    material: '4 дизайн-языка + Heritage',
+    material: 'Мозаика, Контур и AstraSky',
     breakthrough: 'KNFS 2, 168 новых виджетов, Полка, Пространства, Машина времени и GPU-плавность',
     quote: 'Два месяца истории, собранные в одну целостную систему нового уровня.',
   },
@@ -127,12 +127,19 @@ let tab = 'home',
   current = 0,
   left = 1,
   right = 6,
+  comparePos = 50,
   demo = 1,
   demoKey = 0,
   selected = -1,
   moves = 0,
   puzzleHint = false;
 const puzzle = [4, 6, 3, 7, 0, 1, 8, 2, 5];
+
+export function setComparePos(val) {
+  const n = Number(val);
+  if (Number.isFinite(n)) comparePos = Math.max(0, Math.min(100, Math.round(n * 10) / 10));
+  return comparePos;
+}
 
 export function museumPage(page) {
   if (HALLS.some(([id]) => id === page)) tab = page;
@@ -195,7 +202,7 @@ function hallHome() {
             <time class="an-age-pill" data-age>${age()}</time>
           </div>
           <h1>Два месяца.<br>Семь поколений.</h1>
-          <p>От восьми окон из матового стекла до четырёх дизайн-языков, 30 приложений, KNFS 2 и 168 живых виджетов. Исследуйте эпохи, запускайте 1.0 и 2.0 прямо здесь и примеряйте любой стиль истории.</p>
+          <p>От восьми окон из матового стекла до трёх дизайн-языков, 30 приложений, KNFS 2 и живых виджетов. Исследуйте эпохи, запускайте 1.0 и 2.0 прямо здесь и примеряйте любой стиль истории.</p>
           <div class="an-flex">
             ${btn('page', 'Лента эволюции', 'dna', false, { glyph: 'clock', variant: 'primary' })}
             ${btn('page', 'Запустить 1.0', 'demo', false, { glyph: 'play' })}
@@ -350,13 +357,13 @@ function hallCompare() {
         </div>
       </div>
 
-      <div class="an-compare an-m-compare" style="--pos:50%">
-        ${previewImg(right)}
-        ${previewImg(left)}
+      <div class="an-compare an-m-compare" style="--pos:${comparePos}%">
+        ${previewImg(right, 'an-compare-img an-compare-right')}
+        ${previewImg(left, 'an-compare-img an-compare-left')}
         <span class="an-compare-badge left">${esc(eraL.tag)} · ${esc(eraL.title)}</span>
         <span class="an-compare-badge right">${esc(eraR.tag)} · ${esc(eraR.title)}</span>
-        <i></i>
-        <input aria-label="Разделитель сравнения" type="range" min="0" max="100" value="50">
+        <i aria-hidden="true"></i>
+        <input aria-label="Разделитель сравнения" type="range" min="0" max="100" step="0.5" value="${comparePos}">
       </div>
 
       <div class="an-grid-2 an-m-compare-specs">
@@ -400,10 +407,9 @@ function hallCollection() {
   const s = api.state.settings;
   const walls = WALLPAPERS.filter(([id]) => id.startsWith('orbit') || id === 'glass26');
   return `<header class="an-m-hall-head">
-      <div><h1>Коллекция Anniversary</h1><p class="an-sub">Дизайн-язык Heritage, металлические акценты и 13 юбилейных обоев</p></div>
+      <div><h1>Коллекция Anniversary</h1><p class="an-sub">Металлические акценты, юбилейные эмблемы и 13 обоев</p></div>
       <div class="an-flex">
-        ${btn('look', 'Включить Heritage', 1, s.design === 'heritage', { glyph: 'sparkles', variant: 'primary' })}
-        ${btn('celebrate', db().festive ? 'Выключить праздник' : 'Юбилейный режим', '', !!db().festive, { glyph: 'spark' })}
+        ${btn('celebrate', db().festive ? 'Выключить праздник' : 'Юбилейный режим', '', !!db().festive, { glyph: 'spark', variant: 'primary' })}
         ${open('studio', 'Студия тем')}
       </div>
     </header>
@@ -452,7 +458,7 @@ function hallPuzzle() {
   const solvedCount = puzzle.filter((v, i) => v === i).length;
   const pct = Math.round((solvedCount / 9) * 100);
   return `<header class="an-m-hall-head">
-      <div><h1>${won ? 'Эмблема собрана!' : 'Интерактивный экспонат'}</h1><p class="an-sub">Соберите эмблему KarrentaOS, меняя две плитки местами, чтобы открыть секретную классику Heritage</p></div>
+      <div><h1>${won ? 'Эмблема собрана!' : 'Интерактивный экспонат'}</h1><p class="an-sub">Соберите эмблему KarrentaOS, меняя две плитки местами, чтобы открыть секретный классический режим</p></div>
       <div class="an-flex">
         ${btn('hint', puzzleHint ? 'Скрыть номера' : 'Подсказка', '', puzzleHint, { glyph: 'eye' })}
         ${btn('shuffle', 'Перемешать', '', false, { glyph: 'refresh' })}
@@ -481,7 +487,7 @@ function hallPuzzle() {
         <img class="an-m-puzzle-ref" src="./favicon.svg" alt="Образец эмблемы KarrentaOS">
         ${
           won
-            ? `<div class="an-m-reward"><b>Награда открыта!</b><p class="an-sub">Секретный режим «Классика Heritage» возвращает оригинальную эмблему 1.0 и тёплый сепия-оттенок значков.</p>${btn('look', 'Применить секретную классику', 0, false, { glyph: 'sparkles', variant: 'primary' })}</div>`
+            ? `<div class="an-m-reward"><b>Награда открыта!</b><p class="an-sub">Секретный режим «Классика 1.0» возвращает оригинальную эмблему 1.0 и тёплый сепия-оттенок значков.</p>${btn('look', 'Применить секретную классику', 0, false, { glyph: 'sparkles', variant: 'primary' })}</div>`
             : `<p class="an-sub">Нажмите на первую плитку, затем на вторую — они поменяются местами. Плитки на правильном месте подсвечиваются зелёной рамкой.</p>`
         }
       </aside>

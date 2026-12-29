@@ -11,7 +11,7 @@ const port = Number(process.env.PORT || 4173);
 try { process.loadEnvFile(resolve(root, '..', '.env')); } catch { /* Файла .env нет: ключ можно задать в окружении. */ }
 const bridge = createBridge({folder: resolve(root, '..', 'Karrenta Shared'), port});
 const agent = createAgent({port});
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.zip':'application/zip' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png':'image/png', '.webp':'image/webp', '.woff':'font/woff', '.woff2':'font/woff2', '.zip':'application/zip' };
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');

@@ -24,10 +24,11 @@ import * as packBe from '../web/core/i18n/be.js';
 import * as packUk from '../web/core/i18n/uk.js';
 import * as packEs from '../web/core/i18n/es.js';
 import * as packTt from '../web/core/i18n/tt.js';
+import * as packPl from '../web/core/i18n/pl.js';
 import { applyAppearance } from '../web/ui/customization.js';
 
 test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
-  assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'uk', 'es', 'tt']);
+  assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'uk', 'es', 'tt', 'pl']);
 
   assert.equal(setLang('unknown'), 'ru');
   assert.equal(getLang(), 'ru');
@@ -43,9 +44,10 @@ test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
   assert.equal(localeTag('uk'), 'uk-UA');
   assert.equal(localeTag('es'), 'es-ES');
   assert.equal(localeTag('tt'), 'tt-RU');
+  assert.equal(localeTag('pl'), 'pl-PL');
   assert.equal(t('Привет', 'Hello'), 'Hello');
 
-  for (const lang of ['be', 'uk', 'es', 'tt']) {
+  for (const lang of ['be', 'uk', 'es', 'tt', 'pl']) {
     assert.equal(setLang(lang), lang);
     assert.equal(getLang(), lang);
   }
@@ -295,7 +297,7 @@ test('all 5 locale packs (en, be, uk, es, tt) have 100% exact & phrase key parit
   assert.ok(enExactKeys.length >= 1700, `expected >= 1700 keys, got ${enExactKeys.length}`);
   assert.ok(enPhraseKeys.length >= 150, `expected >= 150 phrase templates, got ${enPhraseKeys.length}`);
 
-  for (const [code, pack] of [['be', packBe], ['uk', packUk], ['es', packEs], ['tt', packTt]]) {
+  for (const [code, pack] of [['be', packBe], ['uk', packUk], ['es', packEs], ['tt', packTt], ['pl', packPl]]) {
     assert.deepEqual(Object.keys(pack.exact).sort(), [...enExactKeys].sort(), `${code} exact key parity`);
     assert.deepEqual(Object.keys(pack.phrases).sort(), [...enPhraseKeys].sort(), `${code} phrase key parity`);
     for (const k of enExactKeys) {
@@ -356,15 +358,14 @@ test('translateText and lossless translateTree switch cleanly across ru, be, uk,
   setLang('ru');
 });
 
-test('extended Cyrillic & Latin-ext Roboto fonts and Tatar font fallbacks are bundled and configured', () => {
+test('extended Cyrillic & Latin-ext Roboto fonts and 3 custom KarrentaOS fonts are bundled and configured', () => {
   for (const file of ['cyrillic-ext.woff2', 'cyrillic.woff2', 'latin-ext.woff2', 'latin.woff2']) {
     const p = new URL(`../web/assets/roboto/${file}`, import.meta.url);
     assert.ok(fs.existsSync(p) && fs.statSync(p).size > 10000, `missing or empty ${file}`);
   }
-  const matCss = fs.readFileSync(new URL('../web/styles/themes/mosaic/material.css', import.meta.url), 'utf8');
-  assert.ok(matCss.includes('cyrillic-ext.woff2') && matCss.includes('latin-ext.woff2'));
-  const tokensCss = fs.readFileSync(new URL('../web/styles/themes/astrasky/tokens.css', import.meta.url), 'utf8');
-  assert.ok(tokensCss.includes('html[lang="tt"]'));
+  const fontsCss = fs.readFileSync(new URL('../web/styles/base/fonts.css', import.meta.url), 'utf8');
+  assert.ok(fontsCss.includes('cyrillic-ext.woff2') && fontsCss.includes('latin-ext.woff2'));
+  assert.ok(fontsCss.includes('karrenta-sans-regular.woff') && fontsCss.includes('karrenta-display-regular.woff') && fontsCss.includes('karrenta-mono-regular.woff'));
 
   const styleMap = new Map();
   const fakeRoot = {
@@ -373,9 +374,10 @@ test('extended Cyrillic & Latin-ext Roboto fonts and Tatar font fallbacks are bu
     classList: { toggle() {} },
     offsetWidth: 0,
   };
-  applyAppearance(fakeRoot, { language: 'tt', font: 'astra', design: 'astrasky' });
-  assert.ok(styleMap.get('--user-font').includes('Onest'), 'Tatar uses Onest instead of Manrope for full ӘәӨөҮүҖҗҢңҺһ coverage');
-  assert.ok(!styleMap.get('--user-font').startsWith("'Manrope'"));
+  applyAppearance(fakeRoot, { language: 'tt', font: 'karrenta-sans', design: 'astrasky' });
+  assert.ok(styleMap.get('--user-font').includes('Karrenta Sans'), 'Custom Karrenta Sans supports Tatar and Polish natively');
+  applyAppearance(fakeRoot, { language: 'pl', font: 'karrenta-display', design: 'mosaic' });
+  assert.ok(styleMap.get('--user-font').includes('Karrenta Display'));
 });
 
 test('formatDateLocale & formatDateTimeLocale render native Belarusian (be) and Tatar (tt) calendar dates', () => {

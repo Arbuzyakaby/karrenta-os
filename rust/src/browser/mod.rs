@@ -695,6 +695,7 @@ fn normalize_search_lang(raw: Option<&str>) -> &'static str {
         "uk" | "uk-ua" => "uk",
         "es" | "es-es" => "es",
         "tt" | "tt-ru" => "tt",
+        "pl" | "pl-pl" => "pl",
         _ => "ru",
     }
 }
@@ -706,6 +707,7 @@ fn accept_language_for(lang: &str) -> &'static str {
         "uk" => "uk-UA,uk;q=0.9,en;q=0.8",
         "es" => "es-ES,es;q=0.9,en;q=0.8",
         "tt" => "tt-RU,tt;q=0.9,ru;q=0.8,en;q=0.7",
+        "pl" => "pl-PL,pl;q=0.9,en;q=0.8",
         _ => "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
     }
 }

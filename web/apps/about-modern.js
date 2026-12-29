@@ -194,7 +194,7 @@ function renderMosaicAbout(designName, date, telemetry) {
       </div>
     </section>
     <section class="mos-about-actions" aria-label="Быстрый переход">
-      <button class="mos-about-cta tone-amber" data-action="open-whats-new">${icon('spark')}<span>Обзор 6.2</span></button>
+      <button class="mos-about-cta tone-amber" data-action="open-fonts">${icon('note')}<span>Шрифты 6.3</span></button>
       <button class="mos-about-cta tone-blue" data-open="files">${icon('explorer')}<span>Проводник</span></button>
       <button class="mos-about-cta tone-teal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
       <button class="mos-about-cta tone-purple" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Оформление</span></button>
@@ -247,10 +247,10 @@ function renderKonturAbout(designName, date, telemetry) {
     </section>
     <footer class="knt-about-foot">
       <div class="knt-about-ctas">
-        <button class="knt-about-pill is-primary" data-action="open-whats-new">${icon('spark')}<span>Обзор 6.2</span></button>
-        <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Мозаика и Контур</span></button>
+        <button class="knt-about-pill is-primary" data-action="open-fonts">${icon('note')}<span>Шрифты 6.3</span></button>
+        <button class="knt-about-pill is-tonal" data-open="files">${icon('explorer')}<span>Проводник</span></button>
         <button class="knt-about-pill is-tonal" data-open="settings" data-settings-section="telemetry">${icon('waveform')}<span>Телеметрия</span></button>
-        <button class="knt-about-pill is-outlined" data-open="files">${icon('explorer')}<span>Проводник</span></button>
+        <button class="knt-about-pill is-outlined" data-open="settings" data-settings-section="shellTheme">${icon('palette')}<span>Оформление</span></button>
       </div>
       <div class="knt-about-legal">
         <small>© 2026 Karrenta · Выдуманная операционная система в вашем браузере</small>

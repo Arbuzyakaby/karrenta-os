@@ -23,6 +23,7 @@ fn content_type(path: &Path) -> &'static str {
         Some("zip") => "application/zip",
         Some("jpg") | Some("jpeg") => "image/jpeg",
         Some("ico") => "image/x-icon",
+        Some("woff") => "font/woff",
         Some("woff2") => "font/woff2",
         _ => "application/octet-stream",
     }

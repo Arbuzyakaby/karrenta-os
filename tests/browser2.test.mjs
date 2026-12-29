@@ -101,7 +101,7 @@ for (const design of ['mosaic', 'material']) {
     }
     assert.ok(html.includes('https://ru.wikipedia.org'));
     assert.ok(html.includes('https://github.com'));
-    assert.ok(html.includes('karrenta://whats-new'));
+    assert.ok(html.includes('karrenta://fonts'));
     assert.ok(html.includes('Встроенный движок Karrenta'));
     assert.ok(html.includes('data-form="browser-search"'));
     assert.ok(html.includes('data-form="browser-address"'));
@@ -267,19 +267,19 @@ test('renderBrowserView (astrasky): renders embedded iframe and search results s
   assert.ok(searchHtml.includes('Язык программирования'));
 });
 
-test('karrenta://whats-new resolves and renders embedded showcase iframe across all designs', () => {
-  assert.equal(resolveAddress('karrenta://whats-new'), 'karrenta://whats-new');
-  assert.equal(isLikelyUrl('karrenta://whats-new'), true);
-  assert.equal(siteLabel('karrenta://whats-new'), 'Обзор 6.2');
+test('karrenta://fonts resolves and renders embedded VoiceBox font showcase across all designs', () => {
+  assert.equal(resolveAddress('karrenta://fonts'), 'karrenta://fonts');
+  assert.equal(isLikelyUrl('karrenta://fonts'), true);
+  assert.equal(siteLabel('karrenta://fonts'), 'Шрифты 6.3');
+  assert.equal(isLikelyUrl('karrenta://whats-new'), false);
 
   for (const design of ['mosaic', 'material', 'astrasky']) {
     const html = renderBrowserView(
       makeApi(design),
-      makeBrowser({ url: 'karrenta://whats-new' }),
+      makeBrowser({ url: 'karrenta://fonts' }),
     );
     assert.ok(html.includes('is-frame'), `${design}: full-bleed frame class`);
-    assert.ok(html.includes('./whats-new.html?'), `${design}: points to whats-new.html`);
-    assert.ok(html.includes(`design=${design}`), `${design}: passes active design param`);
+    assert.ok(html.includes('./fonts.html?'), `${design}: points to fonts.html`);
     assert.ok(html.includes('embedded=1'), `${design}: passes embedded=1`);
   }
 });

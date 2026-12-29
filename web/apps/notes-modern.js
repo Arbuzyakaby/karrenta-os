@@ -230,6 +230,7 @@ function renderKonturNotes(ctx) {
     <header class="knt-notes-head">
       <div class="knt-notes-title"><h2>Заметки</h2><span class="knt-count-chip">${all.length}</span></div>
       <div class="knt-head-actions">
+        <button type="button" class="knt-icon-btn knt-accent-btn" data-action="note-new" aria-label="Новая заметка" title="Новая заметка">${icon('plus')}</button>
         <div class="note-pop-anchor">
           <button type="button" class="knt-icon-btn" data-action="note-template-toggle" aria-expanded="${Boolean(noteState.templateMenu)}" aria-label="Шаблоны" title="Создать из шаблона">${icon('filePlus')}</button>
           ${noteState.templateMenu ? renderTemplateMenu(templates, 'knt') : ''}
@@ -244,7 +245,6 @@ function renderKonturNotes(ctx) {
     </div>
     ${renderTagStrip('knt', allTags, noteState.tag)}
     <div class="knt-notes-list">${list.map(item).join('')}<p class="notes-none" ${list.length ? 'hidden' : ''}>Ничего не найдено</p></div>
-    <button type="button" class="knt-fab" data-action="note-new" aria-label="Новая заметка" title="Новая заметка">${icon('plus')}<span>Новая</span></button>
   </aside>`;
 
   const viewSeg = note ? `<div class="knt-bar-pill knt-seg" role="group" aria-label="Режим отображения">

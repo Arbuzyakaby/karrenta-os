@@ -917,6 +917,10 @@
   align-items: center;
   gap: 2px;
 }
+#desktop .knt-head-actions .knt-accent-btn {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
 #desktop .knt-notes-title {
   display: flex;
   align-items: center;

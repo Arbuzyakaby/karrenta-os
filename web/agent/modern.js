@@ -186,9 +186,9 @@ export function renderAgentModern(design, ctx) {
           <small class="${a.busy ? 'is-busy' : ''}">${statusText}</small>
         </div>
         <div class="${p}-top-actions">
+          ${a.showChats ? '' : `<button class="${p}-icon-btn ${p}-top-new" type="button" data-extra="agent-new" aria-label="Новый чат" title="Новый чат">${icon('plus')}</button>`}
           <button class="${p}-icon-btn ${a.memoryOpen ? 'active' : ''}" type="button" data-extra="agent-memory-toggle" aria-label="Память агента" aria-pressed="${a.memoryOpen}" title="Память">${icon('brain')}${memory.length ? `<span class="${p}-badge">${memory.length}</span>` : ''}</button>
           <button class="${p}-icon-btn" type="button" data-open="settings" data-agent-settings-link aria-label="Настройки агента" title="Настройки агента">${icon('settings')}</button>
-          ${a.showChats ? '' : `<button class="${p}-icon-btn ${p}-top-new" type="button" data-extra="agent-new" aria-label="Новый чат" title="Новый чат">${icon('plus')}</button>`}
         </div>
       </header>
       ${banner}

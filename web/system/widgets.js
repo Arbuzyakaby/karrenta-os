@@ -532,8 +532,9 @@ function gallery() {
   dialog.className = 'nw-modal an';
   dialog.setAttribute('closedby', 'any');
   dialog.setAttribute('aria-labelledby', 'nw-gallery-title');
-  dialog.innerHTML = `<div class="an-line"><div class="an-flex"><h1 id="nw-gallery-title">Виджеты</h1><span class="an-chip tone-accent">14 видов · 168 вариантов</span></div>${button('close', 'Закрыть', '', 'class="an-btn"')}</div>
+  dialog.innerHTML = `<div class="an-line"><div class="an-flex"><h1 id="nw-gallery-title">Виджеты</h1><span class="an-chip tone-accent">14 видов · 3 стиля</span></div>${button('close', 'Закрыть', '', 'class="an-btn"')}</div>
   <nav class="nw-groups" aria-label="Группы оформления">${Object.entries(groups)
+    .filter(([id]) => id !== 'heritage')
     .map(([id, title]) => button('group', `<i class="nw-sample"></i><span>${title}</span>`, id))
     .join('')}</nav>
   <div class="nw-browser"><div class="nw-catalog"><input type="search" placeholder="Найти виджет…" aria-label="Найти виджет">
@@ -641,7 +642,7 @@ async function handle(a, k) {
       }
       break;
     case 'cycle': {
-      const names = Object.keys(groups);
+      const names = Object.keys(groups).filter((id) => id !== 'heritage');
       it.design = names[(names.indexOf(it.design || s.settings.design) + 1) % names.length];
       api.persist();
       renderWidgetLayer();

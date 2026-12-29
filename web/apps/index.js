@@ -115,7 +115,7 @@ async function handleClick(id, e, root) {
   if (terminalClick(action, key, root)) return;
   if(calendarAction(api,local.calendar,action,key))return;
   if(action==='agent-settings-reset'){api.state.agentSettings={};api.persist();api.refresh('settings');api.refresh('agent');return;}
-  if(action==='open-whats-new'){api.open('museum',{page:'home'});return;}
+  if(action==='open-fonts'){api.open('browser',{url:'karrenta://fonts'});return;}
   if(action==='agent-history-clear'){if(confirm(translateText('Удалить все чаты агента? Файлы и заметки сохранятся.'))){api.stopAgent?.();api.clearAgentHistory();api.refresh('settings');api.refresh('agent');}return;}
   const file = api.state.files.find(f => f.id === key);
   await settingsClick(id, e, root, action, key, file);

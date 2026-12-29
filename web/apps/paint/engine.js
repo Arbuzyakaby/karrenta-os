@@ -37,27 +37,19 @@ export const TOOL_DEFAULTS = {
   eraser: { size: 30, opacity: 100, hardness: 85, smoothing: 25 },
   fill: { tolerance: 24, opacity: 100 },
   shape: { size: 5, opacity: 100, mode: 'stroke' },
-  text: { size: 44, opacity: 100, font: 'astra', bold: false },
+  text: { size: 44, opacity: 100, font: 'sans', bold: false },
 };
 export const optionKey = tool => SHAPES.includes(tool) ? 'shape' : tool;
 const FONT_BASE = {
-  astra: ['Manrope', "'Manrope', 'Onest', 'Roboto', system-ui, sans-serif"],
-  display: ['Unbounded', "'Unbounded', 'Onest', 'Roboto', sans-serif"],
-  serif: ['С засечками', "Georgia, 'Times New Roman', serif"],
-  mono: ['Моноширинный', "'Cascadia Code', Consolas, monospace"],
-  hand: ['Рукописный', "'Segoe Print', 'Comic Sans MS', 'Segoe UI', cursive"],
+  sans: ['Karrenta Sans', "'Karrenta Sans', 'Roboto', sans-serif"],
+  display: ['Karrenta Display', "'Karrenta Display', 'Karrenta Sans', sans-serif"],
+  mono: ['Karrenta Mono', "'Karrenta Mono', monospace"],
+  roboto: ['Roboto', "'Roboto', 'Karrenta Sans', sans-serif"],
 };
-const FONT_TT = {
-  astra: "'Onest', 'Roboto', 'Segoe UI', sans-serif",
-  display: "'Onest', 'Roboto', 'Segoe UI', sans-serif",
-  serif: "'Times New Roman', 'Noto Serif', serif",
-  mono: "'Cascadia Code', Consolas, monospace",
-  hand: "'Onest', 'Roboto', 'Segoe UI', sans-serif",
-};
-export function fontFamilyFor(id, lang = (typeof document !== 'undefined' && document?.documentElement?.lang) || '') {
-  const key = FONT_BASE[id] ? id : 'astra';
-  const code = String(lang || '').toLowerCase();
-  if (code === 'tt' || code.startsWith('tt-')) return FONT_TT[key] || FONT_BASE[key][1];
+const LEGACY_PAINT_FONT = { astra: 'sans', serif: 'display', hand: 'display' };
+export function fontFamilyFor(id) {
+  const mapped = LEGACY_PAINT_FONT[id] || id;
+  const key = FONT_BASE[mapped] ? mapped : 'sans';
   return FONT_BASE[key][1];
 }
 export const FONTS = Object.fromEntries(

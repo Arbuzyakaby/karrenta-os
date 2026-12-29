@@ -91,14 +91,14 @@ fn is_web_asset(rel: &str) -> bool {
     }
     matches!(
         Path::new(rel).extension().and_then(|e| e.to_str()),
-        Some("js" | "css" | "html" | "svg" | "png" | "webp" | "woff2")
+        Some("js" | "css" | "html" | "svg" | "png" | "webp" | "woff" | "woff2")
     )
 }
 
 fn is_binary_asset(rel: &str) -> bool {
     matches!(
         Path::new(rel).extension().and_then(|e| e.to_str()),
-        Some("png" | "webp" | "woff2")
+        Some("png" | "webp" | "woff" | "woff2")
     )
 }
 
@@ -419,16 +419,24 @@ pub fn check_package(root: &Path) -> Result<String, String> {
         "web/core/i18n/uk.js",
         "web/core/i18n/es.js",
         "web/core/i18n/tt.js",
+        "web/core/i18n/pl.js",
         "web/ui/brand.js",
+        "web/styles/base/fonts.css",
         "web/styles/themes/mosaic/games.css",
         "web/styles/themes/mosaic/ide.css",
         "web/styles/themes/mosaic/dock.css",
-        "web/whats-new.html",
+        "web/fonts.html",
         "web/styles/themes/mosaic/board.css",
         "web/styles/themes/mosaic/studio.css",
         "web/vendor/thesvg.svg",
         "web/vendor/material-colors.js",
         "web/vendor/material-icons.js",
+        "web/assets/fonts/karrenta-sans-regular.woff",
+        "web/assets/fonts/karrenta-sans-bold.woff",
+        "web/assets/fonts/karrenta-display-regular.woff",
+        "web/assets/fonts/karrenta-display-bold.woff",
+        "web/assets/fonts/karrenta-mono-regular.woff",
+        "web/assets/fonts/karrenta-mono-bold.woff",
         "web/assets/roboto/cyrillic-ext.woff2",
         "web/assets/roboto/cyrillic.woff2",
         "web/assets/roboto/latin-ext.woff2",
@@ -444,7 +452,7 @@ pub fn check_package(root: &Path) -> Result<String, String> {
         let pbytes = read_zip_entry(&archive, name)?;
         let lbytes = std::fs::read(root.join(name))
             .map_err(|e| format!("Failed to read local {name}: {e}"))?;
-        let equal = if name.ends_with(".woff2") {
+        let equal = if name.ends_with(".woff2") || name.ends_with(".woff") {
             pbytes == lbytes
         } else {
             let ps = String::from_utf8_lossy(&pbytes).replace("\r\n", "\n");

@@ -232,7 +232,6 @@ const DESIGN_META = [
   ['mosaic', 'Мозаика', 'Плитки и контраст'],
   ['material', 'Контур', 'Material 3 Expressive'],
   ['astrasky', 'AstraSky', 'Небо и эфирное стекло'],
-  ['heritage', 'Heritage', 'Матовое стекло 1.0'],
 ];
 
 export function studio() {
@@ -257,7 +256,7 @@ export function studio() {
   return (
     heading(
       'studio',
-      'Настройте все четыре дизайн-языки, живые орбиты, звук, горячие клавиши и обменивайтесь файлами .kostheme.',
+      'Настройте все три дизайн-языка, живые орбиты, звук, горячие клавиши и обменивайтесь файлами .kostheme.',
       btn('export', 'Экспорт .kostheme', '', false, { glyph: 'download' }) + open('settings', 'Все настройки'),
     ) +
     `<div class="an-preview" style="background-image:url('${wallBg}')">

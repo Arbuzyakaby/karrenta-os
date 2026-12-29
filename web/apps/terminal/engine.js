@@ -60,7 +60,7 @@ export const COMMANDS_META = Object.freeze([
   { name: 'run', group: 'sys', usage: 'run <файл.js|файл.py>', desc: 'Запустить скрипт в песочнице' },
   { name: 'eval', group: 'sys', usage: 'eval <js-код>', desc: 'Выполнить JS в Web Worker' },
   { name: 'calc', group: 'sys', usage: 'calc <выражение>', desc: 'Вычислить выражение' },
-  { name: 'design', group: 'sys', usage: 'design [mosaic|material|astrasky|heritage]', desc: 'Показать или сменить оформление' },
+  { name: 'design', group: 'sys', usage: 'design [mosaic|material|astrasky]', desc: 'Показать или сменить оформление' },
   { name: 'theme', group: 'sys', usage: 'theme', desc: 'Переключить светлую/тёмную тему' },
   { name: 'date', group: 'sys', usage: 'date', desc: 'Текущие дата и время' },
   { name: 'whoami', group: 'sys', usage: 'whoami', desc: 'Текущий пользователь' },

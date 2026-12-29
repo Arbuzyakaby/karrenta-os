@@ -185,7 +185,7 @@ export function attachTools(env) {
     const d = ensure(), layer = activeLayer(d), o = env.P.options.text;
     if (!value.trim()) return;
     const c = ctx2d(buffer); c.clearRect(0, 0, d.w, d.h);
-    c.font = `${o.bold ? 700 : 500} ${o.size}px ${(FONTS[o.font] || FONTS.astra)[1]}`; c.fillStyle = env.P.primary; c.textBaseline = 'top';
+    c.font = `${o.bold ? 700 : 500} ${o.size}px ${(FONTS[o.font] || FONTS.sans)[1]}`; c.fillStyle = env.P.primary; c.textBaseline = 'top';
     const lines = value.split('\n'), lh = o.size * 1.22; let wmax = 0;
     lines.forEach((line, i) => { c.fillText(line, pt.x, pt.y + i * lh); wmax = Math.max(wmax, c.measureText(line).width); });
     g = { tool: 'text', layer, buffered: true, alpha: (o.opacity ?? 100) / 100, op: 'source-over', box: { x: pt.x - 4, y: pt.y - 4, w: wmax + 8, h: lines.length * lh + 8 } };

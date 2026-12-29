@@ -10,7 +10,7 @@ import {
   rasterizeOrbit,
   palettes,
 } from './common.js';
-import { museum, museumAction, museumPage, museumChange } from './museum.js';
+import { museum, museumAction, museumPage, museumChange, setComparePos } from './museum.js';
 import {
   moments,
   journal,
@@ -106,8 +106,41 @@ export function setupEdition(api) {
 
   const error = (e) => api.toast(e.message || 'Не удалось выполнить действие');
 
+  function bindCompare(el) {
+    const box = el.querySelector('.an-compare');
+    if (!box || box.dataset.compareWired) return;
+    box.dataset.compareWired = '1';
+    const range = box.querySelector('input[type="range"]');
+    const updateFromClientX = (clientX) => {
+      const rect = box.getBoundingClientRect();
+      if (!rect.width) return;
+      const pct = setComparePos(((clientX - rect.left) / rect.width) * 100);
+      box.style.setProperty('--pos', pct + '%');
+      if (range) range.value = String(pct);
+    };
+    let dragging = false;
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      try { box.setPointerCapture(e.pointerId); } catch {}
+      updateFromClientX(e.clientX);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      updateFromClientX(e.clientX);
+    });
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try { box.releasePointerCapture(e.pointerId); } catch {}
+    };
+    box.addEventListener('pointerup', endDrag);
+    box.addEventListener('pointercancel', endDrag);
+  }
+
   function bind(id, el) {
     if (id === 'board') bindBoard(el);
+    if (id === 'museum') bindCompare(el);
     el.onclick = async (e) => {
       const target = e.target instanceof Element ? e.target : e.target?.parentElement;
       const b = target?.closest('[data-an]');
@@ -125,7 +158,11 @@ export function setupEdition(api) {
     };
     el.oninput = (e) => {
       if (!(e.target instanceof Element)) return;
-      if (e.target.closest('.an-compare')) e.target.parentElement.style.setProperty('--pos', e.target.value + '%');
+      const cmp = e.target.closest('.an-compare');
+      if (cmp) {
+        const pct = setComparePos(e.target.value);
+        cmp.style.setProperty('--pos', pct + '%');
+      }
       if (id === 'shelf' && e.target.matches('[data-shelf-search]')) {
         setShelfQuery(e.target.value);
         const pos = e.target.selectionStart;

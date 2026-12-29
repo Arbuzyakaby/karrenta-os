@@ -34,7 +34,7 @@ export const SCHEMA = [
   choice('theme', ['light', 'dark', 'auto', 'sun'], 'light', 'personalization', 'Тема', { words: 'тёмная светлая ночь день режим', hint: 'Светлая, тёмная или автоматическая' }),
   { key: 'accent', type: 'color', def: '#4c6fff', section: 'personalization', label: 'Цвет акцента', agent: true, words: 'цвет', hint: 'Кнопки, выделение, переключатели' },
   choice('wallpaper', WALLPAPERS.map(([id]) => id), 'dawn', 'personalization', 'Обои', { words: 'фон картинка небо' }),
-  choice('font', ['native', 'roboto', 'astra', 'system', 'onest', 'humanist', 'classic', 'mono', 'readable'], 'astra', 'personalization', 'Шрифт интерфейса', { words: 'текст гарнитура', hint: 'Гарнитура всех окон и меню' }),
+  choice('font', ['native', 'karrenta-sans', 'karrenta-display', 'karrenta-mono', 'roboto'], 'karrenta-sans', 'personalization', 'Шрифт интерфейса', { words: 'текст гарнитура karrenta roboto', hint: '3 собственных шрифта KarrentaOS и сторонний Roboto' }),
   choice('fontWeight', ['light', 'normal', 'bold'], 'normal', 'personalization', 'Насыщенность текста', { hint: 'Тоньше или плотнее' }),
   range('rounding', 6, 28, 14, 'personalization', 'Скругление окон', { unit: ' px', words: 'углы радиус' }),
   choice('density', ['compact', 'normal', 'spacious'], 'normal', 'personalization', 'Плотность интерфейса', { words: 'компактный просторный отступы', hint: 'Высота строк, кнопок и заголовков' }),
@@ -207,7 +207,7 @@ export const SCHEMA = [
   bool('underlineLinks', false, 'accessibility', 'Подчёркивать ссылки'),
 
   // ——— Время и язык ———
-  choice('language', ['ru', 'en', 'be', 'uk', 'es', 'tt'], 'ru', 'time', 'Язык системы', { words: 'language english русский белорусский беларуская украинский українська испанский español татарский татарча локализация язык', hint: 'Русский, English, Беларуская, Українська, Español, Татарча — применяется ко всей системе' }),
+  choice('language', ['ru', 'en', 'be', 'uk', 'es', 'tt', 'pl'], 'ru', 'time', 'Язык системы', { words: 'language english русский белорусский беларуская украинский українська испанский español татарский татарча польский polski локализация язык', hint: 'Русский, English, Беларуская, Українська, Español, Татарча, Polski — применяется ко всей системе' }),
   choice('clockFormat', ['24', '12'], '24', 'time', 'Формат времени'),
   choice('clockZone', ['Europe/Minsk', 'local', 'UTC', 'Europe/Moscow', 'Europe/Kyiv', 'Asia/Almaty', 'Europe/London', 'America/New_York', 'Asia/Tokyo'], 'Europe/Minsk', 'time', 'Часовой пояс'),
   choice('dateStyle', ['long', 'short', 'numeric'], 'long', 'time', 'Формат даты', { words: 'число месяц' }),
@@ -242,7 +242,7 @@ export const SCHEMA = [
   // ——— KOS 6.1: Расширенная персонализация и типографика ———
   range('textScale', 85, 125, 100, 'personalization', 'Масштаб текста интерфейса', { unit: ' %', words: 'шрифт размер текст масштаб крупнее мельче', hint: 'Плавно масштабирует шрифты внутри окон' }),
   choice('lineHeight', ['compact', 'normal', 'relaxed'], 'normal', 'personalization', 'Межстрочный интервал', { words: 'строки чтение комфорт интервал', hint: 'Плотность строк в списках и текстах' }),
-  choice('monoFont', ['cascadia', 'jetbrains', 'consolas', 'system'], 'cascadia', 'personalization', 'Моноширинный шрифт', { words: 'код терминал шрифт моноширинный', hint: 'Для терминала, кода и счётчиков' }),
+  choice('monoFont', ['karrenta-mono'], 'karrenta-mono', 'personalization', 'Моноширинный шрифт', { words: 'код терминал шрифт моноширинный karrenta', hint: 'Собственный моноширинный шрифт Karrenta Mono' }),
   choice('windowShadowDepth', ['none', 'soft', 'medium', 'deep'], 'medium', 'personalization', 'Выраженность теней окон', { words: 'тень глубина объём окна', hint: 'Плоский вид или глубокое парение окон' }),
   bool('activeAccentBorder', false, 'personalization', 'Акцентная рамка активного окна', { words: 'рамка фокус акцент окно граница', hint: 'Подсвечивает активное окно цветом акцента' }),
   range('inactiveDimLevel', 0, 40, 12, 'personalization', 'Затемнение неактивных окон', { unit: ' %', words: 'приглушить неактивные фокус окна', hint: 'Насколько мягко тускнеют фоновые окна' }),
@@ -450,7 +450,10 @@ export function upgradeLegacySettings(settings = {}) {
   }
   if (s.windowButtons === 'drops') s.windowButtons = 'orbs';
   if (s.windowButtons === 'keys') s.windowButtons = 'astra';
-  if (s.font === undefined || (s.font === 'system' && s.astraFont !== true && s.schemaVersion !== 5)) s.font = 'astra';
+  const LEGACY_FONTS = { astra: 'karrenta-sans', system: 'karrenta-sans', onest: 'karrenta-sans', humanist: 'karrenta-sans', classic: 'karrenta-display', readable: 'karrenta-sans', mono: 'karrenta-mono' };
+  if (s.font === undefined) s.font = 'karrenta-sans';
+  else if (Object.hasOwn(LEGACY_FONTS, s.font)) s.font = LEGACY_FONTS[s.font];
+  if (s.monoFont !== undefined && s.monoFont !== 'karrenta-mono') s.monoFont = 'karrenta-mono';
   const moved = { barClock: 'trayClock', barSeconds: 'traySeconds', barShowSearch: 'trayShowSearch', barShowControls: 'trayShowStatus', barShowNotifications: 'trayShowNotifications' };
   for (const [from, to] of Object.entries(moved)) if (s[from] !== undefined && s[to] === undefined) s[to] = s[from];
   for (const key of Object.keys(s)) if (/^bar[A-Z]/.test(key) || RETIRED.includes(key) || key === 'waterSounds') delete s[key];
