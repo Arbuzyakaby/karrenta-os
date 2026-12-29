@@ -30,6 +30,40 @@
 /* Для разработчиков */
 .as-fps { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 3px 10px; pointer-events: none; }
 #desktop[data-dev-build="true"] .signature-version::after { content: ' · ' attr(data-build); }
+#desktop[data-dev-outlines="true"] .window,
+#desktop[data-dev-outlines="true"] .window .app-content > * { outline: 1px dashed rgba(239, 68, 68, 0.7); outline-offset: -1px; }
+#desktop[data-dev-grid-overlay="true"]::after {
+  content: '' !important;
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(239, 68, 68, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 68, 68, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(239, 68, 68, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 68, 68, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px, 8px 8px, 8px 8px;
+}
+#desktop[data-dev-window-metrics="true"] .window::after {
+  content: attr(data-win) ' · ' attr(data-span) '/' attr(data-vspan);
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  z-index: 50;
+  padding: 2px 6px;
+  font: 700 10px/1.2 var(--mono-font, monospace);
+  background: #EF4444;
+  color: #FAFAFA;
+  pointer-events: none;
+}
+#desktop[data-dev-strict-contrast="true"] :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #EF4444 !important;
+  outline-offset: 2px !important;
+}
+#desktop[data-dev-strict-contrast="true"] :is(button, a, input, select, textarea) {
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45) !important;
+}
 #desktop[data-badges="false"] .kd-badge { display: none !important; }
 #desktop[data-hover-lift="false"] :is(.as-home-card, .as-wall-choice, .as-theme-card, .as-presets > button):hover { transform: none; }
 /* Подсказки: место на экране */

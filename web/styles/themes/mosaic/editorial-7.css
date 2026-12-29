@@ -246,6 +246,7 @@
 }
 #desktop .mos-settings .as-nav-item {
   border-left: 4px solid transparent;
+  background: transparent !important;
   color: var(--mos-ink) !important;
   font-weight: 600 !important;
 }
@@ -256,6 +257,15 @@
   border-left-color: var(--mos-red) !important;
   box-shadow: none !important;
   font-weight: 800 !important;
+}
+#desktop .mos-settings .as-trail-root {
+  background: transparent !important;
+  color: var(--mos-ink-2) !important;
+  border: 0 !important;
+}
+#desktop .mos-settings .as-trail-root:hover {
+  background: var(--mos-raised) !important;
+  color: var(--mos-ink) !important;
 }
 #desktop .mos-settings .as-nav-tile { color: var(--mos-ink) !important; background: transparent !important; }
 #desktop .mos-settings .as-nav-item.selected .as-nav-tile { color: var(--mos-red) !important; }
@@ -391,8 +401,260 @@
   border-color: var(--mos-ink) !important;
   border-top: 4px solid var(--mos-red) !important;
 }
-#desktop .mos-quick-tile.is-on :is(b, small, .mos-quick-state, .icon) { color: inherit !important; }
-#desktop .mos-quick-tile.is-wall { background: var(--mos-ink) !important; color: #FAFAFA !important; }
+#desktop .mos-quick-tile.is-on :is(b, small, .mos-quick-state, .mos-quick-ico, .icon) { color: inherit !important; }
+#desktop.dark .mos-quick-tile.is-on {
+  background: #1C1C1F !important;
+  color: #FAFAFA !important;
+  border-color: var(--mos-line-med) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop.dark .mos-quick-tile.is-on .mos-quick-state {
+  background: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop.dark .mos-quick-tile.is-on .mos-quick-ico {
+  color: #FAFAFA !important;
+}
+#desktop.dark .mos-quick-tile.is-on small {
+  color: #D4D4D8 !important;
+}
+#desktop .mos-quick-tile.is-wall {
+  background: #141414 !important;
+  color: #FAFAFA !important;
+  border-color: var(--mos-line-med) !important;
+}
+#desktop .mos-quick-tile.is-wall :is(b, small, span) { color: #FAFAFA !important; }
+#desktop .mos-quick-tile.is-wall small { color: #D4D4D4 !important; }
+#desktop .mos-settings .as-about {
+  background: var(--mos-surface) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-strong) !important;
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-settings .as-about :is(h1, p, .as-about-version) {
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-about .as-about-version {
+  background: var(--mos-raised) !important;
+  border: 1px solid var(--mos-line-med) !important;
+  font: 700 12px/1.2 var(--mono-font) !important;
+}
+#desktop .mos-settings .as-rust-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 7px;
+  font: 700 10px/1.2 var(--mono-font);
+  letter-spacing: .06em;
+  background: var(--mos-raised);
+  color: var(--mos-ink);
+  border: 1px solid var(--mos-line-med);
+  vertical-align: middle;
+}
+#desktop .mos-settings .as-rust-badge.is-live {
+  background: #16A34A;
+  color: #FAFAFA;
+  border-color: #16A34A;
+}
+#desktop .mos-settings .as-diag-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+#desktop .mos-settings .as-diag-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  background: var(--mos-surface) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+  padding: 14px 16px !important;
+  min-width: 0;
+}
+#desktop .mos-settings .as-diag-card.is-accent {
+  border-top: 4px solid var(--mos-red) !important;
+}
+#desktop .mos-settings .as-diag-card span {
+  font: 700 11px/1.2 var(--user-font) !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--mos-ink-2) !important;
+}
+#desktop .mos-settings .as-diag-card b {
+  font: 800 18px/1.2 var(--as-display) !important;
+  color: var(--mos-ink) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#desktop .mos-settings .as-diag-card small {
+  font: 400 12px/1.35 var(--mono-font) !important;
+  color: var(--mos-ink-2) !important;
+}
+#desktop .mos-settings .as-json-box {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  padding: 14px !important;
+  background: var(--mos-surface) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-json-area {
+  width: 100% !important;
+  min-height: 220px !important;
+  padding: 12px 14px !important;
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  font: 400 12.5px/1.55 var(--mono-font) !important;
+  resize: vertical;
+  box-sizing: border-box;
+}
+#desktop .mos-settings .primary-button {
+  background: var(--mos-ink) !important;
+  color: var(--mos-bg) !important;
+  border: 2px solid var(--mos-ink) !important;
+  font: 700 12px/1.2 var(--user-font) !important;
+  letter-spacing: .05em !important;
+  text-transform: uppercase !important;
+}
+#desktop .mos-settings .primary-button:hover:not(:disabled) {
+  background: var(--mos-red) !important;
+  border-color: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop.dark .mos-settings .primary-button {
+  background: var(--mos-red) !important;
+  border-color: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop.dark .mos-settings .primary-button:hover:not(:disabled) {
+  background: #FAFAFA !important;
+  border-color: #FAFAFA !important;
+  color: #0A0A0A !important;
+}
+#desktop .mos-settings .as-diff-old {
+  background: var(--mos-raised) !important;
+  color: var(--mos-ink-2) !important;
+  padding: 1px 6px;
+}
+#desktop .mos-settings .as-diff-new {
+  background: color-mix(in srgb, var(--mos-red) 18%, var(--mos-bg)) !important;
+  color: var(--mos-ink) !important;
+  padding: 1px 6px;
+  font-weight: 700;
+}
+#desktop .mos-settings .as-profile-card input,
+#desktop .mos-settings .as-hex-input {
+  background: var(--mos-bg) !important;
+  color: var(--mos-ink) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-shortcuts {
+  background: var(--mos-bg) !important;
+  border: 2px solid var(--mos-line-med) !important;
+}
+#desktop .mos-settings .as-shortcuts .kos-shortcut {
+  border-bottom: 1px solid var(--mos-line) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-shortcuts kbd b {
+  background: var(--mos-surface) !important;
+  color: var(--mos-ink) !important;
+  border: 1px solid var(--mos-line-med) !important;
+  font-family: var(--mono-font) !important;
+}
+#desktop .mos-settings .as-release-history details {
+  background: var(--mos-surface) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop .mos-settings .as-release-history summary time,
+#desktop .mos-settings .as-release-history li {
+  color: var(--mos-ink-2) !important;
+}
+#desktop .mos-settings .as-dev-ping-out {
+  padding: 10px 16px;
+  background: var(--mos-surface);
+  border-bottom: 1px solid var(--mos-line);
+  font: 600 12px/1.45 var(--mono-font);
+  color: var(--mos-ink);
+}
+#desktop .mos-settings .as-dev-ping-out.is-ok {
+  border-left: 4px solid #16A34A;
+}
+#desktop .mos-settings .as-dev-ping-out.is-err {
+  border-left: 4px solid var(--mos-red);
+}
+#desktop .mos-settings .as-dev-tokens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--mos-bg);
+}
+#desktop .mos-settings .as-dev-token {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--mos-surface);
+  border: 1px solid var(--mos-line-med);
+  font: 600 11.5px/1.2 var(--mono-font);
+  color: var(--mos-ink);
+}
+#desktop .mos-settings .as-dev-token i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1px solid var(--mos-line-strong);
+}
+#desktop .mos-settings .as-dev-token span {
+  margin-left: auto;
+  color: var(--mos-ink-2);
+  font-size: 11px;
+}
+#desktop.dark .mos-settings .as-seg button {
+  color: var(--mos-ink-2) !important;
+}
+#desktop.dark .mos-settings .as-seg button:is(.selected, [aria-checked=true], [aria-pressed=true]) {
+  background: var(--mos-raised) !important;
+  color: var(--mos-ink) !important;
+  box-shadow: inset 0 -3px var(--mos-red) !important;
+}
+#desktop.dark .mos-settings .mos-rec-tile,
+#desktop.dark .mos-settings .mos-storage-tile,
+#desktop.dark .mos-settings .mos-sys-telemetry,
+#desktop.dark .mos-settings .as-update-card,
+#desktop.dark .mos-settings .as-empty-card,
+#desktop.dark .mos-settings .as-changed-bar,
+#desktop.dark .mos-settings .as-kbd-banner,
+#desktop.dark .mos-settings .as-row-card {
+  background: var(--mos-surface) !important;
+  border-color: var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop.dark .mos-settings .mos-quick-tile:not(.is-on) {
+  background: var(--mos-surface) !important;
+  border-color: var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop.dark .mos-settings .mos-quick-tile:not(.is-on) .mos-quick-state {
+  background: var(--mos-raised) !important;
+  color: var(--mos-ink-2) !important;
+}
+#desktop.dark .mos-settings .as-nav-badge {
+  background: var(--mos-red) !important;
+  color: #FAFAFA !important;
+}
+#desktop.dark .mos-settings .as-bar-mod-btn {
+  background: var(--mos-surface) !important;
+  border: 2px solid var(--mos-line-med) !important;
+  color: var(--mos-ink) !important;
+}
+#desktop.dark .mos-settings .as-bar-mod-btn:hover {
+  border-color: var(--mos-ink) !important;
+}
 #desktop .mos-rec-tile, #desktop .mos-storage-tile, #desktop .mos-sys-telemetry {
   background: var(--mos-bg) !important;
   color: var(--mos-ink) !important;
@@ -725,30 +987,7 @@
 #desktop .mos-games-card:hover { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
 #desktop .mos-games-card:hover :is(h3, p, b, small, span, .icon) { color: inherit !important; }
 
-/* ——— 15. СТУДИЯ КОДА (IDE 7.0) ——— */
-#desktop .mos-ide { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
-#desktop .mos-ide .ide-topbar { background: var(--mos-surface) !important; border-bottom: 2px solid var(--mos-line-strong) !important; color: var(--mos-ink) !important; }
-#desktop .mos-ide .ide-topbar :is(b, span, .ide-brand-title) { color: var(--mos-ink) !important; }
-#desktop .mos-ide .ide-sidebar { background: var(--mos-surface) !important; border-right: 2px solid var(--mos-line-strong) !important; color: var(--mos-ink) !important; }
-#desktop .mos-ide .ide-side-tab { color: var(--mos-ink-2) !important; }
-#desktop .mos-ide .ide-side-tab.is-active {
-  color: var(--mos-ink) !important;
-  background: var(--mos-bg) !important;
-  border-bottom: 3px solid var(--mos-red) !important;
-}
-#desktop .mos-ide .ide-side-heading,
-#desktop .mos-ide .ide-side-btns .ide-icon-btn,
-#desktop .mos-ide .ide-empty-side,
-#desktop .mos-ide .ide-tree-caret .icon { color: var(--mos-ink-2) !important; }
-#desktop .mos-ide .ide-tree-row { color: var(--mos-ink) !important; }
-#desktop .mos-ide .ide-tree-row:hover { background: var(--mos-raised) !important; }
-#desktop .mos-ide .ide-tree-file.is-active {
-  background: var(--mos-ink) !important;
-  color: var(--mos-bg) !important;
-  border-left: 3px solid var(--mos-red) !important;
-}
-#desktop .mos-ide .ide-tree-file.is-active .ide-tree-name { color: var(--mos-bg) !important; }
-#desktop .mos-ide .ide-statusbar { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-top: 2px solid var(--mos-red) !important; }
+/* ——— 15. СТУДИЯ КОДА (IDE 7.1 — стили полностью управляются в ide.css) ——— */
 
 /* ——— 16. АЛЬБОМ (Paint 7.0) ——— */
 #desktop .pa.studio { background: var(--mos-surface) !important; color: var(--mos-ink) !important; }

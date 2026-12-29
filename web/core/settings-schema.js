@@ -244,10 +244,16 @@ export const SCHEMA = [
   bool('telemetryEnabled', true, 'telemetry', 'Локальная телеметрия и мониторинг'),
   choice('telemetryInterval', ['1', '2', '5'], '1', 'telemetry', 'Интервал обновления'),
 
-  // ——— Разработчику ———
-  bool('devOutlines', false, 'developer', 'Контуры элементов'),
-  bool('devFps', false, 'developer', 'Счётчик кадров'),
-  bool('devBuild', false, 'developer', 'Номер сборки на рабочем столе'),
+  // ——— Разработчику (KarrentaOS 7.1) ———
+  bool('devOutlines', false, 'developer', 'Контуры элементов', { hint: 'Показывает границы DOM-блоков интерфейса', words: 'отладка сетка границы outlines' }),
+  bool('devGridOverlay', false, 'developer', 'Модульная сетка 8px', { hint: 'Швейцарская базовая сетка поверх рабочего стола', words: 'сетка grid 8px верстка модульная' }),
+  bool('devFps', false, 'developer', 'Счётчик кадров', { hint: 'Отображает частоту кадров в реальном времени', words: 'fps кадры производительность' }),
+  bool('devWindowMetrics', false, 'developer', 'Метрики геометрии окон', { hint: 'Показывает ширину, высоту и координаты активных окон', words: 'размеры окон геометрия координаты metrics' }),
+  bool('devBuild', false, 'developer', 'Номер сборки на рабочем столе', { hint: 'Отображает хэш сборки и статус ядра Rust', words: 'сборка версия хэш build' }),
+  bool('devSlowMotion', false, 'developer', 'Замедление анимаций (4×)', { hint: 'Увеличивает длительность всех переходов в 4 раза для инспекции', words: 'анимации замедление slow motion debug' }),
+  bool('devStrictContrast', false, 'developer', 'Инспектор фокуса и доступности', { hint: 'Подсвечивает интерактивные элементы и рамки Tab-фокуса', words: 'доступность фокус a11y контраст' }),
+  bool('devVerboseLogs', false, 'developer', 'Подробный журнал событий', { hint: 'Записывает изменения настроек и API-запросы в консоль', words: 'логи консоль журнал verbose' }),
+  choice('devLogLevel', ['off', 'errors', 'info', 'debug'], 'errors', 'developer', 'Уровень логирования', { hint: 'Глубина диагностики клиентского ядра', words: 'логи уровень debug info errors' }),
 
   // ——— Система ———
   bool('wifi', true, 'system', 'Wi-Fi'),

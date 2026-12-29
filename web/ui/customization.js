@@ -66,7 +66,8 @@ export function applyAppearance(root, settings) {
   set('--accent-hover', '#' + channels.map(c => Math.round(luminance > .4 ? c * .82 : c * .86).toString(16).padStart(2, '0')).join(''));
 
   const touch = s.touchMode === 'on' || (s.touchMode === 'auto' && coarsePointer());
-  set('--motion-scale', s.motion ? 100 / (s.motionScale || 100) : 0);
+  const slowMult = s.devSlowMotion ? 4 : 1;
+  set('--motion-scale', s.motion ? (100 / (s.motionScale || 100)) * slowMult : 0);
   set('--custom-radius', '0px');
   set('--text-size', (s.textSize || 100) / 100);
   applyScale(root, s);
@@ -128,7 +129,12 @@ export function applyAppearance(root, settings) {
     toastPos: s.notifyPosition,
     badges: s.notifyBadges,
     devOutlines: s.devOutlines,
+    devGridOverlay: Boolean(s.devGridOverlay),
+    devWindowMetrics: Boolean(s.devWindowMetrics),
     devBuild: s.devBuild,
+    devSlowMotion: Boolean(s.devSlowMotion),
+    devStrictContrast: Boolean(s.devStrictContrast),
+    devLogLevel: s.devLogLevel || 'errors',
     lineHeight: s.lineHeight || 'normal',
     activeAccentBorder: Boolean(s.activeAccentBorder),
     scrollbarStyle: s.scrollbarStyle || 'auto',
@@ -246,6 +252,7 @@ const L = {
   autoLockTimeout: { off: 'Выключено', 5: '5 минут', 15: '15 минут', 30: '30 минут' },
   startupBehavior: { restore: 'Восстанавливать окна', clean: 'Чистый рабочий стол', launcher: 'Открывать Пуск' },
   clipboardHistoryLimit: { 10: '10 записей', 25: '25 записей', 50: '50 записей', off: 'Не хранить' },
+  devLogLevel: { off: 'Выключено', errors: 'Только ошибки', info: 'Инфо', debug: 'Отладка (Debug)' },
 };
 export const valueLabel = (key, value) => L[key]?.[value] ?? String(value);
 
@@ -263,7 +270,7 @@ const ICONS = {
   volume: 'music', uiSounds: 'volume', soundVolume: 'volume', haptics: 'waveform', motion: 'sparkles', motionScale: 'timer',
   touchMode: 'access', contrast: 'contrast', focusRing: 'checkbox', scrollbars: 'sliders', letterSpacing: 'note', underlineLinks: 'link',
   clockFormat: 'clock', clockZone: 'globe', dateStyle: 'calendar', weekStart: 'calendar', trackRecent: 'clock', autoLock: 'lock', lockOnStart: 'lock', hideNotificationText: 'eye',
-  appsOpenMaximized: 'maximize', powerMode: 'power', devOutlines: 'code', devFps: 'waveform', devBuild: 'info', wifi: 'wifi', bluetooth: 'bluetooth',
+  appsOpenMaximized: 'maximize', powerMode: 'power', devOutlines: 'code', devGridOverlay: 'grid', devFps: 'waveform', devWindowMetrics: 'layout', devBuild: 'info', devSlowMotion: 'timer', devStrictContrast: 'eye', devVerboseLogs: 'list', devLogLevel: 'sliders', wifi: 'wifi', bluetooth: 'bluetooth',
   hotCornerTL: 'layout', hotCornerTR: 'layout', hotCornerBL: 'layout', hotCornerBR: 'layout',
   textScale: 'type', lineHeight: 'list', monoFont: 'code', activeAccentBorder: 'maximize', scrollbarStyle: 'sliders', focusRingStyle: 'checkbox',
   clockSize: 'clock', clock24h: 'clock', wallpaperVignette: 'wall', desktopIconGap: 'grid',
@@ -518,8 +525,61 @@ export function powerPage(s) {
   <div class="as-row-card">${icon('battery')}<span><b>Питание подключено</b><small>100 % · KarrentaOS 7.0</small></span></div>${resetButton('power')}`;
 }
 
-export function developerPage(s) {
-  return `${intro('Для разработчиков', 'Инструменты отладки интерфейса.', 'developer')}${group('', rows(['devOutlines', 'devFps', 'devBuild'], s))}${resetButton('developer')}`;
+export function developerPage(s, devInfo = {}) {
+  const viewport = typeof innerWidth === 'number' ? `${innerWidth} × ${innerHeight}` : '—';
+  const dpr = typeof devicePixelRatio === 'number' ? `${devicePixelRatio}×` : '1×';
+  const domNodes = typeof document !== 'undefined' ? document.querySelectorAll('*').length : 0;
+  const openWindows = typeof document !== 'undefined' ? document.querySelectorAll('#desktop .window:not(.minimized)').length : 0;
+  const rustStatus = devInfo.rustOnline ? `Rust API · ${devInfo.rustLatencyMs ?? 0} мс` : devInfo.rustChecked ? 'Офлайн (localStorage)' : 'Проверка…';
+  const tokens = [
+    ['--mos-bg', s.dark ? '#0A0A0A' : '#FAFAFA'],
+    ['--mos-surface', s.dark ? '#141414' : '#F5F5F5'],
+    ['--mos-ink', s.dark ? '#FAFAFA' : '#0A0A0A'],
+    ['--mos-red', s.accent || '#ef4444'],
+    ['--mos-line-med', s.dark ? '#3A3A3A' : '#D4D4D4'],
+  ];
+  const pingOutput = devInfo.pingResult
+    ? `<div class="as-dev-ping-out ${devInfo.pingResult.ok ? 'is-ok' : 'is-err'}"><code>${esc(devInfo.pingResult.text)}</code></div>`
+    : '';
+  return `${intro('Для разработчиков', 'Расширенные инструменты отладки интерфейса, ядра Rust и токенов Мозаики 7.1.', 'developer')}
+  <div class="as-diag-grid as-dev-grid">
+    <div class="as-diag-card is-accent"><span>Движок настроек</span><b>${esc(rustStatus)}</b><small>Сборка ${esc(release.build)}</small></div>
+    <div class="as-diag-card"><span>Экран / DPR</span><b>${esc(viewport)}</b><small>Плотность ${esc(dpr)} · ${s.dark ? 'Dark' : 'Light'}</small></div>
+    <div class="as-diag-card"><span>DOM-узлы</span><b>${domNodes}</b><small>Открытых окон: ${openWindows}</small></div>
+    <div class="as-diag-card"><span>Реестр</span><b>${SCHEMA.length} ключей</b><small>Уровень логов: ${esc(valueLabel('devLogLevel', s.devLogLevel || 'errors'))}</small></div>
+  </div>
+  ${group('Визуальная отладка интерфейса', rows(['devOutlines', 'devGridOverlay', 'devFps', 'devWindowMetrics', 'devBuild', 'devSlowMotion', 'devStrictContrast'], s))}
+  ${group('Логирование и диагностика', rows(['devLogLevel', 'devVerboseLogs', 'telemetryEnabled'], s))}
+  ${group('Инструменты и проверки Rust API', `
+    <div class="as-row">
+      <span class="as-row-icon">${icon('waveform')}</span>
+      <span class="as-row-text"><b>Проверить Rust Settings API</b><small>Замерить задержку GET /system/settings и /system/health</small></span>
+      <span class="as-row-control"><button type="button" class="primary-button" data-action="dev-ping-rust">${icon('refresh')}Ping Rust</button></span>
+    </div>
+    ${pingOutput}
+    <div class="as-row">
+      <span class="as-row-icon">${icon('copy')}</span>
+      <span class="as-row-text"><b>Снимок состояния системы</b><small>Скопировать JSON-дамп окружения, окон и изменённых настроек</small></span>
+      <span class="as-row-control"><button type="button" class="soft-button" data-action="dev-dump-state">${icon('copy')}Скопировать JSON</button></span>
+    </div>
+    <div class="as-row">
+      <span class="as-row-icon">${icon('sliders')}</span>
+      <span class="as-row-text"><b>Принудительно переприменить токены</b><small>Пересчитать CSS-переменные и замерить время применения</small></span>
+      <span class="as-row-control"><button type="button" class="soft-button" data-action="dev-reapply">${icon('check')}Применить</button></span>
+    </div>
+    <div class="as-row">
+      <span class="as-row-icon">${icon('bell')}</span>
+      <span class="as-row-text"><b>Тестовое системное уведомление</b><small>Проверить отображение и позицию всплывающих подсказок</small></span>
+      <span class="as-row-control"><button type="button" class="soft-button" data-action="dev-test-toast">${icon('bell')}Отправить</button></span>
+    </div>
+  `)}
+  ${group('Быстрый запуск среды разработки', `
+    <button type="button" class="as-row as-link" data-open="ide"><span class="as-row-icon">${icon('code')}</span><span class="as-row-text"><b>Открыть Студию кода</b><small>Редактор с подсветкой синтаксиса, проверкой и запуском на Rust</small></span>${icon('chevron')}</button>
+    <button type="button" class="as-row as-link" data-open="terminal"><span class="as-row-icon">${icon('terminal')}</span><span class="as-row-text"><b>Открыть Терминал</b><small>Оболочка Karrenta Shell и конвейеры</small></span>${icon('chevron')}</button>
+    <button type="button" class="as-row as-link" data-action="settings-section" data-id="telemetry"><span class="as-row-icon">${icon('waveform')}</span><span class="as-row-text"><b>Живая телеметрия Rust</b><small>CPU, RAM, HTTP RPS и события ядра</small></span>${icon('chevron')}</button>
+  `)}
+  ${group('Активные CSS-токены Мозаики 7.1', `<div class="as-dev-tokens">${tokens.map(([name, val]) => `<div class="as-dev-token"><i style="background:${esc(val)}"></i><code>${esc(name)}</code><span>${esc(val)}</span></div>`).join('')}</div>`)}
+  ${resetButton('developer')}`;
 }
 
 export const SHORTCUTS = [
@@ -547,7 +607,7 @@ export function keyboardPage() {
   ${looseGroup('Настройки и ползунки', shortcutList(SETTINGS_SHORTCUTS))}`;
 }
 
-export function customizationPage(name, settings, profiles = []) {
+export function customizationPage(name, settings, profiles = [], devInfo = {}) {
   const s = normalizeAppearance(settings);
   const pages = {
     personalization: () => personalizationPage(s, profiles),
@@ -568,7 +628,7 @@ export function customizationPage(name, settings, profiles = []) {
     privacy: () => privacyPage(s),
     apps: () => appsPage(s),
     power: () => powerPage(s),
-    developer: () => developerPage(s),
+    developer: () => developerPage(s, devInfo),
     keyboard: keyboardPage,
   };
   return pages[name]?.() ?? null;

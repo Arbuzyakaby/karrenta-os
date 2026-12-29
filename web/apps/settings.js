@@ -1,19 +1,116 @@
-// Настройки KarrentaOS 6.1. Слева — профиль, поиск, фильтр «Изменённые» и разделы по группам, справа — страница раздела.
-// Поиск находит не только разделы, но и отдельные параметры: их можно менять прямо в результатах.
+// Настройки KarrentaOS 7.1 — переписано с нуля под нативный движок Rust (/system/settings).
+// Автоматическая синхронизация с Rust-ядром с прозрачным локальным фолбэком в офлайн-режиме.
 import { api, local, activeFiles, ask, download, customChanged } from './shared.js';
 import { icon, esc, appIcon, apps, fileKind } from '../ui/icons.js';
-import { customizationPage, styleSnapshot, importStyle, appearanceDefaults, row, group, looseGroup, intro, valueLabel } from '../ui/customization.js';
-import { SCHEMA, SECTIONS, DEFAULTS, SETTING, QUICK_PRESETS, sectionWords, getModifiedSettings, getModifiedCountBySection, detectActivePreset, applyPresetBundle, exportSettingsJson, importSettingsJson, getSettingsDiagnostics } from '../core/settings-schema.js';
+import {
+  customizationPage,
+  styleSnapshot,
+  importStyle,
+  appearanceDefaults,
+  row,
+  group,
+  looseGroup,
+  intro,
+  valueLabel,
+} from '../ui/customization.js';
+import {
+  SCHEMA,
+  SECTIONS,
+  DEFAULTS,
+  SETTING,
+  QUICK_PRESETS,
+  sectionWords,
+  getModifiedSettings,
+  applyPresetBundle,
+  exportSettingsJson,
+  importSettingsJson,
+  getSettingsDiagnostics,
+} from '../core/settings-schema.js';
 import { release } from '../core/release.js';
 import { translateText } from '../core/i18n.js';
 import { renderAgentSettings } from '../agent/settings.js';
-import { updateAvailable, compareVersions } from '../core/versioning.js';
+import { updateAvailable } from '../core/versioning.js';
 import { mergeBackup, prepareRestore, backupSummary } from '../core/backup.js';
 import { fileBytes, formatBytes } from './files/view.js';
 import { renderSettingsModern, renderModernHome, renderModernTelemetry } from './settings-modern.js';
 import { renderTelemetryView, telemetryClick } from './telemetry-view.js';
 
-// [раздел, значок, название, тон, подпись]
+// ————— Состояние Rust Settings Engine (/system/settings) —————
+export const rustSettingsState = {
+  online: false,
+  checked: false,
+  inflight: false,
+  latencyMs: null,
+  persisted: false,
+  pingResult: null,
+};
+
+const canFetchRust = () =>
+  typeof fetch === 'function'
+  && typeof location === 'object'
+  && /^https?:$/.test(location.protocol || '');
+
+async function rustRequest(path, options = {}) {
+  if (!canFetchRust()) return null;
+  const started = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  try {
+    const res = await fetch(path, {
+      cache: 'no-store',
+      headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+    const elapsed = Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started));
+    if (!res.ok) return { ok: false, status: res.status, elapsed };
+    const data = await res.json();
+    rustSettingsState.online = data?.engine === 'rust';
+    rustSettingsState.checked = true;
+    rustSettingsState.latencyMs = elapsed;
+    rustSettingsState.persisted = Boolean(data?.diagnostics?.persisted);
+    return { ok: true, data, elapsed };
+  } catch {
+    rustSettingsState.checked = true;
+    rustSettingsState.online = false;
+    return null;
+  }
+}
+
+export function ensureRustSettings(currentApi) {
+  if (!canFetchRust() || rustSettingsState.checked || rustSettingsState.inflight) return;
+  rustSettingsState.inflight = true;
+  rustRequest('/system/settings')
+    .then(res => {
+      if (res?.ok && currentApi?.refresh) currentApi.refresh('settings');
+    })
+    .finally(() => {
+      rustSettingsState.inflight = false;
+    });
+}
+
+function syncRustPatch(patch) {
+  if (!canFetchRust()) return;
+  void rustRequest('/system/settings', {
+    method: 'PATCH',
+    body: JSON.stringify({ settings: patch }),
+  });
+}
+
+function syncRustPreset(id) {
+  if (!canFetchRust()) return;
+  void rustRequest('/system/settings/preset', {
+    method: 'POST',
+    body: JSON.stringify({ id }),
+  });
+}
+
+function syncRustReset(payload) {
+  if (!canFetchRust()) return;
+  void rustRequest('/system/settings/reset', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// ————— Навигация Настроек 7.1 —————
 const NAV = [
   ['Внешний вид', [
     ['personalization', 'palette', 'Персонализация', 'aurora', 'Профили, тема, обои, акцент, шрифты'],
@@ -31,9 +128,9 @@ const NAV = [
     ['sound', 'volume', 'Звук', 'violet', 'Громкость, звуки интерфейса, вибрация'],
     ['notifications', 'bell', 'Уведомления', 'rose', 'Не беспокоить, подсказки, счётчики'],
     ['power', 'power', 'Питание', 'mint', 'Экономия ресурсов и плавность'],
-    ['motion', 'sparkles', 'Анимации и эффекты', 'rose', 'Скорость, пружины, эко-режим, свечение'],
+    ['motion', 'sparkles', 'Анимации и эффекты', 'rose', 'Скорость, GPU-слои, плавность'],
     ['accessibility', 'access', 'Специальные возможности', 'azure', 'Контраст, фокус, выделение, сенсор'],
-    ['time', 'clock', 'Время и язык', 'cyan', 'Язык, часовой пояс, формат даты'],
+    ['time', 'clock', 'Время и язык', 'cyan', '10 языков, часовой пояс, формат даты'],
     ['privacy', 'shield', 'Конфиденциальность', 'mint', 'Автоблокировка, защита окон, буфер'],
     ['apps', 'apps', 'Приложения', 'mint', 'Запуск, автозапуск, поведение окон'],
     ['system', 'wifi', 'Сеть и устройства', 'cyan', 'Wi-Fi, Bluetooth, мост Windows'],
@@ -41,19 +138,38 @@ const NAV = [
   ['Инструменты', [
     ['changed', 'sliders', 'Изменённые', 'sun', 'Параметры, отличающиеся от стандарта'],
     ['keyboard', 'keys', 'Горячие клавиши', 'slate', 'Справочник сочетаний и жестов'],
-    ['diagnostics', 'data', 'Экспорт и диагностика', 'indigo', 'JSON-профиль настроек и хранилище'],
+    ['diagnostics', 'data', 'Экспорт и диагностика', 'indigo', 'Rust-реестр, JSON-профиль и память'],
     ['storage', 'storage', 'Память', 'slate', 'Место KNFS, корзина, очистка'],
     ['telemetry', 'waveform', 'Телеметрия', 'cyan', 'CPU, RAM, FPS, сервер Rust и графики'],
     ['agent', 'spark', 'Агент', 'aurora', 'Модель, доступ, история'],
     ['personal', 'profile', 'Личное пространство', 'rose', 'Имя, резервные копии'],
     ['updates', 'update', 'Обновления', 'azure', 'Версия, история выпусков'],
-    ['developer', 'code', 'Для разработчиков', 'slate', 'Отладка интерфейса'],
+    ['developer', 'code', 'Для разработчиков', 'slate', 'Сетка 8px, метрики окон, Rust API, токены'],
     ['about', 'info', 'О системе', 'aurora', 'Сборка и характеристики'],
   ]],
 ];
+
 const ALL = NAV.flatMap(([, items]) => items);
-const ALIASES = { appearance: 'personalization', shellTheme: 'mosaic', sky: 'personalization', material: 'personalization' };
-const navIcon = (ico, tone) => `<span class="as-nav-tile tone-${tone}">${icon(ico)}</span>`;
+const ALIASES = {
+  appearance: 'personalization',
+  shellTheme: 'mosaic',
+  sky: 'personalization',
+  material: 'personalization',
+};
+
+const LANG_NAMES = {
+  ru: 'Русский',
+  en: 'English',
+  be: 'Беларуская',
+  'be-latn': 'Łacinka',
+  uk: 'Українська',
+  es: 'Español',
+  tt: 'Татарча',
+  pl: 'Polski',
+  la: 'Latina',
+  'ru-old': 'Дореф. русскій',
+};
+
 const EXTRA_WORDS = {
   mosaic: 'мозаика zune плитки палитра сетка заголовки',
   telemetry: 'телеметрия мониторинг cpu ram fps графики сервер rust rps нагрузка ядра',
@@ -61,13 +177,17 @@ const EXTRA_WORDS = {
   system: 'wifi bluetooth сеть мост windows',
   personal: 'имя профиль резервная копия данные импорт экспорт',
   updates: 'версия выпуск история обновить',
-  about: 'сборка версия karrentaos мозаика',
+  about: 'сборка версия karrentaos мозаика rust',
   agent: 'модель ключ инструменты доступ чат история openrouter',
   keyboard: 'клавиши сочетания горячие клавиши kbd ярлыки команды',
   changed: 'изменённые изменено сброс diff отличия по умолчанию',
-  diagnostics: 'экспорт импорт json диагностика localstorage память статистика копия',
+  diagnostics: 'экспорт импорт json диагностика localstorage память статистика копия rust',
+  developer: 'разработчик отладка rust api ping сетка 8px токены fps логи дамп',
   home: 'главная',
 };
+
+const navIcon = (ico, tone) => `<span class="as-nav-tile tone-${tone}">${icon(ico)}</span>`;
+const avatarInitial = name => esc(((name === 'Гость' ? translateText('Гость') : name) || 'Г')[0] || 'Г');
 
 function formatVal(key, val) {
   if (typeof val === 'boolean') return val ? 'Вкл' : 'Выкл';
@@ -95,13 +215,11 @@ function measureLocalStorage() {
   return { total, entries };
 }
 
-const avatarInitial = name => esc(((name === 'Гость' ? translateText('Гость') : name) || 'Г')[0] || 'Г');
-
 function changedPage(s) {
   const modified = getModifiedSettings(s);
   if (!modified.length) {
     return `${intro('Изменённые настройки', 'Здесь появляются параметры, которые отличаются от значений по умолчанию.')}
-    <div class="as-empty-card">${icon('check')}<h3>Всё по умолчанию</h3><p>Все ${SCHEMA.length} параметров KarrentaOS используют исходные значения. Попробуйте выбрать быстрый профиль или изменить тему.</p><button class="primary-button" data-action="settings-section" data-id="personalization">${icon('palette')}Перейти к персонализации</button></div>`;
+    <div class="as-empty-card">${icon('check')}<h3>Всё по умолчанию</h3><p>Все ${SCHEMA.length} параметров KarrentaOS используют исходные значения. Выберите быстрый профиль или измените тему.</p><button type="button" class="primary-button" data-action="settings-section" data-id="personalization">${icon('palette')}Перейти к персонализации</button></div>`;
   }
   const bySection = new Map();
   for (const entry of modified) {
@@ -141,12 +259,15 @@ function diagnosticsPage(s) {
   const pct = Math.min(100, Math.max(ls.total ? 1.2 : 0, (ls.total / quota) * 100));
   const topKeys = ls.entries.slice(0, 6);
   const jsonText = JSON.stringify(exportSettingsJson(s), null, 2);
-  return `${intro('Экспорт и диагностика', 'Статистика хранилища, состояние реестра настроек и обмен конфигурацией через JSON.')}
+  const engineLabel = rustSettingsState.online
+    ? `Rust (${rustSettingsState.latencyMs ?? 1} мс)`
+    : 'Локальный реестр';
+  return `${intro('Экспорт и диагностика', 'Нативный реестр настроек Rust, статистика хранилища и обмен конфигурацией через JSON.')}
   <div class="as-diag-grid">
-    <div class="as-diag-card"><span>Всего настроек</span><b>${diag.totalKeys}</b><small>в реестре KOS 7.0</small></div>
+    <div class="as-diag-card"><span>Всего настроек</span><b>${diag.totalKeys}</b><small>в реестре KOS ${esc(release.version)}</small></div>
     <div class="as-diag-card is-accent"><span>Изменено</span><b>${diag.modifiedCount}</b><small>отличается от стандарта</small></div>
-    <div class="as-diag-card"><span>По умолчанию</span><b>${diag.defaultCount}</b><small>исходные значения</small></div>
-    <div class="as-diag-card"><span>Профиль</span><b>${esc(presetObj ? presetObj.name : 'Свой')}</b><small>Мозаика 7.0 · ${esc(valueLabel('theme', diag.theme))}</small></div>
+    <div class="as-diag-card"><span>Движок</span><b>${esc(engineLabel)}</b><small>/system/settings</small></div>
+    <div class="as-diag-card"><span>Профиль</span><b>${esc(presetObj ? presetObj.name : 'Свой')}</b><small>Мозаика 7.1 · ${esc(valueLabel('theme', diag.theme))}</small></div>
   </div>
   <div class="as-storage">
     <div class="as-storage-head"><b>${esc(formatBytes(ls.total))}</b><span>из ~5 МБ localStorage (${pct.toFixed(1)}%) · ${ls.entries.length} ключей</span></div>
@@ -162,39 +283,60 @@ function diagnosticsPage(s) {
   <input type="file" accept="application/json,.json" data-settings-json-input hidden>
   ${looseGroup('Предпросмотр и вставка JSON', `<div class="as-json-box"><textarea class="as-json-area" data-field="settings-json-text" spellcheck="false" aria-label="JSON настроек">${esc(jsonText)}</textarea><div class="as-actions"><button type="button" class="primary-button" data-action="settings-json-paste">${icon('check')}Применить JSON</button><button type="button" class="soft-button" data-action="settings-json-copy">${icon('copy')}Копировать</button></div></div>`)}`;
 }
+
 function storagePage() {
-  const files = activeFiles(), kinds = { folder: ['Папки', 'folder', 0, 0], text: ['Документы', 'file', 0, 0], code: ['Код и данные', 'code', 0, 0], image: ['Изображения', 'photo', 0, 0] };
-  for (const f of files) { const k = fileKind(f), key = k === 'folder' ? 'folder' : k === 'image' ? 'image' : ['code', 'data', 'markdown'].includes(k) ? 'code' : 'text'; kinds[key][2]++; kinds[key][3] += fileBytes(f); }
-  const trash = api.state.files.filter(f => f.deleted), trashBytes = trash.reduce((n, f) => n + fileBytes(f), 0);
-  const total = Object.values(kinds).reduce((n, k) => n + k[3], 0) + trashBytes, quota = 5 * 1024 * 1024;
-  const bar = Object.entries(kinds).map(([key, k]) => `<i class="seg-${key}" style="width:${Math.max(k[3] ? .6 : 0, k[3] / quota * 100).toFixed(2)}%"></i>`).join('') + `<i class="seg-trash" style="width:${(trashBytes / quota * 100).toFixed(2)}%"></i>`;
+  const files = activeFiles();
+  const kinds = {
+    folder: ['Папки', 'folder', 0, 0],
+    text: ['Документы', 'file', 0, 0],
+    code: ['Код и данные', 'code', 0, 0],
+    image: ['Изображения', 'photo', 0, 0],
+  };
+  for (const f of files) {
+    const k = fileKind(f);
+    const key = k === 'folder' ? 'folder' : k === 'image' ? 'image' : ['code', 'data', 'markdown'].includes(k) ? 'code' : 'text';
+    kinds[key][2]++;
+    kinds[key][3] += fileBytes(f);
+  }
+  const trash = api.state.files.filter(f => f.deleted);
+  const trashBytes = trash.reduce((n, f) => n + fileBytes(f), 0);
+  const total = Object.values(kinds).reduce((n, k) => n + k[3], 0) + trashBytes;
+  const quota = 5 * 1024 * 1024;
+  const bar = Object.entries(kinds)
+    .map(([key, k]) => `<i class="seg-${key}" style="width:${Math.max(k[3] ? 0.6 : 0, (k[3] / quota) * 100).toFixed(2)}%"></i>`)
+    .join('') + `<i class="seg-trash" style="width:${((trashBytes / quota) * 100).toFixed(2)}%"></i>`;
   return `${intro('Память', 'KNFS хранит файлы, заметки и настройки в этом браузере.')}
   <div class="as-storage"><div class="as-storage-head"><b>${formatBytes(total)}</b><span>из ~5 МБ локального хранилища</span></div><div class="as-storage-bar">${bar}</div></div>
-  ${group('Что занимает место', Object.entries(kinds).map(([key, [label, ico, count, bytes]]) => `<div class="as-row"><span class="as-row-icon seg-${key}">${icon(ico)}</span><span class="as-row-text"><b>${label}</b><small>${count} шт.</small></span><span class="as-row-control"><span class="as-pill">${formatBytes(bytes)}</span></span></div>`).join('') + `<div class="as-row"><span class="as-row-icon seg-trash">${icon('trash')}</span><span class="as-row-text"><b>Корзина</b><small>${trash.length} шт.</small></span><span class="as-row-control"><button class="soft-button" data-action="storage-empty-trash" ${trash.length ? '' : 'disabled'}>Очистить</button></span></div>`)}
-  ${group('Управление', `<button class="as-row as-link" data-open="files">${navIcon('explorer', 'sun')}<span class="as-row-text"><b>Открыть Проводник</b><small>Этот компьютер и диски</small></span>${icon('chevron')}</button><button class="as-row as-link" data-action="settings-export">${navIcon('download', 'azure')}<span class="as-row-text"><b>Скачать резервную копию</b><small>Файлы, заметки, задачи и настройки в одном JSON</small></span>${icon('chevron')}</button>`)}`;
+  ${group('Что занимает место', Object.entries(kinds).map(([key, [label, ico, count, bytes]]) => `<div class="as-row"><span class="as-row-icon seg-${key}">${icon(ico)}</span><span class="as-row-text"><b>${label}</b><small>${count} шт.</small></span><span class="as-row-control"><span class="as-pill">${formatBytes(bytes)}</span></span></div>`).join('') + `<div class="as-row"><span class="as-row-icon seg-trash">${icon('trash')}</span><span class="as-row-text"><b>Корзина</b><small>${trash.length} шт.</small></span><span class="as-row-control"><button type="button" class="soft-button" data-action="storage-empty-trash" ${trash.length ? '' : 'disabled'}>Очистить</button></span></div>`)}
+  ${group('Управление', `<button type="button" class="as-row as-link" data-open="files">${navIcon('explorer', 'sun')}<span class="as-row-text"><b>Открыть Проводник</b><small>Этот компьютер и диски</small></span>${icon('chevron')}</button><button type="button" class="as-row as-link" data-action="settings-export">${navIcon('download', 'azure')}<span class="as-row-text"><b>Скачать резервную копию</b><small>Файлы, заметки, задачи и настройки в одном JSON</small></span>${icon('chevron')}</button>`)}`;
 }
+
 function systemPage(s) {
   return `${intro('Сеть и устройства', 'Подключения KarrentaOS внутри браузера и мост с Windows.')}
   ${group('Подключения', row('wifi', s, { hint: s.wifi ? 'Подключено к Karrenta Network' : 'Выключено' }) + row('bluetooth', s, { hint: s.bluetooth ? 'Видимо для устройств рядом' : 'Выключено' }))}
-  ${group('Windows', `<button class="as-row as-link" data-open="windows"><span class="as-row-app">${appIcon('windows')}</span><span class="as-row-text"><b>Мост Windows</b><small>Файлы, текст и флешки между KarrentaOS и компьютером</small></span>${icon('chevron')}</button>`)}
+  ${group('Windows', `<button type="button" class="as-row as-link" data-open="windows"><span class="as-row-app">${appIcon('windows')}</span><span class="as-row-text"><b>Мост Windows</b><small>Файлы, текст и флешки между KarrentaOS и компьютером</small></span>${icon('chevron')}</button>`)}
   ${group('Устройство', `<div class="as-row"><span class="as-row-icon">${icon('pc')}</span><span class="as-row-text"><b>Экран</b><small>${typeof innerWidth === 'number' ? innerWidth + ' × ' + innerHeight : '—'} · ${typeof devicePixelRatio === 'number' ? devicePixelRatio : 1}×</small></span></div><div class="as-row"><span class="as-row-icon">${icon('globe')}</span><span class="as-row-text"><b>Браузер</b><small>${esc(typeof navigator === 'object' ? navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)?.[0] || 'Веб-браузер' : 'Веб-браузер')}</small></span></div>`)}`;
 }
+
 function personalPage(s) {
   return `${intro('Личное пространство', 'Ваше имя и ваши данные.')}
   <div class="as-profile-card"><span class="avatar">${avatarInitial(s.name)}</span><label>Как к вам обращаться?<input data-field="profile-name" value="${esc(s.name)}" maxlength="30" placeholder="Ваше имя"></label></div>
   ${group('Данные', `<div class="as-row"><span class="as-row-icon">${icon('note')}</span><span class="as-row-text"><b>Заметки</b><small>Сохраняются автоматически</small></span><span class="as-row-control"><span class="as-pill">${api.state.notes.length}</span></span></div><div class="as-row"><span class="as-row-icon">${icon('folder')}</span><span class="as-row-text"><b>Файлы</b><small>В локальном хранилище браузера</small></span><span class="as-row-control"><span class="as-pill">${activeFiles().length}</span></span></div>`)}
-  ${group('Резервная копия', `<div class="as-row"><span class="as-row-icon">${icon('download')}</span><span class="as-row-text"><b>Скачать копию</b><small>Заметки, файлы и настройки вне браузера</small></span><span class="as-row-control"><button class="soft-button export-space" data-action="settings-export">Скачать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('upload')}</span><span class="as-row-text"><b>Объединить с копией</b><small>Заметки, файлы и задачи из копии добавятся к вашим</small></span><span class="as-row-control"><button class="soft-button" data-action="settings-import">Выбрать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('restoreItem')}</span><span class="as-row-text"><b>Восстановить пространство</b><small>Заменить всё содержимым копии</small></span><span class="as-row-control"><button class="soft-button" data-action="settings-restore">Восстановить…</button></span></div>`)}<input type="file" accept="application/json,.json" data-backup-input hidden>`;
+  ${group('Резервная копия', `<div class="as-row"><span class="as-row-icon">${icon('download')}</span><span class="as-row-text"><b>Скачать копию</b><small>Заметки, файлы и настройки вне браузера</small></span><span class="as-row-control"><button type="button" class="soft-button export-space" data-action="settings-export">Скачать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('upload')}</span><span class="as-row-text"><b>Объединить с копией</b><small>Заметки, файлы и задачи из копии добавятся к вашим</small></span><span class="as-row-control"><button type="button" class="soft-button" data-action="settings-import">Выбрать</button></span></div><div class="as-row"><span class="as-row-icon">${icon('restoreItem')}</span><span class="as-row-text"><b>Восстановить пространство</b><small>Заменить всё содержимым копии</small></span><span class="as-row-control"><button type="button" class="soft-button" data-action="settings-restore">Восстановить…</button></span></div>`)}<input type="file" accept="application/json,.json" data-backup-input hidden>`;
 }
+
 function aboutPage() {
   return `<div class="as-about"><div class="as-about-mark" aria-hidden="true">${appIcon('about')}</div><h1>KarrentaOS</h1><span class="as-about-version">${esc(release.label)} · ${esc(release.codename)}</span><p>Ваши приложения и файлы в одном окне браузера.</p></div>
-  ${group('Характеристики', [['Оформление', 'Мозаика 7.0'], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Среда', 'Веб-браузер'], ['Хранение', 'KNFS 2, локально']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
+  ${group('Характеристики', [['Оформление', 'Мозаика 7.1'], ['Ядро настроек', rustSettingsState.online ? 'Rust (/system/settings)' : 'Локальный реестр'], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Хранение', 'KNFS 2 + Rust']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
   <p class="as-help">© 2026 Karrenta. Выдуманная система, настоящее настроение.</p>`;
 }
+
 function updatesPage() {
   return `${intro('Обновления', `KarrentaOS ${release.version} · ${release.channel}`)}
-  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button class="primary-button" data-action="open-fonts">${icon('type')}Шрифты 7.0</button><button class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
+  <div class="as-update-card"><span class="as-update-glyph">${icon('update')}</span><div><b>${local.update.available ? 'Доступно обновление' : 'У вас актуальная версия'}</b><small>${esc(local.update.message || 'Последняя проверка — при запуске')}</small></div><div class="as-actions"><button type="button" class="primary-button" data-action="open-fonts">${icon('type')}Шрифты 7.0</button><button type="button" class="soft-button" data-action="release-check" ${local.update.checking ? 'disabled' : ''}>${icon('refresh')}${local.update.checking ? 'Проверка…' : 'Проверить'}</button>${local.update.available ? '<button type="button" class="primary-button" data-action="release-reload">Обновить</button>' : ''}</div></div>
   <section class="as-group loose"><h2>История выпусков</h2><div class="release-history as-release-history">${release.history.map((r, i) => `<details ${i < 2 ? 'open' : ''}><summary><b>${esc(r.version)}</b><time>${esc(r.date)}</time></summary><ul>${r.changes.map(change => '<li>' + esc(change) + '</li>').join('')}</ul></details>`).join('')}</div></section>`;
 }
+
 function searchPage(query) {
   const q = query.toLowerCase();
   const matches = (...parts) => parts.some(part => {
@@ -207,8 +349,10 @@ function searchPage(query) {
   const hits = SCHEMA.filter(item => !item.hidden && matches(item.label, item.words, item.hint, SECTIONS[item.section]));
   const sections = ALL.filter(([key, , text, , sub]) => matches(text, sub, EXTRA_WORDS[key]));
   const s = api.state.settings;
-  if (!hits.length && !sections.length) return `${intro('Поиск', `По запросу «${esc(query)}» ничего не нашлось.`)}<div class="as-empty">${icon('search')}<p>Попробуйте другое слово: «обои», «звёзды», «Dock», «расширения».</p></div>`;
-  return `${intro('Поиск', `Найдено: ${hits.length + sections.length}`)}${sections.length ? group('Разделы', sections.map(([key, ico, text, tone, sub]) => `<button class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(ico, tone)}<span class="as-row-text"><b>${text}</b><small>${sub}</small></span>${icon('chevron')}</button>`).join('')) : ''}${hits.length ? group('Параметры', hits.slice(0, 40).map(item => row(item.key, s, { hint: SECTIONS[item.section] + (item.hint ? ' · ' + item.hint : '') })).join('')) : ''}`;
+  if (!hits.length && !sections.length) {
+    return `${intro('Поиск', `По запросу «${esc(query)}» ничего не нашлось.`)}<div class="as-empty">${icon('search')}<p>Попробуйте другое слово: «обои», «сетка», «Dock», «разработчику».</p></div>`;
+  }
+  return `${intro('Поиск', `Найдено: ${hits.length + sections.length}`)}${sections.length ? group('Разделы', sections.map(([key, ico, text, tone, sub]) => `<button type="button" class="as-row as-link" data-action="settings-section" data-id="${key}">${navIcon(ico, tone)}<span class="as-row-text"><b>${text}</b><small>${sub}</small></span>${icon('chevron')}</button>`).join('')) : ''}${hits.length ? group('Параметры', hits.slice(0, 40).map(item => row(item.key, s, { hint: SECTIONS[item.section] + (item.hint ? ' · ' + item.hint : '') })).join('')) : ''}`;
 }
 
 export function nextSettingsScrolled(scrollTop, wasScrolled = false) {
@@ -228,6 +372,7 @@ function syncMountedSettingsScroll(resetTop = false) {
 }
 
 export function renderSettings() {
+  ensureRustSettings(api);
   const s = api.state.settings;
   let section = ALIASES[local.settings.section] || local.settings.section || 'home';
   if (section !== 'home' && !ALL.some(([key]) => key === section)) section = 'home';
@@ -249,9 +394,17 @@ export function renderSettings() {
   if (hasDom && typeof queueMicrotask === 'function') {
     queueMicrotask(() => syncMountedSettingsScroll(viewChanged));
   }
+
+  const devInfo = {
+    rustOnline: rustSettingsState.online,
+    rustChecked: rustSettingsState.checked,
+    rustLatencyMs: rustSettingsState.latencyMs,
+    pingResult: rustSettingsState.pingResult,
+  };
+
   let content;
   if (query) content = searchPage(query);
-  else if (section === 'home') content = renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length });
+  else if (section === 'home') content = renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length, rustState: rustSettingsState });
   else if (section === 'changed') content = changedPage(s);
   else if (section === 'diagnostics') content = diagnosticsPage(s);
   else if (section === 'storage') content = storagePage();
@@ -261,30 +414,109 @@ export function renderSettings() {
   else if (section === 'about') content = aboutPage() + renderModernTelemetry('mosaic', api);
   else if (section === 'updates') content = updatesPage();
   else if (section === 'agent') { if (!api.agentModels) api.loadAgentConfig?.(); content = renderAgentSettings(api); }
-  else content = customizationPage(section, s, api.state.styleProfiles || []) ?? renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length });
+  else content = customizationPage(section, s, api.state.styleProfiles || [], devInfo) ?? renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length, rustState: rustSettingsState });
+
   const current = ALL.find(([key]) => key === section);
   const title = query ? 'Поиск' : section === 'home' ? '' : current?.[2] || '';
-  return renderSettingsModern('mosaic', { api, s, section, query, rawQuery, title, content, listOpen: local.settings.listOpen, navGroups: NAV, navIcon, scrolled });
+  return renderSettingsModern('mosaic', {
+    api,
+    s,
+    section,
+    query,
+    rawQuery,
+    title,
+    content,
+    listOpen: local.settings.listOpen,
+    navGroups: NAV,
+    navIcon,
+    scrolled,
+    rustState: rustSettingsState,
+  });
 }
-export async function settingsClick(id, e, root, action, key, file) {
+
+export async function settingsClick(id, e, root, action, key) {
   if (action?.startsWith('tel-')) { telemetryClick(action, api); return; }
+
+  // ——— Действия раздела «Для разработчиков» ———
+  if (action === 'dev-ping-rust') {
+    const res = await rustRequest('/system/settings');
+    const health = await rustRequest('/system/health');
+    if (res?.ok) {
+      const count = res.data?.schemaCount ?? SCHEMA.length;
+      const mods = res.data?.diagnostics?.modifiedCount ?? 0;
+      const up = health?.data?.uptimeSeconds ?? 0;
+      rustSettingsState.pingResult = {
+        ok: true,
+        text: `200 OK · Rust Settings Engine · ${res.elapsed} мс · ключей: ${count} · изменено: ${mods} · uptime: ${up} с`,
+      };
+      api.toast(`Rust API ответил за ${res.elapsed} мс`);
+    } else {
+      rustSettingsState.pingResult = {
+        ok: false,
+        text: 'Офлайн · Rust-сервер недоступен, используется локальный реестр браузера',
+      };
+      api.toast('Rust-сервер недоступен (офлайн-режим)');
+    }
+    api.refresh('settings');
+    return;
+  }
+
+  if (action === 'dev-dump-state') {
+    const snapshot = {
+      karrenta: { version: release.version, build: release.build, channel: release.channel },
+      rustSettings: { online: rustSettingsState.online, latencyMs: rustSettingsState.latencyMs },
+      viewport: typeof innerWidth === 'number' ? { width: innerWidth, height: innerHeight, dpr: devicePixelRatio } : null,
+      windows: typeof api.windowsInfo === 'function' ? api.windowsInfo() : [],
+      modifiedCount: getModifiedSettings(api.state.settings).length,
+      settings: exportSettingsJson(api.state.settings).settings,
+    };
+    const text = JSON.stringify(snapshot, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      api.toast('Снимок состояния скопирован в буфер');
+    } catch {
+      download('karrenta-dev-dump.json', text, 'application/json');
+      api.toast('Снимок сохранён в karrenta-dev-dump.json');
+    }
+    return;
+  }
+
+  if (action === 'dev-reapply') {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    api.applySettings();
+    const dt = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(1);
+    api.toast(`Токены Мозаики 7.1 переприменены за ${dt} мс`);
+    api.refresh('settings');
+    return;
+  }
+
+  if (action === 'dev-test-toast') {
+    api.toast(`Тест уведомления · KarrentaOS ${release.version} (${rustSettingsState.online ? 'Rust' : 'Local'})`);
+    return;
+  }
+
+  // ——— Пресеты, сброс, JSON, языки ———
   if (action === 'settings-preset') {
     const next = applyPresetBundle(api.state.settings, key, apps);
     if (next) {
       Object.assign(api.state.settings, next);
+      syncRustPreset(key);
       customChanged();
       const preset = QUICK_PRESETS.find(p => p.id === key);
       api.toast(`Профиль «${preset?.name || key}» применён`);
     }
     return;
   }
+
   if (action === 'settings-reset-key' && key && SETTING[key]) {
     const def = DEFAULTS[key];
     api.state.settings[key] = Array.isArray(def) ? [...def] : def;
+    syncRustReset({ key });
     customChanged();
     api.toast(`Сброшено: ${SETTING[key].label}`);
     return;
   }
+
   if (action === 'settings-reset-all') {
     if (!confirm(translateText('Сбросить все настройки KarrentaOS к значениям по умолчанию? Ваши файлы, заметки и имя сохранятся.'))) return;
     for (const item of SCHEMA) {
@@ -292,33 +524,41 @@ export async function settingsClick(id, e, root, action, key, file) {
     }
     delete api.state.settings.customWallpaper;
     document.querySelector('#desktop')?.style.removeProperty('--wallpaper-image');
+    syncRustReset({ all: true });
     customChanged();
     api.toast('Все настройки сброшены к значениям по умолчанию');
     return;
   }
+
   if (action === 'settings-json-export') {
     download('karrenta-settings.json', JSON.stringify(exportSettingsJson(api.state.settings), null, 2), 'application/json');
     api.toast('Настройки экспортированы в karrenta-settings.json');
     return;
   }
+
   if (action === 'settings-json-copy') {
     const text = JSON.stringify(exportSettingsJson(api.state.settings), null, 2);
-    try { await navigator.clipboard.writeText(text); api.toast('JSON настроек скопирован в буфер'); }
-    catch {
+    try {
+      await navigator.clipboard.writeText(text);
+      api.toast('JSON настроек скопирован в буфер');
+    } catch {
       const area = root.querySelector('[data-field="settings-json-text"]');
       if (area) { area.select(); api.toast('Выделено — нажмите Ctrl+C'); }
     }
     return;
   }
+
   if (action === 'settings-json-paste') {
     const area = root.querySelector('[data-field="settings-json-text"]');
     const res = importSettingsJson(area?.value || '', api.state.settings, apps);
     if (!res.ok) { api.toast(res.error); return; }
     Object.assign(api.state.settings, res.settings);
+    syncRustPatch(res.settings);
     customChanged();
     api.toast(`Импортировано настроек: ${res.appliedCount}`);
     return;
   }
+
   if (action === 'settings-json-import') {
     const input = root.querySelector('[data-settings-json-input]');
     if (!input) return;
@@ -331,6 +571,7 @@ export async function settingsClick(id, e, root, action, key, file) {
         const res = importSettingsJson(await f.text(), api.state.settings, apps);
         if (!res.ok) { api.toast(res.error); return; }
         Object.assign(api.state.settings, res.settings);
+        syncRustPatch(res.settings);
         customChanged();
         api.toast(`Импортировано настроек: ${res.appliedCount}`);
       } catch { api.toast('Не удалось прочитать JSON'); }
@@ -338,32 +579,118 @@ export async function settingsClick(id, e, root, action, key, file) {
     input.click();
     return;
   }
-  if (action === 'settings-lang' && ['ru', 'en', 'be', 'uk', 'es', 'tt'].includes(key)) {
-    const names = { ru: 'Русский', en: 'English', be: 'Беларуская', uk: 'Українська', es: 'Español', tt: 'Татарча' };
+
+  if (action === 'settings-lang' && Object.hasOwn(LANG_NAMES, key)) {
     api.state.settings.language = key;
+    syncRustPatch({ language: key });
     customChanged();
-    api.toast(`Язык переключён на ${names[key]}`);
+    api.toast(`Язык переключён на ${LANG_NAMES[key]}`);
     return;
   }
-  if (action === 'release-check') { local.update.checking = true; api.refresh('settings'); try { const response = await fetch('./release.json', { cache: 'no-store' }); if (!response.ok) throw new Error(); const latest = await response.json(); if (typeof latest.build !== 'string') throw new Error(); local.update.available = updateAvailable(release, latest); local.update.message = local.update.available ? 'Доступна версия ' + latest.version + '. Ваши данные сохранятся.' : latest.version !== release.version ? 'Установленная версия новее доступной на сервере.' : 'Установлена актуальная версия ' + release.version + '.'; } catch { local.update.message = 'Не удалось проверить обновления. Попробуйте позже.'; } finally { local.update.checking = false; api.refresh('settings'); } }
-  if (action === 'release-reload') { api.persist(); location.reload(); }
-  if (action === 'motion-sample') { const ball = root.querySelector('.kos-motion-ball'); if (ball) { ball.classList.remove('go'); void ball.offsetWidth; ball.classList.add('go'); } }
-  if (action === 'custom-save') ask('settings', 'Название вашего стиля', 'Мой стиль', name => { api.state.styleProfiles ||= []; api.state.styleProfiles.unshift({ id: crypto.randomUUID(), name: name.slice(0, 50), settings: styleSnapshot(api.state.settings) }); api.persist(); api.refresh('settings'); api.toast('Стиль сохранён'); }, 'Сохранить');
-  if (action === 'custom-export') { download('karrenta-style.json', JSON.stringify({ kind: 'karrenta-style', version: 2, settings: styleSnapshot(api.state.settings) }, null, 2), 'application/json'); api.toast('Оформление экспортировано'); }
-  if (action === 'custom-import') {
-    const input = root.querySelector('[data-style-input]'); input.value = ''; input.onchange = async () => { try { const file = input.files[0]; if (!file) return; if (file.size > 3 * 1024 * 1024) throw new Error('Файл больше 3 МБ'); api.state.settings = importStyle(JSON.parse(await file.text()), api.state.settings); customChanged(); api.toast('Оформление импортировано'); } catch (error) { api.toast(error instanceof SyntaxError ? 'Не удалось прочитать JSON' : error.message); } }; input.click();
+
+  if (action === 'release-check') {
+    local.update.checking = true;
+    api.refresh('settings');
+    try {
+      const response = await fetch('./release.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const latest = await response.json();
+      if (typeof latest.build !== 'string') throw new Error();
+      local.update.available = updateAvailable(release, latest);
+      local.update.message = local.update.available
+        ? 'Доступна версия ' + latest.version + '. Ваши данные сохранятся.'
+        : latest.version !== release.version
+          ? 'Установленная версия новее доступной на сервере.'
+          : 'Установлена актуальная версия ' + release.version + '.';
+    } catch {
+      local.update.message = 'Не удалось проверить обновления. Попробуйте позже.';
+    } finally {
+      local.update.checking = false;
+      api.refresh('settings');
+    }
   }
-  if (action === 'custom-reset') { Object.assign(api.state.settings, styleSnapshot({ ...appearanceDefaults })); customChanged(); api.toast('Оформление сброшено'); }
+  if (action === 'release-reload') { api.persist(); location.reload(); }
+  if (action === 'motion-sample') {
+    const ball = root.querySelector('.kos-motion-ball');
+    if (ball) { ball.classList.remove('go'); void ball.offsetWidth; ball.classList.add('go'); }
+  }
+  if (action === 'custom-save') {
+    ask('settings', 'Название вашего стиля', 'Мой стиль', name => {
+      api.state.styleProfiles ||= [];
+      api.state.styleProfiles.unshift({ id: crypto.randomUUID(), name: name.slice(0, 50), settings: styleSnapshot(api.state.settings) });
+      api.persist();
+      api.refresh('settings');
+      api.toast('Стиль сохранён');
+    }, 'Сохранить');
+  }
+  if (action === 'custom-export') {
+    download('karrenta-style.json', JSON.stringify({ kind: 'karrenta-style', version: 2, settings: styleSnapshot(api.state.settings) }, null, 2), 'application/json');
+    api.toast('Оформление экспортировано');
+  }
+  if (action === 'custom-import') {
+    const input = root.querySelector('[data-style-input]');
+    input.value = '';
+    input.onchange = async () => {
+      try {
+        const file = input.files[0];
+        if (!file) return;
+        if (file.size > 3 * 1024 * 1024) throw new Error('Файл больше 3 МБ');
+        api.state.settings = importStyle(JSON.parse(await file.text()), api.state.settings);
+        syncRustPatch(api.state.settings);
+        customChanged();
+        api.toast('Оформление импортировано');
+      } catch (error) {
+        api.toast(error instanceof SyntaxError ? 'Не удалось прочитать JSON' : error.message);
+      }
+    };
+    input.click();
+  }
+  if (action === 'custom-reset') {
+    const resetSnap = styleSnapshot({ ...appearanceDefaults });
+    Object.assign(api.state.settings, resetSnap);
+    syncRustPatch(resetSnap);
+    customChanged();
+    api.toast('Оформление сброшено');
+  }
   if (action === 'custom-wallpaper-reset') { api.state.settings.customWallpaper = undefined; customChanged(); }
   if (action === 'custom-wallpaper') {
-    const input = root.querySelector('[data-wallpaper-input]'); if (!input) return; input.value = ''; input.onchange = async () => { const file = input.files[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { api.toast('Выберите PNG, JPEG или WebP до 2 МБ'); return; } try { const src = await new Promise((yes, no) => { const reader = new FileReader(); reader.onload = () => yes(reader.result); reader.onerror = no; reader.readAsDataURL(file); }); api.state.settings.customWallpaper = src; customChanged(); api.toast('Ваши обои установлены'); } catch { api.toast('Не удалось открыть изображение'); } }; input.click();
+    const input = root.querySelector('[data-wallpaper-input]');
+    if (!input) return;
+    input.value = '';
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        api.toast('Выберите PNG, JPEG или WebP до 2 МБ');
+        return;
+      }
+      try {
+        const src = await new Promise((yes, no) => {
+          const reader = new FileReader();
+          reader.onload = () => yes(reader.result);
+          reader.onerror = no;
+          reader.readAsDataURL(file);
+        });
+        api.state.settings.customWallpaper = src;
+        customChanged();
+        api.toast('Ваши обои установлены');
+      } catch { api.toast('Не удалось открыть изображение'); }
+    };
+    input.click();
   }
-  if (action === 'storage-empty-trash') { if (!confirm(translateText('Удалить из корзины навсегда? Это нельзя отменить.'))) return; api.fs.emptyTrash(); api.persist(); api.refresh('settings'); api.refresh('trash'); api.toast('Корзина очищена'); }
+  if (action === 'storage-empty-trash') {
+    if (!confirm(translateText('Удалить из корзины навсегда? Это нельзя отменить.'))) return;
+    api.fs.emptyTrash();
+    api.persist();
+    api.refresh('settings');
+    api.refresh('trash');
+    api.toast('Корзина очищена');
+  }
   if (action === 'privacy-clear-recent') { for (const f of api.state.files) delete f.lastOpened; api.persist(); api.refresh('files'); api.toast('Недавние файлы очищены'); }
   if (action === 'privacy-clear-notifications') { api.state.notifications = []; api.persist(); api.toast('История уведомлений очищена'); }
 }
+
 if (typeof document !== 'undefined') {
-  // Липкая шапка получает тонкий разделитель и плотный фон при прокрутке (без скачков высоты).
   document.addEventListener('scroll', e => {
     const main = e.target;
     if (!(main instanceof Element) || !main.classList.contains('as-settings-main')) return;
@@ -371,7 +698,7 @@ if (typeof document !== 'undefined') {
     main.classList.toggle('is-scrolled', next);
     local.settings.scrolled = next;
   }, { capture: true, passive: true });
-  // KOS 6.1: двойной клик по ползунку сбрасывает настройку к значению по умолчанию.
+
   document.addEventListener('dblclick', e => {
     const input = e.target;
     if (typeof HTMLInputElement === 'undefined' || !(input instanceof HTMLInputElement) || input.type !== 'range' || !input.dataset.custom) return;
@@ -379,10 +706,11 @@ if (typeof document !== 'undefined') {
     const key = input.dataset.custom;
     if (!SETTING[key]) return;
     api.state.settings[key] = DEFAULTS[key];
+    syncRustReset({ key });
     customChanged();
     api.toast(`Сброшено: ${SETTING[key].label}`);
   });
-  // KOS 6.1: ввод HEX-кода цвета акцента вручную.
+
   document.addEventListener('input', e => {
     const input = e.target;
     if (typeof HTMLInputElement === 'undefined' || !(input instanceof HTMLInputElement) || input.dataset.field !== 'accent-hex') return;
@@ -395,31 +723,66 @@ if (typeof document !== 'undefined') {
       if (preview) preview.style.background = hex;
       const colorInput = input.closest('.as-accent-bar')?.querySelector('input[type="color"]');
       if (colorInput) colorInput.value = hex;
+      syncRustPatch({ accent: hex });
       customChanged();
     }
   });
 }
-// Новый раздел открывается сверху и мягко проявляется: блоки поднимаются друг за другом на пружине.
+
 function enterPage(root) {
-  const content = root.querySelector('.as-settings-main'), page = root.querySelector('.as-settings-page');
+  const content = root.querySelector('.as-settings-main');
+  const page = root.querySelector('.as-settings-page');
   if (!content || !page) return;
   content.scrollTop = 0;
   content.classList.remove('is-scrolled');
   local.settings.scrolled = false;
   const s = api.state.settings;
   if (!s.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const k = 100 / (s.motionScale || 100), spring = getComputedStyle(document.querySelector('#desktop')).getPropertyValue('--spring').trim() || 'cubic-bezier(.22,1,.36,1)';
+  const k = 100 / (s.motionScale || 100);
+  const spring = getComputedStyle(document.querySelector('#desktop')).getPropertyValue('--spring').trim() || 'cubic-bezier(.22,1,.36,1)';
   [...page.children].filter(el => el.offsetParent !== null).slice(0, 10).forEach((el, i) => {
     el.getAnimations().forEach(a => a.cancel());
     el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 420 * k, delay: i * 28 * k, easing: spring, fill: 'backwards' });
   });
 }
-export async function settingsDataClick(id, e, root, action, key, file) {
-  if (action === 'settings-section') { const changed = local.settings.section !== key || local.settings.query; local.settings.section = key; local.settings.query = ''; local.settings.listOpen = false; if (changed) local.settings.scrolled = false; api.refresh('settings'); if (changed) enterPage(root); }
-  if (action === 'settings-list') { local.settings.listOpen = true; local.settings.query = ''; local.settings.scrolled = false; api.refresh('settings'); }
-  if (action === 'settings-wallpaper') { api.state.settings.wallpaper = key; delete api.state.settings.customWallpaper; document.querySelector('#desktop').style.removeProperty('--wallpaper-image'); api.persist(); api.applySettings(); api.refresh('settings'); }
-  if (action === 'settings-toggle') { api.state.settings[key] = !api.state.settings[key]; if (key === 'dark') api.state.settings.theme = api.state.settings.dark ? 'dark' : 'light'; api.persist(); api.applySettings(); api.refresh('settings'); }
-  if (action === 'settings-export') { download('karrenta-backup.json', JSON.stringify(await api.exportBackup(), null, 2), 'application/json'); api.toast('Резервная копия скачана'); }
+
+export async function settingsDataClick(id, e, root, action, key) {
+  if (action === 'settings-section') {
+    const changed = local.settings.section !== key || local.settings.query;
+    local.settings.section = key;
+    local.settings.query = '';
+    local.settings.listOpen = false;
+    if (changed) local.settings.scrolled = false;
+    api.refresh('settings');
+    if (changed) enterPage(root);
+  }
+  if (action === 'settings-list') {
+    local.settings.listOpen = true;
+    local.settings.query = '';
+    local.settings.scrolled = false;
+    api.refresh('settings');
+  }
+  if (action === 'settings-wallpaper') {
+    api.state.settings.wallpaper = key;
+    delete api.state.settings.customWallpaper;
+    document.querySelector('#desktop').style.removeProperty('--wallpaper-image');
+    syncRustPatch({ wallpaper: key });
+    api.persist();
+    api.applySettings();
+    api.refresh('settings');
+  }
+  if (action === 'settings-toggle') {
+    api.state.settings[key] = !api.state.settings[key];
+    if (key === 'dark') api.state.settings.theme = api.state.settings.dark ? 'dark' : 'light';
+    syncRustPatch(key === 'dark' ? { theme: api.state.settings.theme } : { [key]: api.state.settings[key] });
+    api.persist();
+    api.applySettings();
+    api.refresh('settings');
+  }
+  if (action === 'settings-export') {
+    download('karrenta-backup.json', JSON.stringify(await api.exportBackup(), null, 2), 'application/json');
+    api.toast('Резервная копия скачана');
+  }
   if (action === 'settings-import' || action === 'settings-restore') {
     const input = root.querySelector('[data-backup-input]');
     const feedback = message => {
@@ -436,12 +799,15 @@ export async function settingsDataClick(id, e, root, action, key, file) {
         const restored = prepareRestore(raw);
         await api.flushWrites();
         const revision = api.state.revision;
-        if (action === 'settings-import') { await api.installBackup(current => { mergeBackup(current, raw); return current; }, revision); return; }
+        if (action === 'settings-import') {
+          await api.installBackup(current => { mergeBackup(current, raw); return current; }, revision);
+          return;
+        }
         const dialog = document.createElement('dialog');
         dialog.className = 'backup-preview';
-        dialog.innerHTML = '<h2>Восстановить пространство?</h2><p>Данные из этой копии заменят текущее пространство.</p><dl>' +
-          backupSummary(restored).map(([label, count]) => '<div><dt>' + label + '</dt><dd>' + count + '</dd></div>').join('') +
-          '</dl><button class="soft-button" autofocus>Отмена</button> <button class="primary-button">Восстановить</button>';
+        dialog.innerHTML = '<h2>Восстановить пространство?</h2><p>Данные из этой копии заменят текущее пространство.</p><dl>'
+          + backupSummary(restored).map(([label, count]) => '<div><dt>' + label + '</dt><dd>' + count + '</dd></div>').join('')
+          + '</dl><button class="soft-button" autofocus>Отмена</button> <button class="primary-button">Восстановить</button>';
         root.append(dialog);
         dialog.addEventListener('close', () => dialog.remove(), { once: true });
         const [cancel, confirmButton] = dialog.querySelectorAll('button');
@@ -457,4 +823,5 @@ export async function settingsDataClick(id, e, root, action, key, file) {
     input.click();
   }
 }
+
 export { sectionWords };

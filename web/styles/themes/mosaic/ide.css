@@ -1,24 +1,45 @@
+/* =====================================================================
+ * KarrentaOS 7.1 — Студия кода (Code Studio / IDE)
+ * Высококонтрастная редакционная светлая и Zune Обсидиан тёмная палитра,
+ * читаемый моноширинный код 14px, чёткие кнопки, вкладки и панель вывода.
+ * ===================================================================== */
+
 #desktop .mos-ide {
-  --ide-font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  --ide-bg: #0f172a;
-  --ide-surface: #111c33;
-  --ide-surface-2: #16233d;
-  --ide-side-bg: #0b1222;
-  --ide-border: rgba(148, 163, 184, 0.18);
-  --ide-text: #e2e8f0;
-  --ide-muted: #94a3b8;
-  --ide-accent: #10b981;
-  --ide-accent-2: #38bdf8;
-  --ide-danger: #f43f5e;
-  --ide-warn: #f59e0b;
-  --ide-tok-kw: #c084fc;
-  --ide-tok-str: #86efac;
-  --ide-tok-num: #fbbf24;
-  --ide-tok-com: #64748b;
-  --ide-tok-fn: #60a5fa;
-  --ide-tok-type: #2dd4bf;
-  --ide-tok-tag: #f472b6;
-  --ide-tok-attr: #fb923c;
+  --ide-font-mono: 'Karrenta Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+  /* Светлая тема: Редакционная бумага (WCAG AAA/AA контраст) */
+  --ide-bg: #FFFFFF;
+  --ide-surface: #F4F4F5;
+  --ide-surface-2: #E4E4E7;
+  --ide-side-bg: #FAFAFA;
+  --ide-gutter-bg: #F4F4F5;
+  --ide-hover: #E4E4E7;
+  --ide-active-row: #0A0A0A;
+  --ide-active-row-text: #FAFAFA;
+  --ide-border: #D4D4D8;
+  --ide-border-strong: #0A0A0A;
+  --ide-text: #09090B;
+  --ide-muted: #52525B;
+  --ide-accent: #15803D;
+  --ide-accent-hover: #166534;
+  --ide-accent-2: var(--mos-red, #EF4444);
+  --ide-selection: rgba(239, 68, 68, 0.22);
+  --ide-pill-bg: #DCFCE7;
+  --ide-pill-text: #166534;
+  --ide-pill-border: #86EFAC;
+  --ide-pill-off-bg: #FEF3C7;
+  --ide-pill-off-text: #92400E;
+  --ide-pill-off-border: #FCD34D;
+  --ide-status-bg: #0A0A0A;
+  --ide-status-text: #FAFAFA;
+  /* Светлые токены синтаксиса */
+  --ide-tok-kw: #7E22CE;
+  --ide-tok-str: #15803D;
+  --ide-tok-num: #B45309;
+  --ide-tok-com: #64748B;
+  --ide-tok-fn: #1D4ED8;
+  --ide-tok-type: #0F766E;
+  --ide-tok-tag: #BE123C;
+  --ide-tok-attr: #C2410C;
 
   display: flex;
   flex-direction: column;
@@ -33,54 +54,98 @@
   color: var(--ide-text);
   container-type: inline-size;
 }
-#desktop .mos-ide * { box-sizing: border-box; }
+
+#desktop.dark .mos-ide {
+  /* Тёмная тема: Zune Обсидиан (высокий контраст, мягкий фон редактора) */
+  --ide-bg: #0D1117;
+  --ide-surface: #141820;
+  --ide-surface-2: #1E2532;
+  --ide-side-bg: #0A0D12;
+  --ide-gutter-bg: #10141C;
+  --ide-hover: #1F2937;
+  --ide-active-row: #1E293B;
+  --ide-active-row-text: #FAFAFA;
+  --ide-border: #2B3445;
+  --ide-border-strong: #3B465A;
+  --ide-text: #F1F5F9;
+  --ide-muted: #94A3B8;
+  --ide-accent: #16A34A;
+  --ide-accent-hover: #22C55E;
+  --ide-accent-2: var(--mos-red, #EF4444);
+  --ide-selection: rgba(56, 189, 248, 0.30);
+  --ide-pill-bg: rgba(22, 163, 74, 0.22);
+  --ide-pill-text: #86EFAC;
+  --ide-pill-border: rgba(134, 239, 172, 0.35);
+  --ide-pill-off-bg: rgba(245, 158, 11, 0.20);
+  --ide-pill-off-text: #FCD34D;
+  --ide-pill-off-border: rgba(252, 211, 77, 0.38);
+  --ide-status-bg: #141820;
+  --ide-status-text: #F1F5F9;
+  /* Тёмные токены синтаксиса (>= 7:1 контраст на #0D1117) */
+  --ide-tok-kw: #D8B4FE;
+  --ide-tok-str: #86EFAC;
+  --ide-tok-num: #FCD34D;
+  --ide-tok-com: #8B949E;
+  --ide-tok-fn: #7DD3FC;
+  --ide-tok-type: #5EEAD4;
+  --ide-tok-tag: #F9A8D4;
+  --ide-tok-attr: #FDBA74;
+}
+
+#desktop .mos-ide * { box-sizing: border-box; border-radius: 0 !important; }
 #desktop .mos-ide button { font-family: inherit; cursor: pointer; }
 #desktop .mos-ide .icon { width: 15px; height: 15px; flex: none; }
+
+/* ——— Верхняя панель ——— */
 #desktop .mos-ide .ide-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 0 12px;
-  height: 44px;
+  gap: 12px;
+  padding: 0 14px;
+  height: 48px;
   flex: none;
   background: var(--ide-surface);
-  border-bottom: 1px solid var(--ide-border);
+  border-bottom: 2px solid var(--ide-border-strong);
+  color: var(--ide-text);
 }
 #desktop .mos-ide .ide-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 #desktop .mos-ide .ide-brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  background: var(--ide-accent);
-  color: #fff;
+  width: 28px;
+  height: 28px;
+  background: var(--ide-accent-2);
+  color: #FAFAFA;
 }
 #desktop .mos-ide .ide-brand-title {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-family: var(--as-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ide-text);
   white-space: nowrap;
 }
 #desktop .mos-ide .ide-env-pill {
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: rgba(16, 185, 129, 0.16);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 3px 8px;
+  font: 700 10.5px/1.2 var(--ide-font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--ide-pill-bg);
+  color: var(--ide-pill-text);
+  border: 1px solid var(--ide-pill-border);
   white-space: nowrap;
 }
 #desktop .mos-ide .ide-env-pill.is-offline {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.38);
+  background: var(--ide-pill-off-bg);
+  color: var(--ide-pill-off-text);
+  border-color: var(--ide-pill-off-border);
 }
 #desktop .mos-ide .ide-toolbar {
   display: flex;
@@ -92,46 +157,56 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--ide-border);
-  background: var(--ide-surface-2);
+  height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ide-border);
+  background: var(--ide-bg);
   color: var(--ide-text);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+#desktop .mos-ide .ide-btn span,
+#desktop .mos-ide .ide-btn .icon {
+  color: inherit;
 }
 #desktop .mos-ide .ide-btn:hover:not(:disabled) {
-  background: rgba(148, 163, 184, 0.18);
-  border-color: rgba(148, 163, 184, 0.36);
+  background: var(--ide-hover);
+  border-color: var(--ide-text);
 }
-#desktop .mos-ide .ide-btn:disabled { opacity: 0.45; cursor: default; }
+#desktop .mos-ide .ide-btn:disabled { opacity: 0.42; cursor: default; }
 #desktop .mos-ide .ide-btn-run {
   background: var(--ide-accent);
-  border-color: transparent;
-  color: #ffffff;
+  border-color: var(--ide-accent);
+  color: #FFFFFF;
+  font-weight: 700;
+  padding: 0 14px;
 }
 #desktop .mos-ide .ide-btn-run:hover:not(:disabled) {
-  background: #059669;
+  background: var(--ide-accent-hover);
+  border-color: var(--ide-accent-hover);
+  color: #FFFFFF;
 }
 #desktop .mos-ide .ide-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--ide-muted);
   transition: background 120ms ease, color 120ms ease;
 }
 #desktop .mos-ide .ide-icon-btn:hover:not(:disabled) {
-  background: rgba(148, 163, 184, 0.16);
+  background: var(--ide-hover);
   color: var(--ide-text);
 }
 #desktop .mos-ide .ide-icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* ——— Рабочая область ——— */
 #desktop .mos-ide .ide-workspace {
   flex: 1;
   min-height: 0;
@@ -139,14 +214,16 @@
   display: flex;
   overflow: hidden;
 }
+
+/* ——— Боковая панель ——— */
 #desktop .mos-ide .ide-sidebar {
-  width: 232px;
-  flex: 0 0 232px;
+  width: 244px;
+  flex: 0 0 244px;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--ide-side-bg);
-  border-right: 1px solid var(--ide-border);
+  border-right: 2px solid var(--ide-border-strong);
 }
 #desktop .mos-ide .ide-side-tabs {
   display: grid;
@@ -158,26 +235,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  height: 34px;
+  gap: 5px;
+  height: 36px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
   background: transparent;
   color: var(--ide-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 #desktop .mos-ide .ide-side-tab .icon { width: 13px; height: 13px; }
+#desktop .mos-ide .ide-side-tab:hover { color: var(--ide-text); background: var(--ide-hover); }
 #desktop .mos-ide .ide-side-tab.is-active {
   color: var(--ide-text);
   border-bottom-color: var(--ide-accent-2);
-  background: rgba(56, 189, 248, 0.08);
+  background: var(--ide-bg);
+  font-weight: 700;
 }
 #desktop .mos-ide .ide-side-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 8px 5px 12px;
+  padding: 6px 8px 6px 12px;
   border-bottom: 1px solid var(--ide-border);
   flex: none;
 }
@@ -185,15 +264,15 @@
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--ide-muted);
 }
 #desktop .mos-ide .ide-side-btns {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
 }
-#desktop .mos-ide .ide-side-btns .ide-icon-btn { width: 24px; height: 24px; }
+#desktop .mos-ide .ide-side-btns .ide-icon-btn { width: 26px; height: 26px; }
 #desktop .mos-ide .ide-side-btns .icon { width: 14px; height: 14px; }
 #desktop .mos-ide .ide-side-body {
   flex: 1;
@@ -203,36 +282,42 @@
   padding: 6px 0;
 }
 #desktop .mos-ide .ide-empty-side {
-  padding: 18px 12px;
-  font-size: 12px;
+  padding: 20px 14px;
+  font-size: 12.5px;
   color: var(--ide-muted);
   text-align: center;
 }
 #desktop .mos-ide .ide-tree-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   width: 100%;
-  height: 28px;
+  height: 30px;
   padding-right: 10px;
   border: 0;
+  border-left: 3px solid transparent;
   background: transparent;
   color: var(--ide-text);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
 }
 #desktop .mos-ide .ide-tree-row:hover {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--ide-hover);
 }
 #desktop .mos-ide .ide-tree-file.is-active {
-  background: rgba(56, 189, 248, 0.18);
-  color: #ffffff;
-  font-weight: 600;
+  background: var(--ide-active-row);
+  color: var(--ide-active-row-text);
+  border-left-color: var(--ide-accent-2);
+  font-weight: 700;
+}
+#desktop .mos-ide .ide-tree-file.is-active .ide-tree-name {
+  color: var(--ide-active-row-text);
 }
 #desktop .mos-ide .ide-tree-caret .icon { width: 12px; height: 12px; color: var(--ide-muted); }
-#desktop .mos-ide .ide-tree-ico .icon { width: 14px; height: 14px; color: #f59e0b; }
+#desktop .mos-ide .ide-tree-ico .icon { width: 14px; height: 14px; color: #D97706; }
+#desktop.dark .mos-ide .ide-tree-ico .icon { color: #FBBF24; }
 #desktop .mos-ide .ide-tree-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -241,59 +326,62 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 16px;
+  min-width: 30px;
+  height: 17px;
   padding: 0 4px;
-  font-size: 9px;
-  font-weight: 800;
+  font: 800 9.5px/1 var(--ide-font-mono);
   letter-spacing: 0.03em;
-  color: #fff;
-  background: var(--badge-color, #64748b);
+  color: #FFFFFF;
+  background: var(--badge-color, #475569);
   flex: none;
 }
+
+/* ——— Поиск и Символы ——— */
 #desktop .mos-ide .ide-search-bar {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px 8px;
+  padding: 4px 8px 8px;
 }
 #desktop .mos-ide .ide-search-input {
   flex: 1;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--ide-border);
+  height: 30px;
+  padding: 0 9px;
+  border: 1.5px solid var(--ide-border);
   background: var(--ide-bg);
   color: var(--ide-text);
-  font-size: 12px;
+  font-size: 12.5px;
   outline: none;
 }
 #desktop .mos-ide .ide-search-input:focus {
   border-color: var(--ide-accent-2);
 }
-#desktop .mos-ide .ide-search-hit, #desktop .mos-ide .ide-outline-row {
+#desktop .mos-ide .ide-search-hit,
+#desktop .mos-ide .ide-outline-row {
   display: flex;
   width: 100%;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border: 0;
   background: transparent;
   color: var(--ide-text);
   text-align: left;
-  font-size: 12px;
+  font-size: 12.5px;
   gap: 6px;
 }
 #desktop .mos-ide .ide-search-hit {
   flex-direction: column;
   gap: 2px;
 }
-#desktop .mos-ide .ide-search-hit:hover, #desktop .mos-ide .ide-outline-row:hover {
-  background: rgba(148, 163, 184, 0.12);
+#desktop .mos-ide .ide-search-hit:hover,
+#desktop .mos-ide .ide-outline-row:hover {
+  background: var(--ide-hover);
 }
-#desktop .mos-ide .ide-search-loc { font-weight: 600; color: var(--ide-accent-2); }
+#desktop .mos-ide .ide-search-loc { font-weight: 700; color: var(--ide-tok-fn); }
 #desktop .mos-ide .ide-search-loc em { font-style: normal; color: var(--ide-muted); }
 #desktop .mos-ide .ide-search-line {
   font-family: var(--ide-font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ide-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -305,17 +393,22 @@
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  padding: 1px 4px;
-  background: rgba(192, 132, 252, 0.18);
+  padding: 2px 5px;
+  background: color-mix(in srgb, var(--ide-tok-kw) 18%, transparent);
   color: var(--ide-tok-kw);
   flex: none;
 }
-#desktop .mos-ide .ide-sym-kind.is-fn, #desktop .mos-ide .ide-sym-kind.is-function, #desktop .mos-ide .ide-sym-kind.is-def {
-  background: rgba(96, 165, 250, 0.18);
+#desktop .mos-ide .ide-sym-kind.is-fn,
+#desktop .mos-ide .ide-sym-kind.is-function,
+#desktop .mos-ide .ide-sym-kind.is-def {
+  background: color-mix(in srgb, var(--ide-tok-fn) 18%, transparent);
   color: var(--ide-tok-fn);
 }
-#desktop .mos-ide .ide-sym-kind.is-class, #desktop .mos-ide .ide-sym-kind.is-struct, #desktop .mos-ide .ide-sym-kind.is-enum, #desktop .mos-ide .ide-sym-kind.is-trait {
-  background: rgba(45, 212, 191, 0.16);
+#desktop .mos-ide .ide-sym-kind.is-class,
+#desktop .mos-ide .ide-sym-kind.is-struct,
+#desktop .mos-ide .ide-sym-kind.is-enum,
+#desktop .mos-ide .ide-sym-kind.is-trait {
+  background: color-mix(in srgb, var(--ide-tok-type) 18%, transparent);
   color: var(--ide-tok-type);
 }
 #desktop .mos-ide .ide-sym-name {
@@ -327,9 +420,11 @@
 }
 #desktop .mos-ide .ide-sym-line {
   font-family: var(--ide-font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ide-muted);
 }
+
+/* ——— Вкладки и Редактор ——— */
 #desktop .mos-ide .ide-main {
   flex: 1;
   min-width: 0;
@@ -342,7 +437,7 @@
   display: flex;
   align-items: stretch;
   gap: 0;
-  height: 35px;
+  height: 38px;
   flex: none;
   background: var(--ide-side-bg);
   border-bottom: 1px solid var(--ide-border);
@@ -352,8 +447,8 @@
 #desktop .mos-ide .ide-tabs-empty {
   display: flex;
   align-items: center;
-  padding: 0 12px;
-  font-size: 12px;
+  padding: 0 14px;
+  font-size: 12.5px;
   color: var(--ide-muted);
 }
 #desktop .mos-ide .ide-tab {
@@ -361,9 +456,12 @@
   align-items: center;
   flex: none;
   border-right: 1px solid var(--ide-border);
-  border-top: 2px solid transparent;
-  background: transparent;
+  border-top: 3px solid transparent;
+  background: var(--ide-surface);
   color: var(--ide-muted);
+}
+#desktop .mos-ide .ide-tab:hover {
+  color: var(--ide-text);
 }
 #desktop .mos-ide .ide-tab.is-active {
   background: var(--ide-bg);
@@ -373,26 +471,25 @@
 #desktop .mos-ide .ide-tab-main {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 100%;
-  padding: 0 6px 0 10px;
+  padding: 0 6px 0 12px;
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
 }
 #desktop .mos-ide .ide-lang-dot {
-  min-width: 24px;
-  height: 14px;
-  font-size: 8.5px;
+  min-width: 26px;
+  height: 15px;
+  font-size: 9px;
 }
 #desktop .mos-ide .ide-dirty-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: #fbbf24;
+  background: #F59E0B;
   flex: none;
 }
 #desktop .mos-ide .ide-tab-close {
@@ -401,7 +498,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  margin-right: 4px;
+  margin-right: 5px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -409,9 +506,11 @@
 }
 #desktop .mos-ide .ide-tab-close .icon { width: 12px; height: 12px; }
 #desktop .mos-ide .ide-tab-close:hover {
-  background: rgba(148, 163, 184, 0.2);
+  background: var(--ide-hover);
   color: var(--ide-text);
 }
+
+/* ——— Холст кода (14px Karrenta Mono, высокий контраст) ——— */
 #desktop .mos-ide .ide-editor-host {
   position: relative;
   flex: 1 1 auto;
@@ -429,19 +528,23 @@
   overflow: hidden;
 }
 #desktop .mos-ide .ide-gutter {
-  flex: 0 0 50px;
-  padding: 14px 10px 14px 0;
-  background: rgba(2, 6, 23, 0.26);
+  flex: 0 0 54px;
+  padding: 16px 0;
+  background: var(--ide-gutter-bg);
   border-right: 1px solid var(--ide-border);
   font-family: var(--ide-font-mono);
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--ide-muted);
   text-align: right;
   user-select: none;
   overflow: hidden;
 }
+#desktop .mos-ide .ide-ln {
+  padding-right: 12px;
+}
 #desktop .mos-ide .ide-ln.is-cur {
+  background: color-mix(in srgb, var(--ide-accent-2) 14%, transparent);
   color: var(--ide-text);
   font-weight: 700;
 }
@@ -452,17 +555,18 @@
   min-height: 0;
   overflow: hidden;
 }
-#desktop .mos-ide .ide-textarea, #desktop .mos-ide .ide-highlight {
+#desktop .mos-ide .ide-textarea,
+#desktop .mos-ide .ide-highlight {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   margin: 0;
   border: 0;
-  padding: 14px 16px;
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 13.5px;
-  line-height: 1.6;
+  padding: 16px 18px;
+  font-family: var(--ide-font-mono);
+  font-size: 14px;
+  line-height: 1.65;
   tab-size: 2;
   white-space: pre;
   overflow-wrap: normal;
@@ -491,11 +595,11 @@
   outline: none;
   background: transparent;
   color: transparent;
-  caret-color: #f8fafc;
+  caret-color: var(--ide-text);
   -webkit-text-fill-color: transparent;
 }
 #desktop .mos-ide .ide-textarea::selection {
-  background: rgba(56, 189, 248, 0.34);
+  background: var(--ide-selection);
   color: transparent;
 }
 #desktop .mos-ide .ide-editor-empty {
@@ -509,7 +613,10 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  max-width: 340px;
+  max-width: 360px;
+  padding: 24px;
+  border: 2px solid var(--ide-border);
+  background: var(--ide-surface);
   text-align: center;
   color: var(--ide-muted);
 }
@@ -520,7 +627,9 @@
 }
 #desktop .mos-ide .ide-empty-card h3 { margin: 0; color: var(--ide-text); }
 #desktop .mos-ide .ide-empty-card p { margin: 0; font-size: 13px; }
-#desktop .mos-ide .tok-kw { color: var(--ide-tok-kw); font-weight: 600; }
+
+/* ——— Токены подсветки синтаксиса ——— */
+#desktop .mos-ide .tok-kw { color: var(--ide-tok-kw); font-weight: 700; }
 #desktop .mos-ide .tok-str { color: var(--ide-tok-str); }
 #desktop .mos-ide .tok-num { color: var(--ide-tok-num); }
 #desktop .mos-ide .tok-com { color: var(--ide-tok-com); font-style: italic; }
@@ -528,23 +637,25 @@
 #desktop .mos-ide .tok-type { color: var(--ide-tok-type); }
 #desktop .mos-ide .tok-tag { color: var(--ide-tok-tag); }
 #desktop .mos-ide .tok-attr { color: var(--ide-tok-attr); }
+
+/* ——— Нижняя панель (Вывод / Проблемы / Превью) ——— */
 #desktop .mos-ide .ide-panel {
-  flex: 0 0 190px;
+  flex: 0 0 196px;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-top: 1px solid var(--ide-border);
+  border-top: 2px solid var(--ide-border-strong);
   background: var(--ide-surface);
 }
 #desktop .mos-ide .ide-panel.is-collapsed {
-  flex: 0 0 34px;
+  flex: 0 0 36px;
 }
 #desktop .mos-ide .ide-panel-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 34px;
-  padding: 0 8px 0 10px;
+  height: 36px;
+  padding: 0 8px 0 12px;
   border-bottom: 1px solid var(--ide-border);
   flex: none;
 }
@@ -558,55 +669,65 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 28px;
   padding: 0 10px;
   border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ide-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
+#desktop .mos-ide .ide-panel-tab:hover { color: var(--ide-text); }
 #desktop .mos-ide .ide-panel-tab.is-active {
   color: var(--ide-text);
-  background: rgba(56, 189, 248, 0.14);
+  border-bottom-color: var(--ide-accent-2);
+  background: var(--ide-bg);
+  font-weight: 700;
 }
 #desktop .mos-ide .ide-count-pill {
-  padding: 0 6px;
-  font-size: 10px;
-  background: rgba(244, 63, 94, 0.24);
-  color: #fda4af;
+  padding: 1px 6px;
+  font: 700 10.5px/1.2 var(--ide-font-mono);
+  background: var(--ide-accent-2);
+  color: #FAFAFA;
 }
 #desktop .mos-ide .ide-panel-content {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  background: var(--ide-bg);
 }
 #desktop .mos-ide .ide-panel-empty {
-  padding: 14px 16px;
-  font-size: 12.5px;
+  padding: 16px 18px;
+  font-size: 13px;
   color: var(--ide-muted);
 }
 #desktop .mos-ide .ide-output-body {
-  padding: 10px 14px;
+  padding: 12px 16px;
   font-family: var(--ide-font-mono);
-  font-size: 12.5px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ide-text);
 }
 #desktop .mos-ide .ide-out-meta {
-  font-size: 11.5px;
-  font-weight: 600;
-  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
   color: var(--ide-muted);
 }
-#desktop .mos-ide .ide-out-meta.is-ok { color: #34d399; }
-#desktop .mos-ide .ide-out-meta.is-err { color: #fb7185; }
+#desktop .mos-ide .ide-out-meta.is-ok { color: #16A34A; }
+#desktop.dark .mos-ide .ide-out-meta.is-ok { color: #4ADE80; }
+#desktop .mos-ide .ide-out-meta.is-err { color: #DC2626; }
+#desktop.dark .mos-ide .ide-out-meta.is-err { color: #FB7185; }
 #desktop .mos-ide .ide-out-pre {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
   font: inherit;
+  color: var(--ide-text);
 }
-#desktop .mos-ide .ide-out-stderr { color: #fda4af; margin-top: 6px; }
+#desktop .mos-ide .ide-out-stderr { color: #DC2626; margin-top: 6px; }
+#desktop.dark .mos-ide .ide-out-stderr { color: #FDA4AF; }
 #desktop .mos-ide .ide-problems-list {
   display: flex;
   flex-direction: column;
@@ -615,35 +736,36 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px;
+  padding: 8px 14px;
   border: 0;
   border-bottom: 1px solid var(--ide-border);
   background: transparent;
   color: var(--ide-text);
-  font-size: 12px;
+  font-size: 12.5px;
   text-align: left;
 }
-#desktop .mos-ide .ide-problem-row:hover { background: rgba(148, 163, 184, 0.1); }
+#desktop .mos-ide .ide-problem-row:hover { background: var(--ide-hover); }
 #desktop .mos-ide .ide-problem-sev {
   font-family: var(--ide-font-mono);
   font-size: 10px;
   font-weight: 800;
-  padding: 1px 6px;
-  background: rgba(244, 63, 94, 0.22);
-  color: #fda4af;
+  padding: 2px 6px;
+  background: #DC2626;
+  color: #FAFAFA;
 }
-#desktop .mos-ide .ide-problem-row.is-warning .ide-problem-sev, #desktop .mos-ide .ide-problem-row.is-warn .ide-problem-sev {
-  background: rgba(245, 158, 11, 0.22);
-  color: #fcd34d;
+#desktop .mos-ide .ide-problem-row.is-warning .ide-problem-sev,
+#desktop .mos-ide .ide-problem-row.is-warn .ide-problem-sev {
+  background: #D97706;
+  color: #FAFAFA;
 }
 #desktop .mos-ide .ide-problem-row.is-info .ide-problem-sev {
-  background: rgba(56, 189, 248, 0.22);
-  color: #7dd3fc;
+  background: #0284C7;
+  color: #FAFAFA;
 }
 #desktop .mos-ide .ide-problem-msg { flex: 1; min-width: 0; }
 #desktop .mos-ide .ide-problem-loc {
   font-family: var(--ide-font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ide-muted);
   white-space: nowrap;
 }
@@ -653,22 +775,26 @@
   height: 100%;
   min-height: 140px;
   border: 0;
-  background: #ffffff;
+  background: #FFFFFF;
 }
+
+/* ——— Строка состояния ——— */
 #desktop .mos-ide .ide-statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 26px;
-  padding: 0 12px;
+  height: 28px;
+  padding: 0 14px;
   flex: none;
-  background: #0c4a6e;
-  color: #e0f2fe;
-  font-size: 11.5px;
-  font-weight: 500;
+  background: var(--ide-status-bg);
+  color: var(--ide-status-text);
+  border-top: 2px solid var(--ide-accent-2);
+  font-size: 12px;
+  font-weight: 600;
 }
-#desktop .mos-ide .ide-status-left, #desktop .mos-ide .ide-status-right {
+#desktop .mos-ide .ide-status-left,
+#desktop .mos-ide .ide-status-right {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -680,49 +806,37 @@
   white-space: nowrap;
 }
 #desktop .mos-ide .ide-status-tools {
-  padding: 1px 6px;
+  padding: 1px 7px;
   background: rgba(255, 255, 255, 0.14);
-  font-size: 10.5px;
+  font: 600 11px/1.2 var(--ide-font-mono);
   white-space: nowrap;
 }
 #desktop .mos-ide .ide-status-item { white-space: nowrap; }
-#desktop .mos-ide .ide-status-lang { font-weight: 700; }
-#desktop .mos-ide {
-  --ide-bg: #0f172a;
-  --ide-surface: #132038;
-  --ide-surface-2: #1b2c4b;
-  --ide-side-bg: #0a1120;
-  --ide-accent: #008a5c;
-  --ide-accent-2: #00a2ed;
-}
-#desktop .mos-ide * { border-radius: 0 !important; }
-#desktop .mos-ide .ide-btn-run {
+#desktop .mos-ide .ide-status-lang {
+  font-family: var(--ide-font-mono);
   font-weight: 700;
-  letter-spacing: 0.01em;
-  padding: 0 14px;
 }
-#desktop .mos-ide .ide-tab.is-active { border-top-width: 3px; }
-#desktop .mos-ide .ide-statusbar { background: #0072c6; color: #fff; }
-@container (max-width: 719px){
-#desktop .mos-ide .ide-workspace {
+
+@container (max-width: 719px) {
+  #desktop .mos-ide .ide-workspace {
     flex-direction: column;
   }
-#desktop .mos-ide .ide-sidebar {
+  #desktop .mos-ide .ide-sidebar {
     width: 100%;
     flex: 0 0 156px;
     border-right: 0;
-    border-bottom: 1px solid var(--ide-border);
+    border-bottom: 2px solid var(--ide-border-strong);
   }
-#desktop .mos-ide .ide-btn span {
+  #desktop .mos-ide .ide-btn span {
     display: none;
   }
-#desktop .mos-ide .ide-btn-run span {
+  #desktop .mos-ide .ide-btn-run span {
     display: inline;
   }
-#desktop .mos-ide .ide-env-pill {
+  #desktop .mos-ide .ide-env-pill {
     display: none;
   }
-#desktop .mos-ide .ide-panel {
+  #desktop .mos-ide .ide-panel {
     flex: 0 0 148px;
   }
 }

@@ -8,4 +8,5 @@ Karrenta Studio/
 .env
 .env.*
 !.env.example
+.karrenta-settings.json
 rust/target/
