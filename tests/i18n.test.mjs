@@ -365,7 +365,7 @@ test('extended Cyrillic & Latin-ext Roboto fonts and 3 custom KarrentaOS fonts a
   }
   const fontsCss = fs.readFileSync(new URL('../web/styles/base/fonts.css', import.meta.url), 'utf8');
   assert.ok(fontsCss.includes('cyrillic-ext.woff2') && fontsCss.includes('latin-ext.woff2'));
-  assert.ok(fontsCss.includes('karrenta-sans-regular.woff') && fontsCss.includes('karrenta-display-regular.woff') && fontsCss.includes('karrenta-mono-regular.woff'));
+  assert.ok(fontsCss.includes('karrenta-sans-latin.woff2') && fontsCss.includes('karrenta-display-latin.woff2') && fontsCss.includes('karrenta-mono-latin.woff2'));
 
   const styleMap = new Map();
   const fakeRoot = {

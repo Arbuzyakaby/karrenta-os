@@ -401,8 +401,7 @@
   #desktop .shortcut-remove { opacity: 1; }
 }
 #desktop .window { animation: none; transition: box-shadow var(--t-mid) var(--ease), opacity var(--t-mid); }
-#desktop[data-inactive-dim="true"] .window:not(.active):not(.dragging) { opacity: .82; }
-#desktop[data-inactive-dim="true"] .window:not(.active) .app-content { filter: saturate(.75); }
+#desktop[data-inactive-dim="true"] .window:not(.active):not(.dragging) .window-titlebar { opacity: calc(1 - var(--inactive-dim-level, .12) * 2.2); }
 #desktop .window.morphing { will-change: transform; }
 #desktop .window-terminal .window-titlebar, #desktop .window-notes .window-titlebar { border: 0; }
 #desktop .window-app-label { color: var(--ink); letter-spacing: .005em; transition: background-color var(--t-fast), box-shadow var(--t-mid); }

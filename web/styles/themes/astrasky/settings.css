@@ -975,7 +975,7 @@
 #desktop[data-shadow-depth="soft"] .window.active { box-shadow: 0 10px 26px -12px rgba(10, 18, 45, .28) !important; }
 #desktop[data-shadow-depth="deep"] .window.active { box-shadow: 0 32px 72px -18px rgba(4, 8, 28, .66) !important; }
 #desktop[data-compact-titlebars="true"] .window-header { min-height: 30px !important; height: 30px !important; padding-block: 2px !important; }
-#desktop[data-inactive-dim="true"] .window:not(.active) { filter: brightness(calc(1 - var(--inactive-dim-level, .12))); }
+#desktop[data-inactive-dim="true"] .window:not(.active) .window-titlebar { opacity: calc(1 - var(--inactive-dim-level, .12) * 2.2); }
 #desktop[data-scrollbar-style="thin"] ::-webkit-scrollbar { width: 5px; height: 5px; }
 #desktop[data-scrollbar-style="hidden"] ::-webkit-scrollbar { width: 0; height: 0; }
 #desktop[data-focus-ring-style="high"] :focus-visible { outline: 3px solid var(--kos-accent) !important; outline-offset: 2px !important; }

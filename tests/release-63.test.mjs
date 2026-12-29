@@ -14,15 +14,17 @@ test('KarrentaOS 6.3 font system: exactly 3 custom fonts + 1 bundled third-party
   assert.deepEqual(SETTING.monoFont.values, ['karrenta-mono']);
 
   for (const file of [
-    'karrenta-sans-regular.woff',
-    'karrenta-sans-bold.woff',
-    'karrenta-display-regular.woff',
-    'karrenta-display-bold.woff',
-    'karrenta-mono-regular.woff',
-    'karrenta-mono-bold.woff',
+    'karrenta-sans-latin.woff2',
+    'karrenta-sans-latin-ext.woff2',
+    'karrenta-sans-cyrillic.woff2',
+    'karrenta-sans-cyrillic-ext.woff2',
+    'karrenta-display-latin.woff2',
+    'karrenta-display-cyrillic.woff2',
+    'karrenta-mono-latin.woff2',
+    'karrenta-mono-cyrillic.woff2',
   ]) {
     const p = new URL(`../web/assets/fonts/${file}`, import.meta.url);
-    assert.ok(fs.existsSync(p) && fs.statSync(p).size > 8000, `missing or empty custom font ${file}`);
+    assert.ok(fs.existsSync(p) && fs.statSync(p).size > 15000, `missing or empty custom font ${file}`);
   }
 
   const indexHtml = fs.readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');

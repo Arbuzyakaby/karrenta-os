@@ -38,9 +38,10 @@ for (const name of [
   'web/styles/themes/mosaic/dock.css',
   'web/fonts.html',
   'web/vendor/thesvg.svg', 'web/vendor/material-colors.js', 'web/vendor/material-icons.js',
-  'web/assets/fonts/karrenta-sans-regular.woff', 'web/assets/fonts/karrenta-sans-bold.woff',
-  'web/assets/fonts/karrenta-display-regular.woff', 'web/assets/fonts/karrenta-display-bold.woff',
-  'web/assets/fonts/karrenta-mono-regular.woff', 'web/assets/fonts/karrenta-mono-bold.woff',
+  'web/assets/fonts/karrenta-sans-latin.woff2', 'web/assets/fonts/karrenta-sans-latin-ext.woff2',
+  'web/assets/fonts/karrenta-sans-cyrillic.woff2', 'web/assets/fonts/karrenta-sans-cyrillic-ext.woff2',
+  'web/assets/fonts/karrenta-display-latin.woff2', 'web/assets/fonts/karrenta-display-cyrillic.woff2',
+  'web/assets/fonts/karrenta-mono-latin.woff2', 'web/assets/fonts/karrenta-mono-cyrillic.woff2',
   'web/assets/roboto/cyrillic-ext.woff2', 'web/assets/roboto/cyrillic.woff2', 'web/assets/roboto/latin-ext.woff2', 'web/assets/roboto/latin.woff2'
 ]) {
   const packedBytes = entry(name, null);
