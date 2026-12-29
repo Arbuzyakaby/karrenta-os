@@ -109,9 +109,6 @@ test('translateText translates designs, shell, settings, browser, games, IDE, no
   const samples = [
     // Designs & shell
     ['Мозаика', 'Mosaic'],
-    ['Контур', 'Kontur'],
-    ['AstraSky', 'AstraSky'],
-    ['Ясного неба над вашими делами.', 'Clear skies over your work.'],
     ['Ваше пространство', 'Your space'],
     ['Приложения, заметки, файлы…', 'Apps, notes, files…'],
     ['Центр управления', 'Control Center'],
@@ -123,8 +120,6 @@ test('translateText translates designs, shell, settings, browser, games, IDE, no
     ['Спросить агента', 'Ask Agent'],
     // Settings
     ['Персонализация', 'Personalization'],
-    ['Мозаика и Контур', 'Mosaic & Kontur'],
-    ['Небо и материал', 'Sky & Material'],
     ['Язык системы', 'System language'],
     ['Специальные возможности', 'Accessibility'],
     ['У вас актуальная версия', 'You are up to date'],

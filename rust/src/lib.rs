@@ -5,6 +5,7 @@ pub mod calc;
 pub mod cli;
 pub mod crypto;
 pub mod desktop;
+pub mod files;
 pub mod ide;
 pub mod settings;
 pub mod static_files;
@@ -19,6 +20,7 @@ use bridge::{bridge_router, BridgeState};
 use browser::{browser_router, BrowserState};
 use calc::calc_router;
 use desktop::{desktop_router, DesktopState};
+use files::{files_router, FilesState};
 use ide::{ide_router, IdeState};
 use settings::{settings_router, SettingsState};
 use system::{system_router, telemetry_middleware, SystemState};
@@ -58,12 +60,14 @@ pub fn build_app_with_desktop(
     let workspace_state = WorkspaceState::new(workspace_root.clone(), Arc::clone(&bridge_state));
     let browser_state = BrowserState::new(Arc::clone(&bridge_state));
     let ide_state = IdeState::new(Arc::clone(&bridge_state), workspace_root.clone());
+    let files_state = FilesState::new(workspace_root.clone(), Arc::clone(&bridge_state));
     let settings_state = SettingsState::new(Arc::clone(&bridge_state), workspace_root);
     Router::new()
         .merge(bridge_router(bridge_state))
         .merge(agent_router(agent_state))
         .merge(browser_router(browser_state))
         .merge(ide_router(ide_state))
+        .merge(files_router(files_state))
         .merge(settings_router(settings_state))
         .merge(system_router(Arc::clone(&system_state)))
         .merge(workspace_router(workspace_state))

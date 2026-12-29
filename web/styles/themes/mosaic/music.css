@@ -167,7 +167,6 @@
 }
 #desktop .mos-music-foot .icon { width: 14px; height: 14px; flex: none; color: var(--tile-action); margin-top: 1px; }
 #desktop .mos-music button:focus-visible, #desktop .mos-music input:focus-visible { outline: 2px solid var(--tile-focus); outline-offset: -2px; }
-@keyframes knt-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @container app-window (max-width: 640px){
 #desktop .mos-music-list {
     position: absolute; top: 0; right: 0; bottom: 0; z-index: 4;

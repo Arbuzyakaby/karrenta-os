@@ -354,7 +354,12 @@ fn spawn_windows_apply_script(
     install_root: &Path,
     staging_dir: &Path,
 ) -> Result<(), String> {
-    let helper = install_root.join("karrenta-server.exe");
+    let staged_helper = payload_dir.join("karrenta-server.exe");
+    let helper = if staged_helper.is_file() {
+        staged_helper
+    } else {
+        install_root.join("karrenta-server.exe")
+    };
     if !helper.is_file() {
         return Err("Не найден karrenta-server.exe для применения обновления".to_string());
     }

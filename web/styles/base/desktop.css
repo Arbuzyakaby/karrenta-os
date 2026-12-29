@@ -74,7 +74,7 @@
 #desktop .as-toast-icon .icon { width: 14px; height: 14px; }
 #desktop[data-greeting="false"] .desktop-intro p { display: none; }
 #desktop .toast .as-toast-icon .icon { padding: 0; width: 14px; height: 14px; }
-/* ---------- Эфир: окна, меню, всплывающие панели ---------- */
+/* ---------- Мозаика: окна, меню, всплывающие панели ---------- */
 /* Облачные карточки внутри окон */
 /* Поля ввода: тонкая линия, подсветка акцентом */
 /* Отклик интерфейса: искра от нажатия и вспышка окна (system/effects.js) */
@@ -157,7 +157,7 @@
 /* ---------- Рабочий стол ---------- */
 #desktop .desktop-shortcut .app-icon.as-app { width: calc(52px * var(--desk-icon-k, 1)); height: calc(52px * var(--desk-icon-k, 1)); }
 #desktop[data-signature="false"] .desktop-signature { display: none; }
-/* ---------- Dock: эфирная капсула со светящейся кромкой ---------- */
+/* ---------- Dock: панель задач Мозаики ---------- */
 #desktop .kd-tip::before { display: none; }
 /* Звезда в углу */
 /* ---------- Всплывающие панели и меню ---------- */

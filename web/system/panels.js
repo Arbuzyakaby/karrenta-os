@@ -106,7 +106,7 @@ export function dockZone(x, y, width, height) {
   return { position, align };
 }
 
-// Dock 7.0: чистые всплывающие подсказки и контекстное меню (без багованного перетаскивания за край).
+// Dock 7.3: стабильные всплывающие подсказки без дребезга и залипания при быстром ведении мыши.
 export function initDockDrag(os) {
   const { desktop, dock } = os;
   const tip = document.createElement('div');
@@ -114,30 +114,74 @@ export function initDockDrag(os) {
   tip.setAttribute('aria-hidden', 'true');
   desktop.append(tip);
 
-  const hideTip = () => tip.classList.remove('visible');
-  const showTip = item => {
-    if (!item || desktop.dataset.dockLabels === 'true' || desktop.dataset.dockTooltips === 'false') { hideTip(); return; }
-    const text = item.querySelector('.kd-label')?.textContent || '';
+  let activeItem = null;
+  let hideTimer = 0;
+  let rafId = 0;
+
+  const cancelTimers = () => {
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  };
+
+  const hideTip = () => {
+    cancelTimers();
+    activeItem = null;
+    tip.classList.remove('visible');
+  };
+
+  const positionTip = item => {
+    rafId = 0;
+    if (!item || !item.isConnected || desktop.dataset.dockLabels === 'true' || desktop.dataset.dockTooltips === 'false') {
+      hideTip();
+      return;
+    }
+    const text = (item.querySelector('.kd-label')?.textContent || '').trim();
     if (!text) { hideTip(); return; }
-    tip.textContent = text;
+    if (tip.textContent !== text) tip.textContent = text;
     const side = innerWidth < 700 ? 'bottom' : desktop.dataset.dockPosition || 'bottom';
     tip.dataset.side = side;
-    tip.classList.add('visible');
-    const r = screenRect(item), t = screenRect(tip);
+    const w = tip.offsetWidth || 80;
+    const h = tip.offsetHeight || 28;
+    const r = screenRect(item);
     const [x, y] = side === 'left'
-      ? [r.right + 10, r.top + (r.height - t.height) / 2]
+      ? [r.right + 10, r.top + (r.height - h) / 2]
       : side === 'right'
-        ? [r.left - 10 - t.width, r.top + (r.height - t.height) / 2]
+        ? [r.left - 10 - w, r.top + (r.height - h) / 2]
         : side === 'top'
-          ? [r.left + (r.width - t.width) / 2, r.bottom + 10]
-          : [r.left + (r.width - t.width) / 2, r.top - 10 - t.height];
-    tip.style.transform = `translate3d(${Math.round(Math.max(6, Math.min(viewWidth() - t.width - 6, x)))}px, ${Math.round(Math.max(6, Math.min(viewHeight() - t.height - 6, y)))}px, 0)`;
+          ? [r.left + (r.width - w) / 2, r.bottom + 10]
+          : [r.left + (r.width - w) / 2, r.top - 10 - h];
+    const cx = Math.round(Math.max(6, Math.min(viewWidth() - w - 6, x)));
+    const cy = Math.round(Math.max(6, Math.min(viewHeight() - h - 6, y)));
+    tip.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+    tip.classList.add('visible');
   };
-  dock.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') showTip(e.target.closest('.kd-item')); });
+
+  const showTip = item => {
+    if (!item) {
+      if (!hideTimer) hideTimer = setTimeout(hideTip, 45);
+      return;
+    }
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+    if (item === activeItem && tip.classList.contains('visible')) return;
+    activeItem = item;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => positionTip(activeItem));
+  };
+
+  dock.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    showTip(e.target.closest('.kd-item'));
+  }, { passive: true });
+  dock.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    showTip(e.target.closest('.kd-item'));
+  });
   dock.addEventListener('pointerleave', hideTip);
   dock.addEventListener('pointerdown', hideTip);
+  dock.addEventListener('scroll', hideTip, { capture: true, passive: true });
   dock.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) showTip(e.target.closest('.kd-item')); });
   dock.addEventListener('focusout', hideTip);
+  window.addEventListener('blur', hideTip);
 }
 
 export function magnifyScale() { return 1; }

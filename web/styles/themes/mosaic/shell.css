@@ -752,6 +752,17 @@
   padding: 10px 16px;
   font: 700 12px/1.3 var(--user-font);
   letter-spacing: .04em;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) ease, visibility 0s linear var(--t-fast);
+}
+#desktop .toast.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) ease, visibility 0s;
 }
 #desktop .as-toast-icon { background: var(--mos-red); color: #FAFAFA; }
 

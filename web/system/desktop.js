@@ -11,6 +11,7 @@ import { setLang, getLang, ensureLangLoaded, formatDateLocale, formatDateTimeLoc
 import { sound } from './effects.js';
 
 let toastTimer;
+let toastClickBound = false;
 export function toast(message, source) {
   const app = Object.hasOwn(apps, source) ? source : windows.get(focused)?.app || 'system';
   state.notifications.unshift({ message, app, at: Date.now() });
@@ -20,10 +21,20 @@ export function toast(message, source) {
   renderDock();
   if (!s.dnd && s.notifySound) sound('tick');
   if (!el || s.dnd || s.notifyBanners === false) return;
+  if (!toastClickBound) {
+    toastClickBound = true;
+    el.addEventListener('click', () => {
+      clearTimeout(toastTimer);
+      el.classList.remove('visible');
+    });
+  }
   el.innerHTML = `<span class="as-toast-icon">${icon('spark')}</span><span>${esc(s.hideNotificationText ? 'Новое уведомление' : message)}</span>`;
   el.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('visible'), (s.notifyDuration || 4) * 1000);
+  const seconds = Math.max(1.5, Math.min(30, Number(s.notifyDuration) || 4));
+  toastTimer = setTimeout(() => {
+    el.classList.remove('visible');
+  }, seconds * 1000);
 }
 
 let explorerConfig, lastLang;

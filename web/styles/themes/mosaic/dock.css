@@ -325,7 +325,7 @@
   #desktop:is([data-dock-position="left"], [data-dock-position="right"]) #dock.kd .kd-clock small { display: none; }
 }
 
-/* Подсказка Dock 7.0 (GPU translate3d, 0px, плоская чёрная плашка) */
+/* Подсказка Dock 7.3 (GPU translate3d, 0px, плоская контрастная плашка без scale-дребезга) */
 #desktop .kd-tip {
   position: fixed;
   top: 0;
@@ -339,12 +339,19 @@
   font: 700 11px/1.2 var(--user-font);
   letter-spacing: .08em;
   text-transform: uppercase;
+  white-space: nowrap;
   pointer-events: none;
+  scale: none !important;
   opacity: 0;
+  visibility: hidden;
   will-change: transform, opacity;
-  transition: opacity var(--t-fast) ease;
+  transition: opacity 90ms ease, visibility 0s linear 90ms;
 }
-#desktop .kd-tip.visible { opacity: 1; }
+#desktop .kd-tip.visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 70ms ease, visibility 0s;
+}
 
 /* ——— Звезда в углу (Corner Drop 7.0 — Мозаика 7.0) ——— */
 #desktop .kos-drop {
