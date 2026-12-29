@@ -187,15 +187,17 @@
   font-weight: 600;
 }
 #desktop .mos-settings .as-range output {
-  border-radius: 4px;
-  background: var(--tile-select);
-  color: var(--tile-ink);
+  border-radius: 0;
+  border: 2px solid var(--mos-line-med);
+  background: var(--mos-surface);
+  color: var(--mos-ink);
+  font: 700 12px/1 var(--mono-font);
 }
 #desktop .mos-settings .soft-button {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   color: var(--tile-ink);
-  border: 1px solid var(--tile-line);
+  border: 2px solid var(--mos-line-med);
   box-shadow: none;
 }
 #desktop .mos-settings .soft-button:hover:not(:disabled) {
@@ -203,27 +205,29 @@
   border-color: var(--tile-focus);
 }
 #desktop .mos-settings .primary-button {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
   border: 0;
   box-shadow: none;
 }
 #desktop .mos-settings button.toggle {
-  border-radius: 4px;
-  background: var(--tile-field);
-  box-shadow: inset 0 0 0 2px var(--tile-muted);
+  border-radius: 0;
+  background: var(--mos-bg);
+  border: 2px solid var(--mos-ink);
+  box-shadow: none;
 }
 #desktop .mos-settings button.toggle i {
-  border-radius: 2px;
-  background: var(--tile-muted);
+  border-radius: 0;
+  background: var(--mos-ink);
 }
 #desktop .mos-settings button.toggle.on {
-  background: var(--tile-action);
+  background: var(--mos-ink);
+  border-color: var(--mos-ink);
   box-shadow: none;
 }
 #desktop .mos-settings button.toggle.on i {
-  background: var(--tile-on-action);
+  background: var(--mos-red);
 }
 #desktop .mos-settings .as-seg {
   border-radius: 4px;

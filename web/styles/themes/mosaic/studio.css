@@ -77,8 +77,8 @@
   & .art-presets button { flex:1; background:var(--art-hover); height:32px; font-size:12px }
   & .art-presets button:hover { color:var(--art-text); background:var(--art-choice) }
   & .art-scroll :is(.pa-opt,.pa-range) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:12px 0; gap:6px; font-size:13px; color:inherit }
-  & .pa-range input { order:3; width:100%; accent-color:var(--art-action) }
-  & .pa-range output { color:var(--art-hint) }
+  & .pa-range input { order:3; width:100% }
+  & .pa-range output { color:var(--mos-ink); border:2px solid var(--mos-line-med); background:var(--mos-surface); padding:2px 6px; font:700 11px/1 var(--mono-font) }
   & .art-scroll :is(select,.pa-hex,.pa-seg,.pa-btn) { border-radius:var(--art-radius); padding:7px; background:var(--art-base); color:var(--art-ink); box-shadow:none; border:0 }
   & .art-scroll .pa-seg button { color:inherit }
   & .art-scroll :is(.pa-seg button,.pa-btn).on { background:var(--art-choice); color:var(--art-text) }

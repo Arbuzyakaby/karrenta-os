@@ -347,16 +347,38 @@
 }
 #desktop .text-button:hover { color: var(--mos-red); }
 
-/* Переключатель (Toggle) — строгий прямоугольный свитч 0px */
+/* Переключатель (Toggle) — строгий прямоугольный свитч Мозаики 7.0 (0px) */
 #desktop button.toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  min-width: 44px;
+  padding: 0;
   background: var(--mos-bg);
   border: 2px solid var(--mos-ink);
   border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+#desktop button.toggle:focus-visible {
+  outline: 2px solid var(--mos-red);
+  outline-offset: 2px;
 }
 #desktop button.toggle i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
   background: var(--mos-ink);
   border-radius: 0;
+  transform: translateX(0);
   transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) ease;
+}
+#desktop button.toggle:active i,
+#desktop button.toggle.on:active i {
+  width: 14px;
 }
 #desktop button.toggle.on {
   background: var(--mos-ink);
@@ -364,28 +386,116 @@
 }
 #desktop button.toggle.on i {
   background: var(--mos-red);
+  transform: translateX(20px);
+}
+#desktop button.toggle.on:active i {
+  transform: translateX(20px);
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"] {
+  width: 44px;
+  height: 24px;
+  background: var(--mos-bg);
+  border: 2px solid var(--mos-ink);
+  border-radius: 0;
+  box-shadow: none;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]::after {
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  background: var(--mos-ink);
+  border-radius: 0;
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) ease;
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]:checked {
+  background: var(--mos-ink);
+  border-color: var(--mos-ink);
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]:checked::after {
+  background: var(--mos-red);
+  transform: translateX(20px);
+}
+#desktop .agent-settings-page input[type="checkbox"][role="switch"]:focus-visible {
+  outline: 2px solid var(--mos-red);
+  outline-offset: 2px;
 }
 
-/* Ползунки */
+/* Ползунки Мозаики 7.0 (0px, 6px дорожка, красный срез, чёткий бегунок) */
 #desktop input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 24px;
   background: transparent;
+  cursor: pointer;
+}
+#desktop input[type="range"]:focus-visible {
+  outline: 2px solid var(--mos-red);
+  outline-offset: 2px;
 }
 #desktop input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  background: linear-gradient(90deg, var(--mos-ink) var(--fill, 50%), var(--mos-line-med) var(--fill, 50%));
+  height: 6px;
+  background: linear-gradient(90deg, var(--mos-red) var(--fill, 50%), var(--mos-line-med) var(--fill, 50%));
   border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+#desktop input[type="range"]::-moz-range-track {
+  height: 6px;
+  background: var(--mos-line-med);
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+#desktop input[type="range"]::-moz-range-progress {
+  height: 6px;
+  background: var(--mos-red);
+  border-radius: 0;
+  border: 0;
 }
 #desktop input[type="range"]::-webkit-slider-thumb {
-  width: 14px;
-  height: 18px;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 20px;
   margin-top: -7px;
   background: var(--mos-ink);
   border: 2px solid var(--mos-bg);
   border-radius: 0;
-}
-#desktop input[type="range"]:hover::-webkit-slider-thumb {
-  background: var(--mos-red);
+  box-shadow: none;
   transform: none;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+#desktop input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 20px;
+  background: var(--mos-ink);
+  border: 2px solid var(--mos-bg);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+#desktop input[type="range"]:hover::-webkit-slider-thumb,
+#desktop input[type="range"]:active::-webkit-slider-thumb {
+  background: var(--mos-red);
+  border-color: var(--mos-ink);
+  transform: none;
+}
+#desktop input[type="range"]:hover::-moz-range-thumb,
+#desktop input[type="range"]:active::-moz-range-thumb {
+  background: var(--mos-red);
+  border-color: var(--mos-ink);
+  transform: none;
+}
+#desktop :is(.custom-range, .settings-range, .as-range) output {
+  border: 2px solid var(--mos-line-med);
+  border-radius: 0;
+  background: var(--mos-surface);
+  color: var(--mos-ink);
+  font: 700 12px/1 var(--mono-font);
+  padding: 4px 8px;
 }
 
 /* Выпадающие списки */

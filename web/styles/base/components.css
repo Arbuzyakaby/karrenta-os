@@ -112,14 +112,14 @@
 #desktop .kos-drop-bead:hover { transform: scale(1.04); }
 #desktop .kos-drop-bead:active { transform: scale(.95); }
 #desktop .kos-drop-dot { width: 8px; height: 8px; }
-#desktop .kos-drop-capsule { position: absolute; width: 330px; padding: 16px; display: grid; gap: 14px; pointer-events: none; transform: scale(.35); }
+#desktop .kos-drop-capsule { position: absolute; width: 330px; padding: 16px; display: grid; gap: 14px; opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(0, -6px, 0); }
 #desktop .kos-drop-capsule > * { position: relative; z-index: 1; }
-#desktop .kos-drop[data-corner="tr"] .kos-drop-capsule { top: 0; right: 0; transform-origin: calc(100% - 40px) 20px; }
-#desktop .kos-drop[data-corner="tl"] .kos-drop-capsule { top: 0; left: 0; transform-origin: 40px 20px; }
-#desktop .kos-drop[data-corner="br"] .kos-drop-capsule { bottom: 0; right: 0; transform-origin: calc(100% - 40px) calc(100% - 20px); }
-#desktop .kos-drop[data-corner="bl"] .kos-drop-capsule { bottom: 0; left: 0; transform-origin: 40px calc(100% - 20px); }
-#desktop .kos-drop[data-expanded="true"] .kos-drop-capsule { pointer-events: auto; transform: none; }
-#desktop .kos-drop[data-expanded="true"] .kos-drop-bead { transform: scale(.6); pointer-events: none; }
+#desktop .kos-drop[data-corner="tr"] .kos-drop-capsule { top: 0; right: 0; transform-origin: top right; }
+#desktop .kos-drop[data-corner="tl"] .kos-drop-capsule { top: 0; left: 0; transform-origin: top left; }
+#desktop .kos-drop[data-corner="br"] .kos-drop-capsule { bottom: 0; right: 0; transform-origin: bottom right; }
+#desktop .kos-drop[data-corner="bl"] .kos-drop-capsule { bottom: 0; left: 0; transform-origin: bottom left; }
+#desktop .kos-drop[data-expanded="true"] .kos-drop-capsule { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0); }
+#desktop .kos-drop[data-expanded="true"] .kos-drop-bead { opacity: 0; visibility: hidden; pointer-events: none; transform: none; }
 #desktop .kos-drop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #desktop .kos-drop-clock { display: grid; text-align: left; padding: 4px 8px; margin: -4px -8px; }
 #desktop .kos-drop-clock small { margin-top: 4px; }
