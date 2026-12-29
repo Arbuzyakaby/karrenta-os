@@ -128,7 +128,7 @@ fn main() {
     let proxy = event_loop.create_proxy();
 
     let (cmd_tx, mut cmd_rx) = mpsc::unbounded_channel::<DesktopCommand>();
-    let desktop_state = DesktopState::new_native(version.clone(), cmd_tx);
+    let desktop_state = DesktopState::new_native(version.clone(), root.clone(), cmd_tx);
 
     // Start the in-process Rust Axum server + Win32 Clipboard Watcher on a background thread.
     let (port_tx, port_rx) = std::sync::mpsc::channel::<Result<u16, String>>();

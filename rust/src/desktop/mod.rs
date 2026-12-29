@@ -7,6 +7,7 @@
 //! When running as headless `karrenta-server.exe` (browser/web mode), `DesktopState::new_headless()`
 //! cleanly reports `desktop: false` so web users never see desktop-only UI or errors.
 
+pub mod updater;
 pub mod win32_native;
 
 use axum::{
@@ -26,6 +27,7 @@ use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
     convert::Infallible,
+    path::PathBuf,
     sync::{
         atomic::{AtomicU64, Ordering},
         Arc,
@@ -34,6 +36,7 @@ use std::{
 };
 use tokio::sync::{broadcast, mpsc, RwLock};
 
+use updater::UpdateProgress;
 use win32_native::PowerStatus;
 
 const CLIPBOARD_HISTORY_CAP: usize = 50;
@@ -104,8 +107,10 @@ pub struct DesktopSseEvent {
 pub struct DesktopState {
     pub is_native: bool,
     pub version: String,
+    pub install_root: Option<PathBuf>,
     pub config: RwLock<DesktopConfig>,
     pub clipboard: RwLock<VecDeque<ClipboardItem>>,
+    pub updater: RwLock<UpdateProgress>,
     next_clip_id: AtomicU64,
     cmd_tx: Option<mpsc::UnboundedSender<DesktopCommand>>,
     events: broadcast::Sender<DesktopSseEvent>,
@@ -117,8 +122,10 @@ impl DesktopState {
         Arc::new(Self {
             is_native: false,
             version,
+            install_root: None,
             config: RwLock::new(DesktopConfig::default()),
             clipboard: RwLock::new(VecDeque::with_capacity(CLIPBOARD_HISTORY_CAP)),
+            updater: RwLock::new(UpdateProgress::default()),
             next_clip_id: AtomicU64::new(1),
             cmd_tx: None,
             events,
@@ -127,14 +134,17 @@ impl DesktopState {
 
     pub fn new_native(
         version: String,
+        install_root: PathBuf,
         cmd_tx: mpsc::UnboundedSender<DesktopCommand>,
     ) -> Arc<Self> {
         let (events, _) = broadcast::channel(EVENT_BUS_CAP);
         Arc::new(Self {
             is_native: true,
             version,
+            install_root: Some(install_root),
             config: RwLock::new(DesktopConfig::default()),
             clipboard: RwLock::new(VecDeque::with_capacity(CLIPBOARD_HISTORY_CAP)),
+            updater: RwLock::new(UpdateProgress::default()),
             next_clip_id: AtomicU64::new(1),
             cmd_tx: Some(cmd_tx),
             events,
@@ -231,6 +241,9 @@ pub fn desktop_router(state: Arc<DesktopState>) -> Router {
         .route("/desktop/window", post(window_action))
         .route("/desktop/screenshot", post(take_screenshot))
         .route("/desktop/clipboard", get(get_clipboard).post(clipboard_action))
+        .route("/desktop/update/status", get(get_update_status))
+        .route("/desktop/update/check", post(check_update_route))
+        .route("/desktop/update/install", post(install_update_route))
         .route("/desktop/events", get(events_sse))
         .with_state(state)
 }
@@ -537,6 +550,45 @@ async fn clipboard_action(
     }
     let items: Vec<ClipboardItem> = state.clipboard.read().await.iter().cloned().collect();
     (StatusCode::OK, Json(json!({ "ok": true, "items": items })))
+}
+
+async fn get_update_status(State(state): State<Arc<DesktopState>>) -> impl IntoResponse {
+    let up = state.updater.read().await.clone();
+    Json(json!({ "ok": true, "update": up }))
+}
+
+async fn check_update_route(State(state): State<Arc<DesktopState>>) -> impl IntoResponse {
+    match updater::check_for_updates(&state).await {
+        Ok(up) => (StatusCode::OK, Json(json!({ "ok": true, "update": up }))),
+        Err(err) => {
+            let up = state.updater.read().await.clone();
+            (
+                StatusCode::BAD_GATEWAY,
+                Json(json!({ "ok": false, "error": err, "update": up })),
+            )
+        }
+    }
+}
+
+async fn install_update_route(State(state): State<Arc<DesktopState>>) -> impl IntoResponse {
+    if !state.is_native {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "Автоустановка доступна только в KarrentaOS.exe" })),
+        );
+    }
+    let st = Arc::clone(&state);
+    tokio::spawn(async move {
+        if let Err(err) = updater::download_and_apply_update(Arc::clone(&st)).await {
+            let mut up = st.updater.write().await;
+            up.state = "error".to_string();
+            up.error = Some(err);
+            let snap = up.clone();
+            drop(up);
+            st.emit_event("update", serde_json::to_value(&snap).unwrap_or(Value::Null));
+        }
+    });
+    (StatusCode::ACCEPTED, Json(json!({ "ok": true, "started": true })))
 }
 
 async fn events_sse(

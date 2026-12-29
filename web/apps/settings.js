@@ -43,6 +43,8 @@ import {
   captureWindowsScreen,
   toggleClipboardShelf,
   formatPowerDetailed,
+  checkDesktopUpdates,
+  installDesktopUpdate,
 } from '../system/desktop-native.js';
 
 // ————— Состояние Rust Settings Engine (/system/settings) —————
@@ -388,6 +390,24 @@ function desktopAppPage() {
     <div class="as-row-copy"><b>${esc(label)}</b><small>${esc(hint)}</small></div>
     <button type="button" class="as-switch ${checked ? 'on' : ''}" role="switch" aria-checked="${Boolean(checked)}" data-action="${esc(action)}"></button>
   </div>`;
+  const up = desktopState.update || {};
+  const upInfo = up.info;
+  const upBusy = ['checking', 'downloading', 'extracting', 'applying'].includes(up.state);
+  const upStatusText = up.state === 'checking'
+    ? 'Проверка GitHub Releases…'
+    : up.state === 'downloading'
+      ? `Загрузка обновления: ${up.progressPct || 0}%`
+      : up.state === 'extracting'
+        ? 'Распаковка архива обновления…'
+        : up.state === 'applying'
+          ? 'Установка и перезапуск KarrentaOS…'
+          : up.state === 'error'
+            ? (up.error || 'Ошибка проверки обновлений')
+            : upInfo?.available
+              ? `Доступна новая версия ${upInfo.latestVersion} (текущая: ${release.version})`
+              : up.state === 'up-to-date'
+                ? `Установлена актуальная версия ${release.version}`
+                : `Автоматическая проверка из GitHub (${up.repo || 'Arbuzyakaby/karrenta-os'})`;
   return `
     <section class="kd-settings-hero">
       <span class="kd-settings-hero-kicker">KARRENTAOS ${esc(release.label)} · WINDOWS DESKTOP (RUST + WEBVIEW2)</span>
@@ -400,6 +420,18 @@ function desktopAppPage() {
         <button type="button" class="soft-button danger" data-action="desktop-quit">${icon('power')}<span>Выйти из KarrentaOS</span></button>
       </div>
     </section>
+    ${group('Автообновление (GitHub Releases)', `
+      <div class="as-row">
+        <div class="as-row-copy">
+          <b>${esc(upStatusText)}</b>
+          <small>Репозиторий: github.com/${esc(up.repo || 'Arbuzyakaby/karrenta-os')} · Пользовательские файлы, .env и настройки сохраняются</small>
+        </div>
+        <div class="kd-settings-actions" style="margin-top:0">
+          <button type="button" class="soft-button" data-action="desktop-update-check" ${upBusy ? 'disabled' : ''}>${icon('update')}<span>Проверить</span></button>
+          ${upInfo?.available ? `<button type="button" class="soft-button danger" data-action="desktop-update-install" ${upBusy ? 'disabled' : ''}>${icon('download')}<span>Установить ${esc(upInfo.latestVersion)}</span></button>` : ''}
+        </div>
+      </div>
+    `)}
     ${group('Окно и интеграция с Windows', `
       ${toggleRow('desktop-autostart', 'Запускать вместе с Windows', 'Запись в HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run для KarrentaOS.exe', c.autostart)}
       ${toggleRow('desktop-tray', 'Сворачивать в трей при закрытии', 'Крестик окна прячет KarrentaOS в системный трей Windows для мгновенного пробуждения', c.minimizeToTray)}
@@ -513,6 +545,8 @@ export async function settingsClick(id, e, root, action, key) {
   if (action === 'desktop-shelf') { toggleClipboardShelf(true); return; }
   if (action === 'desktop-hide') { await desktopWindowAction('hide'); return; }
   if (action === 'desktop-quit') { await desktopWindowAction('quit'); return; }
+  if (action === 'desktop-update-check') { await checkDesktopUpdates({ silent: false }); return; }
+  if (action === 'desktop-update-install') { await installDesktopUpdate(); return; }
 
   // ——— Действия раздела «Для разработчиков» ———
   if (action === 'dev-ping-rust') {

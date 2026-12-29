@@ -31,6 +31,16 @@ export const desktopState = {
   shelfOpen: false,
   shelfFilter: 'all',
   capturing: false,
+  update: {
+    state: 'idle',
+    repo: 'Arbuzyakaby/karrenta-os',
+    progressPct: 0,
+    downloadedBytes: 0,
+    totalBytes: 0,
+    info: null,
+    error: null,
+    checkedAt: null,
+  },
 };
 
 let currentApi = null;
@@ -143,6 +153,52 @@ export async function captureWindowsScreen({ hideSelf = true } = {}) {
     desktopState.capturing = false;
     currentApi?.refresh?.('settings');
   }
+}
+
+export async function checkDesktopUpdates({ silent = false } = {}) {
+  if (!isDesktopApp()) return null;
+  desktopState.update.state = 'checking';
+  desktopState.update.error = null;
+  currentApi?.refresh?.('settings');
+  try {
+    const res = await apiJson('/desktop/update/check', { method: 'POST' });
+    if (res.data?.update) Object.assign(desktopState.update, res.data.update);
+    if (!res.ok) {
+      desktopState.update.state = 'error';
+      desktopState.update.error = res.data?.error || 'Не удалось проверить обновления';
+      if (!silent) currentApi?.toast?.(desktopState.update.error);
+    } else if (desktopState.update.info?.available) {
+      currentApi?.toast?.(`Доступно обновление KarrentaOS ${desktopState.update.info.latestVersion} — откройте Настройки → Десктоп Windows`);
+    } else if (!silent) {
+      currentApi?.toast?.(`Установлена актуальная версия KarrentaOS ${desktopState.version || '7.2.0'}`);
+    }
+    currentApi?.refresh?.('settings');
+    return res;
+  } catch {
+    desktopState.update.state = 'error';
+    desktopState.update.error = 'Нет связи с GitHub Releases';
+    if (!silent) currentApi?.toast?.(desktopState.update.error);
+    currentApi?.refresh?.('settings');
+    return null;
+  }
+}
+
+export async function installDesktopUpdate() {
+  if (!isDesktopApp()) return null;
+  desktopState.update.state = 'downloading';
+  desktopState.update.progressPct = 0;
+  desktopState.update.error = null;
+  currentApi?.refresh?.('settings');
+  const res = await apiJson('/desktop/update/install', { method: 'POST' });
+  if (!res.ok) {
+    desktopState.update.state = 'error';
+    desktopState.update.error = res.data?.error || 'Не удалось запустить обновление';
+    currentApi?.toast?.(desktopState.update.error);
+    currentApi?.refresh?.('settings');
+  } else {
+    currentApi?.toast?.('Загрузка обновления KarrentaOS… Приложение перезапустится автоматически');
+  }
+  return res;
 }
 
 export async function refreshClipboardHistory() {
@@ -381,6 +437,9 @@ function connectEvents() {
         Object.assign(desktopState.config, msg.payload);
         renderDesktopTrayWidgets();
         currentApi?.refresh?.('settings');
+      } else if (msg.type === 'update' && msg.payload) {
+        Object.assign(desktopState.update, msg.payload);
+        currentApi?.refresh?.('settings');
       }
     } catch { /* ignore malformed SSE */ }
   });
@@ -513,6 +572,7 @@ export async function initDesktopNative(osApi, opts = {}) {
     renderDesktopTrayWidgets();
     connectEvents();
     if (!powerTimer) powerTimer = setInterval(pollPower, 30000);
+    setTimeout(() => { void checkDesktopUpdates({ silent: true }); }, 4000);
     osApi?.refresh?.('settings');
   } catch {
     desktopState.checked = true;

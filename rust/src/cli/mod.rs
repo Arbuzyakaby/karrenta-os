@@ -633,8 +633,59 @@ pub fn run_cli(root: &Path, args: &[String]) -> Result<(), String> {
             println!("{report}");
             Ok(())
         }
+        "apply-update" => {
+            let src = args.get(1).ok_or("Missing payload dir")?;
+            let dst = args.get(2).ok_or("Missing install dir")?;
+            let stage = args.get(3);
+            apply_desktop_update(Path::new(src), Path::new(dst), stage.map(Path::new))
+        }
         other => Err(format!(
-            "Unknown command: {other}\nCommands: serve, --version, build-release [--check], package-windows, check-package, release <patch|minor|major> --note \"...\", calc <expr>, doctor"
+            "Unknown command: {other}\nCommands: serve, --version, build-release [--check], package-windows, check-package, release <patch|minor|major> --note \"...\", calc <expr>, doctor, apply-update <src> <dst> [stage]"
         )),
     }
+}
+
+fn apply_desktop_update(src: &Path, dst: &Path, stage: Option<&Path>) -> Result<(), String> {
+    // Wait briefly for KarrentaOS.exe to release file handles.
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+
+    fn copy_tree_retry(from: &Path, to: &Path) -> Result<(), String> {
+        if from.is_dir() {
+            std::fs::create_dir_all(to)
+                .map_err(|e| format!("Failed to create {}: {e}", to.display()))?;
+            for entry in std::fs::read_dir(from)
+                .map_err(|e| format!("Failed to read {}: {e}", from.display()))?
+            {
+                let entry = entry.map_err(|e| e.to_string())?;
+                let name = entry.file_name();
+                // Skip overwriting our own running helper binary if locked.
+                if name.eq_ignore_ascii_case("karrenta-server.exe") {
+                    let _ = std::fs::copy(entry.path(), to.join(&name));
+                    continue;
+                }
+                copy_tree_retry(&entry.path(), &to.join(&name))?;
+            }
+            return Ok(());
+        }
+        for attempt in 0..10 {
+            match std::fs::copy(from, to) {
+                Ok(_) => return Ok(()),
+                Err(_) if attempt < 9 => {
+                    std::thread::sleep(std::time::Duration::from_millis(400));
+                }
+                Err(e) => return Err(format!("Failed to update {}: {e}", to.display())),
+            }
+        }
+        Ok(())
+    }
+
+    copy_tree_retry(src, dst)?;
+    let exe = dst.join("KarrentaOS.exe");
+    if exe.is_file() {
+        let _ = Command::new(&exe).current_dir(dst).spawn();
+    }
+    if let Some(st) = stage {
+        let _ = std::fs::remove_dir_all(st);
+    }
+    Ok(())
 }
