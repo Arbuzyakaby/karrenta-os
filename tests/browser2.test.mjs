@@ -89,6 +89,23 @@ test('routing helpers classify URLs, build/parse search URLs, build proxy URLs, 
   assert.ok(longLabel.endsWith('…'));
 });
 
+test('brandbook opens from quick dial or the address bar without a proxy or engine', () => {
+  const url = 'karrenta://brandbook';
+  assert.equal(isLikelyUrl(url), true);
+  assert.equal(resolveAddress(url.toUpperCase()), url);
+  assert.equal(siteLabel(url), 'Брендбук KOS 7.4');
+  const api = makeApi();
+  const home = renderBrowserView(api, makeBrowser({ url: 'karrenta://start' }));
+  assert.match(home, /class="mos-br-tile [^"]+" data-action="browser-nav" data-id="karrenta:\/\/brandbook"/);
+  for (const dark of [true, false]) {
+    api.state.settings.dark = dark;
+    const html = renderBrowserView(api, makeBrowser({ url }));
+    assert.ok(html.includes(`src="./brandbook.html?theme=${dark ? 'dark' : 'light'}"`));
+    assert.ok(html.includes('mos-br-page is-frame'));
+    assert.ok(!html.includes('/browser/proxy'));
+  }
+});
+
 for (const design of ['mosaic']) {
   test(`renderBrowserModern (${design}): start page renders with quick dial and embedded engine footer`, () => {
     const html = renderBrowserModern(design, makeApi(design), makeBrowser({ url: 'karrenta://start' }));

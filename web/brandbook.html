@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Брендбук KOS 7.4 — KarrentaOS</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles/base/fonts.css">
+  <link rel="stylesheet" href="./brandbook/book.css">
+  <script type="module" src="./brandbook/book.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M8 8h13v13H8zM3 16V3h13"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top"><img src="./favicon.svg" width="36" height="36" alt="">KarrentaOS</a>
+      <nav aria-label="Разделы брендбука">
+        <a href="#colors">Цвета</a>
+        <a href="#logo">Логотип</a>
+        <a href="#type">Шрифты</a>
+        <a href="#ui">Интерфейс</a>
+      </nav>
+      <button id="theme" aria-label="Тёмная тема">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+        <span>Тёмная тема</span>
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="cover">
+      <div>
+        <h1>Брендбук<br>KOS 7.4</h1>
+        <p>Логотипы, палитра и шрифты «Мозаики» для&nbsp;приложений KarrentaOS</p>
+        <button id="kit"><svg aria-hidden="true"><use href="#download"/></svg>Скачать набор (ZIP)</button>
+      </div>
+      <div class="drawing" role="img" aria-label="Построение знака KarrentaOS на модульной сетке">
+        <svg viewBox="0 0 64 56" class="guides" aria-hidden="true">
+          <defs>
+            <pattern id="grid" width="4" height="4" x="3" y="2" patternUnits="userSpaceOnUse">
+              <path d="M4 0H0V4"/>
+            </pattern>
+          </defs>
+          <rect width="64" height="56" fill="url(#grid)" stroke="none"/>
+          <path d="M0 10H64M0 46H64M15 0V56M23 0V56M48 0V56M56 0V56M0 18H64"/>
+          <path class="diagonal" d="M6 52 49.333 0M5 4.81 51.356 56M16 51.74 58.146 0M16 5.619 60 55.669"/>
+          <path class="ticks" d="M14 10h2m-1-1v2m40-1h2m-1-1v2M14 46h2m-1-1v2m40-1h2m-1-1v2"/>
+        </svg>
+        <div id="mark"></div>
+      </div>
+    </div>
+    <section id="colors">
+      <div class="heading"><h2>Цвета</h2><p>Нажмите на цвет, чтобы скопировать HEX-код.</p></div>
+      <div class="swatches"></div>
+    </section>
+    <section id="logo">
+      <div class="heading"><h2>Логотип</h2><p>Масштабируйте знак целиком. Сторона красного квадрата должна совпадать с шириной стойки буквы К.</p></div>
+      <div class="logos"></div>
+    </section>
+    <section id="type">
+      <div class="heading"><h2>Шрифты</h2><p>Введите текст, чтобы сравнить четыре гарнитуры KarrentaOS.</p></div>
+      <input id="sample" aria-label="Текст для сравнения шрифтов" maxlength="64" placeholder="Мозаика 7.4">
+      <div class="specimens"></div>
+    </section>
+    <section id="ui">
+      <div class="heading"><h2>Интерфейс</h2><p>Шаг сетки — 8 пикселей. Между значком и подписью можно оставить половину шага.</p></div>
+      <div class="rules">
+        <dl>
+          <div><dt>Сетка</dt><dd>8 px</dd></div>
+          <div><dt>Контур окна</dt><dd>2 px</dd></div>
+          <div><dt>Скругление</dt><dd>0 px</dd></div>
+          <div><dt>Высота кнопки</dt><dd>36 px</dd></div>
+        </dl>
+        <div class="example">
+          <div class="window">
+            <strong>Персонализация</strong>
+            <div class="setting">Тёмная тема <button type="button" role="switch" aria-label="Тёмная тема примера" aria-checked="false"></button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <footer><span id="version">KarrentaOS</span><a href="#top">Наверх ↑</a></footer>
+  </main>
+  <div role="status"></div>
+</body>
+</html>

@@ -170,7 +170,7 @@ export async function checkDesktopUpdates({ silent = false } = {}) {
     } else if (desktopState.update.info?.available) {
       currentApi?.toast?.(`Доступно обновление KarrentaOS ${desktopState.update.info.latestVersion} — откройте Настройки → Десктоп Windows`);
     } else if (!silent) {
-      currentApi?.toast?.(`Установлена актуальная версия KarrentaOS ${desktopState.version || '7.4.0'}`);
+      currentApi?.toast?.(`Установлена актуальная версия KarrentaOS ${desktopState.version || '7.4.1'}`);
     }
     currentApi?.refresh?.('settings');
     return res;
