@@ -72,6 +72,7 @@ const paths = {
   // ——— Буфер обмена и правка ———
   cut: '<circle cx="6.5" cy="17" r="2.6"/><circle cx="17.5" cy="17" r="2.6"/><path d="M8.6 15.4 17 4.5M15.4 15.4 7 4.5"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11"/><path d="M15.5 8.5v-4h-11v11h4"/>',
+  camera: '<path d="M3.5 7.5h4l1.5-2h6l1.5 2h4v11.5h-17V7.5Z"/><circle cx="12" cy="13" r="3.2"/>',
   paste: '<path d="M8.5 5.5H5v15h14v-15h-3.5"/><rect x="8.5" y="3.5" width="7" height="4"/><path d="M9 12.5h6M9 16h4"/>',
   clipboard: '<path d="M8.5 5.5H5v15h14v-15h-3.5"/><rect x="8.5" y="3.5" width="7" height="4"/>',
   rename: '<rect x="3.5" y="7.5" width="13" height="9"/><path d="M19.5 5v14M17.5 5h4M17.5 19h4M7 12h5"/>',

@@ -1,8 +1,21 @@
 [package]
 name = "karrenta-server"
-version = "7.1.1"
+version = "7.2.0"
 edition = "2021"
-description = "Native Rust server, Windows Bridge, and AI Agent backend for KarrentaOS"
+description = "Native Rust server, Windows Desktop App (WebView2), Windows Bridge, and AI Agent backend for KarrentaOS"
+
+[[bin]]
+name = "karrenta-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "KarrentaOS"
+path = "src/desktop_main.rs"
+required-features = ["desktop"]
+
+[features]
+default = []
+desktop = ["dep:tao", "dep:wry", "dep:tray-icon"]
 
 [dependencies]
 axum = { version = "0.8", features = ["http1", "json", "tokio", "query"] }
@@ -15,6 +28,7 @@ hex = "0.4"
 http-body-util = "0.1"
 notify = "8"
 percent-encoding = "2"
+png = "0.18"
 rand = "0.9"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
@@ -25,13 +39,24 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "fs", "
 tokio-util = { version = "0.7", features = ["io"] }
 url = "2"
 
+tao = { version = "0.38", optional = true }
+wry = { version = "0.58", optional = true }
+tray-icon = { version = "0.27", optional = true }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
   "Win32_Storage_FileSystem",
   "Win32_System_DataExchange",
   "Win32_System_Memory",
   "Win32_System_Ole",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
 ] }
 
 [dev-dependencies]

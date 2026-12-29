@@ -21,6 +21,7 @@ import { initBridgeOrb, updateBridgeOrb } from './system/bridge-orb.js';
 import { initCornerDrop, initHotCorners } from './system/corner-drop.js';
 import { initEffects } from './system/effects.js';
 import { initTelemetry } from './system/telemetry.js';
+import { initDesktopNative } from './system/desktop-native.js';
 
 const targetEl = e => (e?.target instanceof Element ? e.target : e?.target?.parentElement || null);
 
@@ -134,6 +135,7 @@ initDockMagnify({dock:$('#dock'),desktop});
 initHotCorners({settings:()=>state.settings,desktop,run:action=>HOT[action]?.()});
 initEffects({desktop,settings:()=>state.settings});
 osApi.telemetry = initTelemetry(osApi);
+void initDesktopNative(osApi, { openSpotlight: () => showLauncher(true) });
 initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();

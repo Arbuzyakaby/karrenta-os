@@ -4,6 +4,7 @@ pub mod browser;
 pub mod calc;
 pub mod cli;
 pub mod crypto;
+pub mod desktop;
 pub mod ide;
 pub mod settings;
 pub mod static_files;
@@ -17,6 +18,7 @@ use agent::{agent_router, AgentState};
 use bridge::{bridge_router, BridgeState};
 use browser::{browser_router, BrowserState};
 use calc::calc_router;
+use desktop::{desktop_router, DesktopState};
 use ide::{ide_router, IdeState};
 use settings::{settings_router, SettingsState};
 use system::{system_router, telemetry_middleware, SystemState};
@@ -40,6 +42,17 @@ pub fn build_app_with_root(
     bridge_state: Arc<BridgeState>,
     agent_state: Arc<AgentState>,
 ) -> Router {
+    let desktop_state = DesktopState::new_headless(bridge_state.version.clone());
+    build_app_with_desktop(web_root, workspace_root, bridge_state, agent_state, desktop_state)
+}
+
+pub fn build_app_with_desktop(
+    web_root: PathBuf,
+    workspace_root: PathBuf,
+    bridge_state: Arc<BridgeState>,
+    agent_state: Arc<AgentState>,
+    desktop_state: Arc<DesktopState>,
+) -> Router {
     let static_root = web_root;
     let system_state = SystemState::new_with_root(Arc::clone(&bridge_state), workspace_root.clone());
     let workspace_state = WorkspaceState::new(workspace_root.clone(), Arc::clone(&bridge_state));
@@ -54,6 +67,7 @@ pub fn build_app_with_root(
         .merge(settings_router(settings_state))
         .merge(system_router(Arc::clone(&system_state)))
         .merge(workspace_router(workspace_state))
+        .merge(desktop_router(desktop_state))
         .merge(calc_router())
         .fallback(move |uri: Uri| {
             let root = static_root.clone();

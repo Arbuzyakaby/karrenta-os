@@ -34,6 +34,16 @@ import { mergeBackup, prepareRestore, backupSummary } from '../core/backup.js';
 import { fileBytes, formatBytes } from './files/view.js';
 import { renderSettingsModern, renderModernHome, renderModernTelemetry } from './settings-modern.js';
 import { renderTelemetryView, telemetryClick } from './telemetry-view.js';
+import {
+  isDesktopApp,
+  desktopState,
+  updateDesktopConfig,
+  setDesktopAutostart,
+  desktopWindowAction,
+  captureWindowsScreen,
+  toggleClipboardShelf,
+  formatPowerDetailed,
+} from '../system/desktop-native.js';
 
 // ————— Состояние Rust Settings Engine (/system/settings) —————
 export const rustSettingsState = {
@@ -371,6 +381,54 @@ function syncMountedSettingsScroll(resetTop = false) {
   local.settings.scrolled = next;
 }
 
+function desktopAppPage() {
+  const c = desktopState.config;
+  const power = formatPowerDetailed(desktopState.power);
+  const toggleRow = (action, label, hint, checked) => `<div class="as-row">
+    <div class="as-row-copy"><b>${esc(label)}</b><small>${esc(hint)}</small></div>
+    <button type="button" class="as-switch ${checked ? 'on' : ''}" role="switch" aria-checked="${Boolean(checked)}" data-action="${esc(action)}"></button>
+  </div>`;
+  return `
+    <section class="kd-settings-hero">
+      <span class="kd-settings-hero-kicker">KARRENTAOS ${esc(release.label)} · WINDOWS DESKTOP (RUST + WEBVIEW2)</span>
+      <h2>Десктопное приложение Windows</h2>
+      <p>Питание: ${esc(power)} · В Живой Полке буфера: ${desktopState.clipboard.length} записей</p>
+      <div class="kd-settings-actions">
+        <button type="button" class="soft-button" data-action="desktop-snap" ${desktopState.capturing ? 'disabled' : ''}>${icon('camera')}<span>${desktopState.capturing ? 'Захват экрана…' : 'Снимок экрана Windows'}</span></button>
+        <button type="button" class="soft-button" data-action="desktop-shelf">${icon('copy')}<span>Открыть Живую Полку (Alt+S)</span></button>
+        <button type="button" class="soft-button" data-action="desktop-hide">${icon('minus')}<span>Свернуть в трей</span></button>
+        <button type="button" class="soft-button danger" data-action="desktop-quit">${icon('power')}<span>Выйти из KarrentaOS</span></button>
+      </div>
+    </section>
+    ${group('Окно и интеграция с Windows', `
+      ${toggleRow('desktop-autostart', 'Запускать вместе с Windows', 'Запись в HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run для KarrentaOS.exe', c.autostart)}
+      ${toggleRow('desktop-tray', 'Сворачивать в трей при закрытии', 'Крестик окна прячет KarrentaOS в системный трей Windows для мгновенного пробуждения', c.minimizeToTray)}
+      ${toggleRow('desktop-topmost', 'Поверх всех окон (Always on Top)', 'Закрепить окно KarrentaOS поверх других программ Windows (Ctrl+Shift+P)', c.alwaysOnTop)}
+      ${toggleRow('desktop-fullscreen', 'Полноэкранный режим ОС (F11)', 'Развернуть KarrentaOS на весь экран без рамок Windows', c.fullscreen)}
+      ${toggleRow('desktop-red-border', 'Сигнально-красная рамка Windows 11', 'Нативный цвет рамки DWM (#EF4444) в стиле Мозаики 7.2', c.dwmRedBorder)}
+      <div class="as-row">
+        <div class="as-row-copy"><b>Прозрачность окна Windows</b><small>Нативный слой WS_EX_LAYERED (45–100%)</small></div>
+        <div class="as-range-wrap">
+          <input type="range" min="45" max="100" step="1" value="${c.opacity}" data-desktop-opacity aria-label="Прозрачность окна Windows">
+          <b data-desktop-opacity-val>${c.opacity}%</b>
+        </div>
+      </div>
+    `)}
+    ${group('Живая Полка буфера обмена Windows', `
+      ${toggleRow('desktop-clip-watch', 'Фоновый перехват буфера обмена', 'Автоматически сохранять тексты, ссылки, код и #HEX-цвета, скопированные в любых приложениях Windows', c.clipboardWatch)}
+    `)}
+    ${group('Глобальные горячие клавиши Windows', `
+      <div class="kd-settings-hotkey-grid">
+        <div class="kd-settings-hotkey-item"><span>Показать / скрыть KarrentaOS</span><kbd>Ctrl + Alt + K</kbd></div>
+        <div class="kd-settings-hotkey-item"><span>Глобальный поиск Spotlight</span><kbd>Ctrl + Alt + Space</kbd></div>
+        <div class="kd-settings-hotkey-item"><span>Живая Полка буфера Windows</span><kbd>Alt + S</kbd></div>
+        <div class="kd-settings-hotkey-item"><span>Поверх всех окон</span><kbd>Ctrl + Shift + P</kbd></div>
+        <div class="kd-settings-hotkey-item"><span>Полноэкранный режим ОС</span><kbd>F11</kbd></div>
+      </div>
+    `)}
+  `;
+}
+
 export function renderSettings() {
   ensureRustSettings(api);
   const s = api.state.settings;
@@ -413,10 +471,17 @@ export function renderSettings() {
   else if (section === 'personal') content = personalPage(s);
   else if (section === 'about') content = aboutPage() + renderModernTelemetry('mosaic', api);
   else if (section === 'updates') content = updatesPage();
+  else if (section === 'desktopApp' && isDesktopApp()) content = desktopAppPage();
   else if (section === 'agent') { if (!api.agentModels) api.loadAgentConfig?.(); content = renderAgentSettings(api); }
   else content = customizationPage(section, s, api.state.styleProfiles || [], devInfo) ?? renderModernHome('mosaic', s, { all: ALL, navIcon, activeFilesList: activeFiles(), notesCount: api.state.notes.length, rustState: rustSettingsState });
 
-  const current = ALL.find(([key]) => key === section);
+  const navGroups = isDesktopApp()
+    ? NAV.map(([gTitle, items]) => gTitle === 'Система и поведение'
+      ? [gTitle, [['desktopApp', 'desktop', 'Десктоп Windows', 'rose', 'Трей, хоткеи, буфер, автозапуск, экран'], ...items]]
+      : [gTitle, items])
+    : NAV;
+  const allNav = navGroups.flatMap(([, items]) => items);
+  const current = allNav.find(([key]) => key === section);
   const title = query ? 'Поиск' : section === 'home' ? '' : current?.[2] || '';
   return renderSettingsModern('mosaic', {
     api,
@@ -427,7 +492,7 @@ export function renderSettings() {
     title,
     content,
     listOpen: local.settings.listOpen,
-    navGroups: NAV,
+    navGroups,
     navIcon,
     scrolled,
     rustState: rustSettingsState,
@@ -436,6 +501,18 @@ export function renderSettings() {
 
 export async function settingsClick(id, e, root, action, key) {
   if (action?.startsWith('tel-')) { telemetryClick(action, api); return; }
+
+  // ——— Действия раздела «Десктоп Windows» (только в KarrentaOS.exe) ———
+  if (action === 'desktop-autostart') { await setDesktopAutostart(!desktopState.config.autostart); return; }
+  if (action === 'desktop-tray') { await updateDesktopConfig({ minimizeToTray: !desktopState.config.minimizeToTray }); return; }
+  if (action === 'desktop-topmost') { await desktopWindowAction('topmost-toggle'); return; }
+  if (action === 'desktop-fullscreen') { await desktopWindowAction('fullscreen-toggle'); return; }
+  if (action === 'desktop-red-border') { await updateDesktopConfig({ dwmRedBorder: !desktopState.config.dwmRedBorder }); return; }
+  if (action === 'desktop-clip-watch') { await updateDesktopConfig({ clipboardWatch: !desktopState.config.clipboardWatch }); return; }
+  if (action === 'desktop-snap') { await captureWindowsScreen({ hideSelf: true }); return; }
+  if (action === 'desktop-shelf') { toggleClipboardShelf(true); return; }
+  if (action === 'desktop-hide') { await desktopWindowAction('hide'); return; }
+  if (action === 'desktop-quit') { await desktopWindowAction('quit'); return; }
 
   // ——— Действия раздела «Для разработчиков» ———
   if (action === 'dev-ping-rust') {

@@ -7,7 +7,7 @@ if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 cd /d "%ROOT%" || exit /b 1
 
 :: Defaults
-set "KOS_VERSION=7.1.1"
+set "KOS_VERSION=7.2.0"
 if not defined PORT set "PORT=4173"
 if not defined KARRENTA_OPEN set "KARRENTA_OPEN=1"
 set "FORCE_ENGINE="
@@ -155,10 +155,10 @@ if /i "%FORCE_ENGINE%"=="rust" (
 set "ENV_STATUS=default (no .env)"
 if exist "%ROOT%\.env" set "ENV_STATUS=.env loaded"
 
-:: Editorial Mosaic 7.1 banner
+:: Editorial Mosaic 7.2 banner
 echo.
 echo ============================================================
-echo   KARRENTA OS %KOS_VERSION%  //  MOSAIC 7.1
+echo   KARRENTA OS %KOS_VERSION%  //  MOSAIC 7.2
 echo ============================================================
 if "%ENGINE%"=="rust" (
   echo   Engine  : Rust Native ^(karrenta-server.exe^)

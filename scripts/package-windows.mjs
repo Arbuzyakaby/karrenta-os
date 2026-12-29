@@ -9,7 +9,7 @@ const target = join(root, 'web/downloads/karrenta-windows.zip');
 try {
   const folder = join(staging, 'KarrentaOS');
   await mkdir(folder);
-  for (const name of ['web','server','api','karrenta-server.exe','server.mjs','.env.example','Start-Karrenta.cmd','package.json','release.config.json','CHANGELOG.md','README.md','tests','scripts']) {
+  for (const name of ['web','server','api','KarrentaOS.exe','WebView2Loader.dll','karrenta-server.exe','server.mjs','.env.example','Start-Karrenta.cmd','package.json','release.config.json','CHANGELOG.md','README.md','tests','scripts']) {
     await cp(join(root,name),join(folder,name),{recursive:true,filter:path=>resolve(path)!==resolve(target)});
   }
   // The unpacked package must also be able to build its own release.

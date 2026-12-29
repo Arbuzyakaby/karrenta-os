@@ -1,12 +1,14 @@
 {
   "name": "karrenta-os",
-  "version": "7.1.1",
+  "version": "7.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "start:rust": "cargo run --manifest-path rust/Cargo.toml --release",
-    "build:rust": "cargo build --manifest-path rust/Cargo.toml --release",
+    "start:rust": "cargo run --manifest-path rust/Cargo.toml --release --bin karrenta-server",
+    "start:desktop": "cargo run --manifest-path rust/Cargo.toml --release --features desktop --bin KarrentaOS",
+    "build:rust": "cargo build --manifest-path rust/Cargo.toml --release --bin karrenta-server",
+    "build:desktop": "cargo build --manifest-path rust/Cargo.toml --release --features desktop --bin KarrentaOS",
     "test:rust": "cargo test --manifest-path rust/Cargo.toml",
     "rust:doctor": "rust\\target\\release\\karrenta-server.exe doctor",
     "rust:build-release": "rust\\target\\release\\karrenta-server.exe build-release",
