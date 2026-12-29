@@ -1,6 +1,5 @@
 const INTERNAL_PAGES = {
   start: 'Новая вкладка',
-  'fonts': 'Шрифты 7.0',
   guide: 'Руководство',
   discover: 'Karrenta',
   history: 'История',
@@ -26,7 +25,7 @@ export function isSafeExternalUrl(url) {
 export function isLikelyUrl(value) {
   const input = String(value || '').trim();
   if (!input || /\s/.test(input)) return false;
-  if (/^karrenta:\/\/(start|fonts|museum|guide|discover|history|bookmarks|downloads)$/i.test(input)) return true;
+  if (/^karrenta:\/\/(start|museum|guide|discover|history|bookmarks|downloads)$/i.test(input)) return true;
   if (/^karrenta:\/\/search\?/i.test(input)) return true;
   if (/^https?:\/\//i.test(input)) return true;
   return /^(localhost|(?:[a-z\d-]+\.)+[a-z\d-]{2,})(:\d+)?([/?#].*)?$/i.test(input);

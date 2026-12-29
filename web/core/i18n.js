@@ -2,7 +2,7 @@
 // Lazy-loaded locale packs, parameterized dynamic regex patterns, lossless multi-language
 // DOM tree translation, and MutationObserver suppression during full-tree passes.
 
-export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old'];
+export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi'];
 
 export const LANG_META = Object.freeze({
   ru: { name: 'Русский', short: 'RU', locale: 'ru-RU' },
@@ -15,6 +15,7 @@ export const LANG_META = Object.freeze({
   pl: { name: 'Polski', short: 'PL', locale: 'pl-PL' },
   la: { name: 'Latina', short: 'LA', locale: 'la' },
   'ru-old': { name: 'Русскій (дореф.)', short: 'ЯТЬ', locale: 'ru-RU' },
+  fi: { name: 'Suomi', short: 'FI', locale: 'fi-FI' },
 });
 
 const PACK_LOADERS = {
@@ -27,6 +28,7 @@ const PACK_LOADERS = {
   pl: () => import('./i18n/pl.js'),
   la: () => import('./i18n/la.js'),
   'ru-old': () => import('./i18n/ru-old.js'),
+  fi: () => import('./i18n/fi.js'),
 };
 
 const PACKS = Object.create(null);
@@ -131,6 +133,14 @@ const BUILTIN_CALENDAR = Object.freeze({
     weekdaysLong: ['воскресенье', 'понедѣльникъ', 'вторникъ', 'среда', 'четвергъ', 'пятница', 'суббота'],
     weekdaysShort: ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'],
     weekdaysNarrow: ['В', 'П', 'В', 'С', 'Ч', 'П', 'С'],
+  }),
+  fi: Object.freeze({
+    monthsNom: ['tammikuu', 'helmikuu', 'maaliskuu', 'huhtikuu', 'toukokuu', 'kesäkuu', 'heinäkuu', 'elokuu', 'syyskuu', 'lokakuu', 'marraskuu', 'joulukuu'],
+    monthsGen: ['tammikuuta', 'helmikuuta', 'maaliskuuta', 'huhtikuuta', 'toukokuuta', 'kesäkuuta', 'heinäkuuta', 'elokuuta', 'syyskuuta', 'lokakuuta', 'marraskuuta', 'joulukuuta'],
+    monthsShort: ['tammi', 'helmi', 'maalis', 'huhti', 'touko', 'kesä', 'heinä', 'elo', 'syys', 'loka', 'marras', 'joulu'],
+    weekdaysLong: ['sunnuntai', 'maanantai', 'tiistai', 'keskiviikko', 'torstai', 'perjantai', 'lauantai'],
+    weekdaysShort: ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'],
+    weekdaysNarrow: ['S', 'M', 'T', 'K', 'T', 'P', 'L'],
   }),
 });
 

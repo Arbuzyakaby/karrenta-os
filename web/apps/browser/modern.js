@@ -5,7 +5,6 @@ import { release } from '../../core/release.js';
 const SPEED_DIAL = [
   { name: 'Википедия', sub: 'Энциклопедия', url: 'https://ru.wikipedia.org', glyph: 'globe', tone: 't0' },
   { name: 'GitHub', sub: 'Репозитории и код', url: 'https://github.com', glyph: 'terminal', tone: 't5' },
-  { name: 'Шрифты 7.0', sub: 'Karrenta Type 7.0', url: 'karrenta://fonts', glyph: 'spark', tone: 't4' },
   { name: 'Руководство', sub: 'Справка KarrentaOS', url: 'karrenta://guide', glyph: 'note', tone: 't1' },
   { name: 'Закладки', sub: 'Сохранённые сайты', url: 'karrenta://bookmarks', glyph: 'star', tone: 't3' },
   { name: 'Загрузки', sub: 'Файлы KNFS', url: 'karrenta://downloads', glyph: 'download', tone: 't2' },
@@ -21,7 +20,6 @@ const GUIDE_ITEMS = [
 
 const NAV_ITEMS = [
   ['karrenta://start', 'Обзор', 'home'],
-  ['karrenta://fonts', 'Шрифты 7.0', 'note'],
   ['karrenta://bookmarks', 'Закладки', 'star'],
   ['karrenta://history', 'История', 'clock'],
   ['karrenta://downloads', 'Загрузки', 'download'],
@@ -144,8 +142,7 @@ export function renderBrowserModern(_design, api, browser) {
   const engineStatus = browser.engineStatus || { checked: false, available: false, token: '' };
   const parsedSearch = isSearch ? parseSearchUrl(url) : null;
   const addressValue = url === 'karrenta://start' ? '' : isSearch ? (parsedSearch?.query || '') : url;
-  const isFonts = url === 'karrenta://fonts';
-  const isEmbeddedFrame = isFonts || (safeExternal && !tab.reader && Boolean(engineStatus.available));
+  const isEmbeddedFrame = safeExternal && !tab.reader && Boolean(engineStatus.available);
 
   const navBtn = ([path, text, glyph]) => {
     const active = url === path;
@@ -227,13 +224,6 @@ export function renderBrowserModern(_design, api, browser) {
         ${files.length ? `<div class="${p}-lib-grid">${files.map((f, i) => `<button type="button" class="${p}-link ${p}-lt-${i % 6}" data-open-file="${esc(f.id)}"><span class="${p}-link-ico">${icon(f.type === 'folder' ? 'folder' : 'file')}</span><span class="${p}-link-text"><b>${esc(f.name)}</b><small>${esc(api.fs.path(f.id))}</small></span>${icon('chevron', `${p}-link-end`)}</button>`).join('')}</div>` : `<div class="${p}-empty">${icon('download')}<h2>Нет загрузок</h2><p>Выберите сохранённый на компьютере файл для импорта.</p></div>`}
       </div>
     </article>`;
-  } else if (isFonts) {
-    const s = api?.state?.settings || {};
-    const qs = new URLSearchParams({
-      lang: s.language || 'ru',
-      embedded: '1',
-    });
-    content = `<div class="br-viewport"><iframe class="br-frame" src="./fonts.html?${esc(qs.toString())}" title="Karrenta Type 7.0"></iframe></div>`;
   } else if (internal) {
     content = `<article class="${p}-library ${p}-guide">
       <header class="${p}-lib-head">

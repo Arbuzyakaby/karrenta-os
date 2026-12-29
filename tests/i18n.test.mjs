@@ -29,12 +29,13 @@ import * as packTt from '../web/core/i18n/tt.js';
 import * as packPl from '../web/core/i18n/pl.js';
 import * as packLa from '../web/core/i18n/la.js';
 import * as packRuOld from '../web/core/i18n/ru-old.js';
+import * as packFi from '../web/core/i18n/fi.js';
 import { applyAppearance } from '../web/ui/customization.js';
 
 await loadAllLangs();
 
 test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
-  assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old']);
+  assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi']);
 
   assert.equal(setLang('unknown'), 'ru');
   assert.equal(getLang(), 'ru');
@@ -54,9 +55,10 @@ test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
   assert.equal(localeTag('pl'), 'pl-PL');
   assert.equal(localeTag('la'), 'la');
   assert.equal(localeTag('ru-old'), 'ru-RU');
+  assert.equal(localeTag('fi'), 'fi-FI');
   assert.equal(t('Привет', 'Hello'), 'Hello');
 
-  for (const lang of ['be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old']) {
+  for (const lang of ['be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi']) {
     assert.equal(setLang(lang), lang);
     assert.equal(getLang(), lang);
   }
@@ -290,13 +292,13 @@ test('brandLogo, brandWordmark, BRAND_MARK_PATH, and favicon.svg emit valid Mosa
   assert.ok(favicon.includes('#0A0A0A') && favicon.includes('#EF4444'));
 });
 
-test('all 9 locale packs (en, be, be-latn, uk, es, tt, pl, la, ru-old) have 100% exact & phrase key parity and valid placeholders', () => {
+test('all 10 locale packs (en, be, be-latn, uk, es, tt, pl, la, ru-old, fi) have 100% exact & phrase key parity and valid placeholders', () => {
   const enExactKeys = Object.keys(packEn.exact);
   const enPhraseKeys = Object.keys(packEn.phrases);
   assert.ok(enExactKeys.length >= 1900, `expected >= 1900 keys, got ${enExactKeys.length}`);
   assert.ok(enPhraseKeys.length >= 200, `expected >= 200 phrase templates, got ${enPhraseKeys.length}`);
 
-  for (const [code, pack] of [['be', packBe], ['be-latn', packBeLatn], ['uk', packUk], ['es', packEs], ['tt', packTt], ['pl', packPl], ['la', packLa], ['ru-old', packRuOld]]) {
+  for (const [code, pack] of [['be', packBe], ['be-latn', packBeLatn], ['uk', packUk], ['es', packEs], ['tt', packTt], ['pl', packPl], ['la', packLa], ['ru-old', packRuOld], ['fi', packFi]]) {
     assert.deepEqual(Object.keys(pack.exact).sort(), [...enExactKeys].sort(), `${code} exact key parity`);
     assert.deepEqual(Object.keys(pack.phrases).sort(), [...enPhraseKeys].sort(), `${code} phrase key parity`);
     for (const k of enExactKeys) {

@@ -214,9 +214,9 @@ export const SCHEMA = [
   bool('underlineLinks', false, 'accessibility', 'Подчёркивать ссылки'),
 
   // ——— Время и язык ———
-  choice('language', ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old'], 'ru', 'time', 'Язык системы', {
-    words: 'language english русский белорусский беларуская латинка łacinka украинский українська испанский español татарский татарча польский polski латынь latina дореформенный локализация язык',
-    hint: '10 языков: RU, EN, BE, BE-LATN, UK, ES, TT, PL, LA, RU-OLD',
+  choice('language', ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi'], 'ru', 'time', 'Язык системы', {
+    words: 'language english русский белорусский беларуская латинка łacinka украинский українська испанский español татарский татарча польский polski латынь latina дореформенный финский suomi локализация язык',
+    hint: '11 языков: RU, EN, BE, BE-LATN, UK, ES, TT, PL, LA, RU-OLD, FI',
   }),
   choice('clockFormat', ['24', '12'], '24', 'time', 'Формат времени'),
   choice('clockZone', ['Europe/Minsk', 'local', 'UTC', 'Europe/Moscow', 'Europe/Kyiv', 'Asia/Almaty', 'Europe/London', 'America/New_York', 'Asia/Tokyo'], 'Europe/Minsk', 'time', 'Часовой пояс'),

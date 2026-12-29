@@ -33,12 +33,7 @@ test('KarrentaOS 7.0 font system: 4 custom fonts (including Karrenta Radius), ze
   assert.ok(indexHtml.includes('./styles/base/fonts.css'));
   assert.ok(indexHtml.includes('./styles/mosaic-7.css'));
 
-  const fontsHtml = fs.readFileSync(path.join(rootDir, 'web/fonts.html'), 'utf8');
-  assert.ok(!fontsHtml.includes('fonts.googleapis.com'));
-  assert.ok(fontsHtml.includes('Karrenta Radius'), 'fonts.html showcases Karrenta Radius');
-  assert.ok(!/roboto/i.test(fontsHtml), 'fonts.html must not mention Roboto');
-  assert.ok(fontsHtml.includes('#EF4444') && fontsHtml.includes('#0A0A0A') && fontsHtml.includes('#FAFAFA'));
-  assert.ok(fontsHtml.includes('Zażółć gęślą jaźń'));
+  assert.equal(fs.existsSync(path.join(rootDir, 'web/fonts.html')), false, 'web/fonts.html must be removed');
 
   // Legacy font values migrate cleanly to custom Karrenta fonts
   assert.equal(normalizeAppearance({ font: 'roboto' }).font, 'karrenta-radius');
@@ -67,8 +62,8 @@ test('KarrentaOS 7.0 purges AstraSky, Kontur, Heritage, Anniversary, and all des
 });
 
 test('KarrentaOS 7.0 supports 10 languages including Belarusian Latin, Latin, and Pre-reform Russian', () => {
-  assert.equal(SUPPORTED_LANGS.length, 10);
-  for (const lang of ['be-latn', 'la', 'ru-old']) {
+  assert.equal(SUPPORTED_LANGS.length, 11);
+  for (const lang of ['be-latn', 'la', 'ru-old', 'fi']) {
     assert.ok(SUPPORTED_LANGS.includes(lang), `missing ${lang}`);
   }
   assert.equal(translateText('Настройки', 'be-latn'), 'Nałady');

@@ -95,7 +95,7 @@ for (const design of ['mosaic']) {
     assert.ok(html.includes('За следующей идеей.'));
     assert.ok(html.includes('https://ru.wikipedia.org'));
     assert.ok(html.includes('https://github.com'));
-    assert.ok(html.includes('karrenta://fonts'));
+    assert.ok(!html.includes('karrenta://fonts'));
     assert.ok(html.includes('Встроенный движок Karrenta'));
     assert.ok(html.includes('data-form="browser-search"'));
     assert.ok(html.includes('data-form="browser-address"'));
@@ -261,17 +261,7 @@ test('renderBrowserView (mosaic 7.0): renders embedded iframe and search results
   assert.ok(searchHtml.includes('Язык программирования'));
 });
 
-test('karrenta://fonts resolves and renders embedded Karrenta Type 7.0 showcase', () => {
-  assert.equal(resolveAddress('karrenta://fonts'), 'karrenta://fonts');
-  assert.equal(isLikelyUrl('karrenta://fonts'), true);
-  assert.equal(siteLabel('karrenta://fonts'), 'Шрифты 7.0');
+test('karrenta://fonts is removed in 7.3.1', () => {
+  assert.equal(isLikelyUrl('karrenta://fonts'), false);
   assert.equal(isLikelyUrl('karrenta://whats-new'), false);
-
-  const html = renderBrowserView(
-    makeApi('mosaic'),
-    makeBrowser({ url: 'karrenta://fonts' }),
-  );
-  assert.ok(html.includes('is-frame'), 'full-bleed frame class');
-  assert.ok(html.includes('./fonts.html?'), 'points to fonts.html');
-  assert.ok(html.includes('embedded=1'), 'passes embedded=1');
 });

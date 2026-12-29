@@ -257,7 +257,7 @@ pub fn schema() -> &'static [SettingSpec] {
             "none", "desktop", "overview", "launcher", "controls", "notifications", "agent", "lock",
         ];
         const LANGS: &[&str] = &[
-            "ru", "en", "be", "be-latn", "uk", "es", "tt", "pl", "la", "ru-old",
+            "ru", "en", "be", "be-latn", "uk", "es", "tt", "pl", "la", "ru-old", "fi",
         ];
         vec![
             // Персонализация
@@ -400,7 +400,7 @@ pub fn schema() -> &'static [SettingSpec] {
             spec_enum("letterSpacing", &["normal", "wide"], "normal", "accessibility", "Межбуквенный интервал", None, None),
             spec_bool("underlineLinks", false, "accessibility", "Подчёркивать ссылки", None, None),
             // Время и язык
-            spec_enum("language", LANGS, "ru", "time", "Язык системы", Some("10 языков: RU, EN, BE, BE-LATN, UK, ES, TT, PL, LA, RU-OLD"), Some("language english русский белорусский латинка украинский испанский татарский польский латынь дореформенный")),
+            spec_enum("language", LANGS, "ru", "time", "Язык системы", Some("11 языков: RU, EN, BE, BE-LATN, UK, ES, TT, PL, LA, RU-OLD, FI"), Some("language english русский белорусский латинка украинский испанский татарский польский латынь дореформенный финский suomi")),
             spec_enum("clockFormat", &["24", "12"], "24", "time", "Формат времени", None, None),
             spec_enum("clockZone", &["Europe/Minsk", "local", "UTC", "Europe/Moscow", "Europe/Kyiv", "Asia/Almaty", "Europe/London", "America/New_York", "Asia/Tokyo"], "Europe/Minsk", "time", "Часовой пояс", None, None),
             spec_enum("dateStyle", &["long", "short", "numeric"], "long", "time", "Формат даты", None, None),

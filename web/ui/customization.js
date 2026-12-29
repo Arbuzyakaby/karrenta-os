@@ -233,6 +233,7 @@ const L = {
     pl: 'Polski',
     la: 'Latina',
     'ru-old': 'Русскій дореформенный',
+    fi: 'Suomi',
   },
   clockFormat: { 24: '24 часа', 12: '12 часов' },
   clockZone: { 'Europe/Minsk': 'Минск', local: 'Как на устройстве', UTC: 'UTC', 'Europe/Moscow': 'Москва', 'Europe/Kyiv': 'Киев', 'Asia/Almaty': 'Алматы', 'Europe/London': 'Лондон', 'America/New_York': 'Нью-Йорк', 'Asia/Tokyo': 'Токио' },

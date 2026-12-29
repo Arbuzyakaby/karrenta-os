@@ -156,7 +156,8 @@ const paths = {
   prev: '<path d="M19.5 5.8v12.4L9.8 12l9.7-6.2Z" fill="currentColor"/><path d="M5 5v14"/>',
   shuffle: '<path d="M3 7.5h3.2c4.5 0 6.5 9 11 9H21M3 16.5h3.2c1.6 0 2.8-1 4-2.5M14 9.8c1.1-1.4 2.3-2.3 3.8-2.3H21"/><path d="m18 4.8 3 2.7-3 2.7M18 13.8l3 2.7-3 2.7"/>',
   repeat: '<path d="M4 11V6.5h16m-3.2-3.2L20 6.5l-3.2 3.2M20 13v4.5H4m3.2 3.2L4 17.5l3.2-3.2"/>',
-  windows: '<path d="M3.5 5.2 11 4.2v7.2H3.5V5.2ZM12.5 4l8-1.1v8.5h-8V4ZM3.5 12.8H11v7.2l-7.5-1V12.8ZM12.5 12.8h8v8.5l-8-1.1v-7.4Z"/>',
+  // Microsoft Windows 4-pane geometric mark (inspired by glincker/thesvg)
+  windows: '<rect x="3" y="3" width="8" height="8" fill="currentColor" stroke="none"/><rect x="13" y="3" width="8" height="8" fill="currentColor" stroke="none"/><rect x="3" y="13" width="8" height="8" fill="currentColor" stroke="none"/><rect x="13" y="13" width="8" height="8" fill="currentColor" stroke="none"/>',
   orb: '<circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M12 3.2v4.3M12 16.5v4.3M3.2 12h4.3M16.5 12h4.3"/>',
   spark: '<path d="M12 2.5 14.8 9.2 21.5 12l-6.7 2.8L12 21.5l-2.8-6.7L2.5 12l6.7-2.8L12 2.5Z" fill="currentColor" fill-opacity=".14"/><path d="M12 2.5 14.8 9.2 21.5 12l-6.7 2.8L12 21.5l-2.8-6.7L2.5 12l6.7-2.8L12 2.5Z"/>',
   sparkles: '<path d="M9.8 3.5 12 8.8 17.3 11 12 13.2 9.8 18.5 7.6 13.2 2.3 11 7.6 8.8 9.8 3.5Z"/><path d="M18.2 13.8 19.3 16.4 21.9 17.5 19.3 18.6 18.2 21.2 17.1 18.6 14.5 17.5 17.1 16.4 18.2 13.8Z"/>',
@@ -173,7 +174,7 @@ const paths = {
   files: '<path d="M3 5h6.5l2 2.5H21V20H3V5Z"/><path d="M3 10.2h18"/>',
   browser: '<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8S14.5 18.4 12 20.8"/>',
   calc: '<rect x="4.5" y="3" width="15" height="18"/><rect x="7.5" y="6" width="9" height="3.2" fill="currentColor" fill-opacity=".15" stroke="none"/><path d="M7.5 7.6h9M8 12.5h2.4M13.6 12.5H16M8 16.8h2.4M13.6 16.8H16"/>',
-  terminal: '<rect x="2.5" y="3.5" width="19" height="17" fill="currentColor" fill-opacity=".07"/><rect x="2.5" y="3.5" width="19" height="17"/><path d="m6.8 9 3.4 3-3.4 3M12.5 15h4.8"/>',
+  terminal: '<rect x="2.5" y="3.5" width="19" height="17" fill="currentColor" fill-opacity=".1"/><rect x="2.5" y="3.5" width="19" height="17"/><path d="M2.5 8h19"/><path d="m6.5 11.5 3.5 2.75-3.5 2.75M12 17h5.5"/>',
 };
 
 export function icon(name, cls = '') {
@@ -211,7 +212,7 @@ const APP_GLYPHS = {
   music: '<path d="M9 17.5V5.2l11-2.2v12.2"/><circle cx="6.2" cy="17.5" r="2.8" fill="currentColor"/><circle cx="17.2" cy="15.2" r="2.8" fill="currentColor"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16" fill="currentColor" fill-opacity=".12"/><rect x="3" y="4.5" width="18" height="16"/><path d="M8 2.5v4M16 2.5v4M3 9.8h18"/><rect x="7" y="13" width="3" height="3" fill="currentColor" stroke="none"/><rect x="14" y="13" width="3" height="3" fill="currentColor" stroke="none"/>',
   calculator: '<rect x="4.5" y="3" width="15" height="18" fill="currentColor" fill-opacity=".12"/><rect x="4.5" y="3" width="15" height="18"/><rect x="7.5" y="6" width="9" height="3.2" fill="currentColor" stroke="none"/><rect x="7.5" y="11.5" width="3" height="2.6" fill="currentColor" stroke="none"/><rect x="13.5" y="11.5" width="3" height="2.6" fill="currentColor" stroke="none"/><rect x="7.5" y="15.8" width="3" height="2.6" fill="currentColor" stroke="none"/><rect x="13.5" y="15.8" width="3" height="2.6" fill="currentColor" stroke="none"/>',
-  terminal: '<rect x="2.5" y="3.5" width="19" height="17" fill="currentColor" fill-opacity=".16"/><rect x="2.5" y="3.5" width="19" height="17"/><path d="m6.8 9 3.5 3-3.5 3M12.5 15h5"/>',
+  terminal: '<rect x="2.5" y="3.5" width="19" height="17" fill="currentColor" fill-opacity=".16"/><rect x="2.5" y="3.5" width="19" height="17"/><path d="M2.5 8h19"/><rect x="5" y="5.2" width="1.6" height="1.4" fill="currentColor" stroke="none"/><rect x="8" y="5.2" width="1.6" height="1.4" fill="currentColor" stroke="none"/><path d="m6.5 11.5 3.6 2.8-3.6 2.8"/><rect x="12.2" y="15.8" width="5.3" height="2" fill="currentColor" stroke="none"/>',
   settings: '<path d="M10.2 3h3.6l.6 2.5 1.7.9 2.4-.9 1.8 3.1-1.8 1.7v2l1.8 1.7-1.8 3.1-2.4-.9-1.7.9-.6 2.5h-3.6l-.6-2.5-1.7-.9-2.4.9-1.8-3.1 1.8-1.7v-2L3.7 8.6l1.8-3.1 2.4.9 1.7-.9L10.2 3Z" fill="currentColor" fill-opacity=".14"/><path d="M10.2 3h3.6l.6 2.5 1.7.9 2.4-.9 1.8 3.1-1.8 1.7v2l1.8 1.7-1.8 3.1-2.4-.9-1.7.9-.6 2.5h-3.6l-.6-2.5-1.7-.9-2.4.9-1.8-3.1 1.8-1.7v-2L3.7 8.6l1.8-3.1 2.4.9 1.7-.9L10.2 3Z"/><circle cx="12" cy="12" r="3"/>',
   trash: '<path d="M4 6.5h16M9 6.5V3.8h6v2.7"/><path d="m6 6.5 1 14h10l1-14" fill="currentColor" fill-opacity=".14"/><path d="m6 6.5 1 14h10l1-14M10 10.5v6.5M14 10.5v6.5"/>',
   about: `<path d="${BRAND_MARK_PATH}" fill="currentColor" stroke="none"/>`,

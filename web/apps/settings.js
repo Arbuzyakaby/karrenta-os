@@ -180,6 +180,7 @@ const LANG_NAMES = {
   pl: 'Polski',
   la: 'Latina',
   'ru-old': 'Дореф. русскій',
+  fi: 'Suomi',
 };
 
 const EXTRA_WORDS = {
