@@ -5,6 +5,19 @@ use karrenta_os::soul::{CODENAME, VERSION};
 use karrenta_os::theme::{rasterize_svg, FROG_SVG};
 
 fn main() -> eframe::Result<()> {
+    let Some(table) = option_env!("KOS_BUILD_MANIFEST") else {
+        rfd::MessageDialog::new().set_title("KarrentaOS · Сборка").set_description("В этой сборке нет каталога приложений. Соберите KarrentaOS через bundle.ps1 и откройте EXE из target/dist.").show();
+        return Ok(());
+    };
+    let _guard = match karrenta_os::knfs::WorkspaceData::storage_path()
+        .and_then(|path| karrenta_os::knfs::lock_profile(&path).ok())
+    {
+        Some(file) => file,
+        None => {
+            rfd::MessageDialog::new().set_title("KarrentaOS · KNFS").set_description("Профиль уже открыт в другом окне или недоступен для записи. Проверьте папку профиля.").show();
+            return Ok(());
+        }
+    };
     let icon = rasterize_svg(FROG_SVG, 64, 64).map(|img| eframe::egui::IconData {
         rgba: img.as_raw().to_vec(),
         width: img.width() as u32,
@@ -12,7 +25,7 @@ fn main() -> eframe::Result<()> {
     });
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
-        .with_title(format!("KarrentaOS {VERSION} — {CODENAME} (100% Native Rust)"))
+        .with_title(format!("KarrentaOS {VERSION} — {CODENAME}"))
         .with_inner_size([1280.0, 800.0])
         .with_min_inner_size([800.0, 560.0]);
     if let Some(ic) = icon {
@@ -24,9 +37,11 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
+    // SAFETY: bundle.ps1 supplies hashes of the modules built with this host.
+    let catalog = unsafe { karrenta_os::packages::Catalog::from_build(table) };
     eframe::run_native(
         "KarrentaOS",
         options,
-        Box::new(|cc| Ok(Box::new(KarrentaApp::new(cc)))),
+        Box::new(move |cc| Ok(Box::new(KarrentaApp::with_catalog(&cc.egui_ctx, catalog)))),
     )
 }

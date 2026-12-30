@@ -5,3 +5,4 @@ Karrenta Studio/
 *.tmp
 .env
 .karrenta-*.json
+/KOS-Packages/

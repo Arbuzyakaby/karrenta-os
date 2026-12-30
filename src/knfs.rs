@@ -1,4 +1,4 @@
-//! KarrentaOS 7.9 — Native Rust KNFS 2 (Karrenta Native File System) + persistent workspace state.
+//! KarrentaOS 8.0 — Native Rust KNFS 3 (Karrenta Native File System) + persistent workspace state.
 
 use crate::notes::{default_notes, Note};
 use serde::{Deserialize, Serialize};
@@ -9,10 +9,15 @@ pub enum FileKind {
     Folder,
     Text,
     Image,
+    Binary,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FsEntry {
+    #[serde(default)]
+    pub tag: Option<usize>,
+    #[serde(default)]
+    pub history: Vec<Revision>,
     pub id: String,
     pub name: String,
     pub kind: FileKind,
@@ -32,6 +37,12 @@ pub struct TaskItem {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct UserSettings {
+    #[serde(default)]
+    pub still: bool,
+    #[serde(default)]
+    pub lamps: u8,
+    #[serde(default)]
+    pub no_restore: bool,
     pub name: String,
     pub dark: bool,
     pub accent_idx: usize,
@@ -43,10 +54,13 @@ pub struct UserSettings {
 impl Default for UserSettings {
     fn default() -> Self {
         Self {
+            still: false,
+            lamps: 0,
+            no_restore: false,
             name: "Гость".into(),
             dark: true,
             accent_idx: 0,
-            wallpaper: "rust".into(),
+            wallpaper: "street".into(),
             language: "ru".into(),
             show_desktop_frog: true,
         }
@@ -55,6 +69,8 @@ impl Default for UserSettings {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct WorkspaceData {
+    #[serde(default)]
+    pub journal: Journal,
     pub settings: UserSettings,
     pub files: Vec<FsEntry>,
     pub notes: Vec<Note>,
@@ -66,13 +82,26 @@ pub struct WorkspaceData {
 impl Default for WorkspaceData {
     fn default() -> Self {
         Self {
+            journal: Journal::default(),
             settings: UserSettings::default(),
             files: default_files(),
             notes: default_notes(),
             tasks: vec![
-                TaskItem { id: "t1".into(), text: "Осмотреться в нативной KarrentaOS 7.9".into(), done: true },
-                TaskItem { id: "t2".into(), text: "Погладить Лягушку-мастера".into(), done: false },
-                TaskItem { id: "t3".into(), text: "Запустить команду rust в Терминале".into(), done: false },
+                TaskItem {
+                    id: "t1".into(),
+                    text: "Осмотреться в нативной KarrentaOS 8.0".into(),
+                    done: true,
+                },
+                TaskItem {
+                    id: "t2".into(),
+                    text: "Погладить Лягушку-мастера".into(),
+                    done: false,
+                },
+                TaskItem {
+                    id: "t3".into(),
+                    text: "Запустить команду rust в Терминале".into(),
+                    done: false,
+                },
             ],
             snake_best: 0,
             g2048_best: 0,
@@ -82,30 +111,30 @@ impl Default for WorkspaceData {
 
 pub fn default_files() -> Vec<FsEntry> {
     vec![
-        FsEntry { id: "docs".into(), name: "Документы".into(), kind: FileKind::Folder, parent: "home".into(), content: String::new(), asset_key: None, favorite: false, deleted: false },
-        FsEntry { id: "pictures".into(), name: "Изображения".into(), kind: FileKind::Folder, parent: "home".into(), content: String::new(), asset_key: None, favorite: false, deleted: false },
-        FsEntry { id: "projects".into(), name: "Проекты Rust".into(), kind: FileKind::Folder, parent: "home".into(), content: String::new(), asset_key: None, favorite: false, deleted: false },
-        FsEntry {
+        FsEntry { tag:None,history:vec![],id: "docs".into(), name: "Документы".into(), kind: FileKind::Folder, parent: "home".into(), content: String::new(), asset_key: None, favorite: false, deleted: false },
+        FsEntry { tag:None,history:vec![],id: "pictures".into(), name: "Изображения".into(), kind: FileKind::Folder, parent: "home".into(), content: String::new(), asset_key: None, favorite: false, deleted: false },
+        FsEntry { tag:None,history:vec![],id: "projects".into(), name: "Проекты Rust".into(), kind: FileKind::Folder, parent: "home".into(), content: String::new(), asset_key: None, favorite: false, deleted: false },
+        FsEntry {tag:None,history:vec![],
             id: "readme".into(),
-            name: "Привет, Rust my Soul.txt".into(),
+            name: "Улица.txt".into(),
             kind: FileKind::Text,
             parent: "docs".into(),
-            content: "Добро пожаловать в KarrentaOS 7.9 «Rust my Soul»!\n\nЭто на 100% нативная система на Rust (eframe/egui) без единого следа веба, JS, HTML, CSS или WebView2.\n\nПопробуйте команды rust, love, frog и soul в Терминале, а также погладьте Лягушку-мастера!".into(),
+            content: "Добро пожаловать в KarrentaOS 8.0 «Weißlaternenstraße»!\n\nОткройте этот файл в Блокноте. Изменения появятся и здесь. По кнопке «История» можно вернуть предыдущую версию.\n\nПопробуйте команды rust, love, frog и soul в Терминале, а также погладьте Лягушку-мастера!".into(),
             asset_key: None,
             favorite: true,
             deleted: false,
         },
-        FsEntry {
+        FsEntry {tag:None,history:vec![],
             id: "manifesto".into(),
             name: "main.rs".into(),
             kind: FileKind::Text,
             parent: "projects".into(),
-            content: "fn main() {\n    println!(\"KarrentaOS 7.9 — Rust my Soul (0% Web, 100% Trust)\");\n}\n".into(),
+            content: "fn main() {\n    println!(\"KarrentaOS 8.0 — Weißlaternenstraße (0% Web, 100% Trust)\");\n}\n".into(),
             asset_key: None,
             favorite: false,
             deleted: false,
         },
-        FsEntry {
+        FsEntry {tag:None,history:vec![],
             id: "frog-art".into(),
             name: "Лягушка-мастер.svg".into(),
             kind: FileKind::Image,
@@ -115,9 +144,9 @@ pub fn default_files() -> Vec<FsEntry> {
             favorite: true,
             deleted: false,
         },
-        FsEntry {
-            id: "banner-79".into(),
-            name: "Rust my Soul 7.9.svg".into(),
+        FsEntry {tag:None,history:vec![],
+            id: "banner-80".into(),
+            name: "Weißlaternenstraße 8.0.svg".into(),
             kind: FileKind::Image,
             parent: "pictures".into(),
             content: String::new(),
@@ -129,39 +158,10 @@ pub fn default_files() -> Vec<FsEntry> {
 }
 
 impl WorkspaceData {
-    pub fn storage_path() -> Option<PathBuf> {
-        let base = std::env::var_os("LOCALAPPDATA")
-            .or_else(|| std::env::var_os("HOME"))
-            .map(PathBuf::from)?;
-        Some(base.join("KarrentaOS").join("workspace-7.9.json"))
-    }
-
-    pub fn load() -> Self {
-        if let Some(p) = Self::storage_path() {
-            if let Ok(raw) = std::fs::read_to_string(&p) {
-                if let Ok(data) = serde_json::from_str::<Self>(&raw) {
-                    return data;
-                }
-            }
-        }
-        Self::default()
-    }
-
-    pub fn save(&self) {
-        if let Some(p) = Self::storage_path() {
-            if let Some(parent) = p.parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
-            if let Ok(json) = serde_json::to_string_pretty(self) {
-                let _ = std::fs::write(p, json);
-            }
-        }
-    }
-
     pub fn list_folder(&self, parent: &str) -> Vec<&FsEntry> {
         self.files
             .iter()
-            .filter(|f| !f.deleted && f.parent == parent)
+            .filter(|f| f.parent == parent && self.live(&f.id))
             .collect()
     }
 
@@ -169,9 +169,23 @@ impl WorkspaceData {
         self.files.iter().filter(|f| f.deleted).collect()
     }
 
-    pub fn create_entry(&mut self, parent: &str, name: &str, kind: FileKind, content: &str) -> String {
-        let id = format!("f_{}", chrono::Local::now().timestamp_nanos_opt().unwrap_or(0));
+    pub fn create_entry(
+        &mut self,
+        parent: &str,
+        name: &str,
+        kind: FileKind,
+        content: &str,
+    ) -> String {
+        let mut id = format!(
+            "f_{}",
+            chrono::Local::now().timestamp_nanos_opt().unwrap_or(0)
+        );
+        while self.entry(&id).is_some() {
+            id.push('x')
+        }
         self.files.push(FsEntry {
+            tag: None,
+            history: vec![],
             id: id.clone(),
             name: name.trim().to_string(),
             kind,
@@ -190,13 +204,301 @@ impl WorkspaceData {
         }
     }
 
+    pub fn entry(&self, id: &str) -> Option<&FsEntry> {
+        self.files.iter().find(|f| f.id == id)
+    }
+    pub fn live<'a>(&'a self, mut id: &'a str) -> bool {
+        for _ in 0..=self.files.len() {
+            if id == "home" {
+                return true;
+            }
+            let Some(f) = self.entry(id) else {
+                return false;
+            };
+            if f.deleted {
+                return false;
+            }
+            id = &f.parent;
+        }
+        false
+    }
+    pub fn folder_name(&self, id: &str) -> String {
+        self.entry(id)
+            .map(|f| f.name.clone())
+            .unwrap_or("Домой".into())
+    }
+    pub fn unique(&self, parent: &str, name: &str, except: &str) -> String {
+        let mut candidate = name.to_owned();
+        let mut n = 2;
+        while self.files.iter().any(|f| {
+            !f.deleted
+                && f.id != except
+                && f.parent == parent
+                && f.name.to_lowercase() == candidate.to_lowercase()
+        }) {
+            candidate = match name.rsplit_once('.') {
+                Some((base, ext)) => format!("{base} ({n}).{ext}"),
+                None => format!("{name} ({n})"),
+            };
+            n += 1
+        }
+        candidate
+    }
+    pub fn check(&self, parent: &str, name: &str, except: &str) -> Result<(), String> {
+        if !self.live(parent)
+            || (parent != "home"
+                && !self
+                    .entry(parent)
+                    .is_some_and(|f| f.kind == FileKind::Folder))
+        {
+            return Err("Папка недоступна".into());
+        }
+        if name.trim().is_empty()
+            || name.trim() != name
+            || name.len() > 240
+            || name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+            || name.chars().any(char::is_control)
+            || name.ends_with('.')
+        {
+            return Err("Проверьте имя файла".into());
+        }
+        if self.unique(parent, name, except) != name {
+            return Err("Это имя уже занято".into());
+        }
+        Ok(())
+    }
+    pub fn relocate(&mut self, id: &str, parent: &str, name: &str) -> Result<(), String> {
+        self.check(parent, name, id)?;
+        if !self.live(id) || id == "home" {
+            return Err("Файл недоступен".into());
+        }
+        let mut cursor = parent;
+        while let Some(node) = self.entry(cursor) {
+            if cursor == id {
+                return Err("Нельзя переместить папку внутрь себя".into());
+            }
+            cursor = &node.parent
+        }
+        if let Some(f) = self.files.iter_mut().find(|f| f.id == id) {
+            f.parent = parent.into();
+            f.name = name.into()
+        }
+        Ok(())
+    }
     pub fn restore(&mut self, id: &str) {
+        let Some(f) = self.entry(id) else { return };
+        let parent = if self.live(&f.parent) {
+            f.parent.clone()
+        } else {
+            "home".into()
+        };
+        let name = self.unique(&parent, &f.name, id);
         if let Some(f) = self.files.iter_mut().find(|f| f.id == id) {
             f.deleted = false;
+            f.parent = parent;
+            f.name = name
         }
     }
-
     pub fn empty_trash(&mut self) {
-        self.files.retain(|f| !f.deleted);
+        let keep: std::collections::HashSet<_> = self
+            .files
+            .iter()
+            .filter(|f| self.live(&f.id))
+            .map(|f| f.id.clone())
+            .collect();
+        self.files.retain(|f| keep.contains(&f.id));
     }
+    pub fn storage_path() -> Option<PathBuf> {
+        let dir = std::env::var_os("KOS_PROFILE")
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("LOCALAPPDATA")
+                    .or_else(|| std::env::var_os("HOME"))
+                    .map(|d| PathBuf::from(d).join("KarrentaOS"))
+            })?;
+        Some(dir.join("workspace-8.0.json"))
+    }
+    pub fn load_from(p: &std::path::Path) -> Result<Self, String> {
+        let mut data: Self = serde_json::from_slice(&std::fs::read(p).map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())?;
+        let ids: std::collections::HashSet<_> = data.files.iter().map(|f| f.id.clone()).collect();
+        if ids.len() != data.files.len() || ids.contains("home") || ids.contains("") {
+            return Err("Повторяющийся или пустой ID в KNFS".into());
+        }
+        let folders: std::collections::HashSet<_> = data
+            .files
+            .iter()
+            .filter(|f| f.kind == FileKind::Folder)
+            .map(|f| f.id.clone())
+            .collect();
+        for f in &mut data.files {
+            if !folders.contains(&f.parent) {
+                f.parent = "home".into()
+            }
+            f.tag = f.tag.filter(|&t| t < 6);
+        }
+        let parents: std::collections::HashMap<_, _> = data
+            .files
+            .iter()
+            .map(|f| (f.id.as_str(), f.parent.as_str()))
+            .collect();
+        for f in &data.files {
+            if f.asset_key.as_deref() == Some("binary") {
+                f.bytes()?;
+            }
+            let mut cursor = f.parent.as_str();
+            for _ in 0..=data.files.len() {
+                let Some(n) = parents.get(cursor) else { break };
+                cursor = n;
+            }
+            if cursor != "home" {
+                return Err("Цикл папок в KNFS".into());
+            }
+        }
+        Ok(data)
+    }
+    pub fn migrate(p: &std::path::Path) -> Result<Self, String> {
+        if p.try_exists().map_err(|e| e.to_string())? {
+            return Self::load_from(p);
+        }
+        let old = p.with_file_name("workspace-7.9.json");
+        if !old.try_exists().map_err(|e| e.to_string())? {
+            return Ok(Self::default());
+        }
+        let mut data = Self::load_from(&old)?;
+        if data.settings.wallpaper == "rust" {
+            data.settings.wallpaper = "street".into()
+        }
+        if let Some(old) = data
+            .files
+            .iter_mut()
+            .find(|f| f.id == "frog-art" && f.asset_key.as_deref() == Some("frog"))
+        {
+            old.asset_key = Some("legacy-frog".into());
+            let mut mascot = old.clone();
+            mascot.deleted = false;
+            if !data.live(&mascot.parent) {
+                mascot.parent = "home".into()
+            }
+            mascot.name = data.unique(&mascot.parent, "Лягушка-мастер 2.0.svg", "");
+            mascot.asset_key = Some("frog".into());
+            mascot.id = "frog-80".into();
+            if !data.files.iter().any(|f| f.id == mascot.id) {
+                data.files.push(mascot)
+            }
+        }
+        if !data.files.iter().any(|f| f.id == "banner-80") {
+            let mut poster = default_files().pop().unwrap();
+            if !data.live("pictures") {
+                poster.parent = "home".into()
+            }
+            poster.name = data.unique(&poster.parent, &poster.name, "");
+            data.files.push(poster)
+        }
+        Ok(data)
+    }
+    pub fn write_to(&self, p: &std::path::Path) -> std::io::Result<()> {
+        atomic(p, &serde_json::to_vec(self)?)
+    }
+    pub fn backup(&self) -> Result<PathBuf, String> {
+        let path = Self::storage_path()
+            .ok_or("Нет папки профиля")?
+            .with_file_name(format!(
+                "KNFS-{}.json",
+                chrono::Local::now().format("%Y%m%d-%H%M%S-%f")
+            ));
+        self.write_to(&path).map_err(|e| e.to_string())?;
+        Ok(path)
+    }
+    pub fn save(&self) {
+        // Coalesce edits. The shell flushes on idle and on exit.
+        DIRTY.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+pub static DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn atomic(p: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(dir) = p.parent() {
+        std::fs::create_dir_all(dir)?
+    }
+    let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
+    let mut f = std::fs::File::create(&tmp)?;
+    f.write_all(bytes)?;
+    f.sync_all()?;
+    drop(f);
+    std::fs::rename(tmp, p)
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Revision {
+    pub at: i64,
+    pub text: String,
+}
+impl FsEntry {
+    pub fn edit(&mut self, text: String, force: bool) {
+        if self.content == text {
+            return;
+        }
+        let now = chrono::Local::now().timestamp();
+        if force
+            || self
+                .history
+                .last()
+                .is_none_or(|v| now.saturating_sub(v.at) >= 15)
+        {
+            self.history.push(Revision {
+                at: now,
+                text: std::mem::take(&mut self.content),
+            });
+            if self.history.len() > 20 {
+                self.history.remove(0);
+            }
+        }
+        self.content = text
+    }
+    pub fn bytes(&self) -> Result<Vec<u8>, String> {
+        use base64::Engine;
+        match self.asset_key.as_deref() {
+            Some("legacy-frog") => Ok(include_bytes!("../assets/frog-7.9.svg").to_vec()),
+            Some("frog") => Ok(crate::theme::FROG_SVG.to_vec()),
+            Some("banner") if self.id == "banner-79" => {
+                Ok(include_bytes!("../assets/banner-7.9.svg").to_vec())
+            }
+            Some("banner") => Ok(crate::theme::BANNER_SVG.to_vec()),
+            Some("binary") => base64::engine::general_purpose::STANDARD
+                .decode(&self.content)
+                .map_err(|e| e.to_string()),
+            _ => Ok(self.content.as_bytes().to_vec()),
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Journal {
+    pub first: String,
+    pub pets: u64,
+    pub love: u64,
+    pub finds: Vec<String>,
+}
+impl Default for Journal {
+    fn default() -> Self {
+        Self {
+            first: chrono::Local::now().format("%d.%m.%Y").to_string(),
+            pets: 0,
+            love: 79,
+            finds: vec![],
+        }
+    }
+}
+
+pub fn lock_profile(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?
+    }
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(path.with_extension("lock"))?;
+    file.try_lock()?;
+    Ok(file)
 }

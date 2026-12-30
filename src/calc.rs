@@ -1,12 +1,12 @@
-//! KarrentaOS 7.9 — Native Rust Calculator 3.0 engine (Standard, Scientific, Programmer 64-bit, Converter).
+//! KarrentaOS 8.0 — Native Rust Calculator 3.0 engine (Standard, Scientific, Programmer 64-bit, Converter).
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AngleMode {
     Deg,
     Rad,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CalcMode {
     Standard,
     Scientific,
@@ -37,6 +37,9 @@ pub fn evaluate(expr: &str, angle: AngleMode, ans: f64) -> Result<String, String
         .replace('−', "-")
         .replace(',', ".")
         .replace("π", "pi");
+    if norm.chars().count() > 256 {
+        return Err("Слишком длинное выражение".into());
+    }
     let tokens = tokenize(&norm)?;
     if tokens.is_empty() {
         return Ok("0".into());
@@ -49,7 +52,7 @@ pub fn evaluate(expr: &str, angle: AngleMode, ans: f64) -> Result<String, String
     tidy(val)
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq)]
 enum Tok {
     Num(f64),
     Ident(String),
@@ -86,7 +89,10 @@ fn tokenize(s: &str) -> Result<Vec<Tok>, String> {
             while i < chars.len() && chars[i].is_ascii_alphabetic() {
                 i += 1;
             }
-            let id: String = chars[start..i].iter().collect::<String>().to_ascii_lowercase();
+            let id: String = chars[start..i]
+                .iter()
+                .collect::<String>()
+                .to_ascii_lowercase();
             out.push(Tok::Ident(id));
             continue;
         }
@@ -220,7 +226,7 @@ pub fn format_programmer(val: i64) -> (String, String, String, String) {
     let hex = format!("{:X}", val);
     let dec = format!("{}", val);
     let oct = format!("{:o}", val);
-    let bin = format!("{:b}", val as u64 & 0xFFFF_FFFF);
+    let bin = format!("{:b}", val as u64);
     (hex, dec, oct, bin)
 }
 

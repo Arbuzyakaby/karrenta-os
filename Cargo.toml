@@ -1,8 +1,8 @@
 [package]
 name = "karrenta-os"
-version = "7.9.0"
+version = "8.0.0"
 edition = "2021"
-description = "KarrentaOS 7.9 «Rust my Soul» — 100% Pure Native Rust Desktop OS"
+description = "KarrentaOS 8.0 «Weißlaternenstraße» — 100% Pure Native Rust Desktop OS"
 authors = ["Karrenta Nova Studios (Minsk)"]
 
 [[bin]]
@@ -10,6 +10,12 @@ name = "KarrentaOS"
 path = "src/main.rs"
 
 [dependencies]
+sha2 = "0.10"
+libloading = "0.8"
+reqwest = {version = "0.12", default-features = false, features = ["blocking","rustls-tls"]}
+rfd = "0.15"
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp"] }
+base64 = "0.22"
 eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
 resvg = "0.45"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
@@ -22,3 +28,58 @@ opt-level = "s"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+[[example]]
+name = "kos_files"
+path = "packages/files.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_notes"
+path = "packages/notes.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_calculator"
+path = "packages/calculator.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_terminal"
+path = "packages/terminal.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_tasks"
+path = "packages/tasks.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_focus"
+path = "packages/focus.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_games"
+path = "packages/games.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_gallery"
+path = "packages/gallery.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_telemetry"
+path = "packages/telemetry.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_trash"
+path = "packages/trash.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_about"
+path = "packages/about.rs"
+crate-type = ["cdylib"]

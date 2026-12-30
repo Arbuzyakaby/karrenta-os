@@ -1,18 +1,22 @@
-//! KarrentaOS 7.9 «Rust my Soul» — Native Rust Desktop Shell (Mosaic 7.9).
+//! KarrentaOS 8.0 «Weißlaternenstraße» — Native Rust Desktop Shell (Mosaic 8.0).
 
-use crate::apps::{draw_frog_button, open_app_window};
 use crate::calc::{evaluate, AngleMode, CalcMode};
 use crate::games::{Game2048, SnakeGame};
 use crate::i18n::tr;
 use crate::knfs::{FileKind, WorkspaceData};
+use crate::packages::{Catalog, Store};
 use crate::soul::{SoulEngine, CODENAME, VERSION};
-use crate::theme::{apply_mosaic_theme, install_karrenta_fonts, load_embedded_textures, EmbeddedTextures, ACCENTS};
-use chrono::Timelike;
-use eframe::egui::{self, Color32, Pos2, Rect, RichText, Stroke, Vec2};
-use std::time::{Duration, Instant};
+use crate::theme::{
+    apply_mosaic_theme, install_karrenta_fonts, load_embedded_textures, EmbeddedTextures, ACCENTS,
+};
+use crate::windows::Pane;
+use serde::{Deserialize, Serialize};
+
+use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
+use std::time::Instant;
 use sysinfo::System;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum AppId {
     Files,
     Notes,
@@ -60,35 +64,26 @@ impl AppId {
             AppId::About => "about",
         }
     }
-
-    pub fn glyph(self) -> &'static str {
-        match self {
-            AppId::Files => "DIR",
-            AppId::Notes => "MD",
-            AppId::Calculator => "123",
-            AppId::Terminal => ">_",
-            AppId::Tasks => "CHK",
-            AppId::Focus => "25m",
-            AppId::Games => "PLY",
-            AppId::Gallery => "IMG",
-            AppId::Telemetry => "CPU",
-            AppId::Settings => "CFG",
-            AppId::Trash => "DEL",
-            AppId::About => "K.",
-        }
-    }
 }
-
-pub struct KarrentaApp {
-    pub data: WorkspaceData,
-    pub soul: SoulEngine,
-    pub textures: EmbeddedTextures,
-    pub open_windows: Vec<AppId>,
-    pub start_open: bool,
-    pub spotlight_open: bool,
-    pub spotlight_query: String,
-    pub toast: Option<(String, Instant)>,
-
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct View {
+    pub tabs: Vec<String>,
+    pub tab: usize,
+    pub preview: bool,
+    pub rename: String,
+    pub history: bool,
+    pub favorites: bool,
+    pub linked: Option<String>,
+    pub task_target: String,
+    pub gallery_id: String,
+    pub playing: bool,
+    #[serde(skip)]
+    pub confirm: bool,
+    #[serde(skip)]
+    pub last_edit: Option<String>,
+    #[serde(skip)]
+    pub note_remove: Option<String>,
     // App states
     pub files_folder: String,
     pub files_selected: Option<String>,
@@ -117,44 +112,32 @@ pub struct KarrentaApp {
     pub focus_total: u32,
     pub focus_remaining: u32,
     pub focus_running: bool,
-    pub last_tick: Instant,
 
     pub games_tab: usize,
     pub snake: SnakeGame,
     pub g2048: Game2048,
-    pub last_snake: Instant,
-
-    pub gallery_idx: usize,
-
-    pub sys: System,
-    pub last_sys_refresh: Instant,
 }
-
-impl KarrentaApp {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        install_karrenta_fonts(&cc.egui_ctx);
-        let data = WorkspaceData::load();
-        apply_mosaic_theme(&cc.egui_ctx, data.settings.dark, data.settings.accent_idx);
-        let textures = load_embedded_textures(&cc.egui_ctx);
-        let first_note = data.notes.first().map(|n| n.id.clone()).unwrap_or_default();
-        let mut sys = System::new_all();
-        sys.refresh_all();
-
+impl Default for View {
+    fn default() -> Self {
         Self {
-            data,
-            soul: SoulEngine::default(),
-            textures,
-            open_windows: vec![AppId::About],
-            start_open: false,
-            spotlight_open: false,
-            spotlight_query: String::new(),
-            toast: Some((format!("KarrentaOS {VERSION} «{CODENAME}» — 100% Pure Rust!"), Instant::now())),
-
+            tabs: vec!["home".into()],
+            tab: 0,
+            preview: false,
+            rename: String::new(),
+            history: false,
+            favorites: false,
+            linked: None,
+            task_target: String::new(),
+            gallery_id: String::new(),
+            playing: false,
+            confirm: false,
+            last_edit: None,
+            note_remove: None,
             files_folder: "home".into(),
             files_selected: None,
             files_new_name: String::new(),
 
-            notes_selected: first_note,
+            notes_selected: String::new(),
             notes_preview: false,
 
             calc_mode: CalcMode::Standard,
@@ -180,14 +163,140 @@ impl KarrentaApp {
             focus_total: 25 * 60,
             focus_remaining: 25 * 60,
             focus_running: false,
-            last_tick: Instant::now(),
 
             games_tab: 0,
             snake: SnakeGame::new(),
             g2048: Game2048::new(),
-            last_snake: Instant::now(),
+        }
+    }
+}
+pub struct KarrentaApp {
+    pub store: Store,
+    pub data: WorkspaceData,
+    pub soul: SoulEngine,
+    pub textures: EmbeddedTextures,
+    pub panes: Vec<Pane>,
+    pub serial: u64,
+    pub view: View,
+    pub active: bool,
+    pub selection: usize,
+    pub frog_open: bool,
+    pub switch_keyboard: bool,
+    pub switch: Option<usize>,
+    pub preview_cache: std::collections::HashMap<String, egui::TextureHandle>,
+    pub last_tick: Instant,
+    pub last_snake: Instant,
+    pub last_save: Instant,
+    pub error: Option<String>,
+    pub locked: bool,
+    pub pending: Vec<(AppId, View)>,
+    pub restore: Option<WorkspaceData>,
+    pub last_session: Vec<u8>,
+    pub cpu: Vec<f32>,
+    pub jump: f64,
+    pub start_open: bool,
+    pub luch_open: bool,
+    pub luch_query: String,
+    pub toast: Option<(String, Instant)>,
 
-            gallery_idx: 0,
+    pub sys: System,
+    pub last_sys_refresh: Instant,
+}
+
+impl KarrentaApp {
+    pub fn from_ctx(ctx: &egui::Context) -> Self {
+        Self::with_catalog(ctx, Catalog::default())
+    }
+    pub fn with_catalog(ctx: &egui::Context, catalog: Catalog) -> Self {
+        let path = WorkspaceData::storage_path().expect("profile");
+        Self::with_store(ctx, Store::open(&path, catalog))
+    }
+    #[doc(hidden)]
+    pub fn inspection(ctx: &egui::Context) -> Self {
+        let path = WorkspaceData::storage_path().expect("profile");
+        let mut store = Store::open(&path, Catalog::default());
+        store.skip();
+        for id in crate::packages::optional() {
+            store.fixture(id, |app, ui, id| {
+                crate::apps::render(app, ui, id);
+                false
+            });
+        }
+        Self::with_store(ctx, store)
+    }
+    fn with_store(ctx: &egui::Context, store: Store) -> Self {
+        install_karrenta_fonts(ctx);
+        let path = WorkspaceData::storage_path().expect("profile");
+        let (data, error) = match WorkspaceData::migrate(&path) {
+            Ok(ws) => (ws, None),
+            Err(e) => (
+                WorkspaceData::default(),
+                Some(format!("Ошибка KNFS · только чтение · {e}")),
+            ),
+        };
+        let mut panes: Vec<Pane> = if data.settings.no_restore || error.is_some() {
+            vec![]
+        } else {
+            std::fs::read(path.with_file_name("session-8.json"))
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+                .unwrap_or_default()
+        };
+        let mut ids = std::collections::HashSet::new();
+        panes.retain(|p| {
+            (store.has(p.kind) || store.pending(p.kind))
+                && p.id > 0
+                && p.id < u64::MAX / 2
+                && ids.insert(p.id)
+                && p.bounds.iter().all(|v| v.is_finite())
+                && p.view.conv_cat < 4
+                && p.view.conv_from < 5
+                && p.view.conv_to < 5
+                && match p.mode {
+                    crate::windows::Layout::Grid(i, n) => i < n && n <= 10000,
+                    _ => true,
+                }
+        });
+        data.save();
+        apply_mosaic_theme(ctx, data.settings.dark, data.settings.accent_idx);
+        let textures = load_embedded_textures(ctx);
+        let soul = SoulEngine {
+            frog_pets: data.journal.pets,
+            love_count: data.journal.love,
+            cursor: 0,
+        };
+        let mut sys = System::new();
+        sys.refresh_cpu_all();
+        sys.refresh_memory();
+
+        Self {
+            store,
+            data,
+            soul,
+            textures,
+            serial: panes.iter().map(|w| w.id).max().unwrap_or(0),
+            panes,
+            view: View::default(),
+            active: false,
+            selection: 0,
+            frog_open: false,
+            switch_keyboard: false,
+            switch: None,
+            preview_cache: Default::default(),
+            last_tick: Instant::now(),
+            last_snake: Instant::now(),
+            last_save: Instant::now(),
+            locked: error.is_some(),
+            error,
+            pending: vec![],
+            restore: None,
+            last_session: vec![],
+            cpu: vec![],
+            jump: -1.,
+            start_open: false,
+            luch_open: false,
+            luch_query: String::new(),
+            toast: None,
 
             sys,
             last_sys_refresh: Instant::now(),
@@ -199,69 +308,117 @@ impl KarrentaApp {
     }
 
     pub fn open_app(&mut self, id: AppId) {
-        if !self.open_windows.contains(&id) {
-            self.open_windows.push(id);
-        }
-        self.start_open = false;
-        self.spotlight_open = false;
+        self.launch(id, View::default());
     }
-
+    pub fn launch(&mut self, id: AppId, view: View) {
+        if !self.store.has(id) {
+            self.push_toast(format!("Установите «{}» в Настройках", self.app_title(id)));
+            return;
+        }
+        self.pending.push((id, view));
+        self.dismiss();
+    }
+    pub fn dismiss(&mut self) {
+        self.start_open = false;
+        self.luch_open = false;
+        self.frog_open = false;
+        self.switch = None;
+        self.switch_keyboard = false;
+    }
+    pub fn discover(&mut self, event: &str) {
+        if !self.data.journal.finds.iter().any(|e| e == event) {
+            self.data.journal.finds.push(event.into());
+            self.data.save()
+        }
+    }
+    pub fn pet(&mut self) {
+        let (quote, _, n) = self.soul.pet_frog();
+        let quote = if self.data.settings.lamps == 255 {
+            "В темноте лучше видно звёзды."
+        } else if self.panes.iter().any(|w| w.view.focus_running) {
+            "Таймер идёт. Я пока посижу тихонько."
+        } else if self.panes.len() >= 8 {
+            "Столько окон! Кажется, я нашёл свой дом."
+        } else {
+            quote
+        };
+        self.discover("Первое знакомство");
+        if n == 8 {
+            self.discover("Восемь поглаживаний")
+        }
+        if self.panes.len() >= 8 {
+            self.discover("Дом с восемью окнами")
+        }
+        self.push_toast(quote.into());
+    }
     pub fn push_toast(&mut self, msg: String) {
         self.toast = Some((msg, Instant::now()));
     }
 
     pub fn run_terminal_command(&mut self, raw: &str) {
-        self.term_lines.push(format!("rust@karrenta:/{}$ {raw}", self.term_cwd));
+        self.view
+            .term_lines
+            .push(format!("rust@karrenta:/{}$ {raw}", self.view.term_cwd));
         let mut parts = raw.split_whitespace();
         let cmd = parts.next().unwrap_or("").to_ascii_lowercase();
         let rest: String = parts.collect::<Vec<_>>().join(" ");
 
+        if !self.data.live(&self.view.term_cwd) {
+            self.view.term_cwd = "home".into()
+        }
+        if matches!(cmd.as_str(), "mkdir" | "touch") {
+            if let Err(msg) = self.data.check(&self.view.term_cwd, &rest, "") {
+                self.view.term_lines.push(msg);
+                return;
+            }
+        }
         let out = match cmd.as_str() {
             "help" => "Команды: help, ls, cd <dir>, pwd, cat <file>, mkdir <name>, touch <name>, calc <expr>, date, whoami, neofetch, sysinfo, rust, love, frog, soul, clear".into(),
             "clear" => {
-                self.term_lines.clear();
+                self.view.term_lines.clear();
                 return;
             }
-            "pwd" => format!("/{}", self.term_cwd),
-            "whoami" => format!("{} (KarrentaOS 7.9 Pure Rust)", self.data.settings.name),
+            "pwd" => format!("/{}", self.view.term_cwd),
+            "whoami" => format!("{} (KarrentaOS 8.0 Pure Rust)", self.data.settings.name),
             "date" => chrono::Local::now().format("%d.%m.%Y %H:%M:%S").to_string(),
             "ls" => {
-                let items: Vec<String> = self.data.list_folder(&self.term_cwd).iter().map(|f| f.name.clone()).collect();
+                let items: Vec<String> = self.data.list_folder(&self.view.term_cwd).iter().map(|f| f.name.clone()).collect();
                 if items.is_empty() { "(пусто)".into() } else { items.join("   ") }
             }
             "cd" => {
-                if rest.is_empty() || rest == "~" || rest == "/" {
-                    self.term_cwd = "home".into();
+                if rest==".." {self.view.term_cwd=self.data.entry(&self.view.term_cwd).map(|f|f.parent.clone()).unwrap_or("home".into());format!("/{}", self.view.term_cwd)}
+                else if rest.is_empty() || rest == "~" || rest == "/" {
+                    self.view.term_cwd = "home".into();
                     "/home".into()
-                } else if let Some(f) = self.data.files.iter().find(|f| !f.deleted && f.kind == FileKind::Folder && (f.id == rest || f.name.eq_ignore_ascii_case(&rest))) {
-                    self.term_cwd = f.id.clone();
-                    format!("/{}", self.term_cwd)
+                } else if let Some(f) = self.data.files.iter().find(|f| self.data.live(&f.id) && f.kind == FileKind::Folder && (f.id == rest || f.name.to_lowercase()==rest.to_lowercase())) {
+                    self.view.term_cwd = f.id.clone();
+                    format!("/{}", self.view.term_cwd)
                 } else {
                     format!("Папка не найдена: {rest}")
                 }
             }
             "cat" => {
-                if let Some(f) = self.data.files.iter().find(|f| !f.deleted && f.parent == self.term_cwd && f.name.eq_ignore_ascii_case(&rest)) {
-                    f.content.clone()
+                if let Some(f) = self.data.files.iter().find(|f| !f.deleted && f.parent == self.view.term_cwd && f.name.to_lowercase()==rest.to_lowercase()) {
+                    if f.kind==FileKind::Text{f.content.clone()}else{"Это не текстовый файл".into()}
                 } else {
                     format!("Файл не найден: {rest}")
                 }
             }
             "mkdir" if !rest.is_empty() => {
-                let cwd = self.term_cwd.clone();
+                let cwd = self.view.term_cwd.clone();
                 self.data.create_entry(&cwd, &rest, FileKind::Folder, "");
                 self.data.save();
                 format!("Создана папка: {rest}")
             }
             "touch" if !rest.is_empty() => {
-                let cwd = self.term_cwd.clone();
+                let cwd = self.view.term_cwd.clone();
                 self.data.create_entry(&cwd, &rest, FileKind::Text, "");
                 self.data.save();
                 format!("Создан файл: {rest}")
             }
             "calc" => evaluate(&rest, AngleMode::Deg, 0.0).unwrap_or_else(|e| format!("Ошибка: {e}")),
             "neofetch" => format!(
-                "  ╔════════════╗   OS     : KarrentaOS {VERSION} ({CODENAME})\n  ║  ██  ███   ║   Core   : 100% Native Rust (0% Web / 0% JS)\n  ║  ██ ██     ║   GUI    : Mosaic 7.9 (eframe / egui / resvg)\n  ║  ████      ║   Studio : Karrenta Nova Studios (Минск)\n  ║  ██ ██  ●  ║   Files  : {} объектов KNFS\n  ╚════════════╝   Soul   : {} тёплых фраз",
+                "  ╔════════════╗   OS     : KarrentaOS {VERSION} ({CODENAME})\n  ║  ██  ███   ║   Core   : 100% Native Rust (0% Web / 0% JS)\n  ║  ██ ██     ║   GUI    : Mosaic 8.0 (eframe / egui / resvg)\n  ║  ████      ║   Studio : Karrenta Nova Studios (Минск)\n  ║  ██ ██  ●  ║   Files  : {} объектов KNFS\n  ╚════════════╝   Soul   : {} тёплых фраз",
                 self.data.files.len(),
                 SoulEngine::total_phrases()
             ),
@@ -279,41 +436,59 @@ impl KarrentaApp {
             }
             "frog" => {
                 let (q, rank, pets) = self.soul.pet_frog();
-                format!("🌱 Лягушка-мастер (поглаживаний: {pets} · {rank}): «{q}»")
+                format!("Лягушка-мастер (поглаживаний: {pets} · {rank}): «{q}»")
             }
             "soul" => format!("♥ {}", self.soul.next_phrase("desktop")),
             _ => format!("Неизвестная команда: {cmd}. Введите help."),
         };
         for l in out.lines() {
-            self.term_lines.push(l.to_string());
+            self.view.term_lines.push(l.to_string());
         }
-        if self.term_lines.len() > 160 {
-            let drain = self.term_lines.len() - 160;
-            self.term_lines.drain(0..drain);
+        if self.view.term_lines.len() > 160 {
+            let drain = self.view.term_lines.len() - 160;
+            self.view.term_lines.drain(0..drain);
         }
     }
 
-    fn draw_wallpaper(&self, ui: &egui::Ui, rect: Rect) {
+    pub fn draw_wallpaper(&self, ui: &egui::Ui, rect: Rect) {
         let p = ui.painter();
         let accent = ACCENTS[self.data.settings.accent_idx % ACCENTS.len()].1;
         match self.data.settings.wallpaper.as_str() {
             "editorial" => {
                 p.rect_filled(rect, 0.0, Color32::from_rgb(0xFA, 0xFA, 0xFA));
-                p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(rect.width(), 6.0)), 0.0, accent);
+                p.rect_filled(
+                    Rect::from_min_size(rect.min, Vec2::new(rect.width(), 6.0)),
+                    0.0,
+                    accent,
+                );
             }
             "grid" => {
-                let bg = if self.data.settings.dark { Color32::from_rgb(0x0D, 0x0D, 0x0D) } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) };
-                let line = if self.data.settings.dark { Color32::from_rgb(0x1E, 0x1E, 0x1E) } else { Color32::from_rgb(0xDD, 0xDD, 0xDD) };
+                let bg = if self.data.settings.dark {
+                    Color32::from_rgb(0x0D, 0x0D, 0x0D)
+                } else {
+                    Color32::from_rgb(0xF3, 0xF3, 0xF3)
+                };
+                let line = if self.data.settings.dark {
+                    Color32::from_rgb(0x1E, 0x1E, 0x1E)
+                } else {
+                    Color32::from_rgb(0xDD, 0xDD, 0xDD)
+                };
                 p.rect_filled(rect, 0.0, bg);
                 let step = 48.0;
                 let mut x = rect.min.x;
                 while x < rect.max.x {
-                    p.line_segment([Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)], Stroke::new(1.0, line));
+                    p.line_segment(
+                        [Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)],
+                        Stroke::new(1.0_f32, line),
+                    );
                     x += step;
                 }
                 let mut y = rect.min.y;
                 while y < rect.max.y {
-                    p.line_segment([Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)], Stroke::new(1.0, line));
+                    p.line_segment(
+                        [Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)],
+                        Stroke::new(1.0_f32, line),
+                    );
                     y += step;
                 }
             }
@@ -322,237 +497,63 @@ impl KarrentaApp {
                 if let Some(tex) = &self.textures.frog {
                     let side = rect.height().min(rect.width()) * 0.72;
                     let r = Rect::from_center_size(rect.center(), Vec2::splat(side));
-                    p.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+                    p.image(
+                        tex.id(),
+                        r,
+                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                        Color32::WHITE,
+                    );
                 }
             }
             "obsidian" => {
                 p.rect_filled(rect, 0.0, Color32::from_rgb(0x0A, 0x0A, 0x0A));
-                p.rect_filled(Rect::from_min_size(Pos2::new(rect.max.x - 160.0, rect.min.y), Vec2::new(12.0, rect.height())), 0.0, accent);
+                p.rect_filled(
+                    Rect::from_min_size(
+                        Pos2::new(rect.max.x - 160.0, rect.min.y),
+                        Vec2::new(12.0, rect.height()),
+                    ),
+                    0.0,
+                    accent,
+                );
             }
             _ => {
-                // Default: Rust my Soul 7.9 architectural split wallpaper
+                // Retain the 7.9 Rust wallpaper as a selectable option.
                 p.rect_filled(rect, 0.0, Color32::from_rgb(0x0A, 0x0A, 0x0A));
                 let spine_x = rect.min.x + (rect.width() * 0.06).max(48.0);
-                p.rect_filled(Rect::from_min_max(Pos2::new(spine_x, rect.min.y), Pos2::new(spine_x + 8.0, rect.max.y)), 0.0, accent);
-                p.rect_filled(Rect::from_min_max(Pos2::new(spine_x + 8.0, rect.min.y), Pos2::new(spine_x + 12.0, rect.max.y)), 0.0, Color32::from_rgb(0xEA, 0x58, 0x0C));
+                p.rect_filled(
+                    Rect::from_min_max(
+                        Pos2::new(spine_x, rect.min.y),
+                        Pos2::new(spine_x + 8.0, rect.max.y),
+                    ),
+                    0.0,
+                    accent,
+                );
+                p.rect_filled(
+                    Rect::from_min_max(
+                        Pos2::new(spine_x + 8.0, rect.min.y),
+                        Pos2::new(spine_x + 12.0, rect.max.y),
+                    ),
+                    0.0,
+                    Color32::from_rgb(0xEA, 0x58, 0x0C),
+                );
                 let step = 64.0;
                 let line = Color32::from_rgb(0x18, 0x18, 0x18);
                 let mut x = rect.min.x;
                 while x < rect.max.x {
-                    p.line_segment([Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)], Stroke::new(1.0, line));
+                    p.line_segment(
+                        [Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)],
+                        Stroke::new(1.0_f32, line),
+                    );
                     x += step;
                 }
                 let mut y = rect.min.y;
                 while y < rect.max.y {
-                    p.line_segment([Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)], Stroke::new(1.0, line));
+                    p.line_segment(
+                        [Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)],
+                        Stroke::new(1.0_f32, line),
+                    );
                     y += step;
                 }
-            }
-        }
-    }
-}
-
-impl eframe::App for KarrentaApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        apply_mosaic_theme(ctx, self.data.settings.dark, self.data.settings.accent_idx);
-        let accent = ACCENTS[self.data.settings.accent_idx % ACCENTS.len()].1;
-
-        // Keyboard shortcut: Ctrl+Space -> Spotlight
-        if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::Space)) {
-            self.spotlight_open = !self.spotlight_open;
-            self.start_open = false;
-        }
-
-        // Timers: Focus & Snake & Telemetry
-        if self.last_tick.elapsed() >= Duration::from_secs(1) {
-            self.last_tick = Instant::now();
-            if self.focus_running && self.focus_remaining > 0 {
-                self.focus_remaining -= 1;
-                if self.focus_remaining == 0 {
-                    self.focus_running = false;
-                    self.push_toast("Сессия Фокуса завершена! Сделай глоток воды.".into());
-                }
-            }
-        }
-        if self.open_windows.contains(&AppId::Games) && self.games_tab == 0 && !self.snake.over && self.last_snake.elapsed() >= Duration::from_millis(160) {
-            self.last_snake = Instant::now();
-            self.snake.step();
-            if self.snake.score > self.data.snake_best {
-                self.data.snake_best = self.snake.score;
-                self.data.save();
-            }
-        }
-        if self.last_sys_refresh.elapsed() >= Duration::from_secs(2) {
-            self.last_sys_refresh = Instant::now();
-            self.sys.refresh_cpu_usage();
-            self.sys.refresh_memory();
-        }
-        ctx.request_repaint_after(Duration::from_millis(250));
-
-        // Bottom Dock 7.9
-        egui::TopBottomPanel::bottom("kos_dock")
-            .exact_height(50.0)
-            .frame(
-                egui::Frame::NONE
-                    .fill(if self.data.settings.dark { Color32::from_rgb(0x0E, 0x0E, 0x0E) } else { Color32::from_rgb(0xF5, 0xF5, 0xF5) })
-                    .stroke(Stroke::new(2.0, if self.data.settings.dark { Color32::from_rgb(0x2E, 0x2E, 0x2E) } else { Color32::from_rgb(0x0A, 0x0A, 0x0A) }))
-                    .inner_margin(egui::Margin::symmetric(10, 6)),
-            )
-            .show(ctx, |ui| {
-                ui.horizontal_centered(|ui| {
-                    let start_btn = egui::Button::new(RichText::new(" K.  Пуск ").strong().color(Color32::from_rgb(0x0A, 0x0A, 0x0A))).fill(accent);
-                    if ui.add(start_btn).clicked() {
-                        self.start_open = !self.start_open;
-                        self.spotlight_open = false;
-                    }
-                    ui.separator();
-                    for &id in ALL_APPS {
-                        let open = self.open_windows.contains(&id);
-                        let lbl = format!("{} {}", id.glyph(), self.app_title(id));
-                        let btn = egui::Button::new(RichText::new(lbl).small())
-                            .stroke(Stroke::new(if open { 2.0 } else { 1.0 }, if open { accent } else { Color32::from_rgb(0x3A, 0x3A, 0x3A) }));
-                        if ui.add(btn).clicked() {
-                            self.open_app(id);
-                        }
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let now = chrono::Local::now();
-                        ui.label(RichText::new(now.format("%H:%M").to_string()).monospace().strong());
-                        if ui.button(if self.data.settings.dark { "☀" } else { "☾" }).on_hover_text("Переключить тему").clicked() {
-                            self.data.settings.dark = !self.data.settings.dark;
-                            self.data.save();
-                        }
-                        draw_frog_button(self, ui, 28.0);
-                    });
-                });
-            });
-
-        // Main Desktop Surface
-        egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
-            let rect = ui.max_rect();
-            self.draw_wallpaper(ui, rect);
-
-            // Desktop clock + greeting + soulful phrase (top-right editorial block)
-            let now = chrono::Local::now();
-            let (greet, phrase) = self.soul.greeting_for_hour(now.hour(), &self.data.settings.name);
-            let light_wall = self.data.settings.wallpaper == "editorial" || (self.data.settings.wallpaper == "grid" && !self.data.settings.dark);
-            let desk_ink = if light_wall { Color32::from_rgb(0x0A, 0x0A, 0x0A) } else { Color32::from_rgb(0xFA, 0xFA, 0xFA) };
-
-            egui::Area::new(egui::Id::new("kos_desktop_intro"))
-                .fixed_pos(Pos2::new(rect.max.x - 420.0, rect.min.y + 28.0))
-                .show(ctx, |ui| {
-                    ui.with_layout(egui::Layout::top_down(egui::Align::RIGHT), |ui| {
-                        ui.label(RichText::new(now.format("%H:%M").to_string()).size(54.0).strong().color(desk_ink));
-                        ui.label(RichText::new(format!("{greet} · {}", now.format("%d.%m.%Y"))).size(15.0).color(desk_ink));
-                        if ui.add(egui::Label::new(RichText::new(phrase).color(accent).size(13.0)).sense(egui::Sense::click())).on_hover_text("Нажмите для новой тёплой фразы").clicked() {
-                            self.soul.next_phrase("desktop");
-                        }
-                    });
-                });
-
-            // Desktop shortcuts (left column)
-            egui::Area::new(egui::Id::new("kos_desktop_icons"))
-                .fixed_pos(Pos2::new(rect.min.x + 24.0, rect.min.y + 24.0))
-                .show(ctx, |ui| {
-                    for &id in &[AppId::Files, AppId::Notes, AppId::Terminal, AppId::Calculator, AppId::Games, AppId::Gallery, AppId::Settings, AppId::About] {
-                        let btn = egui::Button::new(
-                            RichText::new(format!("[{}]  {}", id.glyph(), self.app_title(id))).color(Color32::from_rgb(0xFA, 0xFA, 0xFA)),
-                        )
-                        .fill(Color32::from_rgba_unmultiplied(0x0A, 0x0A, 0x0A, 220))
-                        .stroke(Stroke::new(2.0, Color32::from_rgb(0x2E, 0x2E, 0x2E)));
-                        if ui.add_sized([156.0, 34.0], btn).clicked() {
-                            self.open_app(id);
-                        }
-                        ui.add_space(6.0);
-                    }
-                });
-
-            // Bottom-right signature + Frog Master companion
-            egui::Area::new(egui::Id::new("kos_signature"))
-                .fixed_pos(Pos2::new(rect.max.x - 310.0, rect.max.y - 60.0))
-                .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        if self.data.settings.show_desktop_frog {
-                            draw_frog_button(self, ui, 40.0);
-                        }
-                        egui::Frame::NONE
-                            .fill(Color32::from_rgba_unmultiplied(0x0A, 0x0A, 0x0A, 230))
-                            .stroke(Stroke::new(2.0, accent))
-                            .inner_margin(egui::Margin::symmetric(10, 6))
-                            .show(ui, |ui| {
-                                ui.vertical(|ui| {
-                                    ui.label(RichText::new(format!("KarrentaOS {VERSION} · {CODENAME}")).strong().small().color(Color32::WHITE));
-                                    ui.label(RichText::new("100% Pure Rust · Karrenta Nova Studios").small().color(Color32::from_rgb(0xA3, 0xA3, 0xA3)));
-                                });
-                            });
-                    });
-                });
-        });
-
-        // Open App Windows
-        let open_list = self.open_windows.clone();
-        for id in open_list {
-            open_app_window(self, ctx, id);
-        }
-
-        // Start Menu
-        if self.start_open {
-            egui::Window::new(format!("Пуск · KarrentaOS {VERSION}"))
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::LEFT_BOTTOM, [10.0, -56.0])
-                .show(ctx, |ui| {
-                    ui.label(RichText::new("RUST MY SOUL · 100% NATIVE RUST").small().color(accent));
-                    ui.separator();
-                    egui::Grid::new("start_grid").num_columns(3).spacing([8.0, 8.0]).show(ui, |ui| {
-                        for (i, &id) in ALL_APPS.iter().enumerate() {
-                            if ui.add_sized([116.0, 44.0], egui::Button::new(format!("{}\n{}", id.glyph(), self.app_title(id)))).clicked() {
-                                self.open_app(id);
-                            }
-                            if (i + 1) % 3 == 0 {
-                                ui.end_row();
-                            }
-                        }
-                    });
-                });
-        }
-
-        // Spotlight (Ctrl+Space)
-        if self.spotlight_open {
-            egui::Window::new("Поиск KarrentaOS (Ctrl+Space)")
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::CENTER_TOP, [0.0, 72.0])
-                .show(ctx, |ui| {
-                    ui.text_edit_singleline(&mut self.spotlight_query);
-                    let q = self.spotlight_query.to_lowercase();
-                    for &id in ALL_APPS {
-                        let title = self.app_title(id);
-                        if q.is_empty() || title.to_lowercase().contains(&q) || id.key().contains(&q) {
-                            if ui.button(format!("[{}] {title}", id.glyph())).clicked() {
-                                self.open_app(id);
-                            }
-                        }
-                    }
-                });
-        }
-
-        // Toast Notification
-        if let Some((msg, at)) = self.toast.clone() {
-            if at.elapsed() < Duration::from_secs(5) {
-                egui::Area::new(egui::Id::new("kos_toast"))
-                    .anchor(egui::Align2::CENTER_TOP, [0.0, 14.0])
-                    .show(ctx, |ui| {
-                        egui::Frame::NONE
-                            .fill(Color32::from_rgb(0x0A, 0x0A, 0x0A))
-                            .stroke(Stroke::new(2.0, accent))
-                            .inner_margin(egui::Margin::symmetric(14, 8))
-                            .show(ui, |ui| {
-                                ui.label(RichText::new(msg).color(Color32::WHITE));
-                            });
-                    });
-            } else {
-                self.toast = None;
             }
         }
     }

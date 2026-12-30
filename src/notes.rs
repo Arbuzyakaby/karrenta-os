@@ -1,4 +1,4 @@
-//! KarrentaOS 7.9 — Native Rust Notes 3.5 engine.
+//! KarrentaOS 8.0 — Native Rust Notes 3.5 engine.
 
 use serde::{Deserialize, Serialize};
 
@@ -70,8 +70,8 @@ pub fn default_notes() -> Vec<Note> {
     vec![
         Note {
             id: "welcome-79".into(),
-            title: "Rust my Soul — 7.9".into(),
-            body: "# Добро пожаловать в KarrentaOS 7.9\n\nПолный переезд на 100% чистый Rust — ни одного байта JS, HTML, CSS или WebView2.\n\n- [x] Переехать на нативный Rust GUI\n- [x] Пригласить Лягушку-мастера\n- [ ] Записать свою первую мысль\n- [ ] Сделать глоток тёплого чая\n\nЗдесь можно просто начать писать. Остальное подождёт.".into(),
+            title: "Weißlaternenstraße — 8.0".into(),
+            body: "# Улица белых фонарей\n\nУ каждого фонаря есть выключатель. Попробуйте щёлкнуть по белому кругу на рабочем столе.\n\n- [x] Открыть Блокнот\n- [ ] Погасить все восемь фонарей\n- [ ] Заглянуть в дневник Лягушки\n\nCtrl + Space открывает «Луч». Попробуйте ввести «125 * 48» или найти эту заметку по названию.".into(),
             pinned: true,
             updated_at: now,
         },

@@ -1,8 +1,8 @@
-//! KarrentaOS 7.9 — Native Rust Games (Snake & 2048).
+//! KarrentaOS 8.0 — Native Rust Games (Snake & 2048).
 
 use std::collections::VecDeque;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Dir {
     Up,
     Down,
@@ -10,7 +10,7 @@ pub enum Dir {
     Right,
 }
 
-#[derive(Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub struct SnakeGame {
     pub width: i32,
     pub height: i32,
@@ -47,7 +47,10 @@ impl SnakeGame {
     }
 
     fn next_rand(&mut self) -> u64 {
-        self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.seed = self
+            .seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         self.seed >> 16
     }
 
@@ -59,7 +62,18 @@ impl SnakeGame {
                 | (Dir::Left, Dir::Right)
                 | (Dir::Right, Dir::Left)
         );
-        if !opp {
+        if !opp
+            && !self.body.get(1).is_some_and(|&(x, y)| {
+                let (hx, hy) = self.body[0];
+                (x - hx, y - hy)
+                    == match d {
+                        Dir::Left => (-1, 0),
+                        Dir::Right => (1, 0),
+                        Dir::Up => (0, -1),
+                        Dir::Down => (0, 1),
+                    }
+            })
+        {
             self.dir = d;
         }
     }
@@ -75,20 +89,26 @@ impl SnakeGame {
             Dir::Left => (hx - 1, hy),
             Dir::Right => (hx + 1, hy),
         };
-        if next.0 < 0 || next.1 < 0 || next.0 >= self.width || next.1 >= self.height || self.body.contains(&next) {
+        if next.0 < 0
+            || next.1 < 0
+            || next.0 >= self.width
+            || next.1 >= self.height
+            || (self.body.contains(&next) && self.body.back() != Some(&next))
+        {
             self.over = true;
             return;
         }
         self.body.push_front(next);
         if next == self.food {
             self.score += 10;
-            for _ in 0..64 {
-                let fx = (self.next_rand() % self.width as u64) as i32;
-                let fy = (self.next_rand() % self.height as u64) as i32;
-                if !self.body.contains(&(fx, fy)) {
-                    self.food = (fx, fy);
-                    break;
-                }
+            let empty: Vec<_> = (0..self.height)
+                .flat_map(|y| (0..self.width).map(move |x| (x, y)))
+                .filter(|c| !self.body.contains(c))
+                .collect();
+            if empty.is_empty() {
+                self.over = true;
+            } else {
+                self.food = empty[self.next_rand() as usize % empty.len()];
             }
         } else {
             self.body.pop_back();
@@ -96,7 +116,7 @@ impl SnakeGame {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub struct Game2048 {
     pub grid: [[u32; 4]; 4],
     pub score: u32,
@@ -116,7 +136,7 @@ impl Game2048 {
             grid: [[0; 4]; 4],
             score: 0,
             over: false,
-            seed: 2048_79,
+            seed: 204_879,
         };
         g.spawn();
         g.spawn();
@@ -130,9 +150,9 @@ impl Game2048 {
 
     fn spawn(&mut self) {
         let mut empty = Vec::new();
-        for r in 0..4 {
-            for c in 0..4 {
-                if self.grid[r][c] == 0 {
+        for (r, row) in self.grid.iter().enumerate() {
+            for (c, &cell) in row.iter().enumerate() {
+                if cell == 0 {
                     empty.push((r, c));
                 }
             }
@@ -141,7 +161,11 @@ impl Game2048 {
             return;
         }
         let (r, c) = empty[(self.next_rand() as usize) % empty.len()];
-        self.grid[r][c] = if self.next_rand() % 10 == 0 { 4 } else { 2 };
+        self.grid[r][c] = if self.next_rand().is_multiple_of(10) {
+            4
+        } else {
+            2
+        };
     }
 
     fn slide_line(line: [u32; 4]) -> ([u32; 4], u32) {
@@ -172,25 +196,30 @@ impl Game2048 {
         let mut gained = 0u32;
         match dir {
             Dir::Left => {
-                for r in 0..4 {
-                    let (n, s) = Self::slide_line(self.grid[r]);
-                    self.grid[r] = n;
+                for row in &mut self.grid {
+                    let (n, s) = Self::slide_line(*row);
+                    *row = n;
                     gained += s;
                 }
             }
             Dir::Right => {
-                for r in 0..4 {
-                    let mut row = self.grid[r];
-                    row.reverse();
-                    let (mut n, s) = Self::slide_line(row);
+                for row in &mut self.grid {
+                    let mut rev = *row;
+                    rev.reverse();
+                    let (mut n, s) = Self::slide_line(rev);
                     n.reverse();
-                    self.grid[r] = n;
+                    *row = n;
                     gained += s;
                 }
             }
             Dir::Up => {
                 for c in 0..4 {
-                    let col = [self.grid[0][c], self.grid[1][c], self.grid[2][c], self.grid[3][c]];
+                    let col = [
+                        self.grid[0][c],
+                        self.grid[1][c],
+                        self.grid[2][c],
+                        self.grid[3][c],
+                    ];
                     let (n, s) = Self::slide_line(col);
                     for r in 0..4 {
                         self.grid[r][c] = n[r];
@@ -200,7 +229,12 @@ impl Game2048 {
             }
             Dir::Down => {
                 for c in 0..4 {
-                    let mut col = [self.grid[0][c], self.grid[1][c], self.grid[2][c], self.grid[3][c]];
+                    let mut col = [
+                        self.grid[0][c],
+                        self.grid[1][c],
+                        self.grid[2][c],
+                        self.grid[3][c],
+                    ];
                     col.reverse();
                     let (mut n, s) = Self::slide_line(col);
                     n.reverse();
