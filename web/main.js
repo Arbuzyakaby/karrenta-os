@@ -136,6 +136,17 @@ initHotCorners({settings:()=>state.settings,desktop,run:action=>HOT[action]?.()}
 initEffects({desktop,settings:()=>state.settings});
 osApi.telemetry = initTelemetry(osApi);
 void initDesktopNative(osApi, { openSpotlight: () => showLauncher(true) });
+const webSunsetEl = $('#web-sunset-banner');
+if (webSunsetEl) {
+  if (window.__KARRENTA_DESKTOP__?.native || sessionStorage.getItem('kos-web-sunset-dismissed') === '1') {
+    webSunsetEl.hidden = true;
+  } else {
+    webSunsetEl.querySelector('[data-dismiss-web-sunset]')?.addEventListener('click', () => {
+      webSunsetEl.hidden = true;
+      try { sessionStorage.setItem('kos-web-sunset-dismissed', '1'); } catch {}
+    });
+  }
+}
 initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applySettings();});}catch{}
 renderDock();

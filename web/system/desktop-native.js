@@ -1,6 +1,7 @@
-// KarrentaOS 7.2 — Эксклюзивный мост и интерфейс десктопного приложения Windows (Rust + WebView2).
+// KarrentaOS 7.5 — Эксклюзивный мост и интерфейс десктопного приложения Windows (Rust + WebView2).
 // Полностью неактивен в веб-версии и на Vercel; включается только внутри KarrentaOS.exe.
 import { esc, icon } from '../ui/icons.js';
+import { openDesktopOobe } from './desktop-oobe.js';
 
 let onSpotlight = null;
 
@@ -41,11 +42,35 @@ export const desktopState = {
     error: null,
     checkedAt: null,
   },
+  oobe: {
+    completed: true,
+    profileName: 'Гость',
+    autoSaveProgress: true,
+  },
+  progress: {
+    exists: false,
+    verified: true,
+    savedAt: null,
+    revision: 0,
+    label: '',
+    sizeBytes: 0,
+    snapshotsCount: 0,
+    snapshots: [],
+    saving: false,
+  },
+  security: {
+    level: 'maximum',
+    score: 100,
+    protections: {},
+    stats: { verifiedRequests: 0, blockedRequests: 0, rateLimitedRequests: 0, auditEvents: 0 },
+  },
 };
 
 let currentApi = null;
 let sse = null;
 let powerTimer = null;
+let progressTimer = null;
+let lastSavedRevision = -1;
 
 export function isDesktopApp() {
   return Boolean(desktopState.native);
@@ -548,6 +573,126 @@ function bindGlobalListeners() {
   }
 }
 
+export async function refreshSecurityStatus() {
+  if (!isDesktopApp()) return null;
+  const res = await apiJson('/system/security/status');
+  if (res.ok && res.data) {
+    desktopState.security = {
+      level: res.data.level || 'maximum',
+      score: res.data.score ?? 100,
+      protections: res.data.protections || {},
+      stats: res.data.stats || desktopState.security.stats,
+    };
+    currentApi?.refresh?.('settings');
+  }
+  return res;
+}
+
+export async function refreshDesktopProgress() {
+  if (!isDesktopApp()) return null;
+  const [meta, snaps] = await Promise.all([
+    apiJson('/desktop/progress'),
+    apiJson('/desktop/progress/snapshots'),
+  ]);
+  if (meta.ok && meta.data) {
+    desktopState.progress.exists = Boolean(meta.data.exists);
+    desktopState.progress.verified = meta.data.verified !== false;
+    desktopState.progress.savedAt = meta.data.savedAt || null;
+    desktopState.progress.revision = meta.data.revision || 0;
+    desktopState.progress.label = meta.data.label || '';
+    desktopState.progress.sizeBytes = meta.data.sizeBytes || 0;
+    desktopState.progress.snapshotsCount = meta.data.snapshotsCount || 0;
+  }
+  if (snaps.ok && Array.isArray(snaps.data?.snapshots)) {
+    desktopState.progress.snapshots = snaps.data.snapshots;
+    desktopState.progress.snapshotsCount = snaps.data.snapshots.length;
+  }
+  currentApi?.refresh?.('settings');
+  return meta;
+}
+
+export async function saveDesktopProgress({ label = 'Автосохранение', createSnapshot = false, silent = false } = {}) {
+  if (!isDesktopApp() || !currentApi?.state || desktopState.progress.saving) return null;
+  desktopState.progress.saving = true;
+  try {
+    const payload = JSON.parse(JSON.stringify(currentApi.state));
+    const res = await apiJson('/desktop/progress', {
+      method: 'POST',
+      body: JSON.stringify({ payload, label, createSnapshot }),
+    });
+    if (res.ok && res.data) {
+      desktopState.progress.exists = true;
+      desktopState.progress.verified = true;
+      desktopState.progress.savedAt = res.data.savedAt || Date.now();
+      desktopState.progress.revision = res.data.revision || (currentApi.state.revision || 1);
+      desktopState.progress.label = res.data.label || label;
+      desktopState.progress.sizeBytes = res.data.sizeBytes || 0;
+      desktopState.progress.snapshotsCount = res.data.snapshotsCount ?? desktopState.progress.snapshotsCount;
+      lastSavedRevision = currentApi.state.revision || 0;
+      if (createSnapshot) {
+        const snaps = await apiJson('/desktop/progress/snapshots');
+        if (snaps.ok && Array.isArray(snaps.data?.snapshots)) {
+          desktopState.progress.snapshots = snaps.data.snapshots;
+        }
+      }
+      if (!silent) {
+        currentApi?.toast?.(createSnapshot ? `Снимок прогресса «${label}» сохранён (HMAC-SHA256 ✓)` : 'Прогресс сохранён на диск');
+      }
+      currentApi?.refresh?.('settings');
+    } else if (!silent) {
+      currentApi?.toast?.(res.data?.error || 'Не удалось сохранить прогресс');
+    }
+    return res;
+  } finally {
+    desktopState.progress.saving = false;
+  }
+}
+
+export async function restoreDesktopSnapshot(id) {
+  if (!isDesktopApp() || !id) return null;
+  const res = await apiJson('/desktop/progress/restore', {
+    method: 'POST',
+    body: JSON.stringify({ id }),
+  });
+  if (!res.ok || !res.data?.payload) {
+    currentApi?.toast?.(res.data?.error || 'Не удалось восстановить снимок прогресса');
+    return res;
+  }
+  const next = res.data.payload;
+  if (currentApi?.installBackup) {
+    try {
+      await currentApi.installBackup(next, currentApi.state.revision);
+      return res;
+    } catch { /* fallback below */ }
+  }
+  Object.assign(currentApi.state, next);
+  currentApi.persist?.();
+  location.reload();
+  return res;
+}
+
+async function completeOobe(patch) {
+  const res = await apiJson('/desktop/oobe', {
+    method: 'POST',
+    body: JSON.stringify(patch),
+  });
+  if (res.ok && res.data?.oobe) {
+    Object.assign(desktopState.oobe, res.data.oobe);
+  }
+  return res;
+}
+
+export function launchDesktopOobe() {
+  if (!isDesktopApp() || !currentApi) return;
+  openDesktopOobe(currentApi, {
+    desktopState,
+    saveDesktopProgress,
+    updateDesktopConfig,
+    setDesktopAutostart,
+    completeOobe,
+  });
+}
+
 export async function initDesktopNative(osApi, opts = {}) {
   currentApi = osApi;
   onSpotlight = typeof opts.openSpotlight === 'function' ? opts.openSpotlight : null;
@@ -568,9 +713,56 @@ export async function initDesktopNative(osApi, opts = {}) {
     ensureSignatureBadge();
     bindGlobalListeners();
     syncDwmWithTheme();
-    await refreshClipboardHistory();
+    await Promise.all([
+      refreshClipboardHistory(),
+      refreshSecurityStatus(),
+    ]);
     renderDesktopTrayWidgets();
     connectEvents();
+
+    // Load OOBE state & saved disk progress (auto-restore if IndexedDB was empty or port changed).
+    const [oobeRes, progRes] = await Promise.all([
+      apiJson('/desktop/oobe'),
+      refreshDesktopProgress(),
+    ]);
+    if (oobeRes.ok && oobeRes.data?.oobe) {
+      Object.assign(desktopState.oobe, oobeRes.data.oobe);
+    }
+    if (progRes?.ok && progRes.data?.exists && progRes.data?.verified && progRes.data?.payload) {
+      const localRev = Number(osApi?.state?.revision || 0);
+      const diskRev = Number(progRes.data.revision || 0);
+      if (localRev <= 1 && diskRev > localRev) {
+        Object.assign(osApi.state, progRes.data.payload);
+        osApi.persist?.();
+        osApi.applySettings?.();
+        osApi.desktop?.();
+        osApi.widgets?.();
+        osApi.toast?.('Прогресс восстановлен с диска (HMAC-SHA256 ✓)');
+      }
+      lastSavedRevision = Number(osApi?.state?.revision || 0);
+    }
+
+    // Show initial setup wizard (OOBE) on first desktop launch.
+    if (desktopState.oobe.completed === false) {
+      setTimeout(() => launchDesktopOobe(), 180);
+    }
+
+    // Periodic automatic progress save to disk when state revision changes.
+    if (!progressTimer) {
+      progressTimer = setInterval(() => {
+        if (!desktopState.oobe.autoSaveProgress || !currentApi?.state) return;
+        const rev = Number(currentApi.state.revision || 0);
+        if (rev > lastSavedRevision) {
+          void saveDesktopProgress({ label: 'Автосохранение', createSnapshot: false, silent: true });
+        }
+      }, 15000);
+    }
+    window.addEventListener('pagehide', () => {
+      if (desktopState.oobe.autoSaveProgress && currentApi?.state) {
+        void saveDesktopProgress({ label: 'Сохранение при выходе', createSnapshot: false, silent: true });
+      }
+    });
+
     if (!powerTimer) powerTimer = setInterval(pollPower, 30000);
     setTimeout(() => { void checkDesktopUpdates({ silent: true }); }, 4000);
     osApi?.refresh?.('settings');

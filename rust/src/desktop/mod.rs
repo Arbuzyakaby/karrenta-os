@@ -7,6 +7,7 @@
 //! When running as headless `karrenta-server.exe` (browser/web mode), `DesktopState::new_headless()`
 //! cleanly reports `desktop: false` so web users never see desktop-only UI or errors.
 
+pub mod progress;
 pub mod updater;
 pub mod win32_native;
 
@@ -244,6 +245,10 @@ pub fn desktop_router(state: Arc<DesktopState>) -> Router {
         .route("/desktop/update/status", get(get_update_status))
         .route("/desktop/update/check", post(check_update_route))
         .route("/desktop/update/install", post(install_update_route))
+        .route("/desktop/oobe", get(get_oobe_route).post(save_oobe_route))
+        .route("/desktop/progress", get(get_progress_route).post(save_progress_route))
+        .route("/desktop/progress/snapshots", get(list_snapshots_route))
+        .route("/desktop/progress/restore", post(restore_snapshot_route))
         .route("/desktop/events", get(events_sse))
         .with_state(state)
 }
@@ -523,7 +528,7 @@ async fn clipboard_action(
             let mut hist = state.clipboard.write().await;
             hist.retain(|i| i.pinned);
         }
-        "copy" => {
+        "copy" | "write" => {
             let text = if let Some(t) = body.text {
                 Some(t)
             } else if let Some(id) = body.id {
@@ -589,6 +594,192 @@ async fn install_update_route(State(state): State<Arc<DesktopState>>) -> impl In
         }
     });
     (StatusCode::ACCEPTED, Json(json!({ "ok": true, "started": true })))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OobePostReq {
+    completed: Option<bool>,
+    reset: Option<bool>,
+    profile_name: Option<String>,
+    auto_save_progress: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProgressSaveReq {
+    payload: Value,
+    label: Option<String>,
+    #[serde(default)]
+    create_snapshot: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProgressRestoreReq {
+    id: String,
+}
+
+async fn get_oobe_route(State(state): State<Arc<DesktopState>>) -> impl IntoResponse {
+    if !state.is_native {
+        return (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "oobe": { "completed": true } })),
+        );
+    }
+    let dir = progress::profile_dir(state.install_root.as_deref());
+    let oobe = progress::load_oobe(&dir);
+    (StatusCode::OK, Json(json!({ "ok": true, "oobe": oobe })))
+}
+
+async fn save_oobe_route(
+    State(state): State<Arc<DesktopState>>,
+    Json(req): Json<OobePostReq>,
+) -> impl IntoResponse {
+    if !state.is_native {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "Доступно только в десктопном приложении KarrentaOS" })),
+        );
+    }
+    let dir = progress::profile_dir(state.install_root.as_deref());
+    let mut oobe = progress::load_oobe(&dir);
+    if req.reset == Some(true) {
+        oobe.completed = false;
+        oobe.completed_at = None;
+    } else if let Some(done) = req.completed {
+        oobe.completed = done;
+        if done {
+            oobe.completed_at = Some(Utc::now().timestamp_millis());
+        }
+    }
+    if let Some(name) = req.profile_name {
+        let trimmed = name.trim();
+        if !trimmed.is_empty() {
+            oobe.profile_name = trimmed.chars().take(60).collect();
+        }
+    }
+    if let Some(auto) = req.auto_save_progress {
+        oobe.auto_save_progress = auto;
+    }
+    oobe.version = state.version.clone();
+    match progress::save_oobe(&dir, &oobe) {
+        Ok(()) => (StatusCode::OK, Json(json!({ "ok": true, "oobe": oobe }))),
+        Err(err) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "ok": false, "error": err })),
+        ),
+    }
+}
+
+async fn get_progress_route(State(state): State<Arc<DesktopState>>) -> impl IntoResponse {
+    if !state.is_native {
+        return (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "exists": false })),
+        );
+    }
+    let dir = progress::profile_dir(state.install_root.as_deref());
+    match progress::load_progress(&dir) {
+        Ok(Some((env, verified, size_bytes))) => {
+            let snapshots_count = progress::list_snapshots(&dir).len();
+            (
+                StatusCode::OK,
+                Json(json!({
+                    "ok": true,
+                    "exists": true,
+                    "verified": verified,
+                    "savedAt": env.saved_at,
+                    "revision": env.revision,
+                    "label": env.label,
+                    "sizeBytes": size_bytes,
+                    "snapshotsCount": snapshots_count,
+                    "payload": if verified { Some(env.payload) } else { None },
+                })),
+            )
+        }
+        Ok(None) => (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "exists": false, "verified": true, "snapshotsCount": 0 })),
+        ),
+        Err(err) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "ok": false, "error": err })),
+        ),
+    }
+}
+
+async fn save_progress_route(
+    State(state): State<Arc<DesktopState>>,
+    Json(req): Json<ProgressSaveReq>,
+) -> impl IntoResponse {
+    if !state.is_native {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "Сохранение на диск доступно только в десктопном приложении" })),
+        );
+    }
+    let dir = progress::profile_dir(state.install_root.as_deref());
+    match progress::save_progress(&dir, req.payload, req.label, req.create_snapshot) {
+        Ok((env, size_bytes, snapshots_count)) => (
+            StatusCode::OK,
+            Json(json!({
+                "ok": true,
+                "savedAt": env.saved_at,
+                "revision": env.revision,
+                "label": env.label,
+                "sizeBytes": size_bytes,
+                "verified": true,
+                "snapshotsCount": snapshots_count,
+            })),
+        ),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": err })),
+        ),
+    }
+}
+
+async fn list_snapshots_route(State(state): State<Arc<DesktopState>>) -> impl IntoResponse {
+    if !state.is_native {
+        return (StatusCode::OK, Json(json!({ "ok": true, "snapshots": [] })));
+    }
+    let dir = progress::profile_dir(state.install_root.as_deref());
+    let snapshots = progress::list_snapshots(&dir);
+    (
+        StatusCode::OK,
+        Json(json!({ "ok": true, "snapshots": snapshots })),
+    )
+}
+
+async fn restore_snapshot_route(
+    State(state): State<Arc<DesktopState>>,
+    Json(req): Json<ProgressRestoreReq>,
+) -> impl IntoResponse {
+    if !state.is_native {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "Доступно только в десктопном приложении" })),
+        );
+    }
+    let dir = progress::profile_dir(state.install_root.as_deref());
+    match progress::restore_snapshot(&dir, &req.id) {
+        Ok((env, verified)) => (
+            StatusCode::OK,
+            Json(json!({
+                "ok": true,
+                "verified": verified,
+                "savedAt": env.saved_at,
+                "revision": env.revision,
+                "label": env.label,
+                "payload": env.payload,
+            })),
+        ),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": err })),
+        ),
+    }
 }
 
 async fn events_sse(

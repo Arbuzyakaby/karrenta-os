@@ -858,3 +858,119 @@
   border-color: #ffffff;
   color: #ffffff;
 }
+
+/* 7.5: Предпросмотры Капли, Дока и макетов оболочки в Мозаике */
+#desktop .kp-preview-wrap {
+  padding: 14px;
+  background: var(--mos-surface, #F4F4F5);
+  border: 2px solid var(--mos-line-med, #D4D4D8);
+}
+#desktop .kp-preview-tip {
+  color: var(--mos-ink-2, #52525B);
+  font-size: 12px;
+}
+#desktop .kp-preview-tip .icon {
+  color: var(--mos-red, #EF4444);
+}
+#desktop .kp-sketch {
+  background: var(--mos-bg, #FAFAFA);
+  border: 2px solid var(--mos-ink, #0A0A0A);
+  box-sizing: border-box;
+}
+#desktop .kp-sketch.kp-preview {
+  max-width: 340px;
+}
+#desktop .kp-sketch .ks-win {
+  background: var(--mos-surface, #F4F4F5);
+  border: 2px solid var(--mos-ink, #0A0A0A);
+  box-sizing: border-box;
+}
+#desktop .kp-sketch .ks-win i {
+  display: block;
+  background: var(--mos-ink, #0A0A0A);
+}
+#desktop .kp-sketch .ks-dock {
+  background: var(--mos-ink, #0A0A0A);
+  border-top: 2px solid var(--mos-red, #EF4444);
+  box-sizing: border-box;
+}
+#desktop .kp-sketch[data-pos="top"] .ks-dock {
+  border-top: 0;
+  border-bottom: 2px solid var(--mos-red, #EF4444);
+}
+#desktop .kp-sketch[data-pos="left"] .ks-dock {
+  border-top: 0;
+  border-right: 2px solid var(--mos-red, #EF4444);
+}
+#desktop .kp-sketch[data-pos="right"] .ks-dock {
+  border-top: 0;
+  border-left: 2px solid var(--mos-red, #EF4444);
+}
+#desktop .kp-sketch .ks-dock i {
+  background: var(--mos-bg, #FAFAFA);
+  opacity: .9;
+}
+#desktop .kp-sketch .ks-dock i:first-child {
+  background: var(--mos-red, #EF4444);
+  opacity: 1;
+}
+#desktop .kp-sketch .ks-dock b {
+  background: var(--mos-line-med, #A1A1AA);
+}
+#desktop .kp-sketch .ks-drop {
+  background: var(--mos-red, #EF4444);
+  border: 2px solid var(--mos-ink, #0A0A0A);
+  box-sizing: border-box;
+}
+#desktop .kp-choice {
+  background: var(--mos-surface, #F4F4F5);
+  border: 2px solid var(--mos-line-med, #D4D4D8);
+  color: var(--mos-ink, #0A0A0A);
+  cursor: pointer;
+}
+#desktop .kp-choice:hover {
+  border-color: var(--mos-ink, #0A0A0A);
+}
+#desktop .kp-choice.selected {
+  border-color: var(--mos-ink, #0A0A0A);
+  box-shadow: inset 0 4px 0 var(--mos-red, #EF4444);
+  background: var(--mos-raised, #FFFFFF);
+}
+#desktop .kp-choice b {
+  font: 700 13px/1.25 var(--user-font);
+  color: var(--mos-ink, #0A0A0A);
+}
+#desktop .kp-choice small {
+  font: 400 11.5px/1.3 var(--user-font);
+  color: var(--mos-ink-2, #52525B);
+}
+#desktop.dark .kp-preview-wrap,
+#desktop.dark .kp-choice {
+  background: #141417;
+  border-color: #2E2E34;
+  color: #FAFAFA;
+}
+#desktop.dark .kp-choice.selected {
+  background: #1C1C21;
+  border-color: #FAFAFA;
+}
+#desktop.dark .kp-choice b { color: #FAFAFA; }
+#desktop.dark .kp-choice small,
+#desktop.dark .kp-preview-tip { color: #A1A1AA; }
+#desktop.dark .kp-sketch {
+  background: #0A0A0A;
+  border-color: #3F3F46;
+}
+#desktop.dark .kp-sketch .ks-win {
+  background: #18181B;
+  border-color: #52525B;
+}
+#desktop.dark .kp-sketch .ks-win i {
+  background: #3F3F46;
+}
+#desktop.dark .kp-sketch .ks-dock {
+  background: #18181B;
+}
+#desktop.dark .kp-sketch .ks-drop {
+  border-color: #FAFAFA;
+}

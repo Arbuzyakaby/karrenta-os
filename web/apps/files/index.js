@@ -126,6 +126,9 @@ const rootOf = () =>
   document.querySelector(`.window[data-win="${CSS.escape(currentWindow('files'))}"] .app-content`)
   || document.querySelector('.window-files .app-content');
 
+const rustPreviewUrl = path => `/system/files/preview?path=${encodeURIComponent(path)}`;
+const isRustPreviewableImage = it => it?.isRust && it.kind === 'image' && (it.size || 0) > 0 && (it.size || 0) <= 8 * 1024 * 1024;
+
 export function art(file, cls = '') {
   return file.type === 'image'
     ? `<img class="art-image ${cls}" src="${esc(file.src)}" alt="${esc(file.name)}" loading="lazy" draggable="false">`
@@ -304,6 +307,8 @@ function renderSelection(view, items) {
       let previewBlock = '';
       if (!focusedItem.isRust && (focusedItem.type === 'image' || focusedItem.type === 'art')) {
         previewBlock = `<div class="fx-insp-media">${art(focusedItem.raw)}</div>`;
+      } else if (isRustPreviewableImage(focusedItem)) {
+        previewBlock = `<div class="fx-insp-media"><img class="art-image" src="${esc(rustPreviewUrl(focusedItem.id))}" alt="${esc(focusedItem.name)}" loading="lazy" draggable="false"></div>`;
       } else if (focusedItem.isRust && stat?.preview) {
         previewBlock = `<pre class="fx-insp-code">${esc(stat.preview.slice(0, 1200))}</pre>`;
       } else if (!focusedItem.isRust && focusedItem.raw.content) {
@@ -570,7 +575,11 @@ export function renderFiles() {
       ${items.map(it => `
         <div class="fx-card ${selSet.has(it.id) ? 'is-selected' : ''} ${isCut(it.id) ? 'is-cut' : ''} ${it.type === 'folder' ? 'is-folder' : ''}" data-fx-item="${esc(it.id)}" role="option" aria-selected="${selSet.has(it.id)}">
           <div class="fx-card-thumb">
-            ${!it.isRust && (it.type === 'image' || it.type === 'art') ? art(it.raw, 'fx-thumb-img') : fileArt(it.kind, 'fx-card-art')}
+            ${!it.isRust && (it.type === 'image' || it.type === 'art')
+              ? art(it.raw, 'fx-thumb-img')
+              : isRustPreviewableImage(it)
+                ? `<img class="art-image fx-thumb-img" src="${esc(rustPreviewUrl(it.id))}" alt="${esc(it.name)}" loading="lazy" draggable="false">`
+                : fileArt(it.kind, 'fx-card-art')}
           </div>
           <div class="fx-card-foot">
             ${renderItemName(it)}

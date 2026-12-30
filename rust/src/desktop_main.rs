@@ -3,8 +3,9 @@
 use karrenta_server::{
     agent::AgentState,
     bridge::BridgeState,
-    build_app_with_desktop,
+    build_app_with_security,
     desktop::{win32_native, DesktopCommand, DesktopState},
+    security::SecurityState,
 };
 use serde_json::json;
 use std::{
@@ -131,7 +132,7 @@ fn main() {
     let desktop_state = DesktopState::new_native(version.clone(), root.clone(), cmd_tx);
 
     // Start the in-process Rust Axum server + Win32 Clipboard Watcher on a background thread.
-    let (port_tx, port_rx) = std::sync::mpsc::channel::<Result<u16, String>>();
+    let (port_tx, port_rx) = std::sync::mpsc::channel::<Result<(u16, String), String>>();
     let server_root = root.clone();
     let server_version = version.clone();
     let server_desktop = Arc::clone(&desktop_state);
@@ -171,12 +172,15 @@ fn main() {
             let shared_folder = server_root.join("Karrenta Shared");
             let bridge = BridgeState::new(shared_folder, bound_port, server_version);
             let agent = AgentState::new(bound_port, std::env::var("OPENROUTER_API_KEY").ok());
-            let app = build_app_with_desktop(
+            let security = SecurityState::new(bound_port, true);
+            let session_token = security.session_token.clone();
+            let app = build_app_with_security(
                 web_root,
                 server_root,
                 bridge,
                 agent,
                 Arc::clone(&server_desktop),
+                security,
             );
 
             // Forward HTTP DesktopCommands to the GUI event loop.
@@ -211,13 +215,13 @@ fn main() {
                 }
             });
 
-            let _ = port_tx.send(Ok(bound_port));
+            let _ = port_tx.send(Ok((bound_port, session_token)));
             let _ = axum::serve(listener, app).await;
         });
     });
 
-    let bound_port = match port_rx.recv_timeout(Duration::from_secs(10)) {
-        Ok(Ok(p)) => p,
+    let (bound_port, session_token) = match port_rx.recv_timeout(Duration::from_secs(10)) {
+        Ok(Ok(pair)) => pair,
         Ok(Err(err)) => {
             eprintln!("KarrentaOS server failed: {err}");
             return;
@@ -249,16 +253,52 @@ fn main() {
 
     let url = format!("http://127.0.0.1:{bound_port}/");
     let init_script = format!(
-        "window.__KARRENTA_DESKTOP__ = Object.freeze({{ native: true, version: {}, platform: 'windows', port: {} }});",
-        serde_json::to_string(&version).unwrap_or_else(|_| "\"7.2.0\"".to_string()),
-        bound_port
+        r#"(function() {{
+  const __tok = {tok};
+  const __origin = "http://127.0.0.1:{port}";
+  const __origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init) {{
+    try {{
+      const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+      const resolved = new URL(urlStr, window.location.href);
+      if (resolved.origin === __origin || resolved.origin === window.location.origin) {{
+        const nextInit = Object.assign({{}}, init || {{}});
+        const hdrs = new Headers(nextInit.headers || (input instanceof Request ? input.headers : undefined));
+        if (!hdrs.has('X-Karrenta-Token')) hdrs.set('X-Karrenta-Token', __tok);
+        nextInit.headers = hdrs;
+        return __origFetch(input, nextInit);
+      }}
+    }} catch (_) {{}}
+    return __origFetch(input, init);
+  }};
+  Object.defineProperty(window, '__KARRENTA_DESKTOP__', {{
+    value: Object.freeze({{ native: true, version: {ver}, platform: 'windows', port: {port}, security: 'maximum' }}),
+    writable: false,
+    configurable: false
+  }});
+  // Bind HttpOnly SameSite=Strict session cookie for EventSource & <img> previews.
+  __origFetch('/system/security/session', {{
+    method: 'POST',
+    headers: {{ 'X-Karrenta-Token': __tok }}
+  }}).catch(function() {{}});
+}})();"#,
+        tok = serde_json::to_string(&session_token).unwrap_or_else(|_| "\"\"".to_string()),
+        ver = serde_json::to_string(&version).unwrap_or_else(|_| "\"7.5.0\"".to_string()),
+        port = bound_port
     );
 
+    let allowed_prefix = format!("http://127.0.0.1:{bound_port}/");
+    let allowed_exact = format!("http://127.0.0.1:{bound_port}");
     let mut web_ctx = wry::WebContext::new(Some(webview_data_dir(&root)));
     let _webview = WebViewBuilder::new_with_web_context(&mut web_ctx)
         .with_url(&url)
         .with_initialization_script(&init_script)
         .with_devtools(cfg!(debug_assertions))
+        .with_navigation_handler(move |nav_url| {
+            nav_url == allowed_exact
+                || nav_url.starts_with(&allowed_prefix)
+                || nav_url == "about:blank"
+        })
         .build(&window)
         .expect("Failed to initialize WebView2");
 

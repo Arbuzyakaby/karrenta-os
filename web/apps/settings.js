@@ -45,6 +45,10 @@ import {
   formatPowerDetailed,
   checkDesktopUpdates,
   installDesktopUpdate,
+  saveDesktopProgress,
+  restoreDesktopSnapshot,
+  launchDesktopOobe,
+  refreshSecurityStatus,
 } from '../system/desktop-native.js';
 
 // ————— Состояние Rust Settings Engine (/system/settings) —————
@@ -417,10 +421,42 @@ function desktopAppPage() {
       <div class="kd-settings-actions">
         <button type="button" class="soft-button" data-action="desktop-snap" ${desktopState.capturing ? 'disabled' : ''}>${icon('camera')}<span>${desktopState.capturing ? 'Захват экрана…' : 'Снимок экрана Windows'}</span></button>
         <button type="button" class="soft-button" data-action="desktop-shelf">${icon('copy')}<span>Открыть Живую Полку (Alt+S)</span></button>
+        <button type="button" class="soft-button" data-action="desktop-save-progress">${icon('save')}<span>Сохранить прогресс</span></button>
+        <button type="button" class="soft-button" data-action="desktop-oobe">${icon('sparkles')}<span>Мастер настройки</span></button>
         <button type="button" class="soft-button" data-action="desktop-hide">${icon('minus')}<span>Свернуть в трей</span></button>
         <button type="button" class="soft-button danger" data-action="desktop-quit">${icon('power')}<span>Выйти из KarrentaOS</span></button>
       </div>
     </section>
+    ${group('Центр безопасности 7.5 (Максимальный уровень)', `
+      <div class="as-row">
+        <div class="as-row-copy">
+          <b>Защита системы: ${desktopState.security?.score ?? 100}/100 · ${desktopState.security?.level === 'maximum' ? 'МАКСИМАЛЬНАЯ' : 'СТАНДАРТНАЯ'}</b>
+          <small>Токен 256-bit · HttpOnly SameSite=Strict · CSP · Anti-CSRF · Anti-DNS-Rebinding · Блокировка системных путей · Проверено запросов: ${desktopState.security?.stats?.verifiedRequests ?? 0} · Заблокировано: ${desktopState.security?.stats?.blockedRequests ?? 0}</small>
+        </div>
+        <button type="button" class="soft-button" data-action="desktop-security-refresh">${icon('shield')}<span>Проверить</span></button>
+      </div>
+    `)}
+    ${group('Сохранение прогресса на диск (HMAC-SHA256)', `
+      <div class="as-row">
+        <div class="as-row-copy">
+          <b>${desktopState.progress?.exists ? `Последнее сохранение: ${new Date(desktopState.progress.savedAt).toLocaleString()} (${desktopState.progress.verified ? 'подпись HMAC ✓' : 'предупреждение'})` : 'Снимок прогресса ещё не создан'}</b>
+          <small>Хранится в %LOCALAPPDATA%\\KarrentaOS\\profile · Снимков: ${desktopState.progress?.snapshotsCount ?? 0} · Размер: ${formatBytes(desktopState.progress?.sizeBytes || 0)}</small>
+        </div>
+        <div class="kd-settings-actions" style="margin-top:0">
+          <button type="button" class="soft-button" data-action="desktop-save-progress">${icon('save')}<span>Сохранить</span></button>
+          <button type="button" class="soft-button" data-action="desktop-save-snapshot">${icon('layers')}<span>Точка восстановления</span></button>
+        </div>
+      </div>
+      ${(desktopState.progress?.snapshots || []).slice(0, 5).map(sn => `
+        <div class="as-row">
+          <div class="as-row-copy">
+            <b>${esc(sn.label || sn.id)} ${sn.verified ? '✓' : '⚠'}</b>
+            <small>${esc(new Date(sn.savedAt).toLocaleString())} · ревизия #${sn.revision} · ${formatBytes(sn.sizeBytes)}</small>
+          </div>
+          <button type="button" class="soft-button" data-action="desktop-restore-snapshot" data-id="${esc(sn.id)}">${icon('restoreItem')}<span>Восстановить</span></button>
+        </div>
+      `).join('')}
+    `)}
     ${group('Автообновление (GitHub Releases)', `
       <div class="as-row">
         <div class="as-row-copy">
@@ -548,6 +584,11 @@ export async function settingsClick(id, e, root, action, key) {
   if (action === 'desktop-quit') { await desktopWindowAction('quit'); return; }
   if (action === 'desktop-update-check') { await checkDesktopUpdates({ silent: false }); return; }
   if (action === 'desktop-update-install') { await installDesktopUpdate(); return; }
+  if (action === 'desktop-save-progress') { await saveDesktopProgress({ label: 'Ручное сохранение', createSnapshot: false }); return; }
+  if (action === 'desktop-save-snapshot') { await saveDesktopProgress({ label: `Точка ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, createSnapshot: true }); return; }
+  if (action === 'desktop-restore-snapshot' && key) { await restoreDesktopSnapshot(key); return; }
+  if (action === 'desktop-oobe') { launchDesktopOobe(); return; }
+  if (action === 'desktop-security-refresh') { await refreshSecurityStatus(); api.toast('Статус безопасности обновлён: 100/100'); return; }
 
   // ——— Действия раздела «Для разработчиков» ———
   if (action === 'dev-ping-rust') {

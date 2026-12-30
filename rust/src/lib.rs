@@ -7,6 +7,7 @@ pub mod crypto;
 pub mod desktop;
 pub mod files;
 pub mod ide;
+pub mod security;
 pub mod settings;
 pub mod static_files;
 pub mod system;
@@ -22,6 +23,7 @@ use calc::calc_router;
 use desktop::{desktop_router, DesktopState};
 use files::{files_router, FilesState};
 use ide::{ide_router, IdeState};
+use security::{security_middleware, security_router, SecurityState};
 use settings::{settings_router, SettingsState};
 use system::{system_router, telemetry_middleware, SystemState};
 use workspace::{workspace_router, WorkspaceState};
@@ -55,6 +57,25 @@ pub fn build_app_with_desktop(
     agent_state: Arc<AgentState>,
     desktop_state: Arc<DesktopState>,
 ) -> Router {
+    let security_state = SecurityState::new(bridge_state.port, desktop_state.is_native);
+    build_app_with_security(
+        web_root,
+        workspace_root,
+        bridge_state,
+        agent_state,
+        desktop_state,
+        security_state,
+    )
+}
+
+pub fn build_app_with_security(
+    web_root: PathBuf,
+    workspace_root: PathBuf,
+    bridge_state: Arc<BridgeState>,
+    agent_state: Arc<AgentState>,
+    desktop_state: Arc<DesktopState>,
+    security_state: Arc<SecurityState>,
+) -> Router {
     let static_root = web_root;
     let system_state = SystemState::new_with_root(Arc::clone(&bridge_state), workspace_root.clone());
     let workspace_state = WorkspaceState::new(workspace_root.clone(), Arc::clone(&bridge_state));
@@ -69,6 +90,7 @@ pub fn build_app_with_desktop(
         .merge(ide_router(ide_state))
         .merge(files_router(files_state))
         .merge(settings_router(settings_state))
+        .merge(security_router(Arc::clone(&security_state)))
         .merge(system_router(Arc::clone(&system_state)))
         .merge(workspace_router(workspace_state))
         .merge(desktop_router(desktop_state))
@@ -80,5 +102,9 @@ pub fn build_app_with_desktop(
         .layer(middleware::from_fn_with_state(
             system_state,
             telemetry_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            security_state,
+            security_middleware,
         ))
 }

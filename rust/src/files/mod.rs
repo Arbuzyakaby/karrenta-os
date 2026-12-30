@@ -3,9 +3,10 @@
 //! с локальными дисками и рабочим пространством KarrentaOS.
 
 use axum::{
+    body::Body,
     extract::{Query, State},
-    http::StatusCode,
-    response::IntoResponse,
+    http::{header, StatusCode},
+    response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
@@ -126,6 +127,7 @@ pub fn files_router(state: Arc<FilesState>) -> Router {
         .route("/system/files/info", get(get_info))
         .route("/system/files/list", get(list_dir))
         .route("/system/files/stat", get(stat_entry))
+        .route("/system/files/preview", get(preview_entry))
         .route("/system/files/search", get(search_entries))
         .route("/system/files/mkdir", post(create_dir))
         .route("/system/files/touch", post(create_file))
@@ -191,12 +193,38 @@ fn is_dangerous_delete_target(target: &Path, workspace_root: &Path) -> bool {
             return true;
         }
     }
-    // Never allow deleting a drive root or top-level system folder
+    // Never allow deleting a drive root or protected OS directories
     let depth = target
         .components()
         .filter(|c| matches!(c, Component::Normal(_)))
         .count();
-    depth == 0
+    if depth == 0 {
+        return true;
+    }
+    let norm = target.to_string_lossy().replace('/', "\\").to_ascii_lowercase();
+    let trimmed = norm.trim_end_matches('\\');
+    for protected in [
+        "c:\\windows",
+        "c:\\program files",
+        "c:\\program files (x86)",
+        "c:\\programdata",
+        "c:\\users",
+        "c:\\system volume information",
+        "c:\\$recycle.bin",
+        "c:\\recovery",
+        "c:\\boot",
+    ] {
+        if trimmed == protected || trimmed.starts_with("c:\\windows\\") {
+            return true;
+        }
+    }
+    if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
+        let home_norm = home.replace('/', "\\").to_ascii_lowercase();
+        if trimmed == home_norm.trim_end_matches('\\') {
+            return true;
+        }
+    }
+    false
 }
 
 fn epoch_ms(meta: &fs::Metadata) -> u64 {
@@ -468,8 +496,69 @@ async fn stat_entry(
             "entry": entry,
             "childCount": child_count,
             "preview": preview,
+            "imagePreview": entry.kind == "image" && entry.size > 0 && entry.size <= 8 * 1024 * 1024,
         })),
     )
+}
+
+async fn preview_entry(
+    State(state): State<Arc<FilesState>>,
+    Query(q): Query<StatQuery>,
+) -> Response {
+    const MAX_PREVIEW_BYTES: u64 = 8 * 1024 * 1024;
+    let target = resolve_target_path(&state.workspace_root, Some(&q.path));
+    let Ok(meta) = fs::metadata(&target) else {
+        return Response::builder()
+            .status(StatusCode::NOT_FOUND)
+            .body(Body::from("Not found"))
+            .unwrap();
+    };
+    if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_PREVIEW_BYTES {
+        return Response::builder()
+            .status(StatusCode::BAD_REQUEST)
+            .body(Body::from("Preview unavailable"))
+            .unwrap();
+    }
+    let ext = target
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        "ico" => "image/x-icon",
+        "svg" => "image/svg+xml",
+        _ => {
+            return Response::builder()
+                .status(StatusCode::UNSUPPORTED_MEDIA_TYPE)
+                .body(Body::from("Unsupported preview format"))
+                .unwrap();
+        }
+    };
+    match tokio::fs::read(&target).await {
+        Ok(bytes) => {
+            let mut builder = Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, mime)
+                .header(header::CACHE_CONTROL, "private, max-age=60")
+                .header("x-content-type-options", "nosniff");
+            if ext == "svg" {
+                builder = builder.header(
+                    "content-security-policy",
+                    "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                );
+            }
+            builder.body(Body::from(bytes)).unwrap()
+        }
+        Err(_) => Response::builder()
+            .status(StatusCode::FORBIDDEN)
+            .body(Body::from("Cannot read file"))
+            .unwrap(),
+    }
 }
 
 async fn search_entries(

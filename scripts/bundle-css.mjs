@@ -189,7 +189,7 @@ if (process.argv.includes('--bundle')) {
     'notes.css', 'tasks.css', 'calendar.css', 'focus.css', 'calculator.css',
     'music.css', 'gallery.css', 'browser.css', 'agent.css', 'terminal.css',
     'windows.css', 'trash.css', 'about.css', 'settings.css', 'telemetry.css',
-    'games.css', 'ide.css', 'dock.css', 'editorial-7.css',
+    'games.css', 'ide.css', 'dock.css', 'editorial-7.css', 'desktop-app.css',
   ];
   const parts = ['/* KarrentaOS 7.0 — Unified Mosaic 7.0 GPU-Optimized Stylesheet */\n'];
   for (const f of baseOrder) {

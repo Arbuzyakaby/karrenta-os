@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#fafafa">
-  <meta name="description" content="KarrentaOS 7.4.1 — Мозаика. В браузере доступен брендбук KOS 7.4 с логотипами, палитрой и шрифтами.">
-  <title>KarrentaOS 7.4.1 — Мозаика</title>
+  <meta name="description" content="KarrentaOS 7.5.0 — Мозаика. Максимальная безопасность, первоначальная настройка, сохранение прогресса и улучшенный десктопный агент в KarrentaOS.exe.">
+  <title>KarrentaOS 7.5.0 — Мозаика</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <!-- KarrentaOS 7.0: 4 собственных шрифта и единый ускоренный бандл Мозаики 7.0 -->
   <link rel="modulepreload" href="./main.js">
@@ -24,6 +24,15 @@
     <div id="as-statusbar" class="as-statusbar"><b data-sb-time></b><span class="as-sb-island" aria-hidden="true"></span><button class="as-sb-status" data-shell="controls" aria-label="Центр управления"><svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12.5a9 9 0 0 1 14 0M8 15.8a4.5 4.5 0 0 1 8 0"/><rect x="11" y="18" width="2" height="2" fill="currentColor"/></svg><span class="as-sb-battery"><i></i></span></button></div>
     <main id="workspace" aria-label="Рабочий стол KarrentaOS">
       <div class="desktop-intro"><div class="desktop-date" id="desktop-date"></div><div class="desktop-clock" id="desktop-clock"></div><p>Порядок в форме, ясность в деле.</p></div>
+      <aside id="web-sunset-banner" class="kos-web-sunset" role="status" aria-live="polite">
+        <div class="kws-bar" aria-hidden="true"></div>
+        <div class="kws-body">
+          <span class="kws-kicker">ВАЖНОЕ ОБЪЯВЛЕНИЕ · KARRENTAOS 7.5</span>
+          <strong>Поддержка веб-версии KarrentaOS прекращается</strong>
+          <p>Новые обновления, максимальная защита системы, сохранение прогресса и улучшенный агент теперь доступны только в десктопном приложении <b>KarrentaOS.exe</b>.</p>
+        </div>
+        <button type="button" class="kws-close" data-dismiss-web-sunset aria-label="Скрыть уведомление">×</button>
+      </aside>
       <nav id="desktop-shortcuts" class="desktop-shortcuts" aria-label="Приложения на рабочем столе"></nav>
       <div id="desktop-widgets" class="desktop-widgets" aria-label="Виджеты рабочего стола"></div>
       <div class="desktop-signature"><span class="signature-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect width="64" height="64" fill="#0A0A0A"/><path d="M15 14h8v36h-8V14Zm11 18 15-18h9L35.5 31.8 51.5 50h-9.2L26 32Z" fill="#FAFAFA"/><rect x="48" y="14" width="8" height="8" fill="#EF4444"/></svg></span><span>KarrentaOS <span class="signature-version" data-release-version></span><small>Мозаика</small></span></div>

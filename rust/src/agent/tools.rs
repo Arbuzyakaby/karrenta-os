@@ -177,6 +177,17 @@ pub fn all_tools() -> &'static Vec<Value> {
 
             // System status
             tool("system_status", "Текущие дата, время, часовой пояс, версия KarrentaOS и количество заметок, открытых задач и событий сегодня", json!({}), &[]),
+
+            // 7.5: Desktop Agent native tools (KarrentaOS.exe)
+            tool("desktop_clipboard_read", "Прочитать последние записи из Живой Полки буфера обмена Windows", json!({ "limit": { "type": "integer", "minimum": 1, "maximum": 20 } }), &[]),
+            tool("desktop_clipboard_write", "Скопировать текст в системный буфер обмена Windows", json!({ "text": str_prop("Текст для копирования в буфер Windows", 8000) }), &["text"]),
+            tool("desktop_screenshot", "Сделать нативный снимок экрана Windows и сохранить его в Галерею", json!({ "hideSelf": { "type": "boolean", "description": "Скрыть окно KarrentaOS на момент снимка (по умолчанию true)" } }), &[]),
+            tool("desktop_power_status", "Получить реальный статус питания и батареи ПК под Windows", json!({}), &[]),
+            tool("desktop_window_control", "Управлять нативным окном KarrentaOS.exe: fullscreen-toggle, topmost-toggle, opacity (45-100) или hide", json!({ "action": { "type": "string", "enum": ["fullscreen-toggle", "topmost-toggle", "opacity", "hide"] }, "opacity": { "type": "integer", "minimum": 45, "maximum": 100 } }), &["action"]),
+            tool("desktop_progress_save", "Сохранить точку прогресса KarrentaOS на диск с подписью HMAC-SHA256", json!({ "label": str_prop("Название точки сохранения", 80), "createSnapshot": { "type": "boolean" } }), &[]),
+            tool("security_status", "Получить статус максимальной защиты KarrentaOS 7.5 и последние события аудита безопасности", json!({}), &[]),
+            tool("pc_files_list", "Показать список файлов и папок на локальном диске ПК через Rust Native FS", json!({ "path": str_prop("Путь на диске ПК (пусто — папка KarrentaOS)", 500) }), &[]),
+            tool("pc_files_search", "Найти файлы на локальном диске ПК по имени через Rust Native FS", json!({ "query": str_prop("Поисковый запрос", 200), "path": str_prop("Стартовая папка (необязательно)", 500) }), &["query"]),
         ]
     })
 }

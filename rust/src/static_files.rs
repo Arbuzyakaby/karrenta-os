@@ -43,7 +43,13 @@ pub fn resolve_static_path(root: &Path, uri_path: &str) -> Result<PathBuf, Statu
     let mut candidate = root.to_path_buf();
     for comp in Path::new(rel).components() {
         match comp {
-            Component::Normal(part) => candidate.push(part),
+            Component::Normal(part) => {
+                // Block hidden dotfiles/directories (e.g. .env, .git) from static serving
+                if part.to_string_lossy().starts_with('.') {
+                    return Err(StatusCode::FORBIDDEN);
+                }
+                candidate.push(part);
+            }
             Component::CurDir => {}
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
                 return Err(StatusCode::FORBIDDEN);
@@ -53,6 +59,12 @@ pub fn resolve_static_path(root: &Path, uri_path: &str) -> Result<PathBuf, Statu
 
     if !candidate.starts_with(root) {
         return Err(StatusCode::FORBIDDEN);
+    }
+    // Symlink traversal defense: if the file exists, verify canonical path stays inside root.
+    if let (Ok(canon_root), Ok(canon_cand)) = (std::fs::canonicalize(root), std::fs::canonicalize(&candidate)) {
+        if !canon_cand.starts_with(&canon_root) {
+            return Err(StatusCode::FORBIDDEN);
+        }
     }
     Ok(candidate)
 }

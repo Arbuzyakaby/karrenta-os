@@ -5,6 +5,16 @@ import { normalizeAppearance, stylePresets } from '../ui/customization.js';
 import { SETTING, checkSetting, describeSettings, sectionKeys, DEFAULTS, SECTIONS } from '../core/settings-schema.js';
 import { scheduleAdd, scheduleList, scheduleCancel } from './schedule.js';
 import { formatDateTimeLocale } from '../core/i18n.js';
+import {
+  isDesktopApp,
+  desktopState,
+  captureWindowsScreen,
+  desktopWindowAction,
+  updateDesktopConfig,
+  saveDesktopProgress,
+  refreshClipboardHistory,
+  refreshSecurityStatus,
+} from '../system/desktop-native.js';
 
 const text = (value, max) => String(value ?? '').slice(0, max);
 const SECTION_NAMES = { ...SECTIONS, appearance: SECTIONS.personalization, shellTheme: SECTIONS.mosaic };
@@ -132,5 +142,82 @@ export async function runDesktopTool(api, name, args = {}) {
   if (name === 'schedule_add') { const item = scheduleAdd(api, args); return { label: `${formatDateTimeLocale(new Date(item.at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, api.state.settings.language)} · ${item.text.slice(0, 50)}`, result: item }; }
   if (name === 'schedule_list') { const list = scheduleList(api); return { label: `${list.length} запланировано`, result: list }; }
   if (name === 'schedule_cancel') { const item = scheduleCancel(api, text(args.id, 40)); return { label: item.text.slice(0, 60), result: { id: item.id, cancelled: true } }; }
+
+  // ——— 7.5: Улучшенный Десктоп-агент (KarrentaOS.exe) ———
+  if (name === 'desktop_clipboard_read') {
+    if (!isDesktopApp()) throw new Error('Живая Полка буфера доступна только в десктопном приложении KarrentaOS.exe');
+    await refreshClipboardHistory();
+    const limit = Math.max(1, Math.min(20, Number(args.limit) || 8));
+    const items = (desktopState.clipboard || []).slice(0, limit).map(i => ({ id: i.id, kind: i.kind, pinned: i.pinned, preview: i.preview, text: i.text.slice(0, 1200) }));
+    return { label: `${items.length} записей из буфера`, result: { count: items.length, items } };
+  }
+  if (name === 'desktop_clipboard_write') {
+    if (!isDesktopApp()) throw new Error('Запись в буфер Windows доступна только в KarrentaOS.exe');
+    const val = text(args.text, 8000);
+    if (!val.trim()) throw new Error('Пустой текст для буфера');
+    const res = await fetch('/desktop/clipboard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'write', text: val }),
+    }).then(r => r.json()).catch(() => null);
+    if (!res?.ok) throw new Error(res?.error || 'Не удалось записать в буфер обмена Windows');
+    return { label: 'Скопировано в буфер Windows', result: { ok: true, length: val.length } };
+  }
+  if (name === 'desktop_screenshot') {
+    if (!isDesktopApp()) throw new Error('Снимок экрана Windows доступен только в KarrentaOS.exe');
+    const data = await captureWindowsScreen({ hideSelf: args.hideSelf !== false });
+    if (!data) throw new Error('Не удалось сделать снимок экрана');
+    return { label: `${data.width}×${data.height} → Галерея`, result: { filename: data.filename, width: data.width, height: data.height } };
+  }
+  if (name === 'desktop_power_status') {
+    if (!isDesktopApp()) throw new Error('Датчик питания Windows доступен только в KarrentaOS.exe');
+    const res = await fetch('/desktop/power').then(r => r.json()).catch(() => null);
+    return { label: res?.power?.hasBattery ? `${res.power.batteryPercent ?? 0}%` : 'От сети (AC)', result: res?.power || desktopState.power };
+  }
+  if (name === 'desktop_window_control') {
+    if (!isDesktopApp()) throw new Error('Управление нативным окном доступно только в KarrentaOS.exe');
+    const act = text(args.action, 30);
+    if (act === 'opacity') {
+      const pct = Math.max(45, Math.min(100, Number(args.opacity) || 100));
+      await updateDesktopConfig({ opacity: pct });
+      return { label: `Прозрачность ${pct}%`, result: { opacity: pct } };
+    }
+    if (!['fullscreen-toggle', 'topmost-toggle', 'hide'].includes(act)) throw new Error('Неизвестное действие окна');
+    await desktopWindowAction(act);
+    return { label: act, result: { ok: true, action: act } };
+  }
+  if (name === 'desktop_progress_save') {
+    if (!isDesktopApp()) throw new Error('Сохранение прогресса на диск доступно только в KarrentaOS.exe');
+    const label = text(args.label || 'Сохранение агентом 7.5', 80);
+    const res = await saveDesktopProgress({ label, createSnapshot: args.createSnapshot !== false });
+    if (!res?.ok) throw new Error(res?.data?.error || 'Не удалось сохранить прогресс');
+    return { label: `${label} (HMAC ✓)`, result: res.data };
+  }
+  if (name === 'security_status') {
+    await refreshSecurityStatus();
+    const [st, au] = await Promise.all([
+      fetch('/system/security/status').then(r => r.json()).catch(() => null),
+      fetch('/system/security/audit').then(r => r.json()).catch(() => null),
+    ]);
+    return {
+      label: `Защита ${st?.score ?? 100}/100`,
+      result: { status: st, recentAudit: (au?.events || []).slice(0, 10) },
+    };
+  }
+  if (name === 'pc_files_list') {
+    const qs = new URLSearchParams({ path: text(args.path || '', 500) });
+    const res = await fetch(`/system/files/list?${qs.toString()}`).then(r => r.json()).catch(() => null);
+    if (!res?.ok) throw new Error(res?.error || 'Не удалось прочитать папку ПК');
+    const entries = (res.entries || []).slice(0, 60).map(e => ({ name: e.name, isDir: e.isDir, size: e.size, ext: e.ext }));
+    return { label: `${res.path} (${entries.length})`, result: { path: res.path, count: res.count, entries } };
+  }
+  if (name === 'pc_files_search') {
+    const q = text(args.query || '', 200).trim();
+    if (!q) throw new Error('Укажите поисковый запрос');
+    const qs = new URLSearchParams({ q, path: text(args.path || '', 500), limit: '30' });
+    const res = await fetch(`/system/files/search?${qs.toString()}`).then(r => r.json()).catch(() => null);
+    if (!res?.ok) throw new Error(res?.error || 'Поиск на диске ПК недоступен');
+    return { label: `Найдено: ${(res.entries || []).length}`, result: { entries: res.entries || [] } };
+  }
   return null;
 }
