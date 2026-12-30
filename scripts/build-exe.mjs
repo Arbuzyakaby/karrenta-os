@@ -1,4 +1,4 @@
-// KarrentaOS 7.5+ — Сборка только десктопного приложения KarrentaOS.exe (Rust + WebView2).
+// KarrentaOS 7.6 Sin City — Сборка только десктопного приложения KarrentaOS.exe (Rust + WebView2).
 import { execFileSync } from 'node:child_process';
 import { copyFile, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -9,7 +9,7 @@ const manifest = join(root, 'rust', 'Cargo.toml');
 const builtExe = join(root, 'rust', 'target', 'release', 'KarrentaOS.exe');
 const targetExe = join(root, 'KarrentaOS.exe');
 
-console.log('[KarrentaOS 7.5] Building KarrentaOS.exe (release, desktop)...');
+console.log('[KarrentaOS 7.6 Sin City] Building KarrentaOS.exe (release, desktop)...');
 execFileSync(
   'cargo',
   ['build', '--manifest-path', manifest, '--release', '--features', 'desktop', '--bin', 'KarrentaOS'],
@@ -25,4 +25,4 @@ try {
 }
 
 const info = await stat(targetExe);
-console.log(`[KarrentaOS 7.5] Ready: ${targetExe} (${(info.size / (1024 * 1024)).toFixed(2)} MB)`);
+console.log(`[KarrentaOS 7.6 Sin City] Ready: ${targetExe} (${(info.size / (1024 * 1024)).toFixed(2)} MB)`);

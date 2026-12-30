@@ -1,6 +1,6 @@
 #desktop .mos-calc {
-  --calc-accent: #245cce;
-  --calc-op-bg: #007369;
+  --calc-accent: var(--mos-ink);
+  --calc-op-bg: var(--mos-red);
   --calc-op-ink: #ffffff;
   --calc-eq-bg: var(--tile-action);
   --calc-eq-ink: var(--tile-on-action);
@@ -17,7 +17,7 @@
   --calc-op-ink: #f4fffd;
 }
 #desktop .mos-calc.mode-science { --calc-accent: #7345bc; }
-#desktop .mos-calc.mode-programmer { --calc-accent: #007369; }
+#desktop .mos-calc.mode-programmer { --calc-accent: var(--mos-red); }
 #desktop .mos-calc.mode-convert { --calc-accent: #b74a10; }
 #desktop.dark .mos-calc.mode-science { --calc-accent: #a682ea; }
 #desktop.dark .mos-calc.mode-programmer { --calc-accent: #5fd6c6; }
@@ -33,7 +33,7 @@
 #desktop .mos-calc-modes::-webkit-scrollbar { display: none; }
 #desktop .mos-calc-mode {
   position: relative; flex: none; height: 38px; padding: 0 14px;
-  border: 0; border-radius: 4px 4px 0 0; background: transparent;
+  border: 0; border-radius: 0; background: transparent;
   color: var(--tile-muted); font: 600 13.5px/1 var(--user-font);
   letter-spacing: .01em; white-space: nowrap; cursor: pointer;
 }
@@ -46,14 +46,14 @@
 #desktop .mos-calc-mode .short { display: none; }
 #desktop .mos-calc-actions { display: flex; align-items: center; gap: 4px; flex: none; padding-bottom: 4px; }
 #desktop .mos-calc-angle {
-  height: 30px; padding: 0 10px; border: 0; border-radius: 4px;
+  height: 30px; padding: 0 10px; border: 0; border-radius: 0;
   background: #7345bc; color: #fff;
   font: 700 11.5px/1 var(--user-font); letter-spacing: .06em; cursor: pointer;
 }
 #desktop .mos-calc-angle:hover { filter: brightness(1.08); }
 #desktop .mos-calc-tool {
   display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-  border: 0; border-radius: 4px; background: var(--tile-panel); color: var(--tile-ink); cursor: pointer;
+  border: 0; border-radius: 0; background: var(--tile-panel); color: var(--tile-ink); cursor: pointer;
 }
 #desktop .mos-calc-tool:hover { background: var(--tile-select); }
 #desktop .mos-calc-tool .icon { width: 17px; height: 17px; }
@@ -61,7 +61,7 @@
 #desktop .mos-calc-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; gap: 6px; }
 #desktop .mos-calc-side {
   display: none; flex: 0 0 clamp(210px, 31cqi, 286px); flex-direction: column; min-height: 0;
-  background: var(--tile-surface); border-left: 3px solid var(--calc-accent); border-radius: 4px;
+  background: var(--tile-surface); border-left: 3px solid var(--calc-accent); border-radius: 0;
   box-sizing: border-box; overflow: hidden;
 }
 #desktop .mos-calc-side header {
@@ -71,7 +71,7 @@
 }
 #desktop .mos-calc-side header b { font: 700 12px/1 var(--user-font); text-transform: uppercase; letter-spacing: .07em; }
 #desktop .mos-calc-side header small {
-  padding: 2px 7px; border-radius: 3px; background: var(--tile-select); color: var(--tile-ink);
+  padding: 2px 7px; border-radius: 0; background: var(--tile-select); color: var(--tile-ink);
   font: 600 11px/1.2 var(--user-font); font-variant-numeric: tabular-nums;
 }
 #desktop .mos-calc-history {
@@ -80,7 +80,7 @@
 }
 #desktop .mos-calc-history button {
   display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
-  width: 100%; padding: 8px 10px; border: 0; border-radius: 4px;
+  width: 100%; padding: 8px 10px; border: 0; border-radius: 0;
   border-right: 3px solid transparent; background: transparent; color: var(--tile-ink);
   text-align: right; cursor: pointer;
 }
@@ -95,7 +95,7 @@
 #desktop .mos-calc-screen {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
   flex: 2 1 88px; min-height: 62px; padding: 10px 14px 10px 18px;
-  background: var(--tile-surface); border-left: 5px solid var(--calc-accent); border-radius: 4px;
+  background: var(--tile-surface); border-left: 5px solid var(--calc-accent); border-radius: 0;
   overflow: hidden; box-sizing: border-box;
 }
 #desktop .mos-calc-tape {
@@ -105,7 +105,7 @@
 #desktop .mos-calc-tape > :first-child { margin-top: auto; }
 #desktop .mos-calc-tape button {
   display: flex; align-items: baseline; justify-content: flex-end; gap: 8px;
-  max-width: 100%; padding: 2px 6px; border: 0; border-radius: 3px;
+  max-width: 100%; padding: 2px 6px; border: 0; border-radius: 0;
   background: transparent; color: var(--tile-muted); font-size: 12px; cursor: pointer;
 }
 #desktop .mos-calc-tape button:hover { background: var(--tile-panel); color: var(--tile-ink); }
@@ -130,29 +130,29 @@
 #desktop .mos-calc-mem { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; }
 #desktop .mos-calc-mem-keys { display: flex; gap: 3px; }
 #desktop .mos-calc-mem button {
-  height: 28px; min-width: 36px; padding: 0 8px; border: 0; border-radius: 4px;
+  height: 28px; min-width: 36px; padding: 0 8px; border: 0; border-radius: 0;
   background: var(--tile-panel); color: var(--tile-ink);
   font: 700 11.5px/1 var(--user-font); cursor: pointer;
 }
 #desktop .mos-calc-mem button:hover:not(:disabled) { background: var(--tile-select); }
 #desktop .mos-calc-mem button:disabled { opacity: .38; cursor: default; }
 #desktop .mos-calc-mem-val {
-  padding: 4px 8px; border-radius: 4px; background: var(--tile-surface); color: var(--tile-muted);
+  padding: 4px 8px; border-radius: 0; background: var(--tile-surface); color: var(--tile-muted);
   font: 600 11.5px/1 var(--user-font); font-variant-numeric: tabular-nums;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 #desktop .mos-calc-bases { display: grid; gap: 3px; flex: none; }
 #desktop .mos-calc-base {
-  --band: #245cce;
+  --band: var(--mos-ink);
   display: flex; align-items: center; gap: 10px; min-width: 0;
-  padding: 6px 10px; border: 0; border-radius: 4px;
+  padding: 6px 10px; border: 0; border-radius: 0;
   border-left: 5px solid var(--band);
   background: var(--tile-surface); color: var(--tile-ink);
   text-align: left; cursor: pointer; font-variant-numeric: tabular-nums;
 }
 #desktop .mos-calc-base.base-hex { --band: #7345bc; }
-#desktop .mos-calc-base.base-dec { --band: #245cce; }
-#desktop .mos-calc-base.base-oct { --band: #007369; }
+#desktop .mos-calc-base.base-dec { --band: var(--mos-ink); }
+#desktop .mos-calc-base.base-oct { --band: var(--mos-red); }
 #desktop .mos-calc-base.base-bin { --band: #b74a10; }
 #desktop .mos-calc-base:hover { background: var(--tile-panel); }
 #desktop .mos-calc-base.selected { background: var(--band); color: #ffffff; }
@@ -178,12 +178,12 @@
 #desktop .mos-calc-keys.prog { max-height: calc(var(--rows) * 56px); }
 #desktop .mos-calc-keys button {
   display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0;
-  border: 0; border-radius: 4px; box-shadow: none;
+  border: 0; border-radius: 0; box-shadow: none;
   background: var(--calc-num-bg); color: var(--tile-ink);
   font: 500 18px/1 var(--user-font); font-variant-numeric: tabular-nums;
   cursor: pointer; transition: filter .08s, transform .06s;
 }
-#desktop .mos-calc-keys button:active:not(:disabled) { transform: scale(.97); }
+#desktop .mos-calc-keys button:active:not(:disabled) { transform: none; }
 #desktop .mos-calc-keys button:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--tile-focus); }
 #desktop .mos-calc-keys button:disabled { opacity: .28; pointer-events: none; }
 #desktop .mos-calc-keys .k-num { background: var(--calc-num-bg); font-weight: 600; }
@@ -199,7 +199,7 @@
 #desktop .mos-calc-cats { display: flex; gap: 4px; flex: none; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 #desktop .mos-calc-cats::-webkit-scrollbar { display: none; }
 #desktop .mos-calc-cat {
-  flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 4px;
+  flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 0;
   background: var(--tile-panel); color: var(--tile-ink);
   font: 600 12.5px/1 var(--user-font); white-space: nowrap; cursor: pointer;
 }
@@ -211,10 +211,10 @@
 }
 #desktop .mos-calc-conv-tile {
   display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 14px 16px; border-radius: 4px; background: var(--tile-surface);
-  border-top: 5px solid #245cce;
+  padding: 14px 16px; border-radius: 0; background: var(--tile-surface);
+  border-top: 5px solid var(--mos-ink);
 }
-#desktop .mos-calc-conv-tile.is-to { border-top-color: #007369; }
+#desktop .mos-calc-conv-tile.is-to { border-top-color: var(--mos-red); }
 #desktop .mos-calc-conv-kicker { font: 700 11px/1 var(--user-font); text-transform: uppercase; letter-spacing: .08em; color: var(--tile-muted); }
 #desktop .mos-calc-conv-tile input {
   width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent;
@@ -225,12 +225,12 @@
   color: var(--tile-ink); font: 300 30px/1.15 var(--user-font); font-variant-numeric: tabular-nums;
 }
 #desktop .mos-calc-conv-tile select {
-  width: 100%; padding: 6px 8px; border: 0; border-radius: 4px;
+  width: 100%; padding: 6px 8px; border: 0; border-radius: 0;
   background: var(--tile-field); color: var(--tile-ink); font: 500 13px/1.2 var(--user-font);
 }
 #desktop .mos-calc-swap {
   display: grid; place-items: center; align-self: center;
-  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 4px;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 0;
   background: var(--tile-action); color: var(--tile-on-action); cursor: pointer;
 }
 #desktop .mos-calc-swap:hover { filter: brightness(1.08); }
@@ -240,11 +240,11 @@
 }
 #desktop .mos-calc-conv-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 6px;
-  padding: 10px 12px; border: 0; border-radius: 4px; border-left: 3px solid transparent;
+  padding: 10px 12px; border: 0; border-radius: 0; border-left: 3px solid transparent;
   background: var(--tile-surface); color: var(--tile-ink); text-align: left; cursor: pointer;
 }
 #desktop .mos-calc-conv-row:hover { background: var(--tile-panel); }
-#desktop .mos-calc-conv-row.selected { background: var(--tile-select); border-left-color: #007369; }
+#desktop .mos-calc-conv-row.selected { background: var(--tile-select); border-left-color: var(--mos-red); }
 #desktop .mos-calc-conv-row span { font-size: 12.5px; color: var(--tile-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #desktop .mos-calc-conv-row b { font: 600 15px/1.2 var(--user-font); font-variant-numeric: tabular-nums; }
 #desktop .mos-calc-conv-row small { font-size: 11px; color: var(--tile-muted); }

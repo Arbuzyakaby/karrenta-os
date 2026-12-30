@@ -143,7 +143,7 @@ export async function runDesktopTool(api, name, args = {}) {
   if (name === 'schedule_list') { const list = scheduleList(api); return { label: `${list.length} запланировано`, result: list }; }
   if (name === 'schedule_cancel') { const item = scheduleCancel(api, text(args.id, 40)); return { label: item.text.slice(0, 60), result: { id: item.id, cancelled: true } }; }
 
-  // ——— 7.5: Улучшенный Десктоп-агент (KarrentaOS.exe) ———
+  // ——— 7.6: Улучшенный Десктоп-агент (KarrentaOS.exe) ———
   if (name === 'desktop_clipboard_read') {
     if (!isDesktopApp()) throw new Error('Живая Полка буфера доступна только в десктопном приложении KarrentaOS.exe');
     await refreshClipboardHistory();
@@ -188,7 +188,7 @@ export async function runDesktopTool(api, name, args = {}) {
   }
   if (name === 'desktop_progress_save') {
     if (!isDesktopApp()) throw new Error('Сохранение прогресса на диск доступно только в KarrentaOS.exe');
-    const label = text(args.label || 'Сохранение агентом 7.5', 80);
+    const label = text(args.label || 'Сохранение агентом 7.6', 80);
     const res = await saveDesktopProgress({ label, createSnapshot: args.createSnapshot !== false });
     if (!res?.ok) throw new Error(res?.data?.error || 'Не удалось сохранить прогресс');
     return { label: `${label} (HMAC ✓)`, result: res.data };

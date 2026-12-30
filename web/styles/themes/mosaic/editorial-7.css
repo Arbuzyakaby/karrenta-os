@@ -97,7 +97,7 @@
 #desktop :is(.mos-btn-primary, .mos-btn-accent, .mos-cal-cta, .mos-games-btn.is-primary):hover:not(:disabled) {
   background: var(--mos-red) !important;
   border-color: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 
 /* ——— Zune-пивоты (вкладки-слова с 3px красной полосой) во всех приложениях ——— */
@@ -241,7 +241,7 @@
   height: 18px !important;
   padding: 0 5px !important;
   background: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
   font: 700 11px/1 var(--mono-font) !important;
 }
 #desktop .mos-settings .as-nav-item {
@@ -349,7 +349,7 @@
 #desktop .mos-settings .as-qp-card.is-active .as-qp-badge {
   background: var(--mos-red) !important;
   border-color: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop .mos-settings .as-qp-badge .icon { width: 11px !important; height: 11px !important; color: currentColor !important; }
 #desktop .mos-settings .as-qp-title,
@@ -500,7 +500,7 @@
 #desktop .mos-home-hero .mos-home-profile-btn:hover {
   background: var(--mos-red) !important;
   border-color: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop .mos-quick-tile {
   background: var(--mos-surface) !important;
@@ -522,7 +522,7 @@
 }
 #desktop.dark .mos-quick-tile.is-on .mos-quick-state {
   background: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop.dark .mos-quick-tile.is-on .mos-quick-ico {
   color: #FAFAFA !important;
@@ -633,12 +633,12 @@
 #desktop .mos-settings .primary-button:hover:not(:disabled) {
   background: var(--mos-red) !important;
   border-color: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop.dark .mos-settings .primary-button {
   background: var(--mos-red) !important;
   border-color: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop.dark .mos-settings .primary-button:hover:not(:disabled) {
   background: #FAFAFA !important;
@@ -757,7 +757,7 @@
 }
 #desktop.dark .mos-settings .as-nav-badge {
   background: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop.dark .mos-settings .as-bar-mod-btn {
   background: var(--mos-surface) !important;
@@ -834,7 +834,7 @@
 #desktop .alp-badge {
   padding: 2px 5px !important;
   background: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
   font: 700 9.5px/1 var(--mono-font) !important;
 }
 #desktop .alp-body {
@@ -875,7 +875,7 @@
   display: inline-flex !important;
   align-items: center !important;
   background: var(--alp-accent, var(--mos-red)) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
   border: 2px solid var(--alp-accent, var(--mos-red)) !important;
   padding: 4px 10px !important;
   white-space: nowrap !important;
@@ -1237,7 +1237,7 @@
 }
 #desktop .mos-br-tile.t0,
 #desktop .mos-br-guide-card.t0 { background: var(--mos-ink) !important; }
-#desktop .mos-br-tile:hover { background: var(--mos-red) !important; border-color: var(--mos-red) !important; color: #FAFAFA !important; }
+#desktop .mos-br-tile:hover { background: var(--mos-red) !important; border-color: var(--mos-red) !important; color: #0A0A0A !important; }
 
 /* ——— 5. БЛОКНОТ (Notes 7.0 — Editorial Magazine Editor) ——— */
 #desktop .mos-notes { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
@@ -1258,7 +1258,7 @@
 #desktop .mos-music-hero, #desktop .mos-music-stage { background: #0A0A0A !important; }
 #desktop .mos-music-title, #desktop .mos-music h1, #desktop .mos-music h2 { color: #FAFAFA !important; font-family: var(--as-display) !important; }
 #desktop .mos-music-artist, #desktop .mos-music small { color: #A3A3A3 !important; }
-#desktop .mos-music-play { background: var(--mos-red) !important; color: #FAFAFA !important; border: 2px solid var(--mos-red) !important; }
+#desktop .mos-music-play { background: var(--mos-red) !important; color: #0A0A0A !important; border: 2px solid var(--mos-red) !important; }
 #desktop .mos-music-play:hover { background: #FAFAFA !important; color: #0A0A0A !important; border-color: #FAFAFA !important; }
 #desktop .mos-music-list { background: #0F0F0F !important; border-left: 2px solid #262626 !important; color: #FAFAFA !important; }
 #desktop .mos-music-kicker,
@@ -1292,7 +1292,7 @@
 #desktop .mos-cal-head { background: var(--mos-bg) !important; border-bottom: 2px solid var(--mos-line-strong) !important; }
 #desktop .mos-cal-cell { background: var(--mos-bg) !important; border: 1px solid var(--mos-line) !important; color: var(--mos-ink) !important; }
 #desktop .mos-cal-cell.today { border: 2px solid var(--mos-red) !important; }
-#desktop .mos-cal-cell.today .mos-cal-num { background: var(--mos-red) !important; color: #FAFAFA !important; padding: 2px 6px; }
+#desktop .mos-cal-cell.today .mos-cal-num { background: var(--mos-red) !important; color: #0A0A0A !important; padding: 2px 6px; }
 #desktop .mos-cal-cell.picked { background: var(--mos-ink) !important; color: var(--mos-bg) !important; }
 #desktop .mos-cal-side { background: var(--mos-surface) !important; border-left: 2px solid var(--mos-line-strong) !important; }
 #desktop .mos-cal-today { background: var(--mos-bg) !important; border: 2px solid var(--mos-ink) !important; border-top: 4px solid var(--mos-red) !important; }
@@ -1309,8 +1309,8 @@
 #desktop .mos-calc-key { background: var(--mos-bg) !important; color: var(--mos-ink) !important; border: 2px solid var(--mos-line-med) !important; font-family: var(--mono-font) !important; font-weight: 700 !important; }
 #desktop .mos-calc-key:hover { border-color: var(--mos-ink) !important; background: var(--mos-surface) !important; }
 #desktop .mos-calc-key.is-op { background: var(--mos-surface) !important; }
-#desktop .mos-calc-key.is-eq { background: var(--mos-red) !important; color: #FAFAFA !important; border-color: var(--mos-red) !important; }
-#desktop .mos-calc-key.is-eq:hover { background: var(--mos-ink) !important; border-color: var(--mos-ink) !important; }
+#desktop .mos-calc-key.is-eq { background: var(--mos-red) !important; color: #0A0A0A !important; border-color: var(--mos-red) !important; }
+#desktop .mos-calc-key.is-eq:hover { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-color: var(--mos-ink) !important; }
 
 /* ——— 10. ПЛАНЫ (Tasks 7.0) ——— */
 #desktop .mos-tasks { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
@@ -1327,25 +1327,38 @@
 #desktop .mos-focus-stat { background: var(--mos-surface) !important; border: 2px solid var(--mos-line-med) !important; border-top: 4px solid var(--mos-ink) !important; }
 
 /* ——— 12. ТЕРМИНАЛ (Terminal 7.0) ——— */
-#desktop .window.window-terminal .window-titlebar,
-#desktop .window.active.window-terminal .window-titlebar {
+#desktop .window.window-terminal.active .window-titlebar {
   background: #0A0A0A !important;
   color: #FAFAFA !important;
-  border-bottom: 2px solid #EF4444 !important;
+  border-bottom: 2px solid var(--mos-red) !important;
+  box-shadow: inset 4px 0 0 0 var(--mos-red) !important;
 }
-#desktop .window.window-terminal .window-app-label,
-#desktop .window.window-terminal .window-controls button,
-#desktop .window.window-terminal .window-controls .icon {
+#desktop .window.window-terminal:not(.active) .window-titlebar {
+  background: #141414 !important;
+  color: var(--mos-ink-3) !important;
+  border-bottom: 2px solid #262626 !important;
+  box-shadow: none !important;
+}
+#desktop .window.window-terminal.active .window-app-label,
+#desktop .window.window-terminal.active .window-controls button,
+#desktop .window.window-terminal.active .window-controls .icon {
   color: #FAFAFA !important;
+  border-left-color: #262626 !important;
+}
+#desktop .window.window-terminal:not(.active) .window-app-label,
+#desktop .window.window-terminal:not(.active) .window-controls button,
+#desktop .window.window-terminal:not(.active) .window-controls .icon {
+  color: var(--mos-ink-3) !important;
   border-left-color: #262626 !important;
 }
 #desktop .window.window-terminal .window-controls button:hover {
   background: #262626 !important;
   color: #FAFAFA !important;
 }
-#desktop .window.window-terminal .window-controls .wc-close:hover {
-  background: #EF4444 !important;
-  color: #FAFAFA !important;
+#desktop .window.window-terminal .window-controls .wc-close:hover,
+#desktop .window.window-terminal .window-controls .wc-close:hover i {
+  background: var(--mos-red) !important;
+  color: #0A0A0A !important;
 }
 #desktop .mos-term { background: #0A0A0A !important; color: #FAFAFA !important; font-family: var(--mono-font) !important; }
 #desktop .mos-tm-bar { background: #141414 !important; border-bottom: 2px solid #262626 !important; }
@@ -1445,7 +1458,7 @@
 #desktop .mos-bridge { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }
 #desktop .mos-brg-head { border-bottom: 2px solid var(--mos-line-strong) !important; }
 #desktop .mos-brg-tile { background: var(--mos-ink) !important; color: var(--mos-bg) !important; border-top: 4px solid var(--mos-red) !important; }
-#desktop .mos-brg-tile:hover { background: var(--mos-red) !important; color: #FAFAFA !important; }
+#desktop .mos-brg-tile:hover { background: var(--mos-red) !important; color: #0A0A0A !important; }
 
 /* ——— 18. КОРЗИНА И ТЕЛЕМЕТРИЯ (Trash & Telemetry 7.0) ——— */
 #desktop .mos-trash { background: var(--mos-bg) !important; color: var(--mos-ink) !important; }

@@ -57,7 +57,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  border: 2px solid var(--mos-line-strong);
+  box-shadow: none;
 }
 #desktop .mos-notes .note-popover-end {
   left: auto;
@@ -310,7 +311,7 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 0.9em;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: 0;
   background: color-mix(in srgb, currentColor 11%, transparent);
 }
 #desktop .note-md-preview .note-md-codewrap {
@@ -320,7 +321,7 @@
 #desktop .note-md-preview pre {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 6px;
+  border-radius: 0;
   overflow-x: auto;
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
@@ -391,7 +392,7 @@
   background: transparent;
   color: inherit;
   padding: 3px 4px;
-  border-radius: 5px;
+  border-radius: 0;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -404,7 +405,7 @@
   height: 17px;
   margin-top: 3px;
   border: 1.8px solid currentColor;
-  border-radius: 4px;
+  border-radius: 0;
   display: inline-grid;
   place-items: center;
   font-size: 11px;
@@ -427,25 +428,25 @@
   border: 0;
   padding: 1px 7px;
   margin: 0 1px;
-  border-radius: 99px;
+  border-radius: 0;
   font: 600 0.86em/1.35 var(--user-font);
   cursor: pointer;
   background: color-mix(in srgb, currentColor 12%, transparent);
   color: inherit;
 }
 #desktop .note-md-preview a {
-  color: #245cce;
+  color: var(--mos-ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 #desktop.dark .note-md-preview a { color: #8ab4ff; }
 #desktop .mos-notes {
-  --tone: #245cce;
+  --tone: var(--mos-ink);
   background: var(--tile-surface);
   color: var(--tile-ink);
 }
-#desktop .mos-notes .tone-0 { --tone: #245cce; }
-#desktop .mos-notes .tone-1 { --tone: #007369; }
+#desktop .mos-notes .tone-0 { --tone: var(--mos-ink); }
+#desktop .mos-notes .tone-1 { --tone: var(--mos-red); }
 #desktop .mos-notes .tone-2 { --tone: #7345bc; }
 #desktop .mos-notes .tone-3 { --tone: #b43459; }
 #desktop .mos-notes .tone-4 { --tone: #b74a10; }
@@ -486,7 +487,7 @@
   min-width: 24px;
   height: 22px;
   padding: 0 7px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-muted);
   font: 600 12px/1 var(--user-font);
@@ -505,7 +506,7 @@
   height: 34px;
   padding: 0 11px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   font: 600 13px/1 var(--user-font);
   cursor: pointer;
   white-space: nowrap;
@@ -528,7 +529,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--tile-ink);
   cursor: pointer;
@@ -550,12 +551,12 @@
 }
 #desktop .mos-notes-close { display: none; }
 #desktop .mos-popover {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   border: 1px solid var(--tile-line);
   color: var(--tile-ink);
 }
-#desktop .mos-pop-item { border-radius: 3px; }
+#desktop .mos-pop-item { border-radius: 0; }
 #desktop .mos-pop-item:hover { background: var(--tile-select); }
 #desktop .mos-notes-search {
   display: flex;
@@ -563,7 +564,7 @@
   gap: 8px;
   height: 36px;
   padding: 0 10px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   border: 1px solid var(--tile-line);
   color: var(--tile-muted);
@@ -599,7 +600,7 @@
   height: 26px;
   padding: 0 8px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-muted);
   font: 600 11.5px/1 var(--user-font);
@@ -615,7 +616,7 @@
 }
 #desktop .mos-sort-chip { margin-left: auto; }
 #desktop .mos-tag-chip {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
 }
@@ -644,7 +645,7 @@
   padding: 11px 12px 10px 13px;
   border: 1px solid var(--tile-line);
   border-left: 5px solid var(--tone);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-ink);
   text-align: left;
@@ -680,7 +681,7 @@
 }
 #desktop .mos-note-tile .note-item-checks {
   grid-area: meta;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
 }
@@ -734,7 +735,7 @@
 #desktop .mos-seg {
   display: inline-flex;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--tile-surface);
   flex: none;
@@ -760,7 +761,7 @@
   color: var(--tile-ink);
 }
 #desktop .mos-find-bar .note-find-input {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   border: 1px solid var(--tile-line);
   color: var(--tile-ink);
@@ -789,7 +790,7 @@
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   border-left: 3px solid var(--tone);
   color: var(--tile-muted);
@@ -812,11 +813,11 @@
   font-size: 14.5px;
 }
 #desktop .mos-note-sheet :is(.note-title, .note-body)::placeholder { color: var(--tile-muted); }
-#desktop .mos-notes .note-check-track { border-radius: 3px; background: var(--tile-panel); }
+#desktop .mos-notes .note-check-track { border-radius: 0; background: var(--tile-panel); }
 #desktop .mos-notes .note-check-fill { background: var(--tile-action); }
 #desktop .mos-notes .note-panes.view-split .note-md-preview { border-left: 1px solid var(--tile-line); }
 #desktop .mos-notes .note-outline { border-left: 1px solid var(--tile-line); }
-#desktop .mos-notes .note-outline-item { border-radius: 4px; }
+#desktop .mos-notes .note-outline-item { border-radius: 0; }
 #desktop .mos-notes .note-outline-item:hover { background: var(--tile-panel); opacity: 1; }
 #desktop .mos-notes .note-md-preview .note-md-check[aria-pressed="true"] .note-md-box {
   background: var(--tile-action);
@@ -826,7 +827,7 @@
 #desktop .mos-notes .note-md-preview .note-md-tag {
   background: color-mix(in srgb, var(--tile-action) 16%, transparent);
   color: var(--tile-ink);
-  border-radius: 4px;
+  border-radius: 0;
 }
 #desktop .mos-notes .note-md-preview blockquote {
   border-left-color: var(--tone);
@@ -877,7 +878,8 @@
     inset: 0 auto 0 0;
     z-index: 20;
     width: min(304px, 90%);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    border-right: 2px solid var(--mos-line-strong);
+    box-shadow: none;
   }
 #desktop .mos-notes-close { display: inline-grid; }
 #desktop .mos-note-sheet { padding: 14px 14px 10px; }

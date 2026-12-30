@@ -81,10 +81,10 @@
 #desktop :is(.kd, .kos-drop-capsule)::before { content: none !important; }
 /* ---------- Кнопки ---------- */
 #desktop .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--as-control-h); padding: 0 16px; }
-#desktop :is(.primary-button, .new-button):active:not(:disabled) { transform: scale(.97); }
+#desktop :is(.primary-button, .new-button):active:not(:disabled) { transform: none; }
 #desktop .primary-button .icon { width: 16px; height: 16px; }
 #desktop .soft-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--as-control-h); padding: 0 14px; }
-#desktop .soft-button:active:not(:disabled) { transform: scale(.98); }
+#desktop .soft-button:active:not(:disabled) { transform: none; }
 #desktop .soft-button .icon { width: 16px; height: 16px; }
 #desktop .icon-button { display: inline-grid; place-items: center; width: var(--as-control-h); height: var(--as-control-h); }
 #desktop .icon-button:active:not(:disabled), #desktop .icon-button[aria-pressed="true"], #desktop .icon-button.active, #desktop .icon-button.selected, #desktop .icon-button.is-selected {
@@ -106,8 +106,8 @@
 #desktop input[type="range"]::-moz-range-progress { height: 5px; }
 #desktop input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; }
 #desktop input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; }
-#desktop input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.1); }
-#desktop input[type="range"]:active::-webkit-slider-thumb { transform: scale(.95); }
+#desktop input[type="range"]:hover::-webkit-slider-thumb { transform: none; }
+#desktop input[type="range"]:active::-webkit-slider-thumb { transform: none; }
 #desktop :is(.custom-range, .settings-range) output { padding: 1px 8px; }
 /* Выпадающий список */
 #desktop .k-select { min-height: var(--as-control-h); }
@@ -139,7 +139,7 @@
 #desktop[data-window-buttons="orbs"] .window-controls button::after { content: ''; position: absolute; inset: -6px; }
 #desktop[data-window-buttons="orbs"] .window-controls i { display: grid; place-items: center; }
 #desktop[data-window-buttons="orbs"] .window-controls .icon { width: 9px; height: 9px; }
-#desktop[data-window-buttons="orbs"] .window-controls button:hover { transform: scale(1.15); }
+#desktop[data-window-buttons="orbs"] .window-controls button:hover { transform: none; }
 /* Строгие */
 #desktop[data-window-buttons="minimal"] .window-controls button { width: 32px; height: 30px; }
 #desktop[data-touch="true"] .window-titlebar { height: 48px; min-height: 48px; }

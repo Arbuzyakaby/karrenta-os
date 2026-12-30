@@ -86,7 +86,7 @@
 #desktop #dock.kd .kd-launcher:hover,
 #desktop #dock.kd .kd-launcher:focus-visible {
   background: var(--mos-red);
-  color: #FAFAFA;
+  color: #0A0A0A;
 }
 #desktop #dock.kd .kd-launcher-icon {
   width: 24px;
@@ -241,7 +241,7 @@
   display: grid;
   place-items: center;
   background: var(--mos-red);
-  color: #FAFAFA;
+  color: #0A0A0A;
   border-radius: 0;
   font: 700 9px/1 var(--mono-font);
 }
@@ -474,7 +474,7 @@
 #desktop .kos-drop-mark:hover {
   background: var(--mos-red);
   border-color: var(--mos-red);
-  color: #FAFAFA;
+  color: #0A0A0A;
 }
 
 #desktop .kos-drop-tile {
@@ -511,7 +511,7 @@
   display: grid;
   place-items: center;
   background: var(--mos-red);
-  color: #FAFAFA;
+  color: #0A0A0A;
   border-radius: 0;
   font: 700 9px/1 var(--mono-font);
 }
@@ -552,5 +552,5 @@
 }
 #desktop .kos-drop-ask button:hover {
   background: var(--mos-red);
-  color: #FAFAFA;
+  color: #0A0A0A;
 }

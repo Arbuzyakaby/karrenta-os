@@ -149,7 +149,7 @@
   white-space: nowrap;
   transition: transform .08s ease, filter .12s ease, background-color .12s ease;
 }
-#desktop .mos-games-btn:active:not(:disabled) { transform: scale(.97); }
+#desktop .mos-games-btn:active:not(:disabled) { transform: none; }
 #desktop .mos-games-btn:disabled { opacity: .42; cursor: default; }
 #desktop .mos-games-btn.is-compact { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
 #desktop .mos-games-btn .icon { width: 15px; height: 15px; }
@@ -173,7 +173,7 @@
   line-height: 1;
   transition: transform .08s ease, filter .12s ease;
 }
-#desktop .mos-games-dpad-btn:active { transform: scale(.93); }
+#desktop .mos-games-dpad-btn:active { transform: none; }
 #desktop .mos-games-dpad-btn .icon { width: 18px; height: 18px; stroke-width: 2.2; }
 #desktop .mos-games-dpad-btn.d-up { grid-column: 2; grid-row: 1; }
 #desktop .mos-games-dpad-btn.d-left { grid-column: 1; grid-row: 2; }
@@ -303,32 +303,35 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 0;
-  border-radius: 5px;
+  border: 1px solid var(--mos-line-med);
+  border-radius: 0;
   font-size: 14px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  background: #d7dee8;
-  color: #1e293b;
-  box-shadow: inset 0 -2px 0 rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  transition: transform .06s ease, filter .1s ease;
+  background: var(--mos-raised);
+  color: var(--mos-ink);
+  box-shadow: none;
+  transition: background-color .06s ease, border-color .1s ease;
 }
 #desktop.dark .gm-mine-cell {
-  background: #334155;
-  color: #f1f5f9;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: var(--mos-raised);
+  color: var(--mos-ink);
+  border-color: var(--mos-line-med);
+  box-shadow: none;
 }
-#desktop .gm-mine-cell:hover:not(.is-revealed) { filter: brightness(1.06); }
-#desktop .gm-mine-cell:active:not(.is-revealed) { transform: scale(.94); }
+#desktop .gm-mine-cell:hover:not(.is-revealed) { border-color: var(--mos-line-strong); }
+#desktop .gm-mine-cell:active:not(.is-revealed) { transform: none; }
 #desktop .gm-mine-cell svg { width: 62%; height: 62%; }
 #desktop .gm-mine-cell.is-revealed {
-  background: #f1f5f9;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+  background: var(--mos-surface);
+  border-color: var(--mos-line);
+  box-shadow: none;
 }
 #desktop.dark .gm-mine-cell.is-revealed {
-  background: #172033;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: var(--mos-bg);
+  border-color: var(--mos-line);
+  box-shadow: none;
 }
 #desktop .gm-mine-cell.is-flagged { color: #dc2626; }
 #desktop.dark .gm-mine-cell.is-flagged { color: #fb7185; }
@@ -375,7 +378,7 @@
 #desktop .gm-2048-cell {
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 0;
   font-size: clamp(20px, 4.8cqi, 32px);
   font-weight: 800;
   line-height: 1;
@@ -450,7 +453,7 @@
   height: 34px;
   padding: 0 12px 0 8px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
   font-size: 13px;
@@ -464,7 +467,7 @@
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-surface);
   border-left: 4px solid var(--tile-action);
   font-size: 12px;
@@ -488,7 +491,7 @@
   gap: 10px;
   padding: 18px 20px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--game-color, #0072c6);
   color: #ffffff;
   text-align: left;
@@ -501,13 +504,13 @@
   inset: auto -36px -44px auto;
   width: 140px;
   height: 140px;
-  border-radius: 6px;
+  border-radius: 0;
   transform: rotate(22deg);
   background: rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
 #desktop .mos-games-tile:hover { filter: brightness(1.06); }
-#desktop .mos-games-tile:active { transform: scale(.985); }
+#desktop .mos-games-tile:active { transform: none; }
 #desktop .mos-games-tile-art {
   width: 62px;
   height: 62px;
@@ -548,51 +551,53 @@
   opacity: .9;
 }
 #desktop .mos-games-canvas-frame, #desktop .mos-games-2048-frame {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
+  border: 2px solid var(--mos-line-strong);
   border-top: 4px solid var(--game-color);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+  box-shadow: none;
 }
 #desktop .mos-games-stat, #desktop .mos-games-next-box {
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-surface);
   border-left: 4px solid var(--game-color);
 }
-#desktop .mos-games-btn { border-radius: 3px; }
+#desktop .mos-games-btn { border-radius: 0; }
 #desktop .mos-games-btn.is-primary { background: var(--game-color); color: #ffffff; }
 #desktop .mos-games-btn.is-accent { background: var(--tile-action); color: var(--tile-on-action); }
 #desktop .mos-games-btn.is-tonal { background: var(--tile-panel); color: var(--tile-ink); }
-#desktop .mos-games-btn.is-ghost { background: transparent; color: var(--tile-ink); box-shadow: inset 0 0 0 1px var(--tile-line); }
-#desktop .mos-games-btn:hover:not(:disabled) { filter: brightness(1.06); }
+#desktop .mos-games-btn.is-ghost { background: transparent; color: var(--tile-ink); border: 2px solid var(--mos-line-med); box-shadow: none; }
+#desktop .mos-games-btn:hover:not(:disabled) { border-color: var(--mos-line-strong); }
 #desktop .mos-games-dpad-btn {
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-ink);
-  box-shadow: inset 0 -2px 0 var(--tile-line);
+  border: 2px solid var(--mos-line-med);
+  box-shadow: none;
 }
 #desktop .mos-games-dpad-btn:hover { background: var(--tile-select); }
 #desktop .mos-games-dpad-btn.d-rot { background: var(--game-color); color: #ffffff; box-shadow: none; }
 #desktop .mos-games-overlay { background: rgba(10, 15, 28, 0.62); }
 #desktop .mos-games-overlay-card {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-ink);
   border-top: 4px solid var(--game-color);
 }
 #desktop .mos-games-chip {
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
 }
 #desktop .mos-games-chip.selected { background: var(--game-color); color: #ffffff; }
 #desktop .mos-games-metric {
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-surface);
   border-left: 3px solid var(--game-color);
 }
-#desktop .mos-games .gm-mine-grid { background: var(--tile-surface); border-radius: 4px; border-top: 4px solid var(--game-color); }
-#desktop .mos-games .gm-mine-cell { border-radius: 2px; }
-#desktop .mos-games .gm-2048-cell { border-radius: 3px; }
+#desktop .mos-games .gm-mine-grid { background: var(--tile-surface); border-radius: 0; border-top: 4px solid var(--game-color); }
+#desktop .mos-games .gm-mine-cell { border-radius: 0; }
+#desktop .mos-games .gm-2048-cell { border-radius: 0; }
 #desktop .mos-games button:focus-visible { outline: 2px solid var(--tile-focus); outline-offset: -2px; }
 @container app-window (max-width: 640px){
 #desktop .mos-games-stage:not(.is-mines) {

@@ -354,7 +354,11 @@ export function minimizeWindow(id, { batch = false } = {}) {
   if (win.effect) win.effect.finished.then(() => { if (win.minimized) win.el.classList.add('minimized'); win.el.classList.remove('minimizing'); }, () => {});
   else { win.el.classList.add('minimized'); win.el.classList.remove('minimizing'); }
   if (batch) return;
-  if (focused === id || !focused) { focused = topWindow(); if (focused) focusWindow(focused); }
+  if (focused === id || !focused) {
+    focused = topWindow();
+    if (focused) focusWindow(focused);
+    else win.el.classList.remove('active');
+  }
   renderDock();
   updateDockCover();
 }

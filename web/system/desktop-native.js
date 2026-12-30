@@ -1,4 +1,4 @@
-// KarrentaOS 7.5 — Эксклюзивный мост и интерфейс десктопного приложения Windows (Rust + WebView2).
+// KarrentaOS 7.6 «Град Греха» — Эксклюзивный мост и интерфейс десктопного приложения Windows.
 // Полностью неактивен в веб-версии и на Vercel; включается только внутри KarrentaOS.exe.
 import { esc, icon } from '../ui/icons.js';
 import { openDesktopOobe } from './desktop-oobe.js';
@@ -124,12 +124,12 @@ export async function desktopWindowAction(action) {
     method: 'POST',
     body: JSON.stringify({ action }),
   });
-  if (action === 'fullscreen-toggle') {
+  if (res.ok && action === 'fullscreen-toggle') {
     desktopState.config.fullscreen = !desktopState.config.fullscreen;
     renderDesktopTrayWidgets();
     currentApi?.refresh?.('settings');
   }
-  if (action === 'topmost-toggle') {
+  if (res.ok && action === 'topmost-toggle') {
     desktopState.config.alwaysOnTop = !desktopState.config.alwaysOnTop;
     renderDesktopTrayWidgets();
     currentApi?.refresh?.('settings');
@@ -195,7 +195,7 @@ export async function checkDesktopUpdates({ silent = false } = {}) {
     } else if (desktopState.update.info?.available) {
       currentApi?.toast?.(`Доступно обновление KarrentaOS ${desktopState.update.info.latestVersion} — откройте Настройки → Десктоп Windows`);
     } else if (!silent) {
-      currentApi?.toast?.(`Установлена актуальная версия KarrentaOS ${desktopState.version || '7.4.1'}`);
+      currentApi?.toast?.(`Установлена актуальная версия KarrentaOS ${desktopState.version || '7.6.0'}`);
     }
     currentApi?.refresh?.('settings');
     return res;
@@ -304,7 +304,7 @@ function ensureSignatureBadge() {
   const pill = document.createElement('b');
   pill.className = 'kd-desktop-pill';
   pill.textContent = 'DESKTOP';
-  pill.title = 'KarrentaOS 7.2 Windows Desktop (Rust + WebView2)';
+  pill.title = 'KarrentaOS 7.6 «Град Греха» — Windows Desktop';
   sig.append(pill);
 }
 
@@ -430,8 +430,12 @@ export function renderClipboardShelf() {
   `;
 }
 
-function connectEvents() {
+async function connectEvents() {
   if (sse || typeof EventSource !== 'function') return;
+  try {
+    await ((typeof window !== 'undefined' && window.__KARRENTA_SESSION_READY__) || Promise.resolve());
+  } catch { /* proceed even if session promise rejected */ }
+  if (sse) return;
   sse = new EventSource('/desktop/events');
   sse.addEventListener('desktop', ev => {
     try {
@@ -611,13 +615,14 @@ export async function refreshDesktopProgress() {
   return meta;
 }
 
-export async function saveDesktopProgress({ label = 'Автосохранение', createSnapshot = false, silent = false } = {}) {
+export async function saveDesktopProgress({ label = 'Автосохранение', createSnapshot = false, silent = false, keepalive = false } = {}) {
   if (!isDesktopApp() || !currentApi?.state || desktopState.progress.saving) return null;
   desktopState.progress.saving = true;
   try {
     const payload = JSON.parse(JSON.stringify(currentApi.state));
     const res = await apiJson('/desktop/progress', {
       method: 'POST',
+      keepalive: Boolean(keepalive),
       body: JSON.stringify({ payload, label, createSnapshot }),
     });
     if (res.ok && res.data) {
@@ -718,7 +723,7 @@ export async function initDesktopNative(osApi, opts = {}) {
       refreshSecurityStatus(),
     ]);
     renderDesktopTrayWidgets();
-    connectEvents();
+    void connectEvents();
 
     // Load OOBE state & saved disk progress (auto-restore if IndexedDB was empty or port changed).
     const [oobeRes, progRes] = await Promise.all([
@@ -731,7 +736,7 @@ export async function initDesktopNative(osApi, opts = {}) {
     if (progRes?.ok && progRes.data?.exists && progRes.data?.verified && progRes.data?.payload) {
       const localRev = Number(osApi?.state?.revision || 0);
       const diskRev = Number(progRes.data.revision || 0);
-      if (localRev <= 1 && diskRev > localRev) {
+      if (diskRev > localRev || (localRev === 0 && diskRev >= 1)) {
         Object.assign(osApi.state, progRes.data.payload);
         osApi.persist?.();
         osApi.applySettings?.();
@@ -759,7 +764,7 @@ export async function initDesktopNative(osApi, opts = {}) {
     }
     window.addEventListener('pagehide', () => {
       if (desktopState.oobe.autoSaveProgress && currentApi?.state) {
-        void saveDesktopProgress({ label: 'Сохранение при выходе', createSnapshot: false, silent: true });
+        void saveDesktopProgress({ label: 'Сохранение при выходе', createSnapshot: false, silent: true, keepalive: true });
       }
     });
 

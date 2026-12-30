@@ -322,14 +322,14 @@ function storagePage() {
   const bar = Object.entries(kinds)
     .map(([key, k]) => `<i class="seg-${key}" style="width:${Math.max(k[3] ? 0.6 : 0, (k[3] / quota) * 100).toFixed(2)}%"></i>`)
     .join('') + `<i class="seg-trash" style="width:${((trashBytes / quota) * 100).toFixed(2)}%"></i>`;
-  return `${intro('Память', 'KNFS хранит файлы, заметки и настройки в этом браузере.')}
+  return `${intro('Память', isDesktopApp() ? 'KNFS хранит файлы, заметки и настройки локально на диске.' : 'KNFS хранит файлы, заметки и настройки в этом браузере.')}
   <div class="as-storage"><div class="as-storage-head"><b>${formatBytes(total)}</b><span>из ~5 МБ локального хранилища</span></div><div class="as-storage-bar">${bar}</div></div>
   ${group('Что занимает место', Object.entries(kinds).map(([key, [label, ico, count, bytes]]) => `<div class="as-row"><span class="as-row-icon seg-${key}">${icon(ico)}</span><span class="as-row-text"><b>${label}</b><small>${count} шт.</small></span><span class="as-row-control"><span class="as-pill">${formatBytes(bytes)}</span></span></div>`).join('') + `<div class="as-row"><span class="as-row-icon seg-trash">${icon('trash')}</span><span class="as-row-text"><b>Корзина</b><small>${trash.length} шт.</small></span><span class="as-row-control"><button type="button" class="soft-button" data-action="storage-empty-trash" ${trash.length ? '' : 'disabled'}>Очистить</button></span></div>`)}
   ${group('Управление', `<button type="button" class="as-row as-link" data-open="files">${navIcon('explorer', 'sun')}<span class="as-row-text"><b>Открыть Проводник</b><small>Этот компьютер и диски</small></span>${icon('chevron')}</button><button type="button" class="as-row as-link" data-action="settings-export">${navIcon('download', 'azure')}<span class="as-row-text"><b>Скачать резервную копию</b><small>Файлы, заметки, задачи и настройки в одном JSON</small></span>${icon('chevron')}</button>`)}`;
 }
 
 function systemPage(s) {
-  return `${intro('Сеть и устройства', 'Подключения KarrentaOS внутри браузера и мост с Windows.')}
+  return `${intro('Сеть и устройства', isDesktopApp() ? 'Подключения KarrentaOS и нативная интеграция с Windows.' : 'Подключения KarrentaOS внутри браузера и мост с Windows.')}
   ${group('Подключения', row('wifi', s, { hint: s.wifi ? 'Подключено к Karrenta Network' : 'Выключено' }) + row('bluetooth', s, { hint: s.bluetooth ? 'Видимо для устройств рядом' : 'Выключено' }))}
   ${group('Windows', `<button type="button" class="as-row as-link" data-open="windows"><span class="as-row-app">${appIcon('windows')}</span><span class="as-row-text"><b>Мост Windows</b><small>Файлы, текст и флешки между KarrentaOS и компьютером</small></span>${icon('chevron')}</button>`)}
   ${group('Устройство', `<div class="as-row"><span class="as-row-icon">${icon('pc')}</span><span class="as-row-text"><b>Экран</b><small>${typeof innerWidth === 'number' ? innerWidth + ' × ' + innerHeight : '—'} · ${typeof devicePixelRatio === 'number' ? devicePixelRatio : 1}×</small></span></div><div class="as-row"><span class="as-row-icon">${icon('globe')}</span><span class="as-row-text"><b>Браузер</b><small>${esc(typeof navigator === 'object' ? navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)?.[0] || 'Веб-браузер' : 'Веб-браузер')}</small></span></div>`)}`;
@@ -415,7 +415,7 @@ function desktopAppPage() {
                 : `Автоматическая проверка из GitHub (${up.repo || 'Arbuzyakaby/karrenta-os'})`;
   return `
     <section class="kd-settings-hero">
-      <span class="kd-settings-hero-kicker">KARRENTAOS ${esc(release.label)} · WINDOWS DESKTOP (RUST + WEBVIEW2)</span>
+      <span class="kd-settings-hero-kicker">KARRENTAOS ${esc(release.label)} · WINDOWS DESKTOP</span>
       <h2>Десктопное приложение Windows</h2>
       <p>Питание: ${esc(power)} · В Живой Полке буфера: ${desktopState.clipboard.length} записей</p>
       <div class="kd-settings-actions">
@@ -427,7 +427,7 @@ function desktopAppPage() {
         <button type="button" class="soft-button danger" data-action="desktop-quit">${icon('power')}<span>Выйти из KarrentaOS</span></button>
       </div>
     </section>
-    ${group('Центр безопасности 7.5 (Максимальный уровень)', `
+    ${group('Центр безопасности 7.6 (Максимальный уровень)', `
       <div class="as-row">
         <div class="as-row-copy">
           <b>Защита системы: ${desktopState.security?.score ?? 100}/100 · ${desktopState.security?.level === 'maximum' ? 'МАКСИМАЛЬНАЯ' : 'СТАНДАРТНАЯ'}</b>
@@ -606,7 +606,9 @@ export async function settingsClick(id, e, root, action, key) {
     } else {
       rustSettingsState.pingResult = {
         ok: false,
-        text: 'Офлайн · Rust-сервер недоступен, используется локальный реестр браузера',
+        text: isDesktopApp()
+          ? 'Офлайн · Rust-сервер недоступен, используется локальное хранилище'
+          : 'Офлайн · Rust-сервер недоступен, используется локальный реестр браузера',
       };
       api.toast('Rust-сервер недоступен (офлайн-режим)');
     }

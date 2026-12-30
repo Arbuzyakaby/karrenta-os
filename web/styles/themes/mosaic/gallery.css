@@ -7,11 +7,11 @@
 #desktop .mos-gallery.is-empty { align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
 #desktop .mos-gallery-empty {
   display: flex; flex-direction: column; align-items: center; gap: 10px;
-  max-width: 380px; padding: 28px 24px; border-radius: 4px;
+  max-width: 380px; padding: 28px 24px; border-radius: 0;
   background: var(--tile-surface); border-top: 5px solid #7345bc; text-align: center;
 }
 #desktop .mos-gallery-empty-mark {
-  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 4px;
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 0;
   background: #7345bc; color: #ffffff; margin-bottom: 4px;
 }
 #desktop .mos-gallery-empty-mark .icon { width: 28px; height: 28px; }
@@ -20,7 +20,7 @@
 #desktop .mos-gallery-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 #desktop .mos-gallery-cta {
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
-  border: 0; border-radius: 4px; background: var(--tile-panel); color: var(--tile-ink);
+  border: 0; border-radius: 0; background: var(--tile-panel); color: var(--tile-ink);
   font: 600 13px/1 var(--user-font); cursor: pointer;
 }
 #desktop .mos-gallery-cta.primary { background: var(--tile-action); color: var(--tile-on-action); }
@@ -41,7 +41,7 @@
 #desktop .mos-gallery-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--tile-muted); }
 #desktop .mos-gallery-mode-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
-  border: 0; border-radius: 4px; background: var(--tile-panel); color: var(--tile-ink);
+  border: 0; border-radius: 0; background: var(--tile-panel); color: var(--tile-ink);
   box-shadow: inset 0 -3px var(--tile-action);
   font: 600 12.5px/1 var(--user-font); cursor: pointer; white-space: nowrap;
 }
@@ -54,7 +54,7 @@
 }
 #desktop .mos-gallery-tile {
   position: relative; display: block; min-width: 0; min-height: 120px; padding: 0;
-  border: 0; border-radius: 2px; background: var(--tile-panel); color: #fff;
+  border: 0; border-radius: 0; background: var(--tile-panel); color: #fff;
   overflow: hidden; cursor: pointer; text-align: left;
 }
 #desktop .mos-gallery-media { display: block; width: 100%; height: 100%; }
@@ -71,7 +71,7 @@
 }
 #desktop .mos-gallery-fav {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
-  width: 24px; height: 24px; border-radius: 2px;
+  width: 24px; height: 24px; border-radius: 0;
   background: #b43459; color: #ffffff;
 }
 #desktop .mos-gallery-fav .icon { width: 13px; height: 13px; fill: currentColor; }
@@ -87,13 +87,13 @@
 #desktop .mos-gallery-dock-actions { display: flex; align-items: center; gap: 4px; flex: none; }
 #desktop .mos-gallery-open-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
-  border: 0; border-radius: 4px; background: var(--tile-action); color: var(--tile-on-action);
+  border: 0; border-radius: 0; background: var(--tile-action); color: var(--tile-on-action);
   font: 600 12.5px/1 var(--user-font); cursor: pointer;
 }
 #desktop .mos-gallery-open-btn .icon { width: 15px; height: 15px; }
 #desktop .mos-gallery-btn {
   display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-  border: 0; border-radius: 4px; background: var(--tile-surface); color: var(--tile-ink);
+  border: 0; border-radius: 0; background: var(--tile-surface); color: var(--tile-ink);
   cursor: pointer; flex: none;
 }
 #desktop .mos-gallery-btn:hover { background: var(--tile-select); }
@@ -128,11 +128,11 @@
   transform: scale(var(--zoom, 1)) rotate(var(--rot, 0deg));
   transition: transform .18s ease;
 }
-#desktop .mos-gallery-photo img { max-width: 100cqw; max-height: 100cqh; object-fit: contain; border-radius: 2px; }
-#desktop .mos-gallery-photo .artwork { width: min(640px, 100cqw); max-height: 100cqh; aspect-ratio: 4 / 3; border-radius: 2px; }
+#desktop .mos-gallery-photo img { max-width: 100cqw; max-height: 100cqh; object-fit: contain; border-radius: 0; }
+#desktop .mos-gallery-photo .artwork { width: min(640px, 100cqw); max-height: 100cqh; aspect-ratio: 4 / 3; border-radius: 0; }
 #desktop .mos-gallery-arrow {
   position: absolute; top: 50%; z-index: 2; display: grid; place-items: center;
-  width: 38px; height: 64px; padding: 0; border: 0; border-radius: 4px;
+  width: 38px; height: 64px; padding: 0; border: 0; border-radius: 0;
   background: rgba(17, 39, 76, .72); color: #fff; transform: translateY(-50%);
   cursor: pointer; opacity: .75;
 }
@@ -157,7 +157,7 @@
   overflow-x: auto; box-sizing: border-box;
 }
 #desktop .mos-gallery-strip button {
-  flex: none; width: 56px; height: 40px; padding: 0; border: 0; border-radius: 2px;
+  flex: none; width: 56px; height: 40px; padding: 0; border: 0; border-radius: 0;
   overflow: hidden; opacity: .62; cursor: pointer; background: var(--tile-panel);
 }
 #desktop .mos-gallery-strip button.selected { opacity: 1; outline: 3px solid var(--tile-action); outline-offset: -3px; }

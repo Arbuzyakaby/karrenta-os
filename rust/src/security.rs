@@ -1,4 +1,4 @@
-//! KarrentaOS 7.5 — Максимальный слой безопасности системы.
+//! KarrentaOS 7.6 — Максимальный слой безопасности системы.
 //!
 //! Обеспечивает:
 //! 1. Защиту от DNS-rebinding (строгая проверка заголовка Host).
@@ -48,7 +48,7 @@ const CSP_POLICY: &str = "default-src 'self'; \
     object-src 'none'; \
     base-uri 'none'; \
     form-action 'self'; \
-    frame-ancestors 'none'";
+    frame-ancestors 'self'";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,7 +93,7 @@ impl SecurityState {
                 code: "SECURITY_INIT".to_string(),
                 path: "/".to_string(),
                 detail: if enforce_token {
-                    "Активирован максимальный режим безопасности KarrentaOS 7.5 (256-bit токен, CSP, Anti-CSRF, Anti-DNS-Rebinding)".to_string()
+                    "Активирован максимальный режим безопасности KarrentaOS 7.6 (256-bit токен, CSP, Anti-CSRF, Anti-DNS-Rebinding)".to_string()
                 } else {
                     "Активирован базовый режим безопасности локального сервера".to_string()
                 },
@@ -246,7 +246,7 @@ pub fn apply_security_headers(headers: &mut HeaderMap, is_html: bool) {
         .or_insert_with(|| HeaderValue::from_static("nosniff"));
     headers
         .entry(header::X_FRAME_OPTIONS)
-        .or_insert_with(|| HeaderValue::from_static("DENY"));
+        .or_insert_with(|| HeaderValue::from_static("SAMEORIGIN"));
     headers
         .entry(header::REFERRER_POLICY)
         .or_insert_with(|| HeaderValue::from_static("no-referrer"));

@@ -368,7 +368,7 @@ export function completeInput(value, fs, session = {}, appNames = []) {
   return { completed: prefix + completedTok, suggestions: candidates };
 }
 
-export function formatNeofetch({ label = '7.0.0', codename = 'Монолит', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Web', cpuCores = 0, ramText = '—' } = {}) {
+export function formatNeofetch({ label = '7.6.0', codename = 'Град Греха', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Web', cpuCores = 0, ramText = '—' } = {}) {
   const designName = 'Мозаика 7.0';
   const rows = [
     ['OS', `KarrentaOS ${label} (${codename})`],

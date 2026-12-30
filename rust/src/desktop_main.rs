@@ -28,6 +28,8 @@ use tray_icon::{
     Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent,
 };
 use wry::WebViewBuilder;
+#[cfg(windows)]
+use wry::WebViewBuilderExtWindows;
 
 #[derive(Debug)]
 enum UserEvent {
@@ -119,7 +121,7 @@ fn main() {
     let root = find_project_root();
     load_dotenv(&root.join(".env"));
     let version = read_version(&root);
-    let window_title = format!("KarrentaOS {version} — Мозаика");
+    let window_title = format!("KarrentaOS {version} — Град Греха");
 
     if !win32_native::acquire_single_instance(&window_title) {
         return;
@@ -272,25 +274,116 @@ fn main() {
     return __origFetch(input, init);
   }};
   Object.defineProperty(window, '__KARRENTA_DESKTOP__', {{
-    value: Object.freeze({{ native: true, version: {ver}, platform: 'windows', port: {port}, security: 'maximum' }}),
+    value: Object.freeze({{
+      native: true,
+      embedded: true,
+      version: {ver},
+      codename: 'Sin City',
+      codenameRu: 'Град Греха',
+      platform: 'windows',
+      port: {port},
+      security: 'maximum'
+    }}),
     writable: false,
     configurable: false
   }});
   // Bind HttpOnly SameSite=Strict session cookie for EventSource & <img> previews.
-  __origFetch('/system/security/session', {{
+  window.__KARRENTA_SESSION_READY__ = __origFetch('/system/security/session', {{
     method: 'POST',
     headers: {{ 'X-Karrenta-Token': __tok }}
   }}).catch(function() {{}});
+
+  // Native EXE mode: eliminate browser/web UI artifacts immediately.
+  try {{
+    if (document.documentElement) {{
+      document.documentElement.classList.add('kos-exe-mode');
+    }}
+  }} catch (_) {{}}
+
+  function __purgeWebBanner() {{
+    try {{
+      if (document.documentElement) {{
+        document.documentElement.classList.add('kos-exe-mode');
+      }}
+      const banner = document.getElementById('web-sunset-banner');
+      if (banner) banner.remove();
+    }} catch (_) {{}}
+  }}
+  if (document.readyState === 'loading') {{
+    document.addEventListener('DOMContentLoaded', __purgeWebBanner, {{ once: true }});
+  }} else {{
+    __purgeWebBanner();
+  }}
+  try {{
+    const __obs = new MutationObserver(function() {{
+      const banner = document.getElementById('web-sunset-banner');
+      if (banner) banner.remove();
+    }});
+    __obs.observe(document.documentElement || document, {{ childList: true, subtree: true }});
+  }} catch (_) {{}}
+
+  // Block browser-only keyboard shortcuts (reload, print, view-source, save, find, history nav, zoom).
+  window.addEventListener('keydown', function(e) {{
+    const key = e.key || '';
+    const low = key.toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    const alt = e.altKey;
+    if (ctrl && low === 's') {{
+      e.preventDefault();
+      return;
+    }}
+    if (
+      key === 'F5' ||
+      key === 'F3' ||
+      key === 'F7' ||
+      (ctrl && (low === 'r' || low === 'p' || low === 'u')) ||
+      (ctrl && (key === '+' || key === '=' || key === '-' || key === '_' || key === '0')) ||
+      (alt && (key === 'ArrowLeft' || key === 'ArrowRight'))
+    ) {{
+      e.preventDefault();
+      e.stopPropagation();
+    }}
+  }}, true);
+
+  // Block Ctrl+Wheel browser zoom.
+  window.addEventListener('wheel', function(e) {{
+    if (e.ctrlKey || e.metaKey) {{
+      e.preventDefault();
+    }}
+  }}, {{ passive: false }});
+
+  // Suppress native browser context menu outside editable fields (while letting KOS handlers run).
+  document.addEventListener('contextmenu', function(e) {{
+    if (e.defaultPrevented) return;
+    const t = e.target;
+    const editable = t && (
+      t.tagName === 'INPUT' ||
+      t.tagName === 'TEXTAREA' ||
+      t.isContentEditable ||
+      (typeof t.closest === 'function' && t.closest('input, textarea, [contenteditable="true"], [contenteditable=""]'))
+    );
+    if (!editable) {{
+      e.preventDefault();
+    }}
+  }});
+
+  // Prevent accidental browser file drag-and-drop navigation unless handled by KOS.
+  window.addEventListener('dragover', function(e) {{
+    if (!e.defaultPrevented) e.preventDefault();
+  }});
+  window.addEventListener('drop', function(e) {{
+    if (!e.defaultPrevented) e.preventDefault();
+  }});
 }})();"#,
         tok = serde_json::to_string(&session_token).unwrap_or_else(|_| "\"\"".to_string()),
-        ver = serde_json::to_string(&version).unwrap_or_else(|_| "\"7.5.0\"".to_string()),
+        ver = serde_json::to_string(&version).unwrap_or_else(|_| "\"7.6.0\"".to_string()),
         port = bound_port
     );
 
     let allowed_prefix = format!("http://127.0.0.1:{bound_port}/");
     let allowed_exact = format!("http://127.0.0.1:{bound_port}");
     let mut web_ctx = wry::WebContext::new(Some(webview_data_dir(&root)));
-    let _webview = WebViewBuilder::new_with_web_context(&mut web_ctx)
+    let builder = WebViewBuilder::new_with_web_context(&mut web_ctx)
         .with_url(&url)
         .with_initialization_script(&init_script)
         .with_devtools(cfg!(debug_assertions))
@@ -298,7 +391,10 @@ fn main() {
             nav_url == allowed_exact
                 || nav_url.starts_with(&allowed_prefix)
                 || nav_url == "about:blank"
-        })
+        });
+    #[cfg(windows)]
+    let builder = builder.with_browser_accelerator_keys(false);
+    let _webview = builder
         .build(&window)
         .expect("Failed to initialize WebView2");
 
@@ -335,7 +431,7 @@ fn main() {
     let _tray = tray_icon_img.and_then(|img| {
         TrayIconBuilder::new()
             .with_menu(Box::new(tray_menu))
-            .with_tooltip(format!("KarrentaOS {version} — Мозаика"))
+            .with_tooltip(format!("KarrentaOS {version} — Град Греха"))
             .with_icon(img)
             .build()
             .ok()

@@ -10,12 +10,12 @@
 #desktop .mos-music .as-eq i:nth-child(4) { animation-delay: -.15s; }
 @keyframes km-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 #desktop .mos-music {
-  --tone: #007369; --tone-2: #245cce; --tone-3: #ffdf98;
+  --tone: var(--mos-red); --tone-2: var(--mos-ink); --tone-3: #ffdf98;
   position: relative; display: flex; height: 100%; min-height: 0;
   background: var(--tile-surface); color: var(--tile-ink);
   font-family: var(--user-font); overflow: hidden; container-type: size;
 }
-#desktop .mos-music.tone-sage, #desktop .mos-music .tone-sage { --tone: #007369; --tone-2: #245cce; --tone-3: #ffdf98; }
+#desktop .mos-music.tone-sage, #desktop .mos-music .tone-sage { --tone: var(--mos-red); --tone-2: var(--mos-ink); --tone-3: #ffdf98; }
 #desktop .mos-music.tone-sand, #desktop .mos-music .tone-sand { --tone: #b74a10; --tone-2: #b43459; --tone-3: #ffdf98; }
 #desktop .mos-music.tone-dusk, #desktop .mos-music .tone-dusk { --tone: #7345bc; --tone-2: #186589; --tone-3: #b43459; }
 #desktop .mos-music-stage {
@@ -38,7 +38,7 @@
 #desktop.dark .mos-music-state { color: var(--tile-focus); }
 #desktop .mos-music-list-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
-  border: 0; border-radius: 4px; background: var(--tile-panel); color: var(--tile-ink);
+  border: 0; border-radius: 0; background: var(--tile-panel); color: var(--tile-ink);
   font: 600 12.5px/1 var(--user-font); cursor: pointer;
 }
 #desktop .mos-music-list-btn[aria-pressed="true"] {
@@ -51,7 +51,7 @@
 }
 #desktop .mos-music-cover {
   position: relative; flex: none; width: clamp(120px, calc(100cqh - 332px), 270px); max-width: 62cqw;
-  aspect-ratio: 1; border-radius: 4px; overflow: hidden;
+  aspect-ratio: 1; border-radius: 0; overflow: hidden;
   background: var(--tone); color: #ffffff;
 }
 #desktop .mos-music-geo { position: absolute; display: block; pointer-events: none; }
@@ -74,7 +74,7 @@
 }
 #desktop .mos-music-bpm {
   position: absolute; left: 10px; bottom: 10px; padding: 3px 6px;
-  background: #11274c; color: #ffffff; border-radius: 3px;
+  background: #11274c; color: #ffffff; border-radius: 0;
   font: 700 10px/1 var(--user-font); letter-spacing: .06em;
 }
 #desktop .mos-music-meta { text-align: center; min-width: 0; max-width: 100%; }
@@ -84,7 +84,7 @@
 }
 #desktop .mos-music-meta p { margin: 4px 0 8px; font: 500 13.5px/1.2 var(--user-font); color: var(--tile-muted); }
 #desktop .mos-music-chip {
-  display: inline-block; padding: 3px 9px; border-radius: 3px;
+  display: inline-block; padding: 3px 9px; border-radius: 0;
   background: var(--tile-panel); color: var(--tile-ink);
   font: 700 11px/1.2 var(--user-font); letter-spacing: .06em; text-transform: uppercase;
 }
@@ -110,7 +110,7 @@
 }
 #desktop .mos-music-controls { display: flex; align-items: center; gap: 6px; }
 #desktop .mos-music-aux, #desktop .mos-music-skip {
-  display: grid; place-items: center; border: 0; border-radius: 4px;
+  display: grid; place-items: center; border: 0; border-radius: 0;
   background: var(--tile-surface); color: var(--tile-ink); cursor: pointer;
 }
 #desktop .mos-music-aux { width: 42px; height: 42px; }
@@ -120,10 +120,10 @@
 #desktop .mos-music-aux.is-liked .icon { fill: currentColor; }
 #desktop .mos-music-play {
   display: grid; place-items: center; width: 72px; height: 54px;
-  border: 0; border-radius: 4px; background: var(--tone); color: #ffffff; cursor: pointer;
+  border: 0; border-radius: 0; background: var(--tone); color: #ffffff; cursor: pointer;
 }
 #desktop .mos-music-play:hover { filter: brightness(1.08); }
-#desktop .mos-music-play:active { transform: scale(.96); }
+#desktop .mos-music-play:active { transform: none; }
 #desktop .mos-music-play .icon { width: 26px; height: 26px; }
 #desktop .mos-music-skip .icon { width: 20px; height: 20px; }
 #desktop .mos-music-aux .icon { width: 18px; height: 18px; }
@@ -144,7 +144,7 @@
 #desktop .mos-music-list ol { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 #desktop .mos-music-track {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px;
-  border: 0; border-left: 4px solid transparent; border-radius: 4px;
+  border: 0; border-left: 4px solid transparent; border-radius: 0;
   background: var(--tile-low); color: var(--tile-ink);
   text-align: left; cursor: pointer; box-sizing: border-box;
 }
@@ -153,7 +153,7 @@
   background: var(--tile-select); border-left-color: var(--tone);
 }
 #desktop .mos-music-swatch {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 3px;
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 0;
   background: var(--tone); color: #ffffff;
 }
 #desktop .mos-music-swatch em { font: 300 15px/1 var(--user-font); font-style: normal; }

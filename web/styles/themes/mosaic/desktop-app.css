@@ -1,28 +1,42 @@
 /* KarrentaOS 7.5 — Уведомление о прекращении поддержки веб-версии на главном экране */
+.kos-exe-mode #web-sunset-banner,
+.kos-exe-mode .kos-web-sunset {
+  display: none !important;
+}
+.kos-exe-mode #desktop,
+.kos-exe-mode .window-titlebar,
+.kos-exe-mode #dock {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kos-exe-mode :is(input, textarea, [contenteditable], .note-body, .terminal-output, .mos-ag-bubble, .ide-editor, pre, code) {
+  user-select: text;
+  -webkit-user-select: text;
+}
 .kos-web-sunset {
   position: fixed;
   top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 5;
   width: min(560px, calc(100vw - 32px));
   display: grid;
   grid-template-columns: 6px 1fr auto;
   align-items: start;
-  background: #FAFAFA;
-  color: #0A0A0A;
-  border: 2px solid #0A0A0A;
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  border: 2px solid var(--mos-line-strong);
   box-sizing: border-box;
 }
 .kos-web-sunset[hidden] { display: none !important; }
 .desktop.dark .kos-web-sunset {
-  background: #0F0F12;
-  color: #FAFAFA;
-  border-color: #FAFAFA;
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  border-color: var(--mos-line-strong);
 }
 .kws-bar {
   align-self: stretch;
-  background: #EF4444;
+  background: var(--mos-red);
 }
 .kws-body {
   padding: 12px 14px;
@@ -31,11 +45,11 @@
   gap: 4px;
 }
 .kws-kicker {
-  font-family: var(--mono-font, 'Karrenta Mono', monospace);
+  font-family: var(--mono-font);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #EF4444;
+  color: var(--mos-red);
 }
 .kws-body strong {
   font: 800 15px/1.25 var(--as-display, var(--user-font));
@@ -44,22 +58,22 @@
 .kws-body p {
   margin: 0;
   font: 400 12.5px/1.45 var(--user-font);
-  color: var(--mos-ink-2, #52525B);
+  color: var(--mos-ink-2);
 }
-.desktop.dark .kws-body p { color: #A1A1AA; }
+.desktop.dark .kws-body p { color: var(--mos-ink-2); }
 .kws-close {
   width: 34px;
   height: 34px;
   border: 0;
-  border-left: 2px solid #0A0A0A;
-  border-bottom: 2px solid #0A0A0A;
+  border-left: 2px solid var(--mos-line-strong);
+  border-bottom: 2px solid var(--mos-line-strong);
   background: transparent;
   color: inherit;
   font: 700 18px/1 var(--user-font);
   cursor: pointer;
 }
-.desktop.dark .kws-close { border-color: #2E2E34; }
-.kws-close:hover { background: #EF4444; color: #FAFAFA; }
+.desktop.dark .kws-close { border-color: var(--mos-line-strong); }
+.kws-close:hover { background: var(--mos-red); color: #0A0A0A; }
 
 /* KarrentaOS 7.2 — Эксклюзивные стили десктопного приложения Windows (Мозаика 7.2) */
 
@@ -68,8 +82,8 @@
   align-items: center;
   padding: 2px 6px;
   margin-left: 8px;
-  background: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  color: #0A0A0A;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -83,13 +97,13 @@
   gap: 2px;
   margin-right: 4px;
   padding-right: 6px;
-  border-right: 2px solid var(--mos-border, #0A0A0A);
+  border-right: 2px solid var(--mos-line-strong);
 }
 
 .kd-desk-btn.is-active,
 .kd-desk-btn.is-pinned {
-  background: #EF4444 !important;
-  color: #FAFAFA !important;
+  background: var(--mos-red) !important;
+  color: #0A0A0A !important;
 }
 
 .kd-desk-power {
@@ -97,10 +111,10 @@
   align-items: center;
   height: 28px;
   padding: 0 7px;
-  border: 2px solid var(--mos-border, #0A0A0A);
+  border: 2px solid var(--mos-line-strong);
   background: transparent;
   color: inherit;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -108,9 +122,9 @@
 }
 
 .kd-desk-power:hover {
-  background: #EF4444;
-  border-color: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  border-color: var(--mos-red);
+  color: #0A0A0A;
 }
 
 /* Живая Полка буфера Windows (Alt+S) */
@@ -149,11 +163,11 @@
 
 .kcs-kicker {
   display: block;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #EF4444;
+  color: var(--mos-red);
 }
 
 .kcs-head h2 {
@@ -176,9 +190,9 @@
 }
 
 .kcs-close:hover {
-  background: #EF4444;
-  border-color: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  border-color: var(--mos-red);
+  color: #0A0A0A;
 }
 
 /* KarrentaOS 7.5 — Первоначальная настройка Десктопа (OOBE) */
@@ -202,9 +216,9 @@
   overflow: hidden;
 }
 .desktop.dark .koobe-card {
-  background: #0F0F12;
-  color: #FAFAFA;
-  border-color: #FAFAFA;
+  background: var(--mos-bg);
+  color: var(--mos-ink);
+  border-color: var(--mos-line-strong);
 }
 .koobe-top {
   display: flex;
@@ -273,7 +287,7 @@
   font: 400 13.5px/1.55 var(--user-font);
   color: var(--mos-ink-2, #52525B);
 }
-.desktop.dark .koobe-lead { color: #A1A1AA; }
+.desktop.dark .koobe-lead { color: var(--mos-ink-2); }
 .koobe-field {
   display: flex;
   flex-direction: column;
@@ -307,9 +321,9 @@
   cursor: pointer;
 }
 .koobe-pill.is-active {
-  border-color: #EF4444;
-  background: #EF4444;
-  color: #FAFAFA;
+  border-color: var(--mos-red);
+  background: var(--mos-red);
+  color: #0A0A0A;
 }
 .koobe-swatches {
   display: flex;
@@ -386,9 +400,9 @@
   cursor: pointer;
 }
 .koobe-btn.is-primary {
-  background: #EF4444;
-  border-color: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  border-color: var(--mos-red);
+  color: #0A0A0A;
 }
 .koobe-btn.is-muted { opacity: .7; }
 
@@ -456,7 +470,7 @@
 
 .kcs-kind {
   padding: 1px 6px;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
   font-weight: 700;
   text-transform: uppercase;
   background: #0A0A0A;
@@ -469,8 +483,8 @@
 }
 
 .kcs-kind.kind-color {
-  background: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  color: #0A0A0A;
 }
 
 .kcs-swatch {
@@ -483,12 +497,12 @@
 .kcs-card-meta time {
   margin-left: auto;
   opacity: 0.65;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
 }
 
 .kcs-body {
   margin: 0 0 8px;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
   font-size: 12px;
   line-height: 1.4;
   white-space: pre-wrap;
@@ -531,8 +545,8 @@
 }
 
 .kcs-actions button.is-danger:hover {
-  background: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  color: #0A0A0A;
 }
 
 .kcs-empty {
@@ -572,21 +586,21 @@
 }
 
 .kcs-watch-btn.is-on {
-  background: #EF4444;
-  border-color: #EF4444;
-  color: #FAFAFA;
+  background: var(--mos-red);
+  border-color: var(--mos-red);
+  color: #0A0A0A;
 }
 
 /* Раздел «Десктоп Windows» в Настройках */
 .kd-settings-hero {
-  border: 2px solid var(--mos-border, #0A0A0A);
-  border-left: 4px solid #EF4444;
+  border: 2px solid var(--mos-line-strong);
+  border-left: 4px solid var(--mos-red);
   padding: 16px;
   margin-bottom: 16px;
 }
 
 .kd-settings-hero-kicker {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -626,14 +640,14 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border: 2px solid var(--mos-border, #0A0A0A);
+  border: 2px solid var(--mos-line-strong);
   font-size: 12px;
 }
 
 .kd-settings-hotkey-item kbd {
   padding: 2px 6px;
   border: 2px solid currentColor;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono-font);
   font-size: 11px;
   font-weight: 700;
 }

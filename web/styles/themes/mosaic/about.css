@@ -15,8 +15,8 @@
   align-items: center;
   gap: 20px;
   padding: 26px 26px;
-  border-radius: 6px;
-  background: #245cce;
+  border-radius: 0;
+  background: var(--mos-ink);
   color: #fff;
   overflow: hidden;
   isolation: isolate;
@@ -32,14 +32,14 @@
   width: 190px;
   height: 190px;
   border: 34px solid #ffffff1a;
-  border-radius: 50%;
+  border-radius: 0;
   right: -60px;
   top: -80px;
 }
 #desktop .mos-about-hero::after {
   width: 110px;
   height: 110px;
-  background: #007369;
+  background: var(--mos-red);
   opacity: .55;
   right: 84px;
   bottom: -66px;
@@ -49,7 +49,7 @@
   flex: none;
   width: 72px;
   height: 72px;
-  border-radius: 6px;
+  border-radius: 0;
   display: grid;
   place-items: center;
   background: #ffdf98;
@@ -76,7 +76,7 @@
 #desktop .mos-about-channel {
   font-style: normal;
   padding: 2px 7px;
-  border-radius: 3px;
+  border-radius: 0;
   background: #ffdf98;
   color: #3f2800;
   font-weight: 700;
@@ -102,7 +102,7 @@
   align-items: center;
   gap: 12px 16px;
   padding: 12px 16px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border-left: 5px solid #007553;
   border-top: 1px solid var(--tile-line);
@@ -113,7 +113,7 @@
 #desktop .mos-about-live-dot {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: 0;
   background: #007553;
   flex: none;
 }
@@ -143,7 +143,7 @@
 }
 #desktop .mos-about-telemetry-cells div {
   padding: 5px 10px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   display: flex;
   flex-direction: column;
@@ -171,7 +171,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 18px;
-  border-radius: 5px;
+  border-radius: 0;
   color: #fff;
   box-shadow: none;
   overflow: hidden;
@@ -184,13 +184,13 @@
   width: 96px;
   height: 96px;
   border: 18px solid #ffffff16;
-  border-radius: 50%;
+  border-radius: 0;
   right: -34px;
   top: -34px;
   z-index: -1;
 }
 #desktop .mos-about-tile.tone-blue { background: #186589; }
-#desktop .mos-about-tile.tone-teal { background: #007369; }
+#desktop .mos-about-tile.tone-teal { background: var(--mos-red); }
 #desktop .mos-about-tile.tone-purple { background: #7345bc; }
 #desktop .mos-about-tile.tone-amber { background: #b74a10; }
 #desktop .mos-about-tile-ico {
@@ -198,7 +198,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: 0;
   background: #ffffff24;
   color: #fff;
 }
@@ -223,7 +223,7 @@
 }
 #desktop .mos-about-spec {
   padding: 12px 14px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   display: flex;
@@ -256,7 +256,7 @@
   min-height: 46px;
   padding: 0 14px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   color: #fff;
   font: 600 13.5px/1 var(--user-font);
   cursor: pointer;
@@ -268,8 +268,8 @@
   height: 18px;
   flex: none;
 }
-#desktop .mos-about-cta.tone-blue { background: #245cce; }
-#desktop .mos-about-cta.tone-teal { background: #007369; }
+#desktop .mos-about-cta.tone-blue { background: var(--mos-ink); }
+#desktop .mos-about-cta.tone-teal { background: var(--mos-red); }
 #desktop .mos-about-cta.tone-purple { background: #7345bc; }
 #desktop .mos-about-cta.tone-amber { background: #b74a10; color: #fff; }
 #desktop .mos-about-cta:hover {
@@ -277,7 +277,7 @@
   outline-offset: -2px;
 }
 #desktop .mos-about-cta:active {
-  transform: scale(.985);
+  transform: none;
 }
 #desktop .mos-about-cta:focus-visible {
   outline: 3px solid var(--tile-focus);

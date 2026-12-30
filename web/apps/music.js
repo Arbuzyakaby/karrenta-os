@@ -112,7 +112,7 @@ export function renderMusic() {
     ${listOpen ? `<aside class="air-music-list" aria-label="Плейлист">
       <header><span class="air-kicker">${icon('constellation')}Плейлист</span><h2>Небесный эмбиент</h2><p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p></header>
       <ol>${tracks.map((track, i) => `<li><button class="air-track ${i === s.track ? 'selected' : ''}" data-action="music-track" data-id="${i}" aria-current="${i === s.track}"><span class="air-track-cover ${track.color}">${i === s.track && s.playing ? bars : ''}</span><span class="air-track-text"><b>${track.title}</b><small>${track.artist}</small></span><span class="air-track-time">${formatTime(track.duration)}</span></button></li>`).join('')}</ol>
-      <p class="air-music-foot">${icon('sparkles')}<span>Сочиняется прямо в браузере: аккорды, перебор и эхо.</span></p>
+      <p class="air-music-foot">${icon('sparkles')}<span>${typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native ? 'Сочиняется локально в KarrentaOS' : 'Сочиняется прямо в браузере'}: аккорды, перебор и эхо.</span></p>
     </aside>` : ''}
   </div>`;
 }
@@ -140,7 +140,7 @@ export async function playMusic() {
       const elapsed = document.querySelector('[data-elapsed]'); if (elapsed) elapsed.textContent = formatTime(local.music.elapsed);
     }, 1000);
     api.refresh('music');
-  } catch { api.toast('Звук недоступен в этом браузере'); }
+  } catch { api.toast(typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native ? 'Звук недоступен в этой системе' : 'Звук недоступен в этом браузере'); }
 }
 export function stopMusic() { playToken++; engine?.stop(); engine = null; local.music.playing = false; clearInterval(musicInterval); musicInterval = null; }
 export function changeTrack(direction, absolute = false) { const wasPlaying = local.music.playing; stopMusic(); const step = Math.trunc(Number(direction)) || 0; local.music.track = ((absolute ? step : local.music.track + step) % tracks.length + tracks.length) % tracks.length; local.music.elapsed = 0; if (wasPlaying) playMusic(); else api.refresh('music'); }

@@ -40,7 +40,7 @@
 }
 #desktop[data-icon-style="tinted"] .app-icon.as-app {
   background: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
 #desktop[data-icon-weight="light"] .icon { stroke-width: 1.4; }
 #desktop[data-icon-weight="bold"] .icon { stroke-width: 2.2; }
@@ -165,7 +165,7 @@
 /* ——— Окна 7.0 (GPU-изоляция, 0px углы, 2px силовая рамка, 0 теней) ——— */
 #desktop .window {
   background: var(--mos-bg) !important;
-  border: 2px solid var(--mos-line-med) !important;
+  border: 2px solid var(--mos-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   contain: layout style paint;
@@ -193,7 +193,7 @@
   min-height: 40px;
   padding: 0 0 0 12px !important;
   background: var(--mos-surface) !important;
-  color: var(--mos-ink) !important;
+  color: var(--mos-ink-3) !important;
   border-bottom: 2px solid var(--mos-line) !important;
   box-shadow: none !important;
 }
@@ -204,17 +204,52 @@
 }
 #desktop .window.active .window-titlebar {
   background: var(--mos-bg) !important;
-  border-bottom-color: var(--mos-line-strong) !important;
+  color: var(--mos-ink) !important;
+  border-bottom: 2px solid var(--mos-line-strong) !important;
+  box-shadow: inset 4px 0 0 0 var(--mos-red) !important;
 }
 #desktop[data-mosaic-header="accent"] .window.active .window-titlebar {
   background: var(--mos-ink) !important;
   color: var(--mos-bg) !important;
+  box-shadow: inset 4px 0 0 0 var(--mos-red) !important;
 }
 #desktop[data-mosaic-header="accent"] .window.active .window-titlebar :is(.window-app-label, .window-controls button, .icon) {
   color: var(--mos-bg) !important;
 }
+#desktop .window:not(.active) .window-app-glyph {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+#desktop .window.active .window-app-glyph {
+  opacity: 1;
+  filter: none;
+}
+#desktop .window:not(.active) .window-controls button {
+  opacity: 0.42;
+}
+#desktop .window:not(.active) .window-controls button:hover {
+  opacity: 1;
+}
+#desktop .window.active .window-controls button {
+  opacity: 1;
+}
+#desktop[data-inactive-dim="true"] .window:not(.active) {
+  border-color: var(--mos-line) !important;
+}
 #desktop[data-inactive-dim="true"] .window:not(.active) .window-titlebar {
+  background: var(--mos-raised) !important;
   color: var(--mos-ink-3) !important;
+  border-bottom-color: var(--mos-line) !important;
+}
+#desktop[data-inactive-dim="true"] .window:not(.active) .window-app-glyph {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+#desktop[data-inactive-dim="true"] .window:not(.active) .window-controls button {
+  opacity: 0.3;
+}
+#desktop[data-inactive-dim="true"] .window:not(.active) .window-controls button:hover {
+  opacity: 1;
 }
 #desktop[data-buttons-side="left"] .window-titlebar {
   flex-direction: row-reverse;
@@ -260,9 +295,9 @@
 }
 #desktop .window-controls .wc-close:hover {
   background: var(--mos-red) !important;
-  color: #FAFAFA !important;
+  color: #0A0A0A !important;
 }
-#desktop .window-controls .wc-close:hover i { color: #FAFAFA !important; }
+#desktop .window-controls .wc-close:hover i { color: #0A0A0A !important; }
 
 #desktop .app-content {
   background: var(--mos-bg);
@@ -294,11 +329,12 @@
 #desktop .primary-button:hover:not(:disabled) {
   background: var(--mos-red);
   border-color: var(--mos-red);
-  color: #FAFAFA;
+  color: #0A0A0A;
 }
 #desktop .primary-button:active:not(:disabled) {
   background: var(--mos-red-active);
   border-color: var(--mos-red-active);
+  color: #FAFAFA;
   transform: none;
 }
 #desktop .primary-button:disabled { opacity: .35; cursor: not-allowed; }
@@ -362,8 +398,8 @@
   transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
 }
 #desktop button.toggle:focus-visible {
-  outline: 2px solid var(--mos-red);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--mos-bg), 0 0 0 4px var(--mos-ink);
 }
 #desktop button.toggle i {
   position: absolute;
@@ -418,8 +454,8 @@
   transform: translateX(20px);
 }
 #desktop .agent-settings-page input[type="checkbox"][role="switch"]:focus-visible {
-  outline: 2px solid var(--mos-red);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--mos-bg), 0 0 0 4px var(--mos-ink);
 }
 
 /* Ползунки Мозаики 7.0 (0px, 6px дорожка, красный срез, чёткий бегунок) */
@@ -431,8 +467,8 @@
   cursor: pointer;
 }
 #desktop input[type="range"]:focus-visible {
-  outline: 2px solid var(--mos-red);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--mos-bg), 0 0 0 4px var(--mos-ink);
 }
 #desktop input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
@@ -607,7 +643,7 @@
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-#desktop .version-badge:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .version-badge:hover { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
 
 #desktop .launcher-search {
   display: flex;
@@ -676,7 +712,7 @@
   position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
   display: grid; place-items: center; border: 0; background: transparent; color: #FAFAFA; opacity: .7;
 }
-#desktop .launcher-pin:hover { opacity: 1; background: var(--mos-red); }
+#desktop .launcher-pin:hover { opacity: 1; background: var(--mos-red); color: #0A0A0A; }
 
 @media (min-width: 700px) {
   #desktop .launcher-popup { width: min(780px, calc(100vw / var(--ui-scale, 1) - 32px)); }
@@ -701,7 +737,7 @@
   width: 36px; height: 36px; display: grid; place-items: center;
   border: 2px solid var(--mos-ink); background: transparent; color: var(--mos-ink);
 }
-#desktop .launcher-footer > div:last-child button:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .launcher-footer > div:last-child button:hover { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
 
 /* ——— Центр управления, Контекстные меню, Тосты, Экран блокировки ——— */
 #desktop .popup-title {
@@ -743,7 +779,7 @@
   font: 600 13px/1.2 var(--user-font);
 }
 #desktop .kp-menu-item:hover, #desktop .system-menu > button:hover { background: var(--mos-ink); color: var(--mos-bg); }
-#desktop .kp-menu-item.danger:hover { background: var(--mos-red); color: #FAFAFA; }
+#desktop .kp-menu-item.danger:hover { background: var(--mos-red); color: #0A0A0A; }
 #desktop .kp-menu hr, #desktop .system-menu hr { border: 0; border-top: 2px solid var(--mos-line); margin: 4px 0; }
 #desktop .kp-menu kbd { margin-left: auto; font: 700 10px/1 var(--mono-font); opacity: .7; }
 
@@ -764,7 +800,7 @@
   cursor: pointer;
   transition: opacity var(--t-fast) ease, transform var(--t-fast) ease, visibility 0s;
 }
-#desktop .as-toast-icon { background: var(--mos-red); color: #FAFAFA; }
+#desktop .as-toast-icon { background: var(--mos-red); color: #0A0A0A; }
 
 #desktop .lock-screen {
   position: fixed; inset: 0; z-index: 950;
@@ -774,7 +810,7 @@
 #desktop .lock-date { font: 700 12px/1.4 var(--user-font); letter-spacing: .16em; text-transform: uppercase; color: #A3A3A3; }
 #desktop .lock-clock { font: 900 92px/0.95 var(--as-display); letter-spacing: -.04em; color: #FAFAFA; }
 #desktop .lock-screen .primary-button { background: #FAFAFA; color: #0A0A0A; border-color: #FAFAFA; }
-#desktop .lock-screen .primary-button:hover { background: #EF4444; color: #FAFAFA; border-color: #EF4444; }
+#desktop .lock-screen .primary-button:hover { background: #EF4444; color: #0A0A0A; border-color: #EF4444; }
 
 /* ——— Виджеты Мозаики 7.0 (GPU translate3d, 0px редакционные плитки) ——— */
 #desktop #desktop-widgets {
@@ -823,11 +859,11 @@
   border: 2px solid var(--mos-ink); background: var(--mos-ink); color: var(--mos-bg);
   font: 700 10px/1 var(--user-font); letter-spacing: .08em; text-transform: uppercase;
 }
-#desktop .nw-btn:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .nw-btn:hover { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
 #desktop .nw-btn .icon { width: 13px; height: 13px; }
 #desktop .nw-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 4; }
 #desktop .nw-tools button { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--mos-ink); background: var(--mos-bg); color: var(--mos-ink); font: 700 11px/1 var(--mono-font); }
-#desktop .nw-tools button:hover { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .nw-tools button:hover { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
 #desktop .nw-done { position: absolute; bottom: 0; right: 0; pointer-events: auto; }
 #desktop .nw-dialog {
   width: min(520px, calc(100vw - 32px)); padding: 20px;
@@ -865,6 +901,6 @@
 #desktop .theme-pg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mos-gap, 10px); }
 #desktop .theme-pg-tile { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; min-height: 74px; padding: 12px; color: #FAFAFA; font: 700 12px/1.2 var(--user-font); text-transform: uppercase; letter-spacing: .06em; }
 #desktop .theme-pg-tile.t0 { background: #0A0A0A; }
-#desktop .theme-pg-tile.t1 { background: #EF4444; }
+#desktop .theme-pg-tile.t1 { background: #EF4444; color: #0A0A0A; }
 #desktop .theme-pg-tile.t2 { background: #262626; }
 #desktop .theme-pg-tile.t3 { background: #525252; }

@@ -878,7 +878,7 @@ body.app-dragging #overlays { pointer-events: none; }
 #desktop .agent-count { margin-left: auto; }
 #desktop .agent-send { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; }
 #desktop .agent-send .icon { width: 18px; height: 18px; }
-#desktop .agent-send:hover:not(:disabled) { transform: scale(1.06); }
+#desktop .agent-send:hover:not(:disabled) { transform: none; }
 .agent-stop-glyph { width: 12px; height: 12px; }
 #desktop .agent-picker-head { padding: 10px 10px 8px 16px; }
 #desktop .agent-picker-item { margin: 0 6px; width: calc(100% - 12px); padding: 9px 10px; }
@@ -899,7 +899,7 @@ body.app-dragging #overlays { pointer-events: none; }
 #desktop[data-touch="true"] .agent-composer-bar .icon-button { width: 42px; height: 42px; }
 #desktop[data-touch="true"] .agent-chip { padding: 16px; }
 #desktop[data-touch="true"] .agent-picker-item { min-height: 48px; }
-#desktop .app-content :is(.primary-button, .soft-button, .icon-button, .segmented button, .calc-keys button, .play-button):active:not(:disabled) { transform: scale(.96); }
+#desktop .app-content :is(.primary-button, .soft-button, .icon-button, .segmented button, .calc-keys button, .play-button):active:not(:disabled) { transform: none; }
 #desktop .app-content :is(*, *::before) { scroll-behavior: auto; }
 #desktop :is(.app-content, .popup, .k-select-menu) ::-webkit-scrollbar { width: 10px; height: 10px; }
 #desktop.is-dragging, #desktop.is-dragging * { cursor: grabbing; user-select: none; }
@@ -1134,9 +1134,9 @@ body { touch-action: manipulation; }
     height: calc(var(--vvh, calc(100dvh / var(--ui-scale, 1))) - 44px - env(safe-area-inset-top)) !important;
   }
 }
-#desktop[data-touch="true"] .control-tile:active { transform: scale(.96); }
+#desktop[data-touch="true"] .control-tile:active { transform: none; }
 #desktop .kp-btn { height: var(--kp-btn); padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-#desktop .kp-btn:active { transform: scale(.96); }
+#desktop .kp-btn:active { transform: none; }
 #desktop .kd {
   position: absolute;
   z-index: 950;
@@ -1358,8 +1358,8 @@ body { touch-action: manipulation; }
 #desktop .bh-quick::-webkit-details-marker { display: none; }
 #desktop .bh-quick > span { display: grid; place-items: center; width: 48px; height: 48px; }
 #desktop .bh-quick > span .icon { width: 21px; height: 21px; }
-#desktop .bh-quick:hover > span { transform: translateY(-2px); }
-#desktop .bh-quick:active > span { transform: scale(.94); }
+#desktop .bh-quick:hover > span { transform: none; }
+#desktop .bh-quick:active > span { transform: none; }
 #desktop .bh-quick-pop .bh-pop-list { left: 0; right: auto; }
 #desktop .bh-group { display: grid; gap: 6px; }
 #desktop .bh-group-head { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px 0 10px; }
@@ -1386,7 +1386,7 @@ body { touch-action: manipulation; }
 #desktop .bh-empty .icon { width: 30px; height: 30px; }
 #desktop .bh-clip { min-height: 96px; resize: vertical; padding: 12px 14px; }
 #desktop .bh-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 16px; white-space: nowrap; cursor: pointer; }
-#desktop .bh-pill:active { transform: scale(.96); }
+#desktop .bh-pill:active { transform: none; }
 #desktop .bh-pill .icon { width: 16px; height: 16px; }
 #desktop .bh-pill.big { height: 42px; padding: 0 26px; }
 #desktop .bh-pill:disabled { cursor: default; }
@@ -1434,7 +1434,7 @@ body { touch-action: manipulation; }
 #desktop .agent-composer:focus-within .agent-keys { transform: none; }
 #desktop .agent-keys kbd { padding: 1px 6px; }
 #desktop .agent-v33 .agent-send { width: 36px; height: 36px; }
-#desktop .agent-v33 .agent-send:active:not(:disabled) { transform: scale(.94); }
+#desktop .agent-v33 .agent-send:active:not(:disabled) { transform: none; }
 @container app-window (max-width: 520px) {
   #desktop .agent-keys { display: none; }
 }

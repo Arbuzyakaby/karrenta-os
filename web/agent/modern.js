@@ -87,7 +87,7 @@ export function renderAgentModern(_design, ctx) {
   const isDesktop = Boolean(typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native);
   const desktopSuggestions = isDesktop
     ? [
-        ['shield', 'Проверь статус безопасности KarrentaOS 7.5 и последние события аудита'],
+        ['shield', 'Проверь статус безопасности KarrentaOS 7.6 и последние события аудита'],
         ['save', 'Сохрани точку прогресса системы на диск с подписью HMAC-SHA256'],
         ['camera', 'Сделай снимок экрана Windows и сохрани в Галерею'],
         ['copy', 'Прочитай Живую Полку буфера обмена Windows и разбери последнюю запись'],
@@ -98,7 +98,7 @@ export function renderAgentModern(_design, ctx) {
         <div class="mos-ag-hero">
           <span class="mos-ag-emblem" aria-hidden="true">k.</span>
           <div>
-            ${isDesktop ? '<span class="kd-desktop-pill" style="margin:0 0 6px 0">ДЕСКТОП-АГЕНТ 7.5 · RUST NATIVE</span>' : ''}
+            ${isDesktop ? '<span class="kd-desktop-pill" style="margin:0 0 6px 0">ДЕСКТОП-АГЕНТ 7.6 · RUST NATIVE</span>' : ''}
             <h1>Чем помочь?</h1>
             <p>${isDesktop
               ? 'Улучшенный десктопный агент: управляет окнами Windows, буфером обмена, снимками экрана, файлами ПК, точками прогресса и аудитом безопасности.'

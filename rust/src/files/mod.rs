@@ -184,8 +184,52 @@ fn resolve_target_path(workspace_root: &Path, raw: Option<&str>) -> PathBuf {
     }
 }
 
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => out.push(p.as_os_str()),
+            Component::RootDir => out.push(comp.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(seg) => out.push(seg),
+        }
+    }
+    out
+}
+
+fn normalize_windows_path_string(path: &Path) -> String {
+    let resolved = fs::canonicalize(path).unwrap_or_else(|_| normalize_lexical(path));
+    let raw = resolved.to_string_lossy().replace('/', "\\");
+    let stripped = raw
+        .strip_prefix(r"\\?\UNC\")
+        .map(|s| format!(r"\\{s}"))
+        .or_else(|| raw.strip_prefix(r"\\?\").map(|s| s.to_string()))
+        .unwrap_or(raw);
+    stripped.trim_end_matches('\\').to_ascii_lowercase()
+}
+
+fn system_drive_prefix() -> String {
+    if let Ok(drv) = std::env::var("SystemDrive") {
+        let d = drv.trim().trim_end_matches('\\').to_ascii_lowercase();
+        if d.len() == 2 && d.ends_with(':') {
+            return d;
+        }
+    }
+    if let Ok(root) = std::env::var("SystemRoot") {
+        let r = root.trim().replace('/', "\\").to_ascii_lowercase();
+        if r.len() >= 2 && r.as_bytes()[1] == b':' {
+            return r[..2].to_string();
+        }
+    }
+    "c:".to_string()
+}
+
 fn is_dangerous_delete_target(target: &Path, workspace_root: &Path) -> bool {
-    if target.parent().is_none() {
+    let resolved = fs::canonicalize(target).unwrap_or_else(|_| normalize_lexical(target));
+    if resolved.parent().is_none() {
         return true;
     }
     if let (Ok(ct), Ok(cw)) = (fs::canonicalize(target), fs::canonicalize(workspace_root)) {
@@ -194,33 +238,43 @@ fn is_dangerous_delete_target(target: &Path, workspace_root: &Path) -> bool {
         }
     }
     // Never allow deleting a drive root or protected OS directories
-    let depth = target
+    let depth = resolved
         .components()
         .filter(|c| matches!(c, Component::Normal(_)))
         .count();
     if depth == 0 {
         return true;
     }
-    let norm = target.to_string_lossy().replace('/', "\\").to_ascii_lowercase();
-    let trimmed = norm.trim_end_matches('\\');
-    for protected in [
-        "c:\\windows",
-        "c:\\program files",
-        "c:\\program files (x86)",
-        "c:\\programdata",
-        "c:\\users",
-        "c:\\system volume information",
-        "c:\\$recycle.bin",
-        "c:\\recovery",
-        "c:\\boot",
+
+    let trimmed = normalize_windows_path_string(target);
+    let sys_drive = system_drive_prefix();
+
+    // Protect both root and all subdirectories of critical OS directories
+    for sub in [
+        "windows",
+        "program files",
+        "program files (x86)",
+        "programdata",
+        "system volume information",
+        "$recycle.bin",
+        "recovery",
+        "boot",
     ] {
-        if trimmed == protected || trimmed.starts_with("c:\\windows\\") {
+        let protected = format!("{sys_drive}\\{sub}");
+        let prefix = format!("{protected}\\");
+        if trimmed == protected || trimmed.starts_with(&prefix) {
             return true;
         }
     }
+
+    // Protect the Users root directory itself (without blocking user subfolders/temp)
+    if trimmed == format!("{sys_drive}\\users") {
+        return true;
+    }
+
     if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
-        let home_norm = home.replace('/', "\\").to_ascii_lowercase();
-        if trimmed == home_norm.trim_end_matches('\\') {
+        let home_norm = normalize_windows_path_string(Path::new(&home));
+        if trimmed == home_norm {
             return true;
         }
     }

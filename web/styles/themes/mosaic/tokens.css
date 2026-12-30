@@ -108,7 +108,7 @@
   --kos-hover: var(--mos-surface);
   --kos-select: var(--mos-raised);
   --accent: var(--mos-red);
-  --on-accent: #FAFAFA;
+  --on-accent: #0A0A0A;
   --window-bg: var(--mos-bg);
 
   /* Плиточные токены Мозаики 7.0 */
@@ -185,7 +185,7 @@
 #desktop[data-font-weight="bold"] { font-weight: 600; }
 #desktop[data-letter="wide"] { letter-spacing: .04em; }
 #desktop[data-underline-links="true"] a { text-decoration: underline; }
-#desktop[data-selection-contrast="strong"] ::selection { background: var(--mos-red); color: #FAFAFA; }
+#desktop[data-selection-contrast="strong"] ::selection { background: var(--mos-red); color: #0A0A0A; }
 #desktop ::selection { background: var(--mos-ink); color: var(--mos-bg); }
 
 /* Цветовые фильтры экрана */
@@ -294,12 +294,12 @@
 #desktop :is(.as-app-browser,[data-tile=browser]) { --tile: #171717; }
 #desktop :is(.as-app-notes,[data-tile=notes]) { --tile: #262626; }
 #desktop :is(.as-app-gallery,[data-tile=gallery]) { --tile: #1C1917; }
-#desktop :is(.as-app-music,[data-tile=music]) { --tile: #EF4444; }
+#desktop :is(.as-app-music,[data-tile=music]) { --tile: #EF4444; color: #0A0A0A !important; }
 #desktop :is(.as-app-calendar,[data-tile=calendar]) { --tile: #0A0A0A; }
 #desktop :is(.as-app-calculator,[data-tile=calculator]) { --tile: #27272A; }
 #desktop :is(.as-app-terminal,[data-tile=terminal]) { --tile: #064E3B; color: #ECFDF5 !important; }
-#desktop.dark :is(.as-app-terminal,[data-tile=terminal]) { --tile: #065F46; border: 1.5px solid #34D399 !important; color: #ECFDF5 !important; }
-#desktop.dark .app-icon.as-app { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
+#desktop.dark :is(.as-app-terminal,[data-tile=terminal]) { --tile: #065F46; border: 2px solid #34D399 !important; color: #ECFDF5 !important; }
+#desktop.dark .app-icon.as-app { border: 2px solid var(--mos-line-med) !important; box-shadow: none !important; }
 #desktop :is(.as-app-settings,.as-app-trash,[data-tile=settings]) { --tile: #3F3F46; }
 #desktop :is(.as-app-tasks,[data-tile=tasks]) { --tile: #166534; }
 #desktop :is(.as-app-focus,[data-tile=focus]) { --tile: #B91C1C; }

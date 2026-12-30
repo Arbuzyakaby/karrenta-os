@@ -97,13 +97,46 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     }
     let tmp = path.with_extension(format!("tmp.{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)));
     fs::write(&tmp, bytes).map_err(|e| format!("Ошибка записи: {e}"))?;
-    if path.exists() {
-        let _ = fs::remove_file(path);
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+        };
+
+        let src: Vec<u16> = tmp
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let dst: Vec<u16> = path
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let ok = unsafe {
+            MoveFileExW(
+                src.as_ptr(),
+                dst.as_ptr(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+        };
+        if ok == 0 {
+            let err = std::io::Error::last_os_error();
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("Ошибка атомарного сохранения: {err}"));
+        }
+        Ok(())
     }
-    fs::rename(&tmp, path).map_err(|e| {
-        let _ = fs::remove_file(&tmp);
-        format!("Ошибка атомарного сохранения: {e}")
-    })
+
+    #[cfg(not(windows))]
+    {
+        fs::rename(&tmp, path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("Ошибка атомарного сохранения: {e}")
+        })
+    }
 }
 
 fn compute_payload_hmac(key: &[u8], saved_at: i64, revision: u64, payload: &Value) -> String {
@@ -187,7 +220,7 @@ pub fn save_progress(
     let snaps_dir = dir.join("snapshots");
     if create_snapshot {
         let _ = fs::create_dir_all(&snaps_dir);
-        let snap_name = format!("snap-{saved_at}.json");
+        let snap_name = format!("snap-{saved_at}-{revision}.json");
         let _ = atomic_write(&snaps_dir.join(snap_name), &bytes);
         prune_snapshots(&snaps_dir);
     }

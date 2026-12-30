@@ -34,7 +34,7 @@
 #desktop .mos-trash-badge .app-icon.as-app {
   width: 44px;
   height: 44px;
-  border-radius: 5px;
+  border-radius: 0;
 }
 #desktop .mos-trash-heading {
   min-width: 0;
@@ -64,7 +64,7 @@
   min-height: 38px;
   padding: 0 16px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   font: 600 13px/1 var(--user-font);
   background: var(--tile-field);
   color: var(--tile-ink);
@@ -83,7 +83,7 @@
   outline-offset: -2px;
 }
 #desktop .mos-trash-btn:active {
-  transform: scale(.985);
+  transform: none;
 }
 #desktop .mos-trash-btn:focus-visible {
   outline: 3px solid var(--tile-focus);
@@ -119,7 +119,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px 12px 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
   border: 1px solid var(--tile-line);
@@ -130,8 +130,8 @@
 }
 #desktop .mos-trash-tile[data-kind=folder] { --strip: #b74a10; }
 #desktop .mos-trash-tile[data-kind=image] { --strip: #7345bc; }
-#desktop .mos-trash-tile[data-kind=code], #desktop .mos-trash-tile[data-kind=data] { --strip: #007369; }
-#desktop .mos-trash-tile[data-kind=markdown] { --strip: #245cce; }
+#desktop .mos-trash-tile[data-kind=code], #desktop .mos-trash-tile[data-kind=data] { --strip: var(--mos-red); }
+#desktop .mos-trash-tile[data-kind=markdown] { --strip: var(--mos-ink); }
 #desktop .mos-trash-tile:hover {
   background: var(--tile-select);
   border-color: var(--tile-focus);
@@ -191,7 +191,7 @@
 }
 #desktop .mos-trash-kind {
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--strip);
   color: #fff;
   font-size: 11px;
@@ -245,16 +245,16 @@
 #desktop .mos-trash-empty-grid i {
   width: 22px;
   height: 22px;
-  border-radius: 3px;
-  background: #245cce;
+  border-radius: 0;
+  background: var(--mos-ink);
 }
-#desktop .mos-trash-empty-grid i:nth-child(2) { background: #007369; }
+#desktop .mos-trash-empty-grid i:nth-child(2) { background: var(--mos-red); }
 #desktop .mos-trash-empty-grid i:nth-child(3) { background: #ffdf98; }
 #desktop .mos-trash-empty-grid i:nth-child(4) { background: #7345bc; }
 #desktop .mos-trash-empty-glyph {
   width: 64px;
   height: 64px;
-  border-radius: 6px;
+  border-radius: 0;
   display: grid;
   place-items: center;
   background: var(--tile-panel);

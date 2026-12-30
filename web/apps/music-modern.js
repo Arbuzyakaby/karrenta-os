@@ -54,7 +54,7 @@ export function renderMusicModern(_design, { s, t, tracks, pct, bars, total, lis
           <p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p>
         </header>
         <ol>${queueItems}</ol>
-        <p class="${prefix}-foot">${ic('sparkles')}<span>Генерируется прямо в браузере: аккорды, перебор и эхо.</span></p>
+        <p class="${prefix}-foot">${ic('sparkles')}<span>${typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native ? 'Генерируется локально в KarrentaOS' : 'Генерируется прямо в браузере'}: аккорды, перебор и эхо.</span></p>
       </aside>`
     : '';
 

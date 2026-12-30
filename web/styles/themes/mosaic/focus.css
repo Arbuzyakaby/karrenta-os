@@ -13,14 +13,14 @@
 #desktop .mos-focus * { box-sizing: border-box; }
 #desktop .mos-focus button { cursor: pointer; }
 #desktop .mos-focus {
-  --mode-bg: #245cce;
+  --mode-bg: var(--mos-ink);
   background: var(--tile-surface);
   color: var(--tile-ink);
   padding: 14px 20px 18px;
   gap: 14px;
 }
 #desktop .mos-focus.mode-long { --mode-bg: #7345bc; }
-#desktop .mos-focus.mode-break { --mode-bg: #007369; }
+#desktop .mos-focus.mode-break { --mode-bg: var(--mos-red); }
 #desktop .mos-focus-pivots {
   display: flex;
   align-items: center;
@@ -70,7 +70,7 @@
   justify-content: center;
   gap: 8px;
   padding: clamp(24px, 6cqw, 52px) 20px clamp(32px, 7cqw, 58px);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--mode-bg);
   color: #fff;
   text-align: center;
@@ -81,7 +81,7 @@
   width: 210px;
   height: 210px;
   border: 34px solid rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
+  border-radius: 0;
   right: -70px;
   top: -80px;
   z-index: -1;
@@ -92,7 +92,7 @@
   width: 160px;
   height: 160px;
   border: 26px solid rgba(255, 255, 255, 0.07);
-  border-radius: 18px;
+  border-radius: 0;
   transform: rotate(28deg);
   left: -60px;
   bottom: -64px;
@@ -103,7 +103,7 @@
   align-items: center;
   gap: 7px;
   padding: 4px 12px;
-  border-radius: 4px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.16);
   font: 600 13px/1.2 var(--user-font);
 }
@@ -138,7 +138,7 @@
   min-height: 48px;
   padding: 0 14px;
   border: 1px solid var(--tile-line);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
   font: 600 14px/1 var(--user-font);
@@ -168,7 +168,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 5px;
+  border-radius: 0;
   color: #fff;
 }
 #desktop .mos-stat-a { background: #186589; }

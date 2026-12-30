@@ -24,7 +24,7 @@
   display: inline-block;
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: #00a88f;
   margin-right: 5px;
 }
@@ -49,7 +49,7 @@
   width: 100%;
   min-height: 40px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
   font: 600 13.5px/1 var(--user-font);
@@ -60,7 +60,7 @@
 #desktop .mos-ag-chat-row {
   display: flex;
   align-items: stretch;
-  border-radius: 4px;
+  border-radius: 0;
   border: 1px solid transparent;
   background: transparent;
   min-width: 0;
@@ -90,7 +90,7 @@
   place-items: center;
   width: 28px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--tile-muted);
   cursor: pointer;
@@ -122,7 +122,7 @@
   width: 34px;
   height: 34px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
   cursor: pointer;
@@ -138,7 +138,7 @@
   min-width: 16px;
   height: 16px;
   padding-inline: 4px;
-  border-radius: 3px;
+  border-radius: 0;
   background: #b43459;
   color: #fff;
   font: 700 10px/16px var(--user-font);
@@ -160,7 +160,7 @@
   min-height: 30px;
   padding: 0 8px;
   border: 1px solid #b74a10;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-ink);
 }
@@ -181,7 +181,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   border: 1px solid var(--tile-line);
   font-size: 12.5px;
@@ -209,9 +209,9 @@
   align-items: center;
   gap: 14px;
   padding: 18px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
-  border-left: 5px solid #245cce;
+  border-left: 5px solid var(--mos-ink);
 }
 #desktop .mos-ag-emblem {
   display: grid;
@@ -219,8 +219,8 @@
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 4px;
-  background: #245cce;
+  border-radius: 0;
+  background: var(--mos-ink);
   color: #fff;
   font: 700 22px/1 var(--user-font);
 }
@@ -242,7 +242,7 @@
   min-height: 98px;
   padding: 14px 16px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   color: #fff;
   text-align: left;
   font: 500 13.5px/1.35 var(--user-font);
@@ -255,21 +255,21 @@
   width: 96px;
   height: 96px;
   border: 16px solid #ffffff1a;
-  border-radius: 50%;
+  border-radius: 0;
   top: -36px;
   right: -36px;
   z-index: -1;
 }
 #desktop .mos-ag-tile:hover { outline: 2px solid #ffffff99; outline-offset: -2px; }
 #desktop .mos-ag-tile .icon { width: 22px; height: 22px; flex: none; }
-#desktop .mos-ag-tile.t0 { background: #245cce; }
-#desktop .mos-ag-tile.t1 { background: #007369; }
+#desktop .mos-ag-tile.t0 { background: var(--mos-ink); }
+#desktop .mos-ag-tile.t1 { background: var(--mos-red); }
 #desktop .mos-ag-tile.t2 { background: #7345bc; }
 #desktop .mos-ag-tile.t3 { background: #b43459; }
 #desktop .mos-ag-hint { margin: 0; font-size: 12px; color: var(--tile-muted); }
 #desktop .mos-ag-hint code {
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--tile-ink) 10%, var(--tile-surface));
   border: 1px solid var(--tile-line);
   color: var(--tile-ink);
@@ -278,7 +278,7 @@
 #desktop .mos-ag-plan {
   border: 1px solid var(--tile-line);
   border-left: 4px solid var(--tile-action);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   overflow: hidden;
 }
@@ -296,12 +296,12 @@
 }
 #desktop .mos-ag-plan-badge {
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
   font: 700 11px/1.2 var(--user-font);
 }
-#desktop .mos-ag-plan-track { flex: 1 1 auto; height: 5px; background: var(--tile-field); border-radius: 2px; overflow: hidden; }
+#desktop .mos-ag-plan-track { flex: 1 1 auto; height: 5px; background: var(--tile-field); border-radius: 0; overflow: hidden; }
 #desktop .mos-ag-plan-track i { display: block; height: 100%; background: var(--tile-action); }
 #desktop .mos-ag-chev { width: 15px; height: 15px; flex: none; color: var(--tile-muted); transition: transform .15s; }
 #desktop .mos-ag-plan:not(.collapsed) .mos-ag-chev { transform: rotate(90deg); }
@@ -314,7 +314,7 @@
 #desktop .mos-ag-sub { list-style: none; margin: 4px 0 0; padding-left: 4px; font-size: 12px; color: var(--tile-muted); }
 #desktop .mos-ag-activity {
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-low);
   font-size: 12.5px;
 }
@@ -338,15 +338,15 @@
 #desktop .mos-ag-step-ico { display: grid; place-items: center; width: 16px; height: 16px; flex: none; opacity: .8; }
 #desktop .mos-ag-step-ico .icon { width: 14px; height: 14px; }
 #desktop .mos-ag-step-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-#desktop .mos-ag-step-open { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 4px; background: var(--tile-field); color: var(--tile-ink); cursor: pointer; }
+#desktop .mos-ag-step-open { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 0; background: var(--tile-field); color: var(--tile-ink); cursor: pointer; }
 #desktop .mos-ag-step-open .icon { width: 13px; height: 13px; }
 #desktop .mos-ag-msg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 #desktop .mos-ag-msg.user { align-items: flex-end; }
 #desktop .mos-ag-msg.user .mos-ag-msg-body {
   max-width: min(82%, 620px);
   padding: 10px 14px;
-  border-radius: 4px;
-  background: #245cce;
+  border-radius: 0;
+  background: var(--mos-ink);
   color: #fff;
   overflow-wrap: anywhere;
 }
@@ -363,7 +363,7 @@
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
   font: 700 13px/1 var(--user-font);
@@ -373,7 +373,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
   font-size: 13.5px;
@@ -384,7 +384,7 @@
 #desktop .mos-ag-msg.assistant .mos-ag-msg-body > :last-child { margin-bottom: 0; }
 #desktop .mos-ag-msg.assistant .mos-ag-msg-body pre {
   padding: 10px 12px;
-  border-radius: 4px;
+  border-radius: 0;
   background: #0c172b;
   color: #eaf2ff;
   overflow-x: auto;
@@ -392,7 +392,7 @@
 }
 #desktop .mos-ag-msg.assistant .mos-ag-msg-body code {
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-field);
   font-size: 12.5px;
 }
@@ -404,7 +404,7 @@
   gap: 5px;
   padding: 4px 8px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-muted);
   font: 500 11.5px/1 var(--user-font);
@@ -415,14 +415,14 @@
 #desktop .mos-ag-stream-status { display: flex; align-items: center; gap: 8px; color: var(--tile-muted); margin: 0; }
 #desktop .mos-ag-stream-meta { font-size: 11.5px; color: var(--tile-muted); }
 #desktop .mos-ag-note-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#desktop .mos-ag-note { margin: 0; font-size: 12px; color: var(--tile-muted); padding: 4px 8px; background: var(--tile-low); border-radius: 4px; }
+#desktop .mos-ag-note { margin: 0; font-size: 12px; color: var(--tile-muted); padding: 4px 8px; background: var(--tile-low); border-radius: 0; }
 #desktop .mos-ag-continue {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
   font: 600 12.5px/1 var(--user-font);
@@ -433,17 +433,17 @@
   padding: 14px;
   border: 1px solid #b74a10;
   border-left: 5px solid #b74a10;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
 }
 #desktop .mos-ag-approval h3 { margin: 0 0 6px; font: 600 14px/1.2 var(--user-font); }
 #desktop .mos-ag-approval p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
-#desktop .mos-ag-approval pre { max-height: 150px; overflow: auto; padding: 8px; background: var(--tile-surface); border: 1px solid var(--tile-line); border-radius: 4px; font-size: 12px; white-space: pre-wrap; }
+#desktop .mos-ag-approval pre { max-height: 150px; overflow: auto; padding: 8px; background: var(--tile-surface); border: 1px solid var(--tile-line); border-radius: 0; font-size: 12px; white-space: pre-wrap; }
 #desktop .mos-ag-approval-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #desktop .mos-ag-btn-primary, #desktop .mos-ag-btn-soft {
   min-height: 34px;
   padding: 0 14px;
-  border-radius: 4px;
+  border-radius: 0;
   font: 600 13px/1 var(--user-font);
   cursor: pointer;
 }
@@ -469,7 +469,7 @@
   gap: 5px;
   padding: 4px 8px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-ink);
   font-size: 12px;
@@ -481,7 +481,7 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-surface);
   box-shadow: none;
 }
@@ -512,7 +512,7 @@
   min-height: 32px;
   padding: 0 10px;
   border: 1px solid var(--tile-line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-panel);
   color: var(--tile-ink);
   font: 500 12.5px/1 var(--user-font);
@@ -521,7 +521,7 @@
 #desktop .mos-ag-model-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #desktop .mos-ag-model-btn .icon { width: 14px; height: 14px; flex: none; }
 #desktop .mos-ag-count { margin-left: auto; font-size: 11px; color: var(--tile-muted); }
-#desktop .mos-ag-count kbd { font: inherit; padding: 1px 5px; background: color-mix(in srgb, var(--tile-ink) 10%, var(--tile-surface)); border: 1px solid var(--tile-line); color: var(--tile-ink); border-radius: 3px; }
+#desktop .mos-ag-count kbd { font: inherit; padding: 1px 5px; background: color-mix(in srgb, var(--tile-ink) 10%, var(--tile-surface)); border: 1px solid var(--tile-line); color: var(--tile-ink); border-radius: 0; }
 #desktop .mos-ag-send {
   display: grid;
   place-items: center;
@@ -529,7 +529,7 @@
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
   cursor: pointer;
@@ -537,7 +537,7 @@
 #desktop .mos-ag-send.stop { background: #b43459; color: #fff; }
 #desktop .mos-ag-send:disabled { opacity: .4; cursor: default; }
 #desktop .mos-ag-send .icon { width: 16px; height: 16px; }
-#desktop .mos-ag-stop-sq { width: 10px; height: 10px; background: currentColor; border-radius: 2px; }
+#desktop .mos-ag-stop-sq { width: 10px; height: 10px; background: currentColor; border-radius: 0; }
 #desktop .mos-ag-picker, #desktop .mos-ag-attach-picker {
   position: absolute;
   left: 12px;
@@ -547,15 +547,15 @@
   max-height: 290px;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--tile-line);
-  border-radius: 5px;
+  border: 2px solid var(--mos-line-strong);
+  border-radius: 0;
   background: var(--tile-surface);
   color: var(--tile-ink);
-  box-shadow: 0 10px 28px #0004;
+  box-shadow: none;
   overflow: hidden;
 }
 #desktop .mos-ag-picker-head { display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid var(--tile-line); background: var(--tile-low); }
-#desktop .mos-ag-picker-head input { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--tile-line); border-radius: 4px; background: var(--tile-surface); color: var(--tile-ink); }
+#desktop .mos-ag-picker-head input { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--tile-line); border-radius: 0; background: var(--tile-surface); color: var(--tile-ink); }
 #desktop .mos-ag-picker-list, #desktop .mos-ag-attach-list { overflow-y: auto; padding: 6px; display: grid; gap: 4px; }
 #desktop .mos-ag-picker-group h3, #desktop .mos-ag-attach-picker h3 { margin: 4px 6px; font: 600 11px/1.2 var(--user-font); text-transform: uppercase; color: var(--tile-muted); }
 #desktop .mos-ag-picker-item, #desktop .mos-ag-attach-list button {
@@ -566,7 +566,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--tile-ink);
   text-align: left;
@@ -589,7 +589,8 @@
     z-index: 20;
     inset: 0 auto 0 0;
     width: min(260px, 84%);
-    box-shadow: 0 12px 32px #0004;
+    border-right: 2px solid var(--mos-line-strong);
+    box-shadow: none;
   }
 }
 @container app-window (width < 460px){

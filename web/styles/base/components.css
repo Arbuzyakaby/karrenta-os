@@ -260,8 +260,8 @@
 #desktop[data-window-buttons="drops"] .window-controls button::after { content: ''; position: absolute; inset: -6px; }
 #desktop[data-window-buttons="drops"] .window-controls button i { display: grid; place-items: center; }
 #desktop[data-window-buttons="drops"] .window-controls .icon { width: 9px; height: 9px; }
-#desktop[data-window-buttons="drops"] .window-controls button:hover { transform: scale(1.18); }
-#desktop[data-window-buttons="drops"] .window-controls button:active { transform: scale(.88); }
+#desktop[data-window-buttons="drops"] .window-controls button:hover { transform: none; }
+#desktop[data-window-buttons="drops"] .window-controls button:active { transform: none; }
 #desktop[data-window-buttons="keys"] .window-controls { gap: 6px; }
 #desktop[data-window-buttons="keys"] .window-controls button { width: 30px; height: 28px; }
 #desktop[data-window-buttons="keys"] .window-controls button:hover { transform: translateY(-1px); }
@@ -283,10 +283,10 @@
 /* ---------- Календарь ---------- */
 /* ---------- Мои планы ---------- */
 /* ---------- Музыка ---------- */
-#desktop .play-button:active { transform: scale(.93); }
+#desktop .play-button:active { transform: none; }
 /* ---------- Фокус ---------- */
 /* ---------- Калькулятор: клавиши как физические кнопки ---------- */
-#desktop .calc-keys button:active { transform: translateY(1px) scale(.98); }
+#desktop .calc-keys button:active { transform: none; }
 /* ---------- Терминал ---------- */
 /* ---------- Галерея, Альбом, Корзина, О системе ---------- */
 #desktop .app-content * { overscroll-behavior: auto; }
@@ -298,8 +298,8 @@
 #desktop .calendar-v3 .calendar-form { padding: 16px 14px; margin-top: 18px; }
 #desktop .calendar-form label { width: 100%; }
 #desktop .tasks-hero { padding: 18px 22px; margin-bottom: 14px; }
-#desktop .kp-choice:hover { transform: translateY(-1px); }
-#desktop .kp-choice:active { transform: scale(.97); }
+#desktop .kp-choice:hover { transform: none; }
+#desktop .kp-choice:active { transform: none; }
 #desktop .kp-sketch { overflow: hidden; }
 #desktop .ks-dock { align-items: center; }
 #desktop .ks-dock b { display: block; width: 9cqw; height: 4cqw; margin-left: 1cqw; }
@@ -319,10 +319,10 @@
 .backup-preview { margin: auto; max-width: min(92vw,420px); padding: 22px; }
 .backup-preview dl div { display: flex; justify-content: space-between; padding: 3px 0; }
 .backup-preview dl { margin: 12px 0; }
-#desktop .agent-suggestions button:hover { transform: translateY(-2px); }
-#desktop .agent-suggestions button:active { transform: scale(.98); }
+#desktop .agent-suggestions button:hover { transform: none; }
+#desktop .agent-suggestions button:active { transform: none; }
 #desktop .agent-plan .agent-sub { margin-left: 22px; }
-#desktop .agent-send:active { transform: scale(.92); }
+#desktop .agent-send:active { transform: none; }
 #desktop .agent-settings-page .settings-agent-mark { display: none; }
 #desktop .agent-settings-page input[type="radio"] { -webkit-appearance: none; appearance: none; flex-shrink: 0; width: 18px; height: 18px; margin: 0; cursor: pointer; }
 #desktop .agent-settings-page input[type="checkbox"][role="switch"] {
@@ -359,10 +359,10 @@
 #desktop[data-touch="true"] :is(.kd-tray-btn, .kd-clock) { min-width: 44px; }
 #desktop[data-touch="true"] .kos-drop-bead { height: 46px; padding: 0 18px; }
 #desktop[data-touch="true"] .wm-snap button { height: 48px; }
-#desktop .is-pressed { scale: .95; }
-#desktop :is(.nw-tile, .file-main, .desktop-shortcut).is-pressed { scale: .975; }
+#desktop .is-pressed { scale: 1; }
+#desktop :is(.nw-tile, .file-main, .desktop-shortcut).is-pressed { scale: 1; }
 #desktop .kd-item.is-pressed { scale: 1; }
-#desktop .kd-item.is-pressed :is(.app-icon, .kd-launcher-icon) { transform: scale(.88) !important; }
+#desktop .kd-item.is-pressed :is(.app-icon, .kd-launcher-icon) { transform: none !important; }
 #desktop[data-touch="true"] :is(.kd, .kos-drop, .window-titlebar, .desktop-shortcut, .nw-tile, .launcher-app) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @media (hover: none) {
   #desktop .kd:not(.kd-magnifying) .kd-item:hover :is(.app-icon, .kd-launcher-icon) { transform: none; }

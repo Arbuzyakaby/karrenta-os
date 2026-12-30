@@ -69,7 +69,7 @@
 
 /* ---------- Мои планы ---------- */
 @container app-window (max-width: 560px) {
-  #desktop .air-task-new { flex-wrap: wrap; border-radius: 20px; padding: 10px 12px; row-gap: 8px; }
+  #desktop .air-task-new { flex-wrap: wrap; border-radius: 0; padding: 10px 12px; row-gap: 8px; }
   #desktop .air-task-new input[name="title"] { flex-basis: calc(100% - 40px); }
   #desktop .air-task-new .primary-button { margin-left: auto; }
 }

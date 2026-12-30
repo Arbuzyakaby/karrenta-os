@@ -1,14 +1,18 @@
-// KarrentaOS 7.5 — Первоначальная настройка (OOBE) для десктопного приложения Windows.
+// KarrentaOS 7.6 «Град Греха» — Первоначальная настройка (OOBE) для десктопного приложения Windows.
 import { esc, icon } from '../ui/icons.js';
 
 const OOBE_LANGS = [
   ['ru', 'Русский'],
   ['en', 'English'],
   ['be', 'Беларуская'],
+  ['be-latn', 'Łacinka'],
   ['uk', 'Українська'],
   ['pl', 'Polski'],
   ['es', 'Español'],
   ['fi', 'Suomi'],
+  ['tt', 'Татарча'],
+  ['la', 'Latina'],
+  ['ru-old', 'Дореф. русскій'],
 ];
 
 const OOBE_ACCENTS = ['#EF4444', '#E11D74', '#EA580C', '#0A0A0A', '#2563EB', '#16A34A', '#7C3AED'];
@@ -46,16 +50,24 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
   el.className = 'kos-oobe';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', 'Первоначальная настройка KarrentaOS 7.5');
+  el.setAttribute('aria-label', 'Первоначальная настройка KarrentaOS 7.6 «Град Греха»');
   document.getElementById('desktop')?.append(el);
 
   const steps = ['Приветствие', 'Профиль и облик', 'Безопасность', 'Готово'];
+
+  function resolveDark(theme) {
+    if (theme === 'dark') return true;
+    if (theme === 'auto') {
+      return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return false;
+  }
 
   function applyPreview() {
     if (!osApi?.state?.settings) return;
     osApi.state.settings.language = draft.language;
     osApi.state.settings.theme = draft.theme;
-    osApi.state.settings.dark = draft.theme === 'dark';
+    osApi.state.settings.dark = resolveDark(draft.theme);
     osApi.state.settings.accent = draft.accent;
     osApi.state.settings.wallpaper = draft.wallpaper;
     osApi.state.settings.customWallpaper = '';
@@ -67,9 +79,9 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     let body = '';
     if (draft.step === 0) {
       body = `
-        <span class="koobe-kicker">KARRENTAOS 7.5 · WINDOWS DESKTOP</span>
+        <span class="koobe-kicker">KARRENTAOS 7.6 «ГРАД ГРЕХА» · WINDOWS DESKTOP</span>
         <h1>Добро пожаловать в KarrentaOS</h1>
-        <p class="koobe-lead">Нативное десктопное пространство на Rust и WebView2: максимальная защита, сохранение прогресса на диск с подписью HMAC-SHA256 и улучшенный ИИ-агент 7.5.</p>
+        <p class="koobe-lead">Нативное десктопное пространство KarrentaOS 7.6 «Град Греха» на Rust: максимальная защита, сохранение прогресса на диск с подписью HMAC-SHA256 и улучшенный ИИ-агент 7.6.</p>
         <div class="koobe-field">
           <label>Выберите язык интерфейса</label>
           <div class="koobe-grid-pills">
@@ -111,7 +123,7 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
         <div class="koobe-sec-grid">
           <div class="koobe-sec-item">${icon('shield')}<span><b>Токен 256-bit</b><small>Уникальный ключ на запуск</small></span></div>
           <div class="koobe-sec-item">${icon('lock')}<span><b>HMAC-SHA256</b><small>Контроль целостности прогресса</small></span></div>
-          <div class="koobe-sec-item">${icon('check')}<span><b>Anti-CSRF + CSP</b><small>Изоляция WebView2 и API</small></span></div>
+          <div class="koobe-sec-item">${icon('check')}<span><b>Anti-CSRF + CSP</b><small>Изоляция десктопного контура и API</small></span></div>
           <div class="koobe-sec-item">${icon('folder')}<span><b>Защита ОС</b><small>Блокировка системных путей</small></span></div>
         </div>
         <div class="koobe-toggles">
@@ -151,7 +163,7 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     el.innerHTML = `
       <div class="koobe-card">
         <div class="koobe-top">
-          <div class="koobe-brand"><b>K.</b><span>KarrentaOS 7.5</span></div>
+          <div class="koobe-brand"><b>K.</b><span>KarrentaOS 7.6 · Град Греха</span></div>
           <div class="koobe-steps">${steps.map((sLabel, idx) => `<span class="${idx === draft.step ? 'is-now' : idx < draft.step ? 'is-done' : ''}">${idx + 1}. ${esc(sLabel)}</span>`).join('')}</div>
         </div>
         <div class="koobe-progress"><i style="width:${progressPct}%"></i></div>
@@ -168,11 +180,12 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
 
   async function finishSetup() {
     const finalName = draft.name.trim() || osApi?.state?.settings?.name || 'Гость';
+    const isDark = resolveDark(draft.theme);
     if (osApi?.state?.settings) {
       osApi.state.settings.name = finalName;
       osApi.state.settings.language = draft.language;
       osApi.state.settings.theme = draft.theme;
-      osApi.state.settings.dark = draft.theme === 'dark';
+      osApi.state.settings.dark = isDark;
       osApi.state.settings.accent = draft.accent;
       osApi.state.settings.wallpaper = draft.wallpaper;
       osApi.persist?.();
@@ -181,7 +194,7 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     await updateDesktopConfig({
       clipboardWatch: draft.clipboardWatch,
       minimizeToTray: draft.minimizeToTray,
-      dwmDark: draft.theme === 'dark',
+      dwmDark: isDark,
     });
     if (draft.autostart !== Boolean(desktopState.config?.autostart)) {
       await setDesktopAutostart(draft.autostart);
@@ -191,10 +204,10 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
       profileName: finalName,
       autoSaveProgress: draft.autoSaveProgress,
     });
-    await saveDesktopProgress({ label: 'Начальная настройка 7.5', createSnapshot: true, silent: true });
+    await saveDesktopProgress({ label: 'Начальная настройка 7.6', createSnapshot: true, silent: true });
     el.remove();
     osApi?.refresh?.('settings');
-    osApi?.toast?.(`Добро пожаловать в KarrentaOS 7.5, ${finalName}! Прогресс защищён и сохранён.`);
+    osApi?.toast?.(`Добро пожаловать в KarrentaOS 7.6 «Град Греха», ${finalName}! Прогресс защищён и сохранён.`);
   }
 
   el.addEventListener('click', e => {

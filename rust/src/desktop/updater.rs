@@ -156,10 +156,15 @@ pub async fn check_for_updates(state: &Arc<DesktopState>) -> Result<UpdateProgre
     let latest_version = rel.tag_name.trim().trim_start_matches(['v', 'V']).to_string();
     let available = is_newer_version(&state.version, &latest_version);
 
-    let zip_asset = rel
+    let release_asset = rel
         .assets
         .iter()
-        .find(|a| a.name.eq_ignore_ascii_case("karrenta-windows.zip"))
+        .find(|a| a.name.eq_ignore_ascii_case("KarrentaOS.exe"))
+        .or_else(|| {
+            rel.assets
+                .iter()
+                .find(|a| a.name.eq_ignore_ascii_case("karrenta-windows.zip"))
+        })
         .or_else(|| rel.assets.iter().find(|a| a.name.ends_with(".zip")));
 
     let info = UpdateInfo {
@@ -173,9 +178,9 @@ pub async fn check_for_updates(state: &Arc<DesktopState>) -> Result<UpdateProgre
         html_url: rel
             .html_url
             .unwrap_or_else(|| format!("https://github.com/{repo}/releases")),
-        asset_name: zip_asset.map(|a| a.name.clone()),
-        asset_url: zip_asset.map(|a| a.browser_download_url.clone()),
-        asset_size: zip_asset.map(|a| a.size),
+        asset_name: release_asset.map(|a| a.name.clone()),
+        asset_url: release_asset.map(|a| a.browser_download_url.clone()),
+        asset_size: release_asset.map(|a| a.size),
     };
 
     let mut up = state.updater.write().await;
@@ -221,7 +226,12 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
     let asset_url = info
         .asset_url
         .clone()
-        .ok_or_else(|| "В релизе на GitHub не найден архив karrenta-windows.zip".to_string())?;
+        .ok_or_else(|| "В релизе на GitHub не найден файл KarrentaOS.exe или karrenta-windows.zip".to_string())?;
+    let asset_name = info
+        .asset_name
+        .clone()
+        .unwrap_or_else(|| "KarrentaOS.exe".to_string());
+    let is_exe_asset = asset_name.to_ascii_lowercase().ends_with(".exe");
     let expected_total = info.asset_size.unwrap_or(0);
 
     {
@@ -244,7 +254,11 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
         .await
         .map_err(|e| format!("Не удалось создать временную папку: {e}"))?;
 
-    let zip_path = staging_dir.join("karrenta-windows.zip");
+    let download_path = if is_exe_asset {
+        staging_dir.join("KarrentaOS.exe")
+    } else {
+        staging_dir.join("karrenta-windows.zip")
+    };
 
     let client = reqwest::Client::builder()
         .user_agent(format!("KarrentaOS-Desktop/{}", state.version))
@@ -258,7 +272,7 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
         .await
         .map_err(|e| format!("Ошибка загрузки обновления: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("Ошибка загрузки архива: HTTP {}", resp.status()));
+        return Err(format!("Ошибка загрузки обновления: HTTP {}", resp.status()));
     }
     let total = resp.content_length().unwrap_or(expected_total);
     {
@@ -266,9 +280,9 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
         up.total_bytes = total;
     }
 
-    let mut file = tokio::fs::File::create(&zip_path)
+    let mut file = tokio::fs::File::create(&download_path)
         .await
-        .map_err(|e| format!("Не удалось создать файл архива: {e}"))?;
+        .map_err(|e| format!("Не удалось создать файл обновления: {e}"))?;
     let mut downloaded: u64 = 0;
     let mut last_pct: u8 = 0;
     let mut stream = resp.bytes_stream();
@@ -276,7 +290,7 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
         let bytes = chunk.map_err(|e| format!("Обрыв загрузки: {e}"))?;
         file.write_all(&bytes)
             .await
-            .map_err(|e| format!("Ошибка записи архива: {e}"))?;
+            .map_err(|e| format!("Ошибка записи обновления: {e}"))?;
         downloaded += bytes.len() as u64;
         let pct = if total > 0 {
             ((downloaded * 100) / total).min(100) as u8
@@ -297,37 +311,45 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
         .map_err(|e| format!("Flush error: {e}"))?;
     drop(file);
 
-    {
-        let mut up = state.updater.write().await;
-        up.state = "extracting".to_string();
-        up.progress_pct = 100;
-    }
-    emit_progress(&state).await;
+    let payload_dir = if is_exe_asset {
+        staging_dir.clone()
+    } else {
+        {
+            let mut up = state.updater.write().await;
+            up.state = "extracting".to_string();
+            up.progress_pct = 100;
+        }
+        emit_progress(&state).await;
 
-    let extract_dir = staging_dir.join("extracted");
-    tokio::fs::create_dir_all(&extract_dir)
-        .await
-        .map_err(|e| format!("Не удалось создать папку распаковки: {e}"))?;
+        let extract_dir = staging_dir.join("extracted");
+        tokio::fs::create_dir_all(&extract_dir)
+            .await
+            .map_err(|e| format!("Не удалось создать папку распаковки: {e}"))?;
 
-    let status = tokio::process::Command::new("tar.exe")
-        .args([
-            "-xf",
-            zip_path.to_string_lossy().as_ref(),
-            "-C",
-            extract_dir.to_string_lossy().as_ref(),
-        ])
-        .status()
-        .await
-        .map_err(|e| format!("Не удалось запустить tar.exe: {e}"))?;
+        let status = tokio::process::Command::new("tar.exe")
+            .args([
+                "-xf",
+                download_path.to_string_lossy().as_ref(),
+                "-C",
+                extract_dir.to_string_lossy().as_ref(),
+            ])
+            .status()
+            .await
+            .map_err(|e| format!("Не удалось запустить tar.exe: {e}"))?;
 
-    if !status.success() {
-        return Err("Не удалось распаковать архив обновления".to_string());
-    }
+        if !status.success() {
+            return Err("Не удалось распаковать архив обновления".to_string());
+        }
 
-    let payload_dir = extract_dir.join("KarrentaOS");
-    if !payload_dir.join("KarrentaOS.exe").is_file() {
-        return Err("В архиве обновления отсутствует KarrentaOS.exe".to_string());
-    }
+        let nested = extract_dir.join("KarrentaOS");
+        if nested.join("KarrentaOS.exe").is_file() {
+            nested
+        } else if extract_dir.join("KarrentaOS.exe").is_file() {
+            extract_dir
+        } else {
+            return Err("В архиве обновления отсутствует KarrentaOS.exe".to_string());
+        }
+    };
 
     {
         let mut up = state.updater.write().await;
@@ -335,7 +357,7 @@ pub async fn download_and_apply_update(state: Arc<DesktopState>) -> Result<(), S
     }
     emit_progress(&state).await;
 
-    spawn_windows_apply_script(&payload_dir, &install_root, &staging_dir)?;
+    spawn_windows_apply_script(&payload_dir, &install_root, &staging_dir, is_exe_asset)?;
 
     // Give the UI 400ms to render "Перезапуск..." then quit cleanly so the script swaps files.
     tokio::time::sleep(std::time::Duration::from_millis(400)).await;
@@ -353,23 +375,93 @@ fn spawn_windows_apply_script(
     payload_dir: &Path,
     install_root: &Path,
     staging_dir: &Path,
+    exe_only: bool,
 ) -> Result<(), String> {
-    let staged_helper = payload_dir.join("karrenta-server.exe");
-    let helper = if staged_helper.is_file() {
-        staged_helper
-    } else {
-        install_root.join("karrenta-server.exe")
-    };
-    if !helper.is_file() {
-        return Err("Не найден karrenta-server.exe для применения обновления".to_string());
+    use std::os::windows::process::CommandExt;
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+
+    let pid = std::process::id();
+    let current_exe = std::env::current_exe()
+        .unwrap_or_else(|_| install_root.join("KarrentaOS.exe"));
+    let new_exe = payload_dir.join("KarrentaOS.exe");
+    if !new_exe.is_file() {
+        return Err("В загрузке обновления отсутствует KarrentaOS.exe".to_string());
     }
-    std::process::Command::new(&helper)
+
+    let script_path = staging_dir.join("apply-update.ps1");
+    let ps_escape = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let script = format!(
+        r#"$ErrorActionPreference = 'Stop'
+$parentPid = {pid}
+$newExe = '{new_exe}'
+$targetExe = '{target_exe}'
+$backupExe = "$targetExe.bak"
+$payloadDir = '{payload_dir}'
+$installRoot = '{install_root}'
+$stagingDir = '{staging_dir}'
+$exeOnly = {exe_only}
+
+for ($i = 0; $i -lt 120; $i++) {{
+    if (-not (Get-Process -Id $parentPid -ErrorAction SilentlyContinue)) {{ break }}
+    Start-Sleep -Milliseconds 250
+}}
+Start-Sleep -Milliseconds 250
+
+try {{
+    if (Test-Path -LiteralPath $backupExe) {{
+        Remove-Item -LiteralPath $backupExe -Force -ErrorAction SilentlyContinue
+    }}
+    if (Test-Path -LiteralPath $targetExe) {{
+        Move-Item -LiteralPath $targetExe -Destination $backupExe -Force
+    }}
+    Copy-Item -LiteralPath $newExe -Destination $targetExe -Force
+
+    if (-not $exeOnly) {{
+        $preserve = @('.env', '.karrenta-settings.json', 'Karrenta Shared', '.karrenta-webview', '.karrenta-profile', 'KarrentaOS.exe')
+        Get-ChildItem -LiteralPath $payloadDir -Force | ForEach-Object {{
+            if ($preserve -notcontains $_.Name) {{
+                $dest = Join-Path $installRoot $_.Name
+                Copy-Item -LiteralPath $_.FullName -Destination $dest -Recurse -Force
+            }}
+        }}
+    }}
+}} catch {{
+    if ((Test-Path -LiteralPath $backupExe) -and -not (Test-Path -LiteralPath $targetExe)) {{
+        Move-Item -LiteralPath $backupExe -Destination $targetExe -Force -ErrorAction SilentlyContinue
+    }}
+    exit 1
+}}
+
+Start-Process -FilePath $targetExe
+Start-Sleep -Seconds 2
+Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+"#,
+        pid = pid,
+        new_exe = ps_escape(&new_exe),
+        target_exe = ps_escape(&current_exe),
+        payload_dir = ps_escape(payload_dir),
+        install_root = ps_escape(install_root),
+        staging_dir = ps_escape(staging_dir),
+        exe_only = if exe_only { "$true" } else { "$false" },
+    );
+
+    std::fs::write(&script_path, script)
+        .map_err(|e| format!("Не удалось создать скрипт обновления: {e}"))?;
+
+    std::process::Command::new("powershell.exe")
         .args([
-            "apply-update",
-            payload_dir.to_string_lossy().as_ref(),
-            install_root.to_string_lossy().as_ref(),
-            staging_dir.to_string_lossy().as_ref(),
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            script_path.to_string_lossy().as_ref(),
         ])
+        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -384,6 +476,7 @@ fn spawn_windows_apply_script(
     _payload_dir: &Path,
     _install_root: &Path,
     _staging_dir: &Path,
+    _exe_only: bool,
 ) -> Result<(), String> {
     Err("Автоустановка поддерживается только на Windows".to_string())
 }

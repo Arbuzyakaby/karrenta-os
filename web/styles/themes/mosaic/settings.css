@@ -9,7 +9,7 @@
   gap: 10px;
 }
 #desktop .mos-settings .as-profile {
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   padding: 10px;
@@ -35,7 +35,7 @@
   color: var(--tile-muted);
 }
 #desktop .mos-settings .as-settings-search {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   border: 1px solid var(--tile-line);
   color: var(--tile-ink);
@@ -62,7 +62,7 @@
   padding: 6px 10px 3px;
 }
 #desktop .mos-settings .as-nav-item {
-  border-radius: 4px;
+  border-radius: 0;
   min-height: 38px;
   padding: 0 10px 0 11px;
   color: var(--tile-ink);
@@ -104,16 +104,14 @@
 }
 #desktop .mos-settings .as-settings-main.is-scrolled .as-page-bar {
   background-color: var(--tile-panel);
-  border-bottom-color: var(--tile-line);
-  box-shadow: 0 2px 10px -4px rgba(10, 22, 48, .18);
-  
-  
+  border-bottom-color: var(--mos-line-strong);
+  box-shadow: none;
 }
 #desktop.dark .mos-settings .as-settings-main.is-scrolled .as-page-bar {
-  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .42);
+  box-shadow: none;
 }
 #desktop .mos-settings .as-back {
-  border-radius: var(--mos-radius, 4px);
+  border-radius: 0;
   color: var(--tile-ink);
   background: var(--tile-field);
   border: 1px solid var(--tile-line);
@@ -134,7 +132,7 @@
   font-family: var(--user-font);
   font-size: 13.5px;
   font-weight: 500;
-  border-radius: var(--mos-radius, 4px);
+  border-radius: 0;
 }
 #desktop .mos-settings .as-trail-root:hover {
   background: var(--tile-field);
@@ -153,7 +151,7 @@
   padding: 0 0 2px;
 }
 #desktop .mos-settings .as-rows, #desktop .mos-settings .settings-card {
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   box-shadow: none;
@@ -175,13 +173,13 @@
   color: var(--tile-muted);
 }
 #desktop .mos-settings .as-text, #desktop .mos-settings .as-row-control select {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   color: var(--tile-ink);
   border: 1px solid var(--tile-line);
 }
 #desktop .mos-settings .as-pill {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   color: var(--tile-ink);
   font-weight: 600;
@@ -230,7 +228,7 @@
   background: var(--mos-red);
 }
 #desktop .mos-settings .as-seg {
-  border-radius: 4px;
+  border-radius: 0;
   border: 1px solid var(--tile-line);
   background: var(--tile-panel);
   overflow: hidden;
@@ -254,7 +252,7 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 0;
 }
 #desktop .mos-settings .as-lang-seg > button {
   min-width: 0;
@@ -273,7 +271,7 @@
   border-top: 1px solid var(--tile-line);
 }
 #desktop .mos-settings .design-picker button {
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 2px solid var(--tile-line);
   color: var(--tile-ink);
@@ -295,8 +293,8 @@
   align-items: center;
   gap: 16px;
   padding: 20px 22px;
-  border-radius: 6px;
-  background: #245cce;
+  border-radius: 0;
+  background: var(--mos-ink);
   color: #fff;
   box-shadow: none;
   position: relative;
@@ -309,7 +307,7 @@
   width: 140px;
   height: 140px;
   border: 26px solid #ffffff16;
-  border-radius: 50%;
+  border-radius: 0;
   right: -46px;
   top: -54px;
   z-index: -1;
@@ -321,7 +319,7 @@
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 5px;
+  border-radius: 0;
   background: #ffdf98 !important;
   color: #11274c !important;
   font-size: 26px;
@@ -356,7 +354,7 @@
   background: #ffffff24 !important;
   color: #fff !important;
   border: 1px solid #ffffff48 !important;
-  border-radius: 4px !important;
+  border-radius: 0 !important;
   white-space: nowrap;
 }
 #desktop .mos-quick-grid {
@@ -365,7 +363,7 @@
   gap: 8px;
 }
 #desktop .mos-quick-tile {
-  --t-bg: #245cce;
+  --t-bg: var(--mos-ink);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -373,7 +371,7 @@
   align-items: flex-start;
   min-height: 112px;
   padding: 13px;
-  border-radius: 5px;
+  border-radius: 0;
   border: 1px solid var(--tile-line);
   background: var(--tile-panel);
   color: var(--tile-ink);
@@ -383,8 +381,8 @@
   box-shadow: none;
   transition: outline-color var(--t-fast), transform var(--t-fast);
 }
-#desktop .mos-quick-tile.tone-blue { --t-bg: #245cce; }
-#desktop .mos-quick-tile.tone-teal { --t-bg: #007369; }
+#desktop .mos-quick-tile.tone-blue { --t-bg: var(--mos-ink); }
+#desktop .mos-quick-tile.tone-teal { --t-bg: var(--mos-red); }
 #desktop .mos-quick-tile.tone-sky { --t-bg: #186589; }
 #desktop .mos-quick-tile.tone-rose { --t-bg: #b43459; }
 #desktop .mos-quick-tile.tone-amber { --t-bg: #b74a10; }
@@ -394,7 +392,7 @@
   border-color: transparent;
 }
 #desktop .mos-quick-tile.is-wall {
-  background: #245cce;
+  background: var(--mos-ink);
   color: #fff;
   border-color: transparent;
   padding: 10px;
@@ -402,7 +400,7 @@
 #desktop .mos-quick-tile.is-wall .as-wall {
   width: 100%;
   height: 48px;
-  border-radius: 3px;
+  border-radius: 0;
   display: block;
 }
 #desktop .mos-quick-state {
@@ -412,7 +410,7 @@
   font: 700 10px/1 var(--user-font);
   letter-spacing: .04em;
   padding: 3px 6px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-field);
   color: var(--tile-muted);
 }
@@ -463,7 +461,7 @@
   outline-offset: -2px;
 }
 #desktop .mos-quick-tile:active {
-  transform: scale(.985);
+  transform: none;
 }
 #desktop .mos-rec-section {
   display: flex;
@@ -481,16 +479,16 @@
   align-items: center;
   gap: 10px;
   padding: 14px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
-  border-left: 4px solid #245cce;
+  border-left: 4px solid var(--mos-ink);
   color: var(--tile-ink);
   text-align: left;
   cursor: pointer;
   box-shadow: none;
 }
-#desktop .mos-rec-tile.tone-1 { border-left-color: #007369; }
+#desktop .mos-rec-tile.tone-1 { border-left-color: var(--mos-red); }
 #desktop .mos-rec-tile.tone-2 { border-left-color: #b74a10; }
 #desktop .mos-rec-tile.tone-3 { border-left-color: #7345bc; }
 #desktop .mos-rec-tile:hover {
@@ -529,7 +527,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   color: var(--tile-ink);
@@ -550,7 +548,7 @@
 #desktop .mos-storage-ico {
   width: 36px;
   height: 36px;
-  border-radius: 4px;
+  border-radius: 0;
   display: grid;
   place-items: center;
   background: #007553;
@@ -564,7 +562,7 @@
 #desktop .mos-storage-pct { font: 700 14px/1 var(--user-font); color: var(--tile-action); font-variant-numeric: tabular-nums; }
 #desktop .mos-storage-meter {
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tile-field);
   overflow: hidden;
 }
@@ -576,7 +574,7 @@
 #desktop .mos-sys-telemetry {
   margin-top: 8px;
   padding: 14px 16px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   border-left: 5px solid #007553;
@@ -595,14 +593,14 @@
   margin-left: auto;
   font-size: 11.5px;
   padding: 2px 7px;
-  border-radius: 3px;
+  border-radius: 0;
   background: #007553;
   color: #fff;
 }
 #desktop .mos-sys-live {
   width: 9px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: 0;
   background: #007553;
 }
 #desktop.dark .mos-sys-live { background: #5de0b2; }
@@ -613,7 +611,7 @@
 }
 #desktop .mos-sys-telemetry-grid div {
   padding: 8px 10px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   display: flex;
   flex-direction: column;
@@ -630,13 +628,13 @@
   font-variant-numeric: tabular-nums;
 }
 #desktop .mos-settings :is(.as-storage, .as-profile-card, .as-update-card, .as-type-sample, .as-time-hero, .agent-settings-section) {
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   box-shadow: none;
 }
 #desktop .mos-settings :is(.as-theme-card, .as-wall-choice, .as-presets > button, .agent-access-option, .kp-choice) {
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   box-shadow: none;
@@ -647,8 +645,8 @@
   box-shadow: inset 0 0 0 1px var(--tile-action);
 }
 #desktop .mos-settings .as-about {
-  border-radius: 6px;
-  background: #245cce;
+  border-radius: 0;
+  background: var(--mos-ink);
   color: #fff;
   padding: 24px;
 }
@@ -759,7 +757,7 @@
   font-size: 18px;
 }
 #desktop .mos-settings .as-filter-pill, #desktop .mos-settings .as-bar-mod-btn, #desktop .mos-settings .as-qp-card, #desktop .mos-settings .as-accent-bar, #desktop .mos-settings .as-changed-bar, #desktop .mos-settings .as-empty-card, #desktop .mos-settings .as-diag-card, #desktop .mos-settings .as-json-box, #desktop .mos-settings .as-kbd-banner, #desktop .mos-settings .as-live-preview {
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--tile-panel);
   border-color: var(--tile-line);
   color: var(--tile-ink);
@@ -797,12 +795,12 @@
   box-shadow: inset 0 0 0 1px var(--tile-action);
 }
 #desktop .mos-settings .as-nav-badge {
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--tile-action);
   color: var(--tile-on-action);
 }
 #desktop .mos-settings .as-hex-input {
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tile-field);
   border-color: var(--tile-line);
 }

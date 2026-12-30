@@ -81,7 +81,7 @@ export function renderTelemetryView(_design, api, extraControlsHtml = '') {
         <b class="tel-kpi-val" data-tel-val>${cur ? `${cpuPct.toFixed(cpuPct < 10 ? 1 : 0)}%` : '—'}</b>
         <small class="tel-kpi-sub" data-tel-sub>${esc(cpuTopo || 'Нет Rust-сервера')}</small>
         <div class="tel-bar"><i data-tel-bar style="width:${cpuPct.toFixed(1)}%"></i></div>
-        <span class="tel-kpi-meta" data-tel-meta>${esc(snap.server.cpuBrand || snap.server.host || 'Локальный браузер')}</span>
+        <span class="tel-kpi-meta" data-tel-meta>${esc(snap.server.cpuBrand || snap.server.host || (typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native ? 'Windows (KarrentaOS Desktop)' : 'Локальный браузер'))}</span>
       </article>
 
       <article class="tel-kpi tel-kpi-ram" data-tel-kpi="ram">
@@ -164,7 +164,7 @@ export function renderTelemetryView(_design, api, extraControlsHtml = '') {
       <section class="tel-panel" data-tel-storage aria-label="Хранилище и устройства">
         <div class="tel-panel-head">
           <h3>Хранилище и статус</h3>
-          <span>${esc(snap.server.os || 'Веб-браузер')}</span>
+          <span>${esc(snap.server.os || (typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native ? 'Windows (KarrentaOS Desktop)' : 'Веб-браузер'))}</span>
         </div>
         <dl class="tel-storage-list">
           <div><dt>Общая папка</dt><dd data-tel-st-shared>${snap.server.connected ? `${snap.server.storage.sharedFiles} шт. · ${esc(formatBytes(snap.server.storage.sharedBytes))}` : '—'}</dd></div>

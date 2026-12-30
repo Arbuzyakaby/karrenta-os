@@ -77,6 +77,7 @@ pub fn build_app_with_security(
     security_state: Arc<SecurityState>,
 ) -> Router {
     let static_root = web_root;
+    let prefer_embedded = desktop_state.is_native;
     let system_state = SystemState::new_with_root(Arc::clone(&bridge_state), workspace_root.clone());
     let workspace_state = WorkspaceState::new(workspace_root.clone(), Arc::clone(&bridge_state));
     let browser_state = BrowserState::new(Arc::clone(&bridge_state));
@@ -97,7 +98,7 @@ pub fn build_app_with_security(
         .merge(calc_router())
         .fallback(move |uri: Uri| {
             let root = static_root.clone();
-            async move { static_files::serve_static(root, uri).await }
+            async move { static_files::serve_static_with_mode(root, uri, prefer_embedded).await }
         })
         .layer(middleware::from_fn_with_state(
             system_state,

@@ -228,8 +228,8 @@
 #desktop .fx-act:hover:not(:disabled) { border-color: var(--mos-ink); background: var(--mos-raised); }
 #desktop .fx-act:disabled { opacity: .35; cursor: not-allowed; }
 #desktop .fx-act.is-primary { background: var(--mos-ink); color: var(--mos-bg); border-color: var(--mos-ink); }
-#desktop .fx-act.is-primary:hover:not(:disabled) { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
-#desktop .fx-act.is-danger:hover:not(:disabled) { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop .fx-act.is-primary:hover:not(:disabled) { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
+#desktop .fx-act.is-danger:hover:not(:disabled) { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
 #desktop .fx-sep { width: 2px; height: 18px; background: var(--mos-line-med); margin: 0 2px; }
 #desktop .fx-sort-box { margin-left: auto; }
 
@@ -537,7 +537,7 @@
 #desktop.dark .fx-card.is-selected,
 #desktop.dark .fx-list-item.is-selected,
 #desktop.dark .fx-row.is-selected { background: #1E1E24; border-color: #FAFAFA; }
-#desktop.dark .fx-act.is-primary { background: var(--mos-red); border-color: var(--mos-red); color: #FAFAFA; }
+#desktop.dark .fx-act.is-primary { background: var(--mos-red); border-color: var(--mos-red); color: #0A0A0A; }
 
 @container app-window (max-width: 780px) {
   #desktop .fx-inspector { display: none; }

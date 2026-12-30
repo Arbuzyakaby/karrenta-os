@@ -56,7 +56,7 @@
 #desktop .tel-status-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: currentColor;
   flex: none;
 }
@@ -302,10 +302,10 @@
 #desktop .mos-tel .tel-head-icon {
   background: var(--tile-action);
   color: var(--tile-on-action);
-  border-radius: 3px;
+  border-radius: 0;
 }
 #desktop .mos-tel .tel-status {
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tile-field);
   color: var(--tile-muted);
 }
@@ -322,7 +322,7 @@
   color: #fff;
 }
 #desktop .mos-tel .tel-btn {
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tile-panel);
   border-color: var(--tile-line);
   color: var(--tile-ink);
@@ -337,22 +337,22 @@
   border-color: var(--tile-action);
 }
 #desktop .mos-tel .tel-kpi {
-  border-radius: 2px;
+  border-radius: 0;
   color: #fff;
 }
-#desktop .mos-tel .tel-kpi-cpu { background: #245cce; }
+#desktop .mos-tel .tel-kpi-cpu { background: var(--mos-ink); }
 #desktop .mos-tel .tel-kpi-ram { background: #007553; }
 #desktop .mos-tel .tel-kpi-server { background: #1266a4; }
 #desktop .mos-tel .tel-kpi-ui { background: #7737ab; }
 #desktop .mos-tel .tel-kpi .tel-bar {
   background: rgba(255, 255, 255, .26);
-  border-radius: 1px;
+  border-radius: 0;
 }
 #desktop .mos-tel .tel-kpi .tel-bar i {
   background: #fff;
 }
 #desktop .mos-tel .tel-panel {
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tile-panel);
   border: 1px solid var(--tile-line);
   color: var(--tile-ink);
@@ -361,14 +361,14 @@
   color: var(--tile-muted);
 }
 #desktop .mos-tel .tel-bar {
-  border-radius: 1px;
+  border-radius: 0;
   background: var(--tile-low);
 }
 #desktop .mos-tel .tel-bar i {
   background: var(--tile-action);
 }
 #desktop .mos-tel .tel-core {
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tile-field);
   border: 1px solid var(--tile-line);
 }
@@ -376,12 +376,12 @@
 #desktop .mos-tel .tel-level-warm .tel-bar i { background: #c27800; }
 #desktop .mos-tel .tel-level-hot .tel-bar i { background: #bb3829; }
 #desktop .mos-tel .tel-event {
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tile-field);
   border-left: 3px solid var(--tile-action);
 }
 #desktop .mos-tel .tel-event.is-error { border-left-color: #bb3829; }
-#desktop .mos-tel .tel-event.is-vitals { border-left-color: #245cce; }
+#desktop .mos-tel .tel-event.is-vitals { border-left-color: var(--mos-ink); }
 #desktop.dark .mos-tel .tel-level-cool .tel-bar i { background: #5de0b2; }
 #desktop.dark .mos-tel .tel-level-warm .tel-bar i { background: #ffbe50; }
 #desktop.dark .mos-tel .tel-level-hot .tel-bar i { background: #ff8a7a; }

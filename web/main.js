@@ -138,13 +138,20 @@ osApi.telemetry = initTelemetry(osApi);
 void initDesktopNative(osApi, { openSpotlight: () => showLauncher(true) });
 const webSunsetEl = $('#web-sunset-banner');
 if (webSunsetEl) {
-  if (window.__KARRENTA_DESKTOP__?.native || sessionStorage.getItem('kos-web-sunset-dismissed') === '1') {
-    webSunsetEl.hidden = true;
+  if (window.__KARRENTA_DESKTOP__?.native) {
+    webSunsetEl.remove();
   } else {
-    webSunsetEl.querySelector('[data-dismiss-web-sunset]')?.addEventListener('click', () => {
-      webSunsetEl.hidden = true;
-      try { sessionStorage.setItem('kos-web-sunset-dismissed', '1'); } catch {}
-    });
+    let seen = false;
+    try { seen = localStorage.getItem('kos-web-sunset-seen') === '1'; } catch {}
+    if (seen) {
+      webSunsetEl.remove();
+    } else {
+      try { localStorage.setItem('kos-web-sunset-seen', '1'); } catch {}
+      webSunsetEl.querySelector('[data-dismiss-web-sunset]')?.addEventListener('click', () => {
+        webSunsetEl.hidden = true;
+        try { localStorage.setItem('kos-web-sunset-seen', '1'); } catch {}
+      });
+    }
   }
 }
 initTouch({desktop,focused:()=>focused&&!windows.get(focused)?.minimized?focused:null,minimize:minimizeWindow,overview:showOverview,controls:()=>{setOverlay(null);showControls();},closeOverlay});
