@@ -295,9 +295,9 @@ if (process.argv.includes('--bundle')) {
     'notes.css', 'tasks.css', 'calendar.css', 'focus.css', 'calculator.css',
     'music.css', 'gallery.css', 'browser.css', 'agent.css', 'terminal.css',
     'windows.css', 'trash.css', 'about.css', 'settings.css', 'telemetry.css',
-    'games.css', 'ide.css', 'dock.css', 'editorial-7.css', 'desktop-app.css',
+    'games.css', 'ide.css', 'dock.css', 'editorial-7.css', 'desktop-app.css', 'soul-78.css',
   ];
-  const parts = ['/* KarrentaOS 7.7 — Unified Mosaic 7 GPU-Optimized Stylesheet */\n'];
+  const parts = ['/* KarrentaOS 7.8 — Unified Mosaic 7.8 GPU-Optimized Stylesheet */\n'];
   for (const f of baseOrder) {
     const raw = readFileSync(join(ROOT, 'web/styles/base', f), 'utf8');
     parts.push(stripDeadBlocks(raw, { compact: true }));

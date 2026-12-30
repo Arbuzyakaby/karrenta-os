@@ -1,5 +1,6 @@
 import { esc, icon } from '../ui/icons.js';
 import { skyEmpty } from '../ui/empty.js';
+import { getSoulPhrase, frogBadgeHtml } from '../core/soul.js';
 
 const RIBBON_ITEMS = [
   { kind: 'heading1', text: 'H1', label: 'Заголовок H1' },
@@ -215,8 +216,8 @@ function renderMosaicNotes(ctx) {
         ${renderCheckProgress(metrics)}
         ${renderWorkspace(note, noteState, zen, previewHtml, outline)}
       </div>
-      <footer class="note-footer mos-note-foot"><span data-note-stats>${esc(stats)}</span><span class="note-autosave">${esc(saved)}</span></footer>`
-    : `<div class="mos-note-empty">${skyEmpty({ glyph: 'note', title: 'Чистый лист', text: 'Создайте заметку или выберите шаблон, чтобы начать.', actions: `<button type="button" class="mos-btn mos-btn-accent" data-action="note-new">${icon('plus')}<span>Новая заметка</span></button>` })}</div>`;
+      <footer class="note-footer mos-note-foot"><span data-note-stats>${esc(stats)}</span><span class="kos-soul-line mos-note-whisper" data-soul-cycle="notes" title="Нажмите для новой тёплой фразы">${esc(getSoulPhrase('notes'))}</span><span class="note-autosave">${frogBadgeHtml('kos-frog-tiny', 'Лягушка-мастер')}${esc(saved)}</span></footer>`
+    : `<div class="mos-note-empty">${frogBadgeHtml('kos-frog-empty', 'Лягушка-мастер')}${skyEmpty({ glyph: 'note', title: 'Чистый лист', text: 'Создайте заметку или выберите шаблон, чтобы начать.', actions: `<button type="button" class="mos-btn mos-btn-accent" data-action="note-new">${icon('plus')}<span>Новая заметка</span></button>` })}</div>`;
 
   return `<div class="mos-notes ${withList ? 'with-list' : ''} ${zen ? 'is-zen' : ''}">${withList ? sidebar : ''}<section class="mos-note-main">${bar}${editor}</section></div>`;
 }

@@ -45,6 +45,8 @@ export const WALLPAPERS = [
   ['monolith', 'Монолит', 'dark'],
   ['signal', 'Сигнал', 'dark'],
   ['graphite', 'Графит', 'dark'],
+  ['love', 'How Welcome is Your Love', 'dark'],
+  ['frog', 'Лягушка-мастер', 'dark'],
 ];
 
 export const HOT_ACTIONS = [

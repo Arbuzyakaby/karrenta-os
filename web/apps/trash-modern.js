@@ -1,6 +1,7 @@
-// KarrentaOS 7.0 — Корзина в Мозаике 7.0 (mos-trash).
+// KarrentaOS 7.8 — Корзина в Мозаике 7.8 (mos-trash) с Лягушкой-мастером.
 import { icon, esc, appIcon, fileArt, fileKind } from '../ui/icons.js';
 import { formatBytes, fileBytes } from './files/view.js';
+import { getSoulPhrase, frogBadgeHtml } from '../core/soul.js';
 
 const KIND_LABELS = {
   folder: 'Папка',
@@ -59,9 +60,9 @@ function renderMosaicTrash(deleted, where, size, when) {
          </footer>`
       : `<section class="mos-trash-empty" aria-label="Корзина пуста">
            <div class="mos-trash-empty-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-           <span class="mos-trash-empty-glyph" aria-hidden="true">${icon('trash')}</span>
+           ${frogBadgeHtml('kos-frog-empty', 'Лягушка-мастер')}
            <h2>Корзина пуста</h2>
-           <p>Удалённые файлы и папки появятся здесь. Любой объект можно вернуть на исходное место.</p>
+           <p class="kos-soul-line" data-soul-cycle="trash" title="Нажмите для новой тёплой фразы">${esc(getSoulPhrase('trash'))}</p>
          </section>`}
   </div>`;
 }

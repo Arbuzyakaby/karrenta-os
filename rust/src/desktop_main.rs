@@ -121,7 +121,7 @@ fn main() {
     let root = find_project_root();
     load_dotenv(&root.join(".env"));
     let version = read_version(&root);
-    let window_title = format!("KarrentaOS {version} — You Will be the Rich");
+    let window_title = format!("KarrentaOS {version} — How Welcome is Your Love");
 
     if !win32_native::acquire_single_instance(&window_title) {
         return;
@@ -278,8 +278,8 @@ fn main() {
       native: true,
       embedded: true,
       version: {ver},
-      codename: 'You Will be the Rich',
-      codenameRu: 'You Will be the Rich',
+      codename: 'How Welcome is Your Love',
+      codenameRu: 'How Welcome is Your Love',
       studio: 'Karrenta Nova Studios',
       platform: 'windows',
       port: {port},
@@ -377,7 +377,7 @@ fn main() {
   }});
 }})();"#,
         tok = serde_json::to_string(&session_token).unwrap_or_else(|_| "\"\"".to_string()),
-        ver = serde_json::to_string(&version).unwrap_or_else(|_| "\"7.7.0\"".to_string()),
+        ver = serde_json::to_string(&version).unwrap_or_else(|_| "\"7.8.0\"".to_string()),
         port = bound_port
     );
 
@@ -432,7 +432,7 @@ fn main() {
     let _tray = tray_icon_img.and_then(|img| {
         TrayIconBuilder::new()
             .with_menu(Box::new(tray_menu))
-            .with_tooltip(format!("KarrentaOS {version} — You Will be the Rich · Karrenta Nova Studios"))
+            .with_tooltip(format!("KarrentaOS {version} — How Welcome is Your Love · Karrenta Nova Studios"))
             .with_icon(img)
             .build()
             .ok()

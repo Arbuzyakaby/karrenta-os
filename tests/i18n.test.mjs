@@ -20,19 +20,19 @@ import {
   brandWordmark,
 } from '../web/ui/brand.js';
 
-import * as packEn from '../web/core/i18n/en.js';
-import * as packBe from '../web/core/i18n/be.js';
-import * as packBeLatn from '../web/core/i18n/be-latn.js';
-import * as packUk from '../web/core/i18n/uk.js';
-import * as packEs from '../web/core/i18n/es.js';
-import * as packTt from '../web/core/i18n/tt.js';
-import * as packPl from '../web/core/i18n/pl.js';
-import * as packLa from '../web/core/i18n/la.js';
-import * as packRuOld from '../web/core/i18n/ru-old.js';
-import * as packFi from '../web/core/i18n/fi.js';
 import { applyAppearance } from '../web/ui/customization.js';
 
-await loadAllLangs();
+const ALL_PACKS = await loadAllLangs();
+const packEn = ALL_PACKS.en;
+const packBe = ALL_PACKS.be;
+const packBeLatn = ALL_PACKS['be-latn'];
+const packUk = ALL_PACKS.uk;
+const packEs = ALL_PACKS.es;
+const packTt = ALL_PACKS.tt;
+const packPl = ALL_PACKS.pl;
+const packLa = ALL_PACKS.la;
+const packRuOld = ALL_PACKS['ru-old'];
+const packFi = ALL_PACKS.fi;
 
 test('SUPPORTED_LANGS, setLang, getLang, localeTag, and t()', () => {
   assert.deepEqual(SUPPORTED_LANGS, ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi']);

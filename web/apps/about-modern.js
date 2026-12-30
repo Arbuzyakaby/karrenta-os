@@ -1,14 +1,15 @@
-// KarrentaOS 7.0 — «О системе» (Мозаика 7.0: редакционный контраст × Zune).
+// KarrentaOS 7.8 «How Welcome is Your Love» — «О системе» (Мозаика 7.8).
 import { release } from '../core/release.js';
 import { icon, esc } from '../ui/icons.js';
 import { brandLogo } from '../ui/brand.js';
 import { formatDateLocale } from '../core/i18n.js';
+import { getSoulPhrase, getSoulState, frogBadgeHtml } from '../core/soul.js';
 
 const FEATURES = [
-  { ico: 'grid', tone: 'ink', title: 'Мозаика 7.0', text: 'Единый дизайн-язык всей системы: плоская редакционная геометрия 0 px, пивоты Zune и красный маркер фокуса.' },
-  { ico: 'type', tone: 'red', title: 'Karrenta Radius', text: '4 собственных вариативных шрифта KarrentaOS (Sans, Radius, Display, Mono) без сторонних гарнитур и CDN.' },
-  { ico: 'language', tone: 'ink', title: '10 языков системы', text: 'Добавлены Biełaruskaja łacinka, Latina и Русскій дореформенный — мгновенная ленивая подгрузка словарей.' },
-  { ico: 'zap', tone: 'red', title: 'GPU и Dock 7.0', text: 'Аппаратное композитирование, полная зачистка размытия, 1 объединённый CSS и фиксированная панель задач.' },
+  { ico: 'heart', tone: 'red', title: 'How Welcome is Your Love', text: 'Больше души в каждом приложении: живые фразы, тёплые мелочи и бережное настроение 7.8.' },
+  { ico: 'zap', tone: 'ink', title: 'Меньше JS — больше Rust', text: 'Словари i18n переведены в JSON (−1,7 МБ JS), а движок души и фразы работают нативно в Rust.' },
+  { ico: 'sparkles', tone: 'red', title: 'Лягушка-мастер', text: 'Наш SVG-талисман с гаечным ключом живёт на рабочем столе, в приложениях, обоях и Галерее.' },
+  { ico: 'grid', tone: 'ink', title: 'Мозаика 7.8', text: 'Строгие 0 px углы, 4 собственных шрифта Karrenta, 11 языков и автономный KarrentaOS.exe.' },
 ];
 
 const sysCache = { state: 'idle', data: null, waiters: new Set() };
@@ -125,11 +126,13 @@ export function renderAboutModern(_design, { api } = {}) {
     ['Канал', release.channel],
     ['Студия', 'Karrenta Nova Studios'],
     ['Город', 'Минск'],
-    ['Оформление', 'Мозаика 7.7'],
+    ['Оформление', 'Мозаика 7.8'],
     ['Шрифты', 'Karrenta Sans / Radius / Display / Mono'],
     ['Выпуск', date],
-    ['Данные', 'KNFS 2 + Rust'],
+    ['Данные', 'KNFS 2 + Rust Soul'],
   ];
+  const soul = getSoulState();
+  const aboutPhrase = getSoulPhrase('about');
   const featureTiles = FEATURES.map((f, i) => `
     <article class="mos-about-tile tone-${f.tone}" style="--i:${i}">
       <span class="mos-about-tile-ico" aria-hidden="true">${icon(f.ico)}</span>
@@ -147,6 +150,9 @@ export function renderAboutModern(_design, { api } = {}) {
     </section>` : '';
 
   return `<div class="mos-about">
+    <figure class="mos-about-banner">
+      <img src="./assets/banner-7.8.svg" alt="KarrentaOS 7.8 — How Welcome is Your Love" decoding="async">
+    </figure>
     <header class="mos-about-hero">
       <div class="mos-about-brand">
         <span class="mos-about-mark" aria-hidden="true">${brandLogo(56, 'color')}</span>
@@ -162,6 +168,14 @@ export function renderAboutModern(_design, { api } = {}) {
         <button class="mos-btn" data-open="settings">${icon('settings')}Настройки</button>
       </div>
     </header>
+    <section class="mos-about-soul" aria-label="Душа системы">
+      ${frogBadgeHtml('kos-frog-about', 'Лягушка-мастер')}
+      <div class="mos-about-soul-copy">
+        <span class="mos-about-kicker">ДУША 7.8 · ЛЯГУШКА-МАСТЕР</span>
+        <p class="kos-soul-line" data-soul-cycle="about" title="Нажмите для новой тёплой фразы">${esc(aboutPhrase)}</p>
+      </div>
+      <button type="button" class="mos-btn mos-btn-primary mos-love-btn" data-soul-love="1">${icon('heart')}<span>Послать тепло</span><b data-soul-love-count>${soul.loveTotal}</b></button>
+    </section>
     <section class="mos-about-features" aria-label="Что нового">${featureTiles}</section>
     ${telemetryBlock}
     <section class="mos-about-specs" aria-label="Характеристики">

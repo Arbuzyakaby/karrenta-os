@@ -1,6 +1,7 @@
-// KarrentaOS 7.0 — Калькулятор (Мозаика 7.0).
-// Вся математика, состояние и ввод остаются в calculator.js; здесь только разметка двух оболочек.
+// KarrentaOS 7.8 — Калькулятор (Мозаика 7.8) с душевными пасхалками.
+// Вся математика, состояние и ввод остаются в calculator.js; здесь только разметка оболочки.
 import { esc, icon } from '../ui/icons.js';
+import { calcSoulHint } from '../core/soul.js';
 
 function modeTabs(ctx, prefix, isMosaic) {
   const { c, modes } = ctx;
@@ -47,11 +48,13 @@ function displayBlock(ctx, prefix) {
   const live = preview(c);
   const liveText = live === null ? '' : programmer ? '= ' + formatBase(live, c.base) : '= ' + groupDigits(live);
   const prev = programmer ? prettyProg(c.history || '') : pretty(c.history || '');
+  const egg = !programmer ? calcSoulHint(c.result) : '';
   return `<section class="${prefix}-screen calc-display" aria-label="Экран калькулятора">
     ${historyItems(ctx, `${prefix}-tape`)}
     <span class="${prefix}-prev">${esc(prev)}&nbsp;</span>
     <input aria-label="Выражение калькулятора" data-field="calc-expression" inputmode="${programmer ? 'text' : 'decimal'}" value="${esc(shown)}" autocomplete="off" spellcheck="false" style="--len:${Math.max(8, String(shown).length)}">
     <output class="${prefix}-live" data-calc-live aria-live="polite">${esc(liveText)}</output>
+    ${egg ? `<span class="mos-calc-egg" role="status">${esc(egg)}</span>` : ''}
   </section>`;
 }
 

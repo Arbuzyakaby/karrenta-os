@@ -7,6 +7,7 @@ import { openFile } from '../files/index.js';
 import { calculate } from '../calculator.js';
 import { release } from '../../core/release.js';
 import { telemetrySnapshot } from '../../system/telemetry.js';
+import { getSoulPhrase, fetchSoulQuote, petFrogMaster } from '../../core/soul.js';
 import { renderTerminalModern, SCHEME_ORDER, SCHEME_LABELS } from './modern.js';
 
 const MAX_LINES = 160;
@@ -289,6 +290,27 @@ function buildHostHooks(s) {
       });
     },
     sysinfo: () => formatSysinfo(getTelemetrySnap()),
+    love: () => [
+      '  ███   ███',
+      ' █████ █████   KARRENTA / 7.8',
+      '  █████████    HOW WELCOME IS YOUR LOVE.',
+      '    █████      Karrenta Nova Studios · Минск',
+      '      █        Сделано с душой и честным Rust.',
+    ].join('\n'),
+    frog: async () => {
+      const res = await petFrogMaster();
+      return [
+        '      ╭──🌱──╮',
+        '    ╔═╧══════╧═╗   Лягушка-мастер',
+        '    ║ ◉      ◉ ║   Поглаживаний: ' + res.pets + ' · ' + res.rank,
+        '    ║   ────   ║   «' + res.quote + '»',
+        '    ╚══════════╝   🔧 Гаечный ключ всегда наготове.',
+      ].join('\n');
+    },
+    soul: async () => {
+      const res = await fetchSoulQuote('terminal');
+      return '♥ ' + (res?.phrase || getSoulPhrase('terminal'));
+    },
     history: args => {
       if (args[0] === 'clear') {
         s.history = [];

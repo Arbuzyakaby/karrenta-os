@@ -1,8 +1,14 @@
-// KarrentaOS 7.0 — Музыка (Мозаика 7.0).
+// KarrentaOS 7.8 — Музыка (Мозаика 7.8) с душевными заметками.
 // Аудиодвижок и обработчики остаются в music.js.
 import { esc, icon } from '../ui/icons.js';
+import { getSoulPhrase, frogBadgeHtml } from '../core/soul.js';
 
 const SCALE_LABELS = { major: 'Мажор', minor: 'Минор', dorian: 'Дорийский' };
+const TRACK_MOODS = [
+  'Мягкий свет, тёплая кружка и спокойное начало дня.',
+  'Ровный ритм для сосредоточенных строк и чистых мыслей.',
+  'Вечерний воздух, огни на мокром асфальте и тишина.',
+];
 
 function trackMeta(t) {
   return `${t.bpm} BPM · ${SCALE_LABELS[t.scale] || t.scale}`;
@@ -54,6 +60,10 @@ export function renderMusicModern(_design, { s, t, tracks, pct, bars, total, lis
           <p>${tracks.length} композиции · ${Math.round(total / 60)} мин</p>
         </header>
         <ol>${queueItems}</ol>
+        <div class="${prefix}-soul">
+          ${frogBadgeHtml('kos-frog-mini', 'Лягушка-мастер')}
+          <p class="kos-soul-line" data-soul-cycle="music" title="Нажмите для новой тёплой фразы">${esc(TRACK_MOODS[s.track] || getSoulPhrase('music'))}</p>
+        </div>
         <p class="${prefix}-foot">${ic('sparkles')}<span>${typeof window !== 'undefined' && window.__KARRENTA_DESKTOP__?.native ? 'Генерируется локально в KarrentaOS' : 'Генерируется прямо в браузере'}: аккорды, перебор и эхо.</span></p>
       </aside>`
     : '';

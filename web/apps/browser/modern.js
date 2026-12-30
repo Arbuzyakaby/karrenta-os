@@ -1,6 +1,7 @@
 import { icon, esc } from '../../ui/icons.js';
 import { siteLabel, parseSearchUrl, proxyUrlFor, isSafeExternalUrl } from './routing.js';
 import { release } from '../../core/release.js';
+import { getSoulPhrase, frogBadgeHtml } from '../../core/soul.js';
 
 const SPEED_DIAL = [
   { name: 'Википедия', sub: 'Энциклопедия', url: 'https://ru.wikipedia.org', glyph: 'globe', tone: 't0' },
@@ -186,7 +187,11 @@ export function renderBrowserModern(_design, api, browser) {
           ${recent.length ? `<div class="mos-br-list">${recent.map((item, i) => savedLink(item.url, i + 2)).join('')}</div>` : '<p class="mos-br-muted">Здесь появятся ваши последние маршруты.</p>'}
         </section>
       </div>
-      <footer class="mos-br-foot">${icon('globe')}<span>Встроенный движок Karrenta · сайты открываются прямо в окне</span></footer>
+      <footer class="mos-br-foot">
+        ${frogBadgeHtml('kos-frog-mini', 'Лягушка-мастер')}
+        <span class="kos-soul-line" data-soul-cycle="browser" title="Нажмите для новой тёплой фразы">${esc(getSoulPhrase('browser'))}</span>
+        <span class="mos-br-engine-note">${icon('globe')}<span>Встроенный движок Karrenta · сайты открываются прямо в окне</span></span>
+      </footer>
     </section>`;
   } else if (isSearch) {
     content = renderSearchPage(p, url, browser, engineStatus);

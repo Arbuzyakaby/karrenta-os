@@ -66,6 +66,9 @@ export const COMMANDS_META = Object.freeze([
   { name: 'uptime', group: 'sys', usage: 'uptime', desc: 'Время работы системы' },
   { name: 'neofetch', group: 'sys', usage: 'neofetch', desc: 'Карточка системы KarrentaOS' },
   { name: 'sysinfo', group: 'sys', usage: 'sysinfo', desc: 'Живая телеметрия CPU/RAM/FPS' },
+  { name: 'love', group: 'sys', usage: 'love', desc: 'Сердце 7.8 «How Welcome is Your Love»' },
+  { name: 'frog', group: 'sys', usage: 'frog', desc: 'Позвать Лягушку-мастера' },
+  { name: 'soul', group: 'sys', usage: 'soul', desc: 'Тёплая мысль дня из Rust Soul Engine' },
   { name: 'banner', group: 'sys', usage: 'banner <текст>', desc: 'Вывести текст в рамке' },
 ]);
 
@@ -368,8 +371,8 @@ export function completeInput(value, fs, session = {}, appNames = []) {
   return { completed: prefix + completedTok, suggestions: candidates };
 }
 
-export function formatNeofetch({ label = '7.7.0', codename = 'You Will be the Rich', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Desktop', cpuCores = 0, ramText = '—' } = {}) {
-  const designName = 'Мозаика 7.7';
+export function formatNeofetch({ label = '7.8.0', codename = 'How Welcome is Your Love', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Desktop', cpuCores = 0, ramText = '—' } = {}) {
+  const designName = 'Мозаика 7.8';
   const rows = [
     ['OS', `KarrentaOS ${label} (${codename})`],
     ['Студия', 'Karrenta Nova Studios (Минск)'],

@@ -22,12 +22,36 @@ import { initCornerDrop, initHotCorners } from './system/corner-drop.js';
 import { initEffects } from './system/effects.js';
 import { initTelemetry } from './system/telemetry.js';
 import { initDesktopNative } from './system/desktop-native.js';
+import { fetchSoulGreeting, fetchSoulQuote, petFrogMaster, sendSystemLove } from './core/soul.js';
 
 const targetEl = e => (e?.target instanceof Element ? e.target : e?.target?.parentElement || null);
 
 document.addEventListener('click', e => {
   const el = targetEl(e);
   if (!el) return;
+  const frogBtn = el.closest('[data-frog-pet]');
+  if (frogBtn) {
+    frogBtn.classList.remove('is-hop');
+    void frogBtn.offsetWidth;
+    frogBtn.classList.add('is-hop');
+    petFrogMaster().then(res => toast(`${res.quote} (${res.pets})`, 'about'));
+    return;
+  }
+  const loveBtn = el.closest('[data-soul-love]');
+  if (loveBtn) {
+    sendSystemLove().then(res => {
+      document.querySelectorAll('[data-soul-love-count]').forEach(n => { n.textContent = String(res.count); });
+      toast(res.message, 'about');
+    });
+    return;
+  }
+  const cycleEl = el.closest('[data-soul-cycle]');
+  if (cycleEl) {
+    const appKey = cycleEl.dataset.soulCycle || 'desktop';
+    const req = appKey === 'desktop' ? fetchSoulGreeting(state.settings?.name) : fetchSoulQuote(appKey);
+    req.then(res => { if (res?.phrase) cycleEl.textContent = res.phrase; });
+    return;
+  }
   const panel=el.closest('[data-panel]');if(panel){if(!panel.disabled)panelAction(panel.dataset.panel);return;}
   const arrange=el.closest('[data-arrange]');if(arrange){snapWindow(arrange.dataset.app,arrange.dataset.arrange);return;}
   const restore=el.closest('[data-restore-window]');if(restore){closeOverlay();focusWindow(restore.dataset.restoreWindow);return;}

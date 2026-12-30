@@ -18,17 +18,28 @@ export const LANG_META = Object.freeze({
   fi: { name: 'Suomi', short: 'FI', locale: 'fi-FI' },
 });
 
+async function loadJsonPack(lang) {
+  const url = new URL(`./i18n/${lang}.json`, import.meta.url);
+  if (typeof fetch === 'function' && url.protocol !== 'file:') {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Failed to load locale ${lang}: ${res.status}`);
+    return res.json();
+  }
+  const { readFile } = await import('node:fs/promises');
+  return JSON.parse(await readFile(url, 'utf8'));
+}
+
 const PACK_LOADERS = {
-  en: () => import('./i18n/en.js'),
-  be: () => import('./i18n/be.js'),
-  'be-latn': () => import('./i18n/be-latn.js'),
-  uk: () => import('./i18n/uk.js'),
-  es: () => import('./i18n/es.js'),
-  tt: () => import('./i18n/tt.js'),
-  pl: () => import('./i18n/pl.js'),
-  la: () => import('./i18n/la.js'),
-  'ru-old': () => import('./i18n/ru-old.js'),
-  fi: () => import('./i18n/fi.js'),
+  en: () => loadJsonPack('en'),
+  be: () => loadJsonPack('be'),
+  'be-latn': () => loadJsonPack('be-latn'),
+  uk: () => loadJsonPack('uk'),
+  es: () => loadJsonPack('es'),
+  tt: () => loadJsonPack('tt'),
+  pl: () => loadJsonPack('pl'),
+  la: () => loadJsonPack('la'),
+  'ru-old': () => loadJsonPack('ru-old'),
+  fi: () => loadJsonPack('fi'),
 };
 
 const PACKS = Object.create(null);

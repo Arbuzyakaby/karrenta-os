@@ -1,5 +1,6 @@
-// KarrentaOS 7.6 «Град Греха» — Первоначальная настройка (OOBE) для десктопного приложения Windows.
+// KarrentaOS 7.8 «How Welcome is Your Love» — Первоначальная настройка (OOBE) для десктопного приложения Windows.
 import { esc, icon } from '../ui/icons.js';
+import { frogBadgeHtml } from '../core/soul.js';
 
 const OOBE_LANGS = [
   ['ru', 'Русский'],
@@ -22,8 +23,8 @@ const OOBE_WALLS = [
   ['grid', 'Швейцарская сетка'],
   ['zune', 'Zune Обсидиан'],
   ['monolith', 'Монолит'],
-  ['bauhaus', 'Баухаус-разрез'],
-  ['signal', 'Сигнал'],
+  ['love', 'How Welcome is Your Love'],
+  ['frog', 'Лягушка-мастер'],
 ];
 
 export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, updateDesktopConfig, setDesktopAutostart, completeOobe }) {
@@ -50,7 +51,7 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
   el.className = 'kos-oobe';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', 'Первоначальная настройка KarrentaOS 7.6 «Град Греха»');
+  el.setAttribute('aria-label', 'Первоначальная настройка KarrentaOS 7.8 «How Welcome is Your Love»');
   document.getElementById('desktop')?.append(el);
 
   const steps = ['Приветствие', 'Профиль и облик', 'Безопасность', 'Готово'];
@@ -79,9 +80,10 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     let body = '';
     if (draft.step === 0) {
       body = `
-        <span class="koobe-kicker">KARRENTAOS 7.7 · KARRENTA NOVA STUDIOS</span>
+        <img class="koobe-banner" src="./assets/banner-7.8.svg" alt="KarrentaOS 7.8 — How Welcome is Your Love" decoding="async">
+        <span class="koobe-kicker">KARRENTAOS 7.8 · KARRENTA NOVA STUDIOS</span>
         <h1>Добро пожаловать в KarrentaOS</h1>
-        <p class="koobe-lead">Эту псевдо-ОС разрабатывает небольшая команда разработчиков из Минска. Нативное десктопное пространство на Rust, Блокнот 3.0 на Rust, максимальная защита и сохранение прогресса на диск.</p>
+        <p class="koobe-lead">Эту псевдо-ОС с душой разрабатывает небольшая команда разработчиков из Минска. Нативное ядро Rust, Блокнот 3.0, живые мелочи для настроения и Лягушка-мастер рядом.</p>
         <div class="koobe-field">
           <label>Выберите язык интерфейса</label>
           <div class="koobe-grid-pills">
@@ -148,9 +150,14 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     } else {
       const displayName = draft.name.trim() || 'Гость';
       body = `
-        <span class="koobe-kicker">ШАГ 4 ИЗ 4 · ГОТОВО К РАБОТЕ</span>
-        <h1>Пространство настроено, ${esc(displayName)}</h1>
-        <p class="koobe-lead">Начальная точка прогресса будет сохранена на диск с проверкой HMAC-SHA256. Вы всегда сможете изменить параметры в Настройках → Десктоп Windows.</p>
+        <div class="koobe-finish-head">
+          ${frogBadgeHtml('kos-frog-oobe', 'Лягушка-мастер')}
+          <div>
+            <span class="koobe-kicker">ШАГ 4 ИЗ 4 · ГОТОВО К РАБОТЕ</span>
+            <h1>Пространство настроено, ${esc(displayName)}</h1>
+          </div>
+        </div>
+        <p class="koobe-lead">Рады видеть тебя дома! Начальная точка прогресса будет сохранена на диск с проверкой HMAC-SHA256, а Лягушка-мастер уже присматривает за уютом.</p>
         <dl class="koobe-summary">
           <div><dt>Профиль</dt><dd>${esc(displayName)}</dd></div>
           <div><dt>Тема и акцент</dt><dd>${esc(draft.theme === 'dark' ? 'Тёмная Zune' : draft.theme === 'auto' ? 'Как в Windows' : 'Светлая')} · ${esc(draft.accent)}</dd></div>
@@ -164,7 +171,7 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     el.innerHTML = `
       <div class="koobe-card">
         <div class="koobe-top">
-          <div class="koobe-brand"><b>K.</b><span>KarrentaOS 7.6 · Град Греха</span></div>
+          <div class="koobe-brand"><b>K.</b><span>KarrentaOS 7.8 · How Welcome is Your Love</span></div>
           <div class="koobe-steps">${steps.map((sLabel, idx) => `<span class="${idx === draft.step ? 'is-now' : idx < draft.step ? 'is-done' : ''}">${idx + 1}. ${esc(sLabel)}</span>`).join('')}</div>
         </div>
         <div class="koobe-progress"><i style="width:${progressPct}%"></i></div>

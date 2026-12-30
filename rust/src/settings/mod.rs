@@ -251,7 +251,7 @@ pub fn schema() -> &'static [SettingSpec] {
     static SCHEMA: OnceLock<Vec<SettingSpec>> = OnceLock::new();
     SCHEMA.get_or_init(|| {
         const WALLS: &[&str] = &[
-            "editorial", "bauhaus", "grid", "cut", "zune", "monolith", "signal", "graphite",
+            "editorial", "bauhaus", "grid", "cut", "zune", "monolith", "signal", "graphite", "love", "frog",
         ];
         const HOT: &[&str] = &[
             "none", "desktop", "overview", "launcher", "controls", "notifications", "agent", "lock",

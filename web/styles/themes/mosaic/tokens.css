@@ -284,6 +284,23 @@
   background-position: center;
 }
 
+#desktop[data-wallpaper="love"]::before,
+#desktop .as-wall-love {
+  background-color: #0A0A0A;
+  background-image: url('../assets/wallpapers/love.svg');
+  background-size: cover;
+  background-position: center;
+}
+
+#desktop[data-wallpaper="frog"]::before,
+#desktop .as-wall-frog {
+  background-color: #111723;
+  background-image: url('../assets/wallpapers/frog.svg');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
 #desktop[style*="--wallpaper-image"]::before {
   background-image: var(--wallpaper-image);
 }
