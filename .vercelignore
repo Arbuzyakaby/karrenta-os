@@ -1,9 +1,0 @@
-.env
-.env.*
-!.env.example
-Karrenta Shared
-.git
-.openai
-docs
-*.tar.gz
-rust/target

@@ -1,12 +1,7 @@
-node_modules/
-.vercel/
-.openai/local/
-*.tar.gz
-*.log
+/target/
+.openai/
 Karrenta Shared/
 Karrenta Studio/
+*.tmp
 .env
-.env.*
-!.env.example
-.karrenta-settings.json
-rust/target/
+.karrenta-*.json

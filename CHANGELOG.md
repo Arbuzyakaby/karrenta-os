@@ -1,5 +1,12 @@
 # История KarrentaOS
 
+## 7.9.0 — 2026-12-30
+
+- KarrentaOS 7.9.0 «Rust my Soul» (игра слов Rust / Trust) от Karrenta Nova Studios (Минск) — ПОЛНЫЙ переезд на 100% нативный Rust GUI без единого следа веба.
+- Полная зачистка веба: удалены `web/`, `server/`, `api/`, `scripts/`, `package.json`, `vercel.json`, `WebView2Loader.dll`, `karrenta-server.exe`, `axum` и `wry`. В репозитории и в `KarrentaOS.exe` — 0% JS, 0% HTML, 0% CSS, 0% WebView2 (проверяется автотестом `zero_web_files_and_zero_web_deps_in_repo`).
+- Новый нативный графический движок на `eframe` / `egui` / `resvg` со встроенными шрифтами Karrenta Sans & Karrenta Mono (TTF), дизайн-системой Мозаика 7.9 (0px, 2px рамки, без теней), рабочим столом, Dock 7.9, Меню «Пуск», Spotlight (`Ctrl+Space`), 12 нативными приложениями и сохранением KNFS на диск.
+- Перерисован брендбук-баннер 7.9 «RUST MY SOUL.» (асимметричный конструктивистский раскол, монументальный `7.9`, зачёркнутая `T` → `RUST MY SOUL.` и геометрическая шестерня-ядро), а Лягушка-мастер рендерится нативно через `resvg` по всей системе.
+
 ## 7.8.0 — 2026-12-30
 
 - KarrentaOS 7.8.0 «How Welcome is Your Love» от Karrenta Nova Studios (Минск) — больше души в каждом приложении, радикальное сокращение доли JS (−1,74 МБ JS), нативный Rust Soul Engine, брендбук-баннер 7.8 и Лягушка-мастер по всей системе.

@@ -1,8 +1,0 @@
-/* Основа — минимальная раскладка приложений для Mosaic 7. */
-#desktop .window-calculator .app-content,
-#desktop .window-music .app-content,
-#desktop .window-gallery .app-content,
-#desktop .window-notes .app-content { padding: 0; }
-#desktop .as-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
-#desktop .as-eq i { width: 3px; height: 100%; }
-#desktop .note-item { margin: 1px 6px; }

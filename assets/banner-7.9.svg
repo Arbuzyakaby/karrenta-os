@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <title>KarrentaOS 7.9 — Rust my Soul</title>
+  <!-- Editorial Split Canvas: Left Paper (#FAFAFA) / Right Obsidian (#0A0A0A) -->
+  <rect x="0" y="0" width="420" height="630" fill="#FAFAFA"/>
+  <rect x="420" y="0" width="780" height="630" fill="#0A0A0A"/>
+
+  <!-- Constructivist Signal Red & Rust-Copper Vertical Spine -->
+  <rect x="420" y="0" width="14" height="630" fill="#EF4444"/>
+  <rect x="434" y="0" width="6" height="630" fill="#EA580C"/>
+
+  <!-- LEFT PANEL: Monolith-K + Monumental 7.9 + Pure Rust Stamp -->
+  <g transform="translate(48 48)">
+    <rect width="48" height="48" fill="#0A0A0A"/>
+    <path d="M11.5 10.5h6v27h-6v-27Zm8.5 13.5 11-13.5h7L26.5 24l12 13.5h-7L20 24Z" fill="#FAFAFA"/>
+    <rect x="36" y="10.5" width="6" height="6" fill="#EF4444"/>
+  </g>
+  <text x="112" y="80" fill="#0A0A0A" font-family="sans-serif" font-size="22" font-weight="800" letter-spacing="3">KARRENTAOS</text>
+
+  <!-- Monumental 7.9 numeral -->
+  <text x="44" y="340" fill="#0A0A0A" font-family="sans-serif" font-size="188" font-weight="900" letter-spacing="-8">7.9</text>
+  <rect x="48" y="368" width="320" height="4" fill="#0A0A0A"/>
+  <rect x="48" y="368" width="96" height="4" fill="#EF4444"/>
+
+  <text x="48" y="416" fill="#525252" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">100% NATIVE RUST</text>
+  <text x="48" y="444" fill="#525252" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">0% JS · 0% HTML</text>
+  <text x="48" y="472" fill="#525252" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">0% WEBVIEW2</text>
+
+  <text x="48" y="576" fill="#0A0A0A" font-family="monospace" font-size="15" font-weight="700" letter-spacing="3">KARRENTA NOVA STUDIOS</text>
+
+  <!-- RIGHT PANEL: Geometric Rust-Gear / Soul-Core Emblem (top-right) -->
+  <g transform="translate(990 190)">
+    <!-- 8 strict architectural gear teeth -->
+    <rect x="-18" y="-128" width="36" height="28" fill="#262626"/>
+    <rect x="-18" y="100" width="36" height="28" fill="#262626"/>
+    <rect x="-128" y="-18" width="28" height="36" fill="#262626"/>
+    <rect x="100" y="-18" width="28" height="36" fill="#262626"/>
+    <g transform="rotate(45)">
+      <rect x="-18" y="-128" width="36" height="28" fill="#EF4444"/>
+      <rect x="-18" y="100" width="36" height="28" fill="#EF4444"/>
+      <rect x="-128" y="-18" width="28" height="36" fill="#EA580C"/>
+      <rect x="100" y="-18" width="28" height="36" fill="#EA580C"/>
+    </g>
+    <!-- Outer octagonal frame -->
+    <rect x="-92" y="-92" width="184" height="184" stroke="#FAFAFA" stroke-width="4" fill="#0A0A0A"/>
+    <!-- Inner rotated soul core -->
+    <polygon points="0,-62 62,0 0,62 -62,0" fill="#EF4444"/>
+    <rect x="-18" y="-18" width="36" height="36" fill="#0A0A0A"/>
+    <rect x="-8" y="-8" width="16" height="16" fill="#FAFAFA"/>
+  </g>
+
+  <!-- Wordplay typography: T (crossed in copper) + RUST MY / SOUL. -->
+  <text x="488" y="112" fill="#A3A3A3" font-family="monospace" font-size="18" font-weight="600" letter-spacing="4">EDITION // MINSK · MOSAIC 7.9</text>
+
+  <!-- Ghosted T + strikethrough for TRUST -> RUST wordplay -->
+  <text x="488" y="330" fill="#3A3A3A" font-family="sans-serif" font-size="112" font-weight="900">T</text>
+  <line x1="484" y1="286" x2="556" y2="286" stroke="#EA580C" stroke-width="6"/>
+  <text x="554" y="330" fill="#FAFAFA" font-family="sans-serif" font-size="112" font-weight="900" letter-spacing="-3">RUST</text>
+
+  <text x="488" y="446" fill="#FAFAFA" font-family="sans-serif" font-size="108" font-weight="900" letter-spacing="-3">MY</text>
+  <text x="676" y="446" fill="#EF4444" font-family="sans-serif" font-size="108" font-weight="900" letter-spacing="-3">SOUL.</text>
+
+  <!-- Bottom technical bar -->
+  <line x1="488" y1="518" x2="1140" y2="518" stroke="#262626" stroke-width="2"/>
+  <rect x="488" y="514" width="120" height="4" fill="#EF4444"/>
+  <text x="488" y="576" fill="#A3A3A3" font-family="monospace" font-size="16" font-weight="600" letter-spacing="3">TRUST THE CORE · FEEL THE WARMTH</text>
+  <text x="1140" y="576" text-anchor="end" fill="#525252" font-family="monospace" font-size="16" font-weight="600" letter-spacing="2">PURE RUST GUI</text>
+
+  <!-- Crisp outer border -->
+  <rect x="1" y="1" width="1198" height="628" stroke="#262626" stroke-width="2"/>
+</svg>
