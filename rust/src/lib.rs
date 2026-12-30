@@ -7,6 +7,7 @@ pub mod crypto;
 pub mod desktop;
 pub mod files;
 pub mod ide;
+pub mod notes;
 pub mod security;
 pub mod settings;
 pub mod static_files;
@@ -96,6 +97,7 @@ pub fn build_app_with_security(
         .merge(workspace_router(workspace_state))
         .merge(desktop_router(desktop_state))
         .merge(calc_router())
+        .merge(notes::router())
         .fallback(move |uri: Uri| {
             let root = static_root.clone();
             async move { static_files::serve_static_with_mode(root, uri, prefer_embedded).await }

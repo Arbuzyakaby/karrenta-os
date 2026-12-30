@@ -79,9 +79,9 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
     let body = '';
     if (draft.step === 0) {
       body = `
-        <span class="koobe-kicker">KARRENTAOS 7.6 «ГРАД ГРЕХА» · WINDOWS DESKTOP</span>
+        <span class="koobe-kicker">KARRENTAOS 7.7 · KARRENTA NOVA STUDIOS</span>
         <h1>Добро пожаловать в KarrentaOS</h1>
-        <p class="koobe-lead">Нативное десктопное пространство KarrentaOS 7.6 «Град Греха» на Rust: максимальная защита, сохранение прогресса на диск с подписью HMAC-SHA256 и улучшенный ИИ-агент 7.6.</p>
+        <p class="koobe-lead">Эту псевдо-ОС разрабатывает небольшая команда разработчиков из Минска. Нативное десктопное пространство на Rust, Блокнот 3.0 на Rust, максимальная защита и сохранение прогресса на диск.</p>
         <div class="koobe-field">
           <label>Выберите язык интерфейса</label>
           <div class="koobe-grid-pills">
@@ -156,6 +156,7 @@ export function openDesktopOobe(osApi, { desktopState, saveDesktopProgress, upda
           <div><dt>Тема и акцент</dt><dd>${esc(draft.theme === 'dark' ? 'Тёмная Zune' : draft.theme === 'auto' ? 'Как в Windows' : 'Светлая')} · ${esc(draft.accent)}</dd></div>
           <div><dt>Сохранение прогресса</dt><dd>${draft.autoSaveProgress ? 'Включено (HMAC-SHA256)' : 'Вручную'}</dd></div>
           <div><dt>Защита системы</dt><dd>Максимальная (100/100)</dd></div>
+          <div><dt>Студия</dt><dd>Karrenta Nova Studios · Минск</dd></div>
         </dl>
       `;
     }

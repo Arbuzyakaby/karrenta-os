@@ -1,6 +1,6 @@
-// Prunes Kontur (.knt-*), AstraSky, Heritage, and legacy glass/shadow CSS blocks cleanly
-// (with parenthesis-aware selector and :is()/:where() pruning) and bundles all Mosaic 7.0
-// styles into web/styles/mosaic-7.css.
+// Prunes Kontur (.knt-*), AstraSky, Heritage, Material, and legacy 3.x/5.x CSS blocks cleanly
+// (with parenthesis-aware selector and :is()/:where() pruning), minifies CSS, and bundles all
+// Mosaic 7.x styles into web/styles/mosaic-7.css.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const MOSAIC_DIR = join(ROOT, 'web/styles/themes/mosaic');
 
-const DEAD_SELECTOR = /\.knt-|\.air-|data-design\s*=\s*["']?(?:material|astrasky|heritage)|data-kontur|preview-astrasky|as-sky|as-star|as-cloud|as-aurora|as-meteor|as-wall-(?:dawn|zenith|cirrus|dusk|aurora|nebula|altitude|daycycle|petals|glass26)/i;
+const DEAD_SELECTOR = /\.knt-|\.air-|data-design\s*=\s*["']?(?:material|astrasky|heritage)|data-kontur|preview-astrasky|as-sky|as-star|as-cloud|as-aurora|as-meteor|as-wall-(?:dawn|zenith|cirrus|dusk|aurora|nebula|altitude|daycycle|petals|glass26)|\.agent-v33\b|\.tasks-v33\b|\.calendar-v3\b|\.browser-v3\b|\.bh-app\b/i;
+const DEAD_LEGACY_BH = /\.bh-(?:planet|space)\b/i;
 
 // Split a CSS selector list by top-level commas only (never inside () or [] or strings).
 function splitTopLevelCommas(str) {
@@ -41,7 +42,6 @@ function splitTopLevelCommas(str) {
 
 // Prune dead items inside :is(...) and :where(...) pseudo-classes cleanly.
 function pruneSelector(sel) {
-  // Recursively process :is(...) and :where(...)
   let out = '';
   let i = 0;
   while (i < sel.length) {
@@ -66,25 +66,123 @@ function pruneSelector(sel) {
       if (!args.length) return null;
       out += args.length === 1 && !args[0].includes(' ') && !args[0].includes('>') && !args[0].includes('+') && !args[0].includes('~')
         ? args[0]
-        : `${fn}(${args.join(', ')})`;
+        : `${fn}(${args.join(',')})`;
       i = closeIdx + 1;
       continue;
     }
     out += sel[i++];
   }
   if (DEAD_SELECTOR.test(out)) return null;
+  if (DEAD_LEGACY_BH.test(out) && !/\.mos-bridge\b/.test(out)) return null;
   return out;
 }
 
+function minifySelector(sel) {
+  // Collapse whitespace around combinators while preserving strings and attribute brackets
+  let out = '';
+  let quote = '';
+  let bracket = 0;
+  const s = sel.replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < s.length) { out += s[++i]; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; out += ch; continue; }
+    if (ch === '[') { bracket++; out += ch; continue; }
+    if (ch === ']') { bracket = Math.max(0, bracket - 1); out += ch; continue; }
+    if (!bracket && (ch === '>' || ch === '+' || ch === '~' || ch === ',')) {
+      if (out.endsWith(' ')) out = out.slice(0, -1);
+      out += ch;
+      while (i + 1 < s.length && s[i + 1] === ' ') i++;
+      continue;
+    }
+    out += ch;
+  }
+  return out.trim();
+}
+
+function splitDeclarations(body) {
+  const decls = [];
+  let quote = '';
+  let paren = 0;
+  let start = 0;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (ch === ';' && paren === 0) {
+      const part = body.slice(start, i).trim();
+      if (part) decls.push(part);
+      start = i + 1;
+    }
+  }
+  const tail = body.slice(start).trim();
+  if (tail) decls.push(tail);
+  return decls;
+}
+
+function minifyDeclaration(decl) {
+  const colon = decl.indexOf(':');
+  if (colon === -1) return decl.trim();
+  const prop = decl.slice(0, colon).trim();
+  let val = decl.slice(colon + 1).trim();
+  if (/^(?:-webkit-)?backdrop-filter$/i.test(prop)) return '';
+  val = val.replace(/['"]?Roboto['"]?\s*,?\s*/gi, '');
+  // Collapse whitespace outside strings
+  let out = '';
+  let quote = '';
+  for (let i = 0; i < val.length; i++) {
+    const ch = val[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < val.length) { out += val[++i]; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; out += ch; continue; }
+    if (/\s/.test(ch)) {
+      if (out && !out.endsWith(' ')) out += ' ';
+      continue;
+    }
+    out += ch;
+  }
+  val = out.trim()
+    .replace(/\s*,\s*/g, ',')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s*!\s*important\b/gi, '!important');
+  // Shorten 0px -> 0 safely (skip custom properties and calc/min/max/clamp/var expressions)
+  if (!prop.startsWith('--') && !/\b(?:calc|min|max|clamp|var)\s*\(/i.test(val)) {
+    val = val.replace(/(?<![0-9.])0px\b/gi, '0');
+  }
+  if (!val) return '';
+  return `${prop}:${val}`;
+}
+
 function minifyBody(body) {
-  return body
-    .replace(/-webkit-backdrop-filter\s*:[^;]+;?/gi, '')
-    .replace(/backdrop-filter\s*:[^;]+;?/gi, '')
-    .replace(/['"]?Roboto['"]?\s*,?\s*/gi, '')
+  return splitDeclarations(body)
+    .map(minifyDeclaration)
+    .filter(Boolean)
+    .join(';');
+}
+
+function minifyAtHeader(header) {
+  return header
     .replace(/\s+/g, ' ')
     .replace(/\s*:\s*/g, ':')
-    .replace(/\s*;\s*/g, ';')
-    .replace(/;+$/, '')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s*,\s*/g, ',')
     .trim();
 }
 
@@ -109,7 +207,7 @@ function stripDeadBlocks(css, { compact = false } = {}) {
       }
       if (semi !== -1 && (brace === -1 || semi < brace)) {
         const stmt = clean.slice(pos, semi + 1).trim();
-        if (!DEAD_SELECTOR.test(stmt)) res += stmt + '\n';
+        if (!DEAD_SELECTOR.test(stmt)) res += stmt + (compact ? '' : '\n');
         pos = semi + 1;
         continue;
       }
@@ -130,11 +228,19 @@ function stripDeadBlocks(css, { compact = false } = {}) {
       if (close === -1) break;
       if (header.startsWith('@media') || header.startsWith('@container') || header.startsWith('@supports') || header.startsWith('@layer')) {
         const inner = parseBlock(brace + 1, close);
-        if (inner.trim()) res += `${header.replace(/\s+/g, ' ')}{\n${inner}}\n`;
+        if (inner.trim()) {
+          res += compact
+            ? `${minifyAtHeader(header)}{${inner}}`
+            : `${header.replace(/\s+/g, ' ')}{\n${inner}}\n`;
+        }
       } else if (header.startsWith('@keyframes')) {
         if (!DEAD_SELECTOR.test(header)) {
-          const kf = clean.slice(pos, close + 1);
-          res += (compact ? kf.replace(/\s+/g, ' ').replace(/\s*\{\s*/g, '{').replace(/\s*\}\s*/g, '}') : kf) + '\n';
+          if (compact) {
+            const inner = parseBlock(brace + 1, close);
+            if (inner.trim()) res += `${header.replace(/\s+/g, ' ')}{${inner}}`;
+          } else {
+            res += clean.slice(pos, close + 1) + '\n';
+          }
         }
       } else {
         const sels = splitTopLevelCommas(header)
@@ -150,7 +256,7 @@ function stripDeadBlocks(css, { compact = false } = {}) {
                 .replace(/['"]?Roboto['"]?\s*,?\s*/gi, '');
           if (body.trim()) {
             res += compact
-              ? `${sels.join(',').replace(/\s+/g, ' ')}{${body}}\n`
+              ? `${sels.map(minifySelector).join(',')}{${body}}`
               : `${sels.join(', ')} {${body}}\n`;
           }
         }
@@ -191,7 +297,7 @@ if (process.argv.includes('--bundle')) {
     'windows.css', 'trash.css', 'about.css', 'settings.css', 'telemetry.css',
     'games.css', 'ide.css', 'dock.css', 'editorial-7.css', 'desktop-app.css',
   ];
-  const parts = ['/* KarrentaOS 7.0 — Unified Mosaic 7.0 GPU-Optimized Stylesheet */\n'];
+  const parts = ['/* KarrentaOS 7.7 — Unified Mosaic 7 GPU-Optimized Stylesheet */\n'];
   for (const f of baseOrder) {
     const raw = readFileSync(join(ROOT, 'web/styles/base', f), 'utf8');
     parts.push(stripDeadBlocks(raw, { compact: true }));
@@ -203,7 +309,7 @@ if (process.argv.includes('--bundle')) {
       parts.push(stripDeadBlocks(raw, { compact: true }));
     } catch {}
   }
-  const bundled = parts.join('\n').replace(/\n{2,}/g, '\n').trim() + '\n';
+  const bundled = parts.filter(Boolean).join('') + '\n';
   writeFileSync(join(ROOT, 'web/styles/mosaic-7.css'), bundled, 'utf8');
   console.log(`Bundled web/styles/mosaic-7.css: ${(bundled.length / 1024).toFixed(1)} KB`);
 }

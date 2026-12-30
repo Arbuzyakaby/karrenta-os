@@ -22,7 +22,7 @@ for (const name of [
   'web/apps/notes-modern.js', 'web/apps/notes-engine.js', 'web/apps/tasks-modern.js', 'web/apps/calendar-modern.js',
   'web/apps/focus/modern.js', 'web/apps/calculator-modern.js', 'web/apps/music-modern.js',
   'web/apps/gallery-modern.js', 'web/apps/browser/modern.js', 'web/agent/modern.js',
-  'web/apps/browser/routing.js', 'web/brandbook.html', 'web/brandbook/book.css', 'web/brandbook/book.js',
+  'web/apps/browser/routing.js',
   'web/apps/terminal/modern.js', 'web/apps/terminal/engine.js', 'web/apps/windows/modern.js', 'web/apps/trash-modern.js',
   'web/apps/about-modern.js', 'web/apps/settings-modern.js',
   'web/styles/mosaic-7.css', 'web/styles/themes/mosaic/tokens.css', 'web/styles/themes/mosaic/editorial-7.css',

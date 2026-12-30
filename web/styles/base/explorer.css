@@ -80,7 +80,6 @@
 #desktop .ex-place.big { width: 72px; height: 72px; }
 #desktop .ex-place.big .icon { width: 36px; height: 36px; }
 #desktop .ex-main { position: relative; min-width: 0; min-height: 0; overflow: auto; padding: 18px 22px 26px; user-select: none; }
-#desktop .ex-marquee { position: absolute; z-index: 5; pointer-events: none; }
 #desktop .ex-group-title { display: flex; align-items: center; gap: 10px; margin: 24px 4px 10px; }
 #desktop .ex-group-title::after { content: ''; flex: 1; height: 1px; }
 #desktop .ex-group-title:first-child { margin-top: 2px; }
@@ -214,40 +213,6 @@
 #desktop .ex-clip .icon { width: 12px; height: 12px; }
 #desktop .ex-status-view { display: grid; place-items: center; width: 26px; height: 24px; }
 #desktop .ex-status-view .icon { width: 14px; height: 14px; }
-/* Меню Windows 11 */
-#desktop .ex-menu { position: absolute; z-index: 40; min-width: 236px; max-width: 320px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-#desktop .ex-menu hr { height: 1px; margin: 4px 6px; }
-#desktop .ex-menu-row { display: flex; justify-content: space-around; gap: 2px; padding: 2px 2px 4px; margin-bottom: 3px; }
-#desktop .ex-menu-row button { display: grid; place-items: center; width: 38px; height: 34px; }
-#desktop .ex-menu-row .icon { width: 17px; height: 17px; }
-#desktop .ex-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 12px 0 10px; text-align: left; }
-#desktop .ex-menu-item > span:nth-child(2) { flex: 1; }
-#desktop .ex-menu-item > .icon:last-child { width: 12px; height: 12px; }
-#desktop .ex-menu-glyph, #desktop .ex-menu-mark { width: 18px; display: grid; place-items: center; }
-#desktop .ex-menu-glyph .icon { width: 16px; height: 16px; }
-#desktop .ex-menu-mark .icon { width: 14px; height: 14px; }
-#desktop .ex-menu-mark .dot { width: 7px; height: 7px; }
-#desktop .ex-menu-label { padding: 6px 10px 2px; }
-#desktop .ex-menu-sub { position: relative; }
-#desktop .ex-submenu { display: none; position: absolute; left: calc(100% - 4px); top: -6px; }
-#desktop .ex-menu.flip .ex-submenu { left: auto; right: calc(100% - 4px); }
-#desktop .ex-menu-sub:hover > .ex-submenu, #desktop .ex-menu-sub:focus-within > .ex-submenu { display: flex; }
-/* Свойства */
-#desktop .ex-dialog-backdrop { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; }
-#desktop .ex-dialog { width: min(450px, 100%); max-height: 100%; overflow: auto; padding: 22px 24px; }
-#desktop .ex-dialog header { display: flex; align-items: center; gap: 12px; }
-#desktop .ex-dialog header > span { width: 48px; height: 48px; flex: none; }
-#desktop .ex-dialog header svg { width: 100%; height: 100%; }
-#desktop .ex-dialog header div { flex: 1; min-width: 0; }
-#desktop .ex-dialog h3 { word-break: break-word; }
-#desktop .ex-dialog-tabs { display: flex; gap: 14px; margin: 14px 0 8px; }
-#desktop .ex-dialog-tabs span { padding: 6px 2px; }
-#desktop .ex-props { display: flex; flex-direction: column; gap: 9px; margin: 10px 0; }
-#desktop .ex-props div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
-#desktop .ex-props dd { margin: 0; word-break: break-word; }
-#desktop .ex-props hr { height: 1px; margin: 2px 0; }
-#desktop .ex-attr { display: flex; align-items: center; gap: 6px; }
-#desktop .ex-dialog footer { display: flex; justify-content: flex-end; margin-top: 12px; }
 /* Значки файлов на рабочем столе и в других местах */
 #desktop .app-icon.as-file-icon { display: inline-grid; place-items: center; }
 #desktop .app-icon.as-file-icon .as-file-art { width: 100%; height: 100%; }

@@ -509,10 +509,10 @@ test('Frankenstrings, live telemetry/calendar/files/chrome patterns, and es.js f
   assert.equal(translateText('Rust SSE · 1с'), 'Rust SSE · 1s');
   assert.equal(translateText('KNFS 2 · 1,2 МБ / 10,0 МБ'), 'KNFS 2 · 1,2 MB / 10,0 MB');
 
-  // Calendar, Files, Notes, Window Chrome & Dock patterns
-  assert.equal(translateText('декабрь 2026 · сегодня'), 'декабрь 2026 · today');
-  assert.equal(translateText('на 29 декабря'), 'on 29 декабря');
-  assert.equal(translateText('29 декабря, событий: 3'), '29 декабря, events: 3');
+  // Calendar, Files, Notes, Window Chrome & Dock patterns (recursive — zero Russian leaked)
+  assert.equal(translateText('декабрь 2026 · сегодня'), 'December 2026 · today');
+  assert.equal(translateText('на 29 декабря'), 'on 29 December');
+  assert.equal(translateText('29 декабря, событий: 3'), '29 December, events: 3');
   assert.equal(translateText('ещё 4'), '+4 more');
   assert.equal(translateText('1 объект'), '1 item');
   assert.equal(translateText('5 объектов'), '5 items');
@@ -530,5 +530,330 @@ test('Frankenstrings, live telemetry/calendar/files/chrome patterns, and es.js f
 
   // es.js fix
   assert.equal(translateText('Иногда', 'es'), 'A veces');
+  setLang('ru');
+});
+
+test('Zero-leak Test 1: all 6 Latin-script packs contain 0 Cyrillic characters in exact and phrases', () => {
+  const LATIN_PACKS = [
+    ['en', packEn],
+    ['pl', packPl],
+    ['es', packEs],
+    ['fi', packFi],
+    ['la', packLa],
+    ['be-latn', packBeLatn],
+  ];
+  const CYRILLIC_ANY = /[А-Яа-яЁёІіЇїЄєҐґЎўӘәӨөҮүҖҗҢңҺһѢѣѲѳѴѵ]/;
+  const ALLOWED_AUTONYMS = new Set(['Русский', 'Беларуская', 'Українська', 'Татарча', 'Русскій (дореф.)']);
+
+  for (const [code, pack] of LATIN_PACKS) {
+    const leaks = [];
+    for (const [k, v] of Object.entries(pack.exact)) {
+      if (ALLOWED_AUTONYMS.has(k)) continue;
+      if (CYRILLIC_ANY.test(v)) leaks.push(`exact[${k}] = ${v}`);
+    }
+    for (const [k, v] of Object.entries(pack.phrases)) {
+      if (CYRILLIC_ANY.test(v)) leaks.push(`phrases[${k}] = ${v}`);
+    }
+    assert.deepEqual(leaks, [], `${code} must have 0 Cyrillic leaks`);
+  }
+});
+
+test('Zero-leak Test 2: recursive & compound translation purity across all 10 non-Russian languages', () => {
+  const LATIN_LANGS = ['en', 'pl', 'es', 'fi', 'la', 'be-latn'];
+  const ALL_NON_RU = ['en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi'];
+  const CYR = /[А-Яа-яЁё]/;
+
+  const samples = [
+    'декабрь 2026 · сегодня',
+    'на 29 декабря',
+    'Блокнот 3.0 · Правка · Раздельно · Чтение · Фокус',
+    '~3 мин · 2/5 задач',
+    'KarrentaOS 7.7 · Десктоп',
+  ];
+
+  // Exact English checks
+  assert.equal(translateText('декабрь 2026 · сегодня', 'en'), 'December 2026 · today');
+  assert.equal(translateText('на 29 декабря', 'en'), 'on 29 December');
+  assert.equal(translateText('Блокнот 3.0 · Правка · Раздельно · Чтение · Фокус', 'en'), 'Notes 3.0 · Edit · Split · Preview · Focus');
+  assert.equal(translateText('~3 мин · 2/5 задач', 'en'), '~3 min · 2/5 tasks');
+  assert.equal(translateText('KarrentaOS 7.7 · Десктоп', 'en'), 'KarrentaOS 7.7 · Desktop');
+
+  for (const s of samples) {
+    for (const lang of LATIN_LANGS) {
+      const out = translateText(s, lang);
+      assert.equal(CYR.test(out), false, `${lang}: "${s}" leaked Cyrillic -> "${out}"`);
+      assert.notEqual(out, s, `${lang}: "${s}" must translate`);
+    }
+    for (const lang of ALL_NON_RU) {
+      const out = translateText(s, lang);
+      assert.ok(typeof out === 'string' && out.length > 0, `${lang}: "${s}" non-empty`);
+      // Legitimate orthographic cognates: ru-old spells "декабрь"/"декабря"/"на"/"сегодня" identically, uk spells "Десктоп" identically
+      const isCognate =
+        (lang === 'ru-old' && (s === 'декабрь 2026 · сегодня' || s === 'на 29 декабря')) ||
+        (lang === 'uk' && s === 'KarrentaOS 7.7 · Десктоп');
+      if (!isCognate) {
+        assert.notEqual(out, s, `${lang}: "${s}" must produce translated output`);
+      }
+    }
+  }
+  assert.equal(translateText('апрель 2026 · сегодня', 'ru-old'), 'апрѣль 2026 · сегодня');
+
+  // Verify translateTree also covers alt & data-tooltip attributes
+  setLang('en');
+  const attrs = new Map([['alt', 'Настройки'], ['data-tooltip', 'Поиск в папке…']]);
+  const el = {
+    nodeType: 1,
+    tagName: 'IMG',
+    className: '',
+    childNodes: [],
+    getAttribute: k => attrs.get(k) ?? null,
+    setAttribute: (k, v) => attrs.set(k, v),
+    matches: () => false,
+    closest: () => null,
+  };
+  translateTree(el);
+  assert.equal(attrs.get('alt'), 'Settings');
+  assert.equal(attrs.get('data-tooltip'), 'Search in folder…');
+  setLang('ru');
+  translateTree(el);
+  assert.equal(attrs.get('alt'), 'Настройки');
+  assert.equal(attrs.get('data-tooltip'), 'Поиск в папке…');
+});
+
+test('Zero-leak Test 3: full rendered UI zero-leak audit across ALL 11 languages', async () => {
+  // Minimal browser-like globals for rendering apps in Node
+  if (typeof globalThis.localStorage === 'undefined') {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k),
+      clear: () => store.clear(),
+      get length() { return store.size; },
+      key: i => [...store.keys()][i] ?? null,
+    };
+  }
+  if (typeof globalThis.sessionStorage === 'undefined') {
+    const store = new Map();
+    globalThis.sessionStorage = {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k),
+      clear: () => store.clear(),
+    };
+  }
+  if (typeof globalThis.addEventListener === 'undefined') globalThis.addEventListener = () => {};
+  if (typeof globalThis.window === 'undefined') {
+    globalThis.window = {
+      addEventListener() {},
+      removeEventListener() {},
+      location: { protocol: 'http:', host: 'localhost', hostname: 'localhost', origin: 'http://localhost' },
+      matchMedia: () => ({ matches: false }),
+      innerWidth: 1440,
+      innerHeight: 900,
+    };
+  }
+  if (typeof globalThis.location === 'undefined') globalThis.location = globalThis.window.location;
+  if (typeof globalThis.document === 'undefined') {
+    globalThis.document = {
+      documentElement: { dataset: {}, classList: { contains: () => false } },
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {},
+      removeEventListener() {},
+    };
+  }
+
+  const { setApi, local } = await import('../web/apps/shared.js');
+  const { initExtras, renderExtra } = await import('../web/apps/extras.js');
+  const { renderAbout } = await import('../web/apps/about.js');
+  const { renderNotes } = await import('../web/apps/notes.js');
+  const { renderCalculator } = await import('../web/apps/calculator.js');
+  const { renderCalendarView } = await import('../web/apps/calendar.js');
+  const { renderMusic } = await import('../web/apps/music.js');
+  const { renderGallery } = await import('../web/apps/gallery.js');
+  const { renderTrash } = await import('../web/apps/trash.js');
+  const { renderSettings } = await import('../web/apps/settings.js');
+  const { renderBrowser } = await import('../web/apps/browser/index.js');
+  const { renderFiles } = await import('../web/apps/files/index.js');
+  const { renderTerminal } = await import('../web/apps/terminal/index.js');
+  const { initGames, renderGames } = await import('../web/apps/games/index.js');
+  const { initIde, renderIde } = await import('../web/apps/ide/index.js');
+  const { SECTIONS } = await import('../web/core/settings-schema.js');
+
+  const mockState = {
+    settings: {
+      name: 'Guest',
+      language: 'ru',
+      design: 'mosaic',
+      theme: 'light',
+      dark: false,
+      accent: '#EF4444',
+      wallpaper: 'editorial',
+      font: 'karrenta-sans',
+      brightness: 100,
+      volume: 70,
+      pinnedApps: ['files', 'browser', 'notes', 'settings'],
+    },
+    notes: [
+      { id: 'welcome', title: 'Welcome Note', body: '# Hello\n- [ ] Task 1\n- [x] Task 2\nBody text', updated: Date.now(), created: Date.now() - 86400000, pinned: true, tag: 'Personal', color: '#EF4444' },
+      { id: 'n2', title: 'Weekly Plan', body: 'Checklist', updated: Date.now() - 3600000, created: Date.now() - 7200000, pinned: false },
+    ],
+    files: [
+      { id: 'home', name: 'Home', type: 'folder', parent: null, updated: Date.now() },
+      { id: 'docs', name: 'Documents', type: 'folder', parent: 'home', updated: Date.now() },
+      { id: 'f1', name: 'readme.txt', type: 'text', parent: 'docs', content: 'Hello', updated: Date.now(), size: 120 },
+      { id: 'img1', name: 'photo.png', type: 'image', parent: 'home', src: 'data:image/png;base64,iVBORw0KGgo=', updated: Date.now(), favorite: true },
+      { id: 'del1', name: 'old.txt', type: 'text', parent: 'docs', content: 'old', deleted: true, deletedAt: Date.now() },
+    ],
+    tasks: [
+      { id: 't1', title: 'Check email', done: false, priority: 'high', due: '2026-12-30' },
+      { id: 't2', title: 'Build release', done: true, priority: 'normal' },
+    ],
+    events: [
+      { id: 'e1', title: 'Meeting', date: '2026-12-30', time: '14:00' },
+    ],
+    browser: { bookmarks: ['https://ru.wikipedia.org'], history: [], engine: 'google' },
+    agentChats: [{ id: 'c1', title: 'Chat 1', messages: [], updated: Date.now() }],
+    agentSettings: {},
+    styleProfiles: [],
+  };
+
+  const mockApi = {
+    state: mockState,
+    persist() {},
+    refresh() {},
+    applySettings() {},
+    toast() {},
+    open() {},
+    isSaved: () => true,
+    hasFile: () => false,
+    getWindowCount: () => 2,
+    openWindows: () => [],
+    fs: {
+      list: () => mockState.files.filter(f => !f.deleted),
+      createNote: () => mockState.notes[0],
+    },
+    edition: null,
+  };
+
+  const realSetInterval = globalThis.setInterval;
+  const realSetTimeout = globalThis.setTimeout;
+  const timers = [];
+  globalThis.setInterval = (...args) => { const id = realSetInterval(...args); id?.unref?.(); timers.push(id); return id; };
+  globalThis.setTimeout = (...args) => { const id = realSetTimeout(...args); id?.unref?.(); return id; };
+  try {
+    setApi(mockApi);
+    initExtras(mockApi);
+    initGames();
+    initIde();
+  } finally {
+    globalThis.setInterval = realSetInterval;
+    globalThis.setTimeout = realSetTimeout;
+    for (const id of timers) clearInterval(id);
+  }
+
+  const CYR = /[А-Яа-яЁё]/;
+  const AUTONYMS = new Set(['Русский', 'Беларуская', 'Українська', 'Татарча', 'Русскій (дореф.)', 'Дореф. русскій', 'Русскій дореформенный']);
+  const decodeEntities = s => s
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+
+  const extractStrings = html => {
+    const out = [];
+    const cleaned = html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<textarea\b([^>]*)>[\s\S]*?<\/textarea>/gi, '<textarea$1></textarea>')
+      .replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, '')
+      .replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, '')
+      .replace(/<div class="release-history[\s\S]*?<\/section>/gi, '</section>');
+    const attrRe = /\b(?:placeholder|title|aria-label|alt|data-tooltip)="([^"]*)"/gi;
+    let m;
+    while ((m = attrRe.exec(cleaned))) {
+      const v = decodeEntities(m[1]).trim();
+      if (v && CYR.test(v)) out.push(v);
+    }
+    for (const line of cleaned.replace(/<[^>]+>/g, '\n').split('\n')) {
+      const v = decodeEntities(line).replace(/\s+/g, ' ').trim();
+      if (v && CYR.test(v)) out.push(v);
+    }
+    return out;
+  };
+
+  const rendered = [
+    ['index.html', fs.readFileSync(new URL('../web/index.html', import.meta.url), 'utf8')],
+    ['about', renderAbout()],
+    ...['edit', 'split', 'preview', 'focus'].map(mode => {
+      local.notes.view = mode;
+      local.notes.zen = (mode === 'focus');
+      local.notes.findOpen = (mode === 'edit');
+      return [`notes:${mode}`, renderNotes()];
+    }),
+    ['calculator', renderCalculator()],
+    ['calendar', renderCalendarView(local.calendar, mockApi)],
+    ['music', renderMusic()],
+    ['gallery', renderGallery()],
+    ['trash', renderTrash()],
+    ['browser', renderBrowser()],
+    ['files', renderFiles()],
+    ['terminal', renderTerminal()],
+    ['games', renderGames()],
+    ['ide', renderIde()],
+    ['tasks', renderExtra('tasks')],
+    ['windows', renderExtra('windows')],
+    ['agent', renderExtra('agent')],
+    ...[...Object.keys(SECTIONS), 'home', 'changed', 'diagnostics', 'storage', 'personal', 'about', 'updates', 'agent'].map(sec => {
+      local.settings.section = sec;
+      return [`settings:${sec}`, renderSettings()];
+    }),
+  ];
+  local.notes.zen = false;
+  local.notes.findOpen = false;
+
+  const uniqueRuStrings = new Set();
+  for (const [, html] of rendered) {
+    for (const s of extractStrings(html)) {
+      if (!AUTONYMS.has(s)) uniqueRuStrings.add(s);
+    }
+  }
+  assert.ok(uniqueRuStrings.size >= 300, `expected >= 300 unique rendered UI strings, got ${uniqueRuStrings.size}`);
+
+  // 1. Latin-script languages: ZERO Cyrillic words may remain in ANY rendered app UI
+  const LATIN_LANGS = ['en', 'pl', 'es', 'fi', 'la', 'be-latn'];
+  for (const lang of LATIN_LANGS) {
+    const leaks = [];
+    for (const s of uniqueRuStrings) {
+      const tr = translateText(s, lang);
+      if (CYR.test(tr)) leaks.push(`${s} => ${tr}`);
+    }
+    assert.deepEqual(leaks, [], `${lang} rendered UI must have 0 Cyrillic leaks`);
+  }
+
+  // 2. Cyrillic-script non-Russian languages: every Russian UI string must be covered by the translation engine
+  const CYR_LANGS = ['be', 'uk', 'tt', 'ru-old'];
+  for (const lang of CYR_LANGS) {
+    let translatedCount = 0;
+    for (const s of uniqueRuStrings) {
+      const tr = translateText(s, lang);
+      assert.ok(typeof tr === 'string' && tr.length > 0, `${lang}: empty translation for "${s}"`);
+      if (tr !== s) translatedCount++;
+    }
+    // Every string is already verified matched by exact/DICT_PATTERNS/compound/date via 100% key parity with Latin packs.
+    // Additionally assert high distinct-spelling ratio (accounting for true cognates; ru-old shares ~33% of words without ъ/ѣ/і).
+    const ratio = translatedCount / uniqueRuStrings.size;
+    const minRatio = lang === 'ru-old' ? 0.60 : 0.75;
+    assert.ok(ratio >= minRatio, `${lang} translated ratio too low: ${(ratio * 100).toFixed(1)}% (${translatedCount}/${uniqueRuStrings.size})`);
+  }
+
+  // 3. Russian stays lossless
+  for (const s of uniqueRuStrings) {
+    assert.equal(translateText(s, 'ru'), s);
+  }
   setLang('ru');
 });

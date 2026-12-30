@@ -1,5 +1,4 @@
-import { esc, icon } from '../ui/icons.js';
-import { formatDateLocale } from '../core/i18n.js';
+import { esc } from '../ui/icons.js';
 import { ui, api } from '../apps/extras-shared.js';
 import { prefs, agentConfig, agentStore, agentChat, loadAgentConfig } from './chat.js';
 import { agentMemory } from './system.js';
@@ -44,11 +43,6 @@ export function paintStream(){
   });
 }
 const agentContext=tokens=>!tokens?'—':tokens>=1e6?`${(tokens/1e6).toFixed(1)}М`:`${Math.round(tokens/1000)}K`;
-function renderAgentPicker(selected) {
-  const list=agentConfig?.models||[];
-  const providers=[...new Set(list.map(m=>m.provider))];
-  return `<div class="agent-picker" role="dialog" aria-label="Выбор модели"><div class="agent-picker-head"><input type="search" class="agent-model-search" placeholder="Найти модель: название или поставщик" aria-label="Поиск модели" autocomplete="off"><button type="button" class="icon-button" data-extra="agent-picker-close" aria-label="Закрыть список моделей">${icon('close')}</button></div><div class="agent-picker-list">${providers.map(provider=>`<section class="agent-picker-group"><h3>${esc(provider)}</h3>${list.filter(m=>m.provider===provider).map(m=>`<button type="button" class="agent-picker-item ${m.id===selected?'selected':''}" data-extra="agent-model-pick" data-id="${esc(m.id)}" data-search="${esc(`${m.label} ${m.id}`.toLowerCase())}"><span class="agent-picker-name">${esc(m.label)}</span><span class="agent-picker-meta">${m.price?`$${m.price.toFixed(2)} за 1М`:'бесплатно'} · ${agentContext(m.context)}</span></button>`).join('')}</section>`).join('')}</div></div>`;
-}
 export function renderAgent() {
   const a=ui.agent, s=agentStore(), chat=agentChat(), cfg=agentConfig, p=prefs();
   if(!cfg&&!a.loading)loadAgentConfig();

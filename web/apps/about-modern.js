@@ -123,10 +123,12 @@ export function renderAboutModern(_design, { api } = {}) {
     ['Версия', release.version],
     ['Сборка', release.build],
     ['Канал', release.channel],
-    ['Оформление', 'Мозаика 7.0'],
+    ['Студия', 'Karrenta Nova Studios'],
+    ['Город', 'Минск'],
+    ['Оформление', 'Мозаика 7.7'],
     ['Шрифты', 'Karrenta Sans / Radius / Display / Mono'],
     ['Выпуск', date],
-    ['Данные', 'KNFS 2 · локально'],
+    ['Данные', 'KNFS 2 + Rust'],
   ];
   const featureTiles = FEATURES.map((f, i) => `
     <article class="mos-about-tile tone-${f.tone}" style="--i:${i}">
@@ -151,7 +153,7 @@ export function renderAboutModern(_design, { api } = {}) {
         <div class="mos-about-title">
           <span class="mos-about-kicker">KARRENTAOS · ${esc(release.codename.toUpperCase())}</span>
           <h1>KarrentaOS <em>${esc(release.label)}</em></h1>
-          <p>Мозаика 7.0 · 4 собственных шрифта с Karrenta Radius · 10 языков · GPU-ускорение</p>
+          <p>Эту псевдо-ОС разрабатывает небольшая команда разработчиков из Минска.</p>
         </div>
       </div>
       <div class="mos-about-cta">
@@ -167,7 +169,7 @@ export function renderAboutModern(_design, { api } = {}) {
       <dl class="mos-about-dl">${specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     </section>
     <footer class="mos-about-foot">
-      <span>KarrentaOS 7.0 · Мозаика 7.0 · © 2026 Karrenta</span>
+      <span>KarrentaOS ${esc(release.label)} · Karrenta Nova Studios · Небольшая команда разработчиков из Минска</span>
     </footer>
   </div>`;
 }

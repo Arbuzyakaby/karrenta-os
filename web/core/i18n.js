@@ -1,6 +1,6 @@
-// KarrentaOS 7.0 — Localization engine (10 languages: RU / EN / BE / BE-LATN / UK / ES / TT / PL / LA / RU-OLD)
-// Lazy-loaded locale packs, parameterized dynamic regex patterns, lossless multi-language
-// DOM tree translation, and MutationObserver suppression during full-tree passes.
+// KarrentaOS 7.7 — Localization engine (11 languages: RU / EN / BE / BE-LATN / UK / ES / TT / PL / LA / RU-OLD / FI)
+// Lazy-loaded locale packs, recursive parameterized dynamic regex patterns, compound segment fallback,
+// lossless multi-language DOM tree translation, and MutationObserver suppression during full-tree passes.
 
 export const SUPPORTED_LANGS = ['ru', 'en', 'be', 'be-latn', 'uk', 'es', 'tt', 'pl', 'la', 'ru-old', 'fi'];
 
@@ -90,6 +90,105 @@ export function getLang() {
 
 export function localeTag(lang = getLang()) {
   return LANG_META[lang]?.locale || 'ru-RU';
+}
+
+// Built-in calendar words for translating Russian date fragments in all 10 non-Russian locales.
+const RU_MONTHS_NOM = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+const RU_MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const RU_MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const RU_WEEKDAYS_LONG = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+const RU_WEEKDAYS_SHORT = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+const EXTRA_CALENDAR = Object.freeze({
+  en: Object.freeze({
+    monthsNom: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    monthsGen: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    weekdaysLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    alwaysCap: true,
+    yearSuffix: '',
+  }),
+  uk: Object.freeze({
+    monthsNom: ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'],
+    monthsGen: ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
+    monthsShort: ['січ', 'лют', 'бер', 'квіт', 'трав', 'черв', 'лип', 'серп', 'вер', 'жовт', 'лист', 'груд'],
+    weekdaysLong: ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота'],
+    weekdaysShort: ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'],
+    alwaysCap: false,
+    yearSuffix: ' р.',
+  }),
+  es: Object.freeze({
+    monthsNom: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    monthsGen: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    monthsShort: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    weekdaysLong: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+    weekdaysShort: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
+    alwaysCap: false,
+    yearSuffix: '',
+  }),
+  pl: Object.freeze({
+    monthsNom: ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'],
+    monthsGen: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
+    monthsShort: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+    weekdaysLong: ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'],
+    weekdaysShort: ['ndz', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'],
+    alwaysCap: false,
+    yearSuffix: '',
+  }),
+});
+
+const CALENDAR_YEAR_SUFFIX = Object.freeze({
+  be: ' г.',
+  'be-latn': ' h.',
+  tt: ' ел',
+  la: '',
+  'ru-old': ' г.',
+  fi: '',
+});
+
+const DATE_TOKEN_RE = /(?<![А-Яа-яЁёA-Za-z])(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря|январь|февраль|март|апрель|май|июнь|июль|август|сентябрь|октябрь|ноябрь|декабрь|воскресенье|понедельник|вторник|среда|четверг|пятница|суббота|янв\.?|фев\.?|мар\.?|апр\.?|июн\.?|июл\.?|авг\.?|сен\.?|окт\.?|ноя\.?|дек\.?|вс|пн|вт|ср|чт|пт|сб)(?![А-Яа-яЁёA-Za-z])/gi;
+
+function matchWordCase(src, target, alwaysCap) {
+  if (!target) return target;
+  if (src === src.toUpperCase() && src !== src.toLowerCase()) return target.toUpperCase();
+  if (alwaysCap || (src[0] === src[0].toUpperCase() && src[0] !== src[0].toLowerCase())) {
+    return target[0].toUpperCase() + target.slice(1);
+  }
+  return target;
+}
+
+function translateRussianDateFragment(str, lang) {
+  const cal = BUILTIN_CALENDAR[lang] || EXTRA_CALENDAR[lang];
+  if (!cal) return str;
+  const alwaysCap = Boolean(cal.alwaysCap || lang === 'la');
+  const yearSuffix = cal.yearSuffix !== undefined ? cal.yearSuffix : (CALENDAR_YEAR_SUFFIX[lang] ?? '');
+
+  let changed = false;
+  let result = str.replace(DATE_TOKEN_RE, (full, word) => {
+    const hasDot = word.endsWith('.');
+    const base = (hasDot ? word.slice(0, -1) : word).toLowerCase();
+    let idx;
+    let rep = null;
+    if ((idx = RU_MONTHS_GEN.indexOf(base)) !== -1) rep = cal.monthsGen[idx];
+    else if ((idx = RU_MONTHS_NOM.indexOf(base)) !== -1) rep = cal.monthsNom[idx];
+    else if ((idx = RU_WEEKDAYS_LONG.indexOf(base)) !== -1) rep = cal.weekdaysLong[idx];
+    else if ((idx = RU_MONTHS_SHORT.indexOf(base)) !== -1) rep = cal.monthsShort[idx] + (hasDot && lang !== 'en' && lang !== 'la' ? '.' : '');
+    else if ((idx = RU_WEEKDAYS_SHORT.indexOf(base)) !== -1) {
+      // Only translate 2-letter short weekdays when standalone or in date context (comma/space/digits)
+      if (/^(?:вс|пн|вт|ср|чт|пт|сб)$/i.test(str.trim()) || /(?:^|[\s,])(?:вс|пн|вт|ср|чт|пт|сб)(?:[\s,.]|$)/i.test(str)) {
+        rep = cal.weekdaysShort[idx];
+      }
+    }
+    if (!rep) return full;
+    changed = true;
+    return matchWordCase(base === word.toLowerCase() ? word : word.slice(0, -1), rep, alwaysCap);
+  });
+
+  if (changed && /\b\d{4}\s*г\.?(?=$|\s|[,;)])/.test(result)) {
+    result = result.replace(/(\b\d{4})\s*г\.?(?=$|\s|[,;)])/g, `$1${yearSuffix}`);
+  }
+  return changed ? result : str;
 }
 
 // Built-in calendar data for locales absent from or non-standard in Chromium/Edge ICU.
@@ -332,11 +431,14 @@ function formatUptimeLocalized(up, p) {
 }
 
 // ——— Parameterized dynamic regex templates (order matters: more specific first) ———
+// Helper for recursive translation of captured sub-expressions without risking infinite loops.
+const rec = (s, lang, depth) => translateText(String(s ?? '').trim(), lang, depth + 1);
+
 const DICT_PATTERNS = [
   [/^Здравствуйте,\s+(.+)$/, (m, d, p) => fmt(p.hello, m[1].trim() === 'Гость' ? (d['Гость'] || m[1]) : m[1])],
   [/^Светлая тема$/, (_m, _d, p) => p.light_theme],
   [/^Тёмная тема$/, (_m, _d, p) => p.dark_theme],
-  [/^Студия\s*·\s*(.+)$/, (m, _d, p) => fmt(p.studio_ver, m[1])],
+  [/^Студия\s*·\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.studio_ver, rec(m[1], lang, depth))],
   [/^Студия$/, (_m, _d, p) => p.studio],
   [/^Студия кода на Rust$/, (_m, _d, p) => p.rust_code_studio],
   [/^Редактор с подсветкой, поиском, форматтером, диагностикой и запуском JS, Python, Rust и HTML\.$/, (_m, _d, p) => p.ide_desc],
@@ -350,22 +452,26 @@ const DICT_PATTERNS = [
   [/^минут$/, (_m, _d, p) => p.minutes_word],
   [/^4 игры · сыграйте партию$/, (_m, _d, p) => p.four_games_play],
   [/^Rust IDE · (\d+) файлов$/, (m, _d, p) => fmt(p.rust_ide_files, m[1])],
-  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.kos_design_theme_mod, m[1], d[m[2]] || m[2], d[m[3]] || m[3], m[4])],
-  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)$/, (m, d, p) => fmt(p.kos_design_theme, m[1], d[m[2]] || m[2], d[m[3]] || m[3])],
-  [/^(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, d, p) => fmt(p.design_theme_mod, d[m[1]] || m[1], d[m[2]] || m[2], m[3])],
-  [/^(Мозаика 7\.0|Мозаика)\s*·\s*(светлая тема|тёмная тема)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
-  [/^Панель управления\s*·\s*KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.control_panel_kos, m[1])],
-  [/^Выпуск от (.+?)\.\s*Все 18 приложений адаптированы под «Мозаику»\.$/, (m, _d, p) => fmt(p.release_from_18 || 'Выпуск от {0}.', m[1])],
-  [/^Выпуск от (.+?)\s*·\s*три оформления, 18 приложений и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_3, m[1])],
-  [/^Выпуск от (.+?)\s*·\s*четыре оформления, Музей и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_4_museum, m[1])],
-  [/^Выпуск от (.+?)\.\s*Добавлены Музей, Архиватор и Студия тем\.$/, (m, _d, p) => fmt(p.release_from_museum_arch, m[1])],
-  [/^Выпуск от (.+?)\s*·\s*6 языков, 4 оформления, Музей и Студия кода на Rust$/, (m, _d, p) => fmt(p.release_from_intl, m[1])],
-  [/^Выпуск от (.+?)\.\s*6 языков системы, обновлённая шапка Настроек и 60 FPS для обоев с орбитами\.$/, (m, _d, p) => fmt(p.release_from_intl_short, m[1])],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика(?:\s+[0-9.]+)?)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, _d, p, lang, depth) => fmt(p.kos_design_theme_mod, m[1], rec(m[2], lang, depth), rec(m[3], lang, depth), m[4])],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика(?:\s+[0-9.]+)?)\s*·\s*(светлая тема|тёмная тема)$/, (m, _d, p, lang, depth) => fmt(p.kos_design_theme, m[1], rec(m[2], lang, depth), rec(m[3], lang, depth))],
+  [/^(Мозаика(?:\s+[0-9.]+)?)\s*·\s*(светлая тема|тёмная тема)\s*·\s*изменено:\s*(\d+)$/, (m, _d, p, lang, depth) => fmt(p.design_theme_mod, rec(m[1], lang, depth), rec(m[2], lang, depth), m[3])],
+  [/^(Мозаика(?:\s+[0-9.]+)?)\s*·\s*(светлая тема|тёмная тема)$/, (m, _d, _p, lang, depth) => `${rec(m[1], lang, depth)} · ${rec(m[2], lang, depth)}`],
+  [/^Мозаика\s+([0-9.]+)$/, (m, d) => `${d['Мозаика'] || 'Mosaic'} ${m[1]}`],
+  [/^МОЗАИКА\s+([0-9.]+)$/, (m, d) => `${(d['Мозаика'] || 'Mosaic').toUpperCase()} ${m[1]}`],
+  [/^Блокнот\s+([0-9.]+)$/, (m, d) => `${d['Блокнот'] || 'Notes'} ${m[1]}`],
+  [/^Для разработчиков\s+([0-9.]+)$/, (m, d) => `${d['Для разработчиков'] || 'Developer'} ${m[1]}`],
+  [/^Панель управления\s*·\s*KarrentaOS\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.control_panel_kos, rec(m[1], lang, depth))],
+  [/^Выпуск от (.+?)\.\s*Все 18 приложений адаптированы под «Мозаику»\.$/, (m, _d, p, lang, depth) => fmt(p.release_from_18 || 'Выпуск от {0}.', rec(m[1], lang, depth))],
+  [/^Выпуск от (.+?)\s*·\s*три оформления, 18 приложений и Студия кода на Rust$/, (m, _d, p, lang, depth) => fmt(p.release_from_3, rec(m[1], lang, depth))],
+  [/^Выпуск от (.+?)\s*·\s*четыре оформления, Музей и Студия кода на Rust$/, (m, _d, p, lang, depth) => fmt(p.release_from_4_museum, rec(m[1], lang, depth))],
+  [/^Выпуск от (.+?)\.\s*Добавлены Музей, Архиватор и Студия тем\.$/, (m, _d, p, lang, depth) => fmt(p.release_from_museum_arch, rec(m[1], lang, depth))],
+  [/^Выпуск от (.+?)\s*·\s*6 языков, 4 оформления, Музей и Студия кода на Rust$/, (m, _d, p, lang, depth) => fmt(p.release_from_intl, rec(m[1], lang, depth))],
+  [/^Выпуск от (.+?)\.\s*6 языков системы, обновлённая шапка Настроек и 60 FPS для обоев с орбитами\.$/, (m, _d, p, lang, depth) => fmt(p.release_from_intl_short, rec(m[1], lang, depth))],
   [/^Rust\s*·\s*CPU\s+([0-9.]+%)\s*·\s*(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.\s*·\s*RAM\s+([0-9.]+)\s*ГБ\s*\/\s*([0-9.]+)\s*ГБ\s*·\s*Uptime\s+(.+)$/, (m, _d, p) => fmt(p.rust_telemetry_ct, m[1], m[2], m[3], m[4], m[5], formatUptimeLocalized(m[6], p))],
   [/^Rust\s*·\s*CPU\s+([0-9.]+%)\s*·\s*(\d+)\s*яд\.\s*·\s*RAM\s+([0-9.]+)\s*ГБ\s*\/\s*([0-9.]+)\s*ГБ\s*·\s*Uptime\s+(.+)$/, (m, _d, p) => fmt(p.rust_telemetry_c, m[1], m[2], m[3], m[4], formatUptimeLocalized(m[5], p))],
   [/^Язык переключён на\s+(.+)$/, (m, _d, p) => fmt(p.lang_switched_to, m[1])],
-  [/^Закрыть вкладку\s+(.+)$/, (m, d, p) => fmt(p.close_tab, d[m[1].trim()] || m[1])],
-  [/^Добавить ярлык\s+(.+?)\s+на рабочий стол$/, (m, d, p) => fmt(p.add_shortcut, d[m[1].trim()] || m[1])],
+  [/^Закрыть вкладку\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.close_tab, rec(m[1], lang, depth))],
+  [/^Добавить ярлык\s+(.+?)\s+на рабочий стол$/, (m, _d, p, lang, depth) => fmt(p.add_shortcut, rec(m[1], lang, depth))],
   [/^Записей\s*·\s*(\d+)$/, (m, _d, p) => fmt(p.notes_count, m[1])],
   [/^Осталось\s*·\s*(\d+)$/, (m, _d, p) => fmt(p.left_count, m[1])],
   [/^Поиск:\s*(.+)$/, (m, _d, p) => fmt(p.search_query, m[1])],
@@ -379,37 +485,44 @@ const DICT_PATTERNS = [
   [/^(\d+)\s*ч\s+(\d+)\s*мин$/, (m, _d, p) => fmt(p.uptime_hm, m[1], m[2])],
   [/^(\d+)\s*мин\s+(\d+)\s*с$/, (m, _d, p) => fmt(p.uptime_ms, m[1], m[2])],
   [/^(\d+)\s*дн\.\s+(\d{2}:\d{2}:\d{2})$/, (m, _d, p) => fmt(p.days_hms, m[1], m[2])],
+  [/^~(\d+)\s*мин\.?$/, (m, _d, p) => `~${fmt(p.n_min, m[1])}`],
   [/^(\d+)\s*мин\.?$/, (m, _d, p) => fmt(p.n_min, m[1])],
   [/^(\d+)\s*с$/, (m, _d, p) => fmt(p.n_s, m[1])],
   [/^(\d+)\s*дн\.$/, (m, _d, p) => fmt(p.n_d, m[1])],
+  [/^(\d+)\/(\d+)\s*задач(?:и|а)?$/, (m, d, p) => p.tasks_a_of_b ? fmt(p.tasks_a_of_b, m[1], m[2]) : `${m[1]}/${m[2]} ${(d['Задачи'] || 'tasks').toLowerCase()}`],
+  [/^(\d+)\s*сл\.$/, (m, _d, p) => fmt(p.n_words, m[1])],
+  [/^(\d+)\s*ключей$/, (m, d, p) => p.n_keys ? fmt(p.n_keys, m[1]) : `${m[1]} ${(d['Ключи'] || 'keys').toLowerCase()}`],
+  [/^(\d+)\s*композиц(?:ия|ии|ий)$/, (m, d, p) => p.n_tracks ? fmt(p.n_tracks, m[1]) : `${m[1]} ${(d['Треки'] || 'tracks').toLowerCase()}`],
+  [/^Открытых окон:\s*(\d+)$/, (m, d, p) => p.open_windows_n ? fmt(p.open_windows_n, m[1]) : `${d['Открытых окон'] || 'Open windows'}: ${m[1]}`],
+  [/^Осталось на сегодня:\s*(\d+)$/, (m, d, p) => p.left_today_n ? fmt(p.left_today_n, m[1]) : `${d['Осталось на сегодня'] || 'Left today'}: ${m[1]}`],
   [/^(\d+)\s*шт\.\s*·\s*всё можно вернуть на место$/, (m, _d, p) => fmt(p.trash_count_restorable, m[1])],
-  [/^(\d+)\s*шт\.\s*·\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, p, lang) => fmt(p.items_dot_size, m[1], translateText(m[2], lang))],
+  [/^(\d+)\s*шт\.\s*·\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, p, lang, depth) => fmt(p.items_dot_size, m[1], rec(m[2], lang, depth))],
   [/^(\d+)\s*шт\.$/, (m, _d, p) => fmt(p.n_items, m[1])],
   [/^(\d+)\s*из\s*(\d+)$/, (m, _d, p) => fmt(p.a_of_b, m[1], m[2])],
   [/^(\d+)\s*объектов в KNFS · (\d+)\s*заметок$/, (m, _d, p) => fmt(p.knfs_notes_summary, m[1], m[2])],
   [/^(\d+)\s*объектов\s*·\s*(\d+)\s*заметок$/, (m, _d, p) => fmt(p.knfs_notes_short, m[1], m[2])],
   [/^По запросу «(.+)» ничего не нашлось\.$/, (m, _d, p) => fmt(p.no_results_for, m[1])],
-  [/^Установлена актуальная версия\s+(.+)\.$/, (m, _d, p) => fmt(p.latest_version, m[1])],
+  [/^Установлена актуальная версия\s+(.+?)\.?$/, (m, _d, p) => fmt(p.latest_version, m[1])],
   [/^Доступна версия\s+(.+?)\.\s*Ваши данные сохранятся\.$/, (m, _d, p) => fmt(p.update_avail_ver, m[1])],
   [/^(\d+)\s*файлов$/, (m, _d, p) => fmt(p.n_files, m[1])],
   [/^(\d+)\s*строк$/, (m, _d, p) => fmt(p.n_lines, m[1])],
   [/^(\d+)\s*слов$/, (m, _d, p) => fmt(p.n_words, m[1])],
-  [/^Браузер\s*·\s*(.+)$/, (m, _d, p) => fmt(p.browser_ver, m[1])],
-  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика 7\.0|Мозаика)$/, (m, d, p) => fmt(p.kos_design, m[1], d[m[2]] || m[2])],
-  [/^(Мозаика 7\.0|Мозаика)\s*·\s*(Светлая|Тёмная|Как в системе|По солнцу)$/, (m, d) => `${d[m[1]] || m[1]} · ${d[m[2]] || m[2]}`],
+  [/^Браузер\s*·\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.browser_ver, rec(m[1], lang, depth))],
+  [/^KarrentaOS\s+(.+?)\s*·\s*(Мозаика(?:\s+[0-9.]+)?)$/, (m, _d, p, lang, depth) => fmt(p.kos_design, m[1], rec(m[2], lang, depth))],
+  [/^(Мозаика(?:\s+[0-9.]+)?)\s*·\s*(Светлая|Тёмная|Как в системе|По солнцу)$/, (m, _d, _p, lang, depth) => `${rec(m[1], lang, depth)} · ${rec(m[2], lang, depth)}`],
   // Telemetry live patterns
   [/^(\d+(?:\.\d+)?)%\s*·\s*(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.$/, (m, _d, p) => fmt(p.cpu_pct_ct, m[1], m[2], m[3])],
   [/^(\d+(?:\.\d+)?)%\s*·\s*(\d+)\s*яд\.$/, (m, _d, p) => fmt(p.cpu_pct_c, m[1], m[2])],
-  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*\/\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, _p, lang) => `${translateText(m[1], lang)} / ${translateText(m[2], lang)}`],
-  [/^KNFS 2\s*·\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*\/\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, _p, lang) => `KNFS 2 · ${translateText(m[1], lang)} / ${translateText(m[2], lang)}`],
-  [/^RSS\s+([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*·\s*([0-9.,]+)\s*мс$/, (m, _d, p, lang) => fmt(p.rss_ms, translateText(m[1], lang), m[2])],
+  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*\/\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, _p, lang, depth) => `${rec(m[1], lang, depth)} / ${rec(m[2], lang, depth)}`],
+  [/^KNFS 2\s*·\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*\/\s*([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, _p, lang, depth) => `KNFS 2 · ${rec(m[1], lang, depth)} / ${rec(m[2], lang, depth)}`],
+  [/^RSS\s+([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s*·\s*([0-9.,]+)\s*мс$/, (m, _d, p, lang, depth) => fmt(p.rss_ms, rec(m[1], lang, depth), m[2])],
   [/^Uptime\s+(.+?)\s*·\s*(\d+)\s*запр\.$/, (m, _d, p) => fmt(p.uptime_req, formatUptimeLocalized(m[1], p), m[2])],
   [/^(\d+)\s*окон\s*·\s*(\d+)\s*KNFS\s*·\s*(\d+)\s*ош\.$/, (m, _d, p) => fmt(p.ui_win_knfs_err, m[1], m[2], m[3])],
   [/^UI\s+(\d+)\s*FPS\s*·\s*(\d+)\s*окон$/, (m, _d, p) => fmt(p.ui_fps_windows, m[1], m[2])],
   [/^(CPU|RAM)\s*·\s*(\d+)с$/, (m, _d, p) => fmt(p.metric_sec, m[1], m[2])],
   [/^FPS\s*\/\s*задержка\s*·\s*(\d+)с$/, (m, _d, p) => fmt(p.fps_latency_sec, m[1])],
   [/^(\d+)\s*FPS\s*·\s*([0-9.,]+)\s*мс$/, (m, _d, p) => fmt(p.fps_dot_ms, m[1], m[2])],
-  [/^([0-9.,]+)\s*мс\s*·\s*Heap\s+(.+)$/, (m, _d, p, lang) => fmt(p.ms_dot_heap, m[1], translateText(m[2], lang))],
+  [/^([0-9.,]+)\s*мс\s*·\s*Heap\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.ms_dot_heap, m[1], rec(m[2], lang, depth))],
   [/^([0-9.,]+)\s*мс$/, (m, _d, p) => fmt(p.n_ms, m[1])],
   [/^Rust SSE\s*·\s*(\d+)с$/, (m, _d, p) => fmt(p.rust_sse_sec, m[1])],
   [/^(\d+)\s*яд\.\s*\/\s*(\d+)\s*пот\.$/, (m, _d, p) => fmt(p.cores_threads_short, m[1], m[2])],
@@ -430,39 +543,41 @@ const DICT_PATTERNS = [
   [/^Последние\s+(\d+)$/, (m, _d, p) => fmt(p.last_n, m[1])],
   [/^Счёт:\s*(\d+)$/, (m, _d, p) => fmt(p.score_n, m[1])],
   [/^Выполнить\s+(.+)$/, (m, _d, p) => fmt(p.run_cmd, m[1])],
-  [/^Свободно\s+(.+)$/, (m, _d, p, lang) => fmt(p.free_amount, translateText(m[1], lang))],
+  [/^Свободно\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.free_amount, rec(m[1], lang, depth))],
   [/^Код завершения:\s*(-?\d+)$/, (m, _d, p) => fmt(p.exit_code, m[1])],
-  [/^Цвет\s+(.+)$/, (m, _d, p) => fmt(p.color_val, m[1])],
+  [/^Цвет\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.color_val, rec(m[1], lang, depth))],
   [/^(\d+)\s*объект(?:а|ов)?\s+в\s+корзине$/, (m, _d, p) => fmt(m[1] === '1' ? p.trash_items_one : p.trash_items_many, m[1])],
-  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s+занято$/, (m, _d, p, lang) => fmt(p.size_used, translateText(m[1], lang))],
+  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s+занято$/, (m, _d, p, lang, depth) => fmt(p.size_used, rec(m[1], lang, depth))],
 
-  // Calendar, Files, Notes, Window Chrome & Dock dynamic patterns
-  [/^(.+?)\s*·\s*сегодня$/, (m, _d, p) => fmt(p.dot_today, m[1])],
-  [/^на\s+(.+)$/, (m, _d, p) => fmt(p.on_date, m[1])],
-  [/^(.+?),\s*событий:\s*(\d+)$/, (m, _d, p) => fmt(p.date_events_n, m[1], m[2])],
+  // Calendar, Files, Notes, Window Chrome & Dock dynamic patterns (ALL recursive on captured groups!)
+  [/^(.+?)\s*·\s*сегодня$/, (m, _d, p, lang, depth) => fmt(p.dot_today, rec(m[1], lang, depth))],
+  [/^на\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.on_date, rec(m[1], lang, depth))],
+  [/^(.+?),\s*событий:\s*(\d+)$/, (m, _d, p, lang, depth) => fmt(p.date_events_n, rec(m[1], lang, depth), m[2])],
   [/^ещё\s+(\d+)$/, (m, _d, p) => fmt(p.more_n, m[1])],
-  [/^Удалить событие\s+(.+)$/, (m, _d, p) => fmt(p.delete_event_named, m[1])],
-  [/^Удалить чат\s+(.+)$/, (m, _d, p) => fmt(p.delete_chat_named, m[1])],
-  [/^Удалить задачу\s+(.+)$/, (m, _d, p) => fmt(p.delete_task_named, m[1])],
+  [/^Удалить событие\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.delete_event_named, rec(m[1], lang, depth))],
+  [/^Удалить чат\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.delete_chat_named, rec(m[1], lang, depth))],
+  [/^Удалить задачу\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.delete_task_named, rec(m[1], lang, depth))],
+  [/^Завершить\s+(.+)$/, (m, d, p) => p.complete_target ? fmt(p.complete_target, m[1]) : `${d['Завершить'] || 'Complete'} ${m[1]}`],
+  [/^Важность\s+(.+)$/, (m, d, p) => p.priority_target ? fmt(p.priority_target, m[1]) : `${d['Важность'] || 'Priority'} ${m[1]}`],
   [/^Karrenta \(K:\)\s*·\s*(\d+)\s*объект(?:а|ов)?$/, (m, _d, p) => `Karrenta (K:) · ${fmt(m[1] === '1' ? p.objects_one : p.objects_many, m[1])}`],
   [/^(\d+)\s*объект(?:а|ов)?$/, (m, _d, p) => fmt(m[1] === '1' ? p.objects_one : p.objects_many, m[1])],
   [/^Выбрано:\s*(\d+)\s*элемент(?:а|ов)?$/, (m, _d, p) => fmt(p.selected_elements, fmt(m[1] === '1' ? p.elements_one : p.elements_many, m[1]))],
   [/^В буфере:\s*(\d+)\s*элемент(?:а|ов)?$/, (m, _d, p) => fmt(p.in_clipboard_elements, fmt(m[1] === '1' ? p.elements_one : p.elements_many, m[1]))],
   [/^(\d+)\s*элемент(?:а|ов)?$/, (m, _d, p) => fmt(m[1] === '1' ? p.elements_one : p.elements_many, m[1])],
-  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s+из\s+([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, p, lang) => fmt(p.size_of_size, translateText(m[1], lang), translateText(m[2], lang))],
+  [/^([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))\s+из\s+([0-9.,]+\s*(?:ТБ|ГБ|МБ|КБ|Б))$/, (m, _d, p, lang, depth) => fmt(p.size_of_size, rec(m[1], lang, depth), rec(m[2], lang, depth))],
   [/^Действия с\s+«(.+)»$/, (m, _d, p) => fmt(p.actions_for_quoted, m[1])],
   [/^(\d+)\s*сл\.\s*·\s*(\d+)\s*симв\.\s*·\s*(\d+)\s*мин чтения$/, (m, _d, p) => fmt(p.note_stats, m[1], m[2], m[3])],
-  [/^Меню окна\s+«(.+)»$/, (m, d, p) => fmt(p.window_menu_of, d[m[1].trim()] || m[1])],
-  [/^(.+?),\s*открыто$/, (m, d, p) => fmt(p.app_open, d[m[1].trim()] || m[1])],
-  [/^(.+?),\s*окон:\s*(\d+)$/, (m, d, p) => fmt(p.app_windows_n, d[m[1].trim()] || m[1], m[2])],
+  [/^Меню окна\s+«(.+)»$/, (m, _d, p, lang, depth) => fmt(p.window_menu_of, rec(m[1], lang, depth))],
+  [/^(.+?),\s*открыто$/, (m, _d, p, lang, depth) => fmt(p.app_open, rec(m[1], lang, depth))],
+  [/^(.+?),\s*окон:\s*(\d+)$/, (m, _d, p, lang, depth) => fmt(p.app_windows_n, rec(m[1], lang, depth), m[2])],
   [/^Уведомления,\s*новых:\s*(\d+)$/, (m, _d, p) => fmt(p.notifications_new_n, m[1])],
-  [/^Убрать\s+(.+?)\s+из Dock$/, (m, d, p) => fmt(p.remove_from_dock, d[m[1].trim()] || m[1])],
+  [/^Убрать\s+(.+?)\s+из Dock$/, (m, _d, p, lang, depth) => fmt(p.remove_from_dock, rec(m[1], lang, depth))],
   [/^Оформление, светлый и тёмный режимы, обои, шрифты и акценты\.\s*Изменено:\s*(\d+)\.$/, (m, _d, p) => fmt(p.personalization_intro_mod, m[1])],
-  [/^Просрочено\s*·\s*(.+)$/, (m, _d, p) => fmt(p.overdue_dot, m[1])],
+  [/^Просрочено\s*·\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.overdue_dot, rec(m[1], lang, depth))],
   [/^(\d+)\s*изображ\.\s*·\s*(\d+)\s*в избранном$/, (m, _d, p) => fmt(p.images_favs, m[1], m[2])],
   [/^(\d+)\s*изображ\.$/, (m, _d, p) => fmt(p.n_images, m[1])],
 
-  // Settings 6.1 & 6.2 dynamic strings
+  // Settings 6.1–7.7 dynamic strings
   [/^изменено:\s*(\d+)$/, (m, _d, p) => fmt(p.modified_n, m[1])],
   [/^Изменено параметров:\s*(\d+)$/, (m, _d, p) => fmt(p.modified_params_n, m[1])],
   [/^Отличается от стандарта:\s*(\d+)\s+из\s+(\d+)\s+параметров\.$/, (m, _d, p) => fmt(p.differs_from_default, m[1], m[2])],
@@ -470,14 +585,19 @@ const DICT_PATTERNS = [
   [/^Все\s+(\d+)\s+параметров KarrentaOS используют исходные значения\. Попробуйте выбрать быстрый профиль или изменить тему\.$/, (m, _d, p) => fmt(p.all_defaults_msg, m[1])],
   [/^Скопировать все\s+(\d+)\s+параметров в буфер обмена$/, (m, _d, p) => fmt(p.copy_all_n_settings, m[1])],
   [/^из ~5 МБ localStorage\s*\(([0-9.,]+%)\)\s*·\s*(\d+)\s*ключей$/, (m, _d, p) => fmt(p.ls_quota_summary, m[1], m[2])],
-  [/^Сброшено:\s*(.+)$/, (m, d, p) => fmt(p.reset_item, d[m[1].trim()] || m[1])],
-  [/^Профиль «(.+)» применён$/, (m, d, p) => fmt(p.preset_applied, d[m[1].trim()] || m[1])],
-  [/^Стиль «(.+)» применён$/, (m, d, p) => fmt(p.style_applied, d[m[1].trim()] || m[1])],
+  [/^Сброшено:\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.reset_item, rec(m[1], lang, depth))],
+  [/^Профиль «(.+)» применён$/, (m, _d, p, lang, depth) => fmt(p.preset_applied, rec(m[1], lang, depth))],
+  [/^Стиль «(.+)» применён$/, (m, _d, p, lang, depth) => fmt(p.style_applied, rec(m[1], lang, depth))],
   [/^Импортировано настроек:\s*(\d+)$/, (m, _d, p) => fmt(p.imported_n_settings, m[1])],
   [/^Скругление\s+(\d+)\s*px$/, (m, _d, p) => fmt(p.rounding_px, m[1])],
   [/^Стекло\s+(\d+)\s*%$/, (m, _d, p) => fmt(p.glass_pct, m[1])],
   [/^Текст\s+(\d+)\s*%$/, (m, _d, p) => fmt(p.text_pct, m[1])],
-  [/^Плотность:\s*(.+?)\s*·\s*(#[0-9A-Fa-f]{6})$/, (m, d, p) => fmt(p.density_hex, d[m[1].trim()] || m[1], m[2])],
+  [/^Плотность:\s*(.+?)\s*·\s*(#[0-9A-Fa-f]{6})$/, (m, _d, p, lang, depth) => fmt(p.density_hex, rec(m[1], lang, depth), m[2])],
+  [/^Плотность\s+(.+)$/, (m, d, _p, lang, depth) => `${d['Плотность'] || 'Density'} ${rec(m[1], lang, depth)}`],
+  [/^Сборка\s+([A-Za-z0-9._-]+)$/, (m, d) => `${d['Сборка'] || 'Build'} ${m[1]}`],
+  [/^в реестре KOS\s+(.+)$/, (m, d) => `${d['в реестре KOS'] || 'in KOS registry'} ${m[1]}`],
+  [/^11 языков:\s*(.+)$/, (m, d) => `${d['11 языков'] || '11 languages'}: ${m[1]}`],
+  [/^10 языков:\s*(.+)$/, (m, d) => `${d['10 языков'] || '10 languages'}: ${m[1]}`],
   [/^Сейчас\s+(\d+)\s*%\s*·\s*экран\s+(\d+)\s*×\s*(\d+)$/, (m, _d, p) => fmt(p.scale_now, m[1], m[2], m[3])],
   [/^Авто\s*\((\d+)\s*%\)$/, (m, _d, p) => fmt(p.scale_auto, m[1])],
   [/^(\d+)\s*%\s*—\s*без масштаба$/, (m, _d, p) => fmt(p.scale_none, m[1])],
@@ -488,18 +608,26 @@ const DICT_PATTERNS = [
   [/^Акцент\s+(#[0-9a-fA-F]{6})$/, (m, _d, p) => fmt(p.accent_hex, m[1])],
   [/^Обзор\s+([0-9.]+(?:\s+GA)?)$/, (m, _d, p) => fmt(p.whats_new_ver, m[1])],
   [/^Обзор KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.overview_kos_ver, m[1])],
-  [/^(.+?)\s*·\s*KNFS 2, 168 виджетов и 4 дизайн-языка\.$/, (m, _d, p) => fmt(p.about_summary_knfs, m[1])],
+  [/^(.+?)\s*·\s*KNFS 2, 168 виджетов и 4 дизайн-языка\.$/, (m, _d, p, lang, depth) => fmt(p.about_summary_knfs, rec(m[1], lang, depth))],
+
+  // Desktop Native, Security, Progress, OOBE dynamic patterns
+  [/^Загрузка обновления:\s*(\d+)%$/, (m, d) => `${d['Загрузка обновления'] || 'Downloading update'}: ${m[1]}%`],
+  [/^Доступна новая версия\s+(.+?)\s*\(текущая:\s*(.+?)\)$/, (m, d) => `${d['Доступна новая версия'] || 'New version available'} ${m[1]} (${d['текущая'] || 'current'}: ${m[2]})`],
+  [/^Автоматическая проверка из GitHub\s*\((.+)\)$/, (m, d) => `${d['Автоматическая проверка из GitHub'] || 'Automatic check from GitHub'} (${m[1]})`],
+  [/^Установить\s+([0-9.]+)$/, (m, d) => `${d['Установить'] || 'Install'} ${m[1]}`],
+  [/^Пространство настроено,\s*(.+)$/, (m, d) => `${d['Пространство настроено'] || 'Space configured'}, ${m[1].trim() === 'Гость' ? (d['Гость'] || m[1]) : m[1]}`],
+  [/^ревизия #(\d+)$/, (m, d) => `${d['ревизия'] || 'revision'} #${m[1]}`],
 
   // Widgets & Anniversary apps
   [/^Выполнено\s+(\d+)\s+из\s+(\d+)$/, (m, _d, p) => fmt(p.done_a_of_b, m[1], m[2])],
   [/^(\d+)%\s+завершено$/, (m, _d, p) => fmt(p.pct_done, m[1])],
   [/^(\d+)\s*симв\.$/, (m, _d, p) => fmt(p.n_chars, m[1])],
   [/^Поколение\s+(\d+\.\d+)$/, (m, _d, p) => fmt(p.generation_n, m[1])],
-  [/^Эпоха\s+(\d+\.\d+)\s*·\s*(.+)$/, (m, d, p) => fmt(p.era_n, m[1], d[m[2].trim()] || m[2])],
-  [/^Далее:\s*(.+)$/, (m, _d, p) => fmt(p.next_label, m[1])],
+  [/^Эпоха\s+(\d+\.\d+)\s*·\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.era_n, m[1], rec(m[2], lang, depth))],
+  [/^Далее:\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.next_label, rec(m[1], lang, depth))],
   [/^◐\s*Тон\s+(\d+)\/(\d+)$/, (m, _d, p) => fmt(p.tone_a_b, m[1], m[2])],
   [/^Полная хронология всех\s+(\d+)\s+релизов — от 1\.0\.0 до (.+)$/, (m, _d, p) => fmt(p.museum_chronology, m[1], m[2])],
-  [/^Выпуск\s+(.+)$/, (m, _d, p) => fmt(p.release_v, m[1])],
+  [/^Выпуск\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.release_v, rec(m[1], lang, depth))],
   [/^выпусков:\s*(\d+)$/, (m, _d, p) => fmt(p.releases_n, m[1])],
   [/^Запустить\s+([0-9.]+)$/, (m, _d, p) => fmt(p.launch_v, m[1])],
   [/^Применить\s+([0-9.]+)$/, (m, _d, p) => fmt(p.apply_v, m[1])],
@@ -507,6 +635,7 @@ const DICT_PATTERNS = [
   [/^Ходов:\s*(\d+)$/, (m, _d, p) => fmt(p.moves_n, m[1])],
   [/^Демонстрация KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.demo_kos, m[1])],
   [/^Снимков:\s*(\d+)\s*\/\s*(\d+)$/, (m, _d, p) => fmt(p.snapshots_a_b, m[1], m[2])],
+  [/^Снимков:\s*(\d+)$/, (m, d) => `${d['Снимки'] || 'Snapshots'}: ${m[1]}`],
   [/^Версий файлов:\s*(\d+)$/, (m, _d, p) => fmt(p.file_versions_n, m[1])],
   [/^Документы в снимке\s*\((\d+)\)$/, (m, _d, p) => fmt(p.docs_in_snapshot, m[1])],
   [/^За\s+месяц$/, (_m, _d, p) => p.for_month],
@@ -514,21 +643,21 @@ const DICT_PATTERNS = [
   [/^готово:\s*(\d+)$/, (m, _d, p) => fmt(p.ready_n, m[1])],
   [/^Капсулы времени\s*\((\d+)\)$/, (m, _d, p) => fmt(p.capsules_n, m[1])],
   [/^Записей:\s*(\d+)$/, (m, _d, p) => fmt(p.entries_n, m[1])],
-  [/^Запечатана до\s+(.+)$/, (m, _d, p) => fmt(p.sealed_until, m[1])],
+  [/^Запечатана до\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.sealed_until, rec(m[1], lang, depth))],
   [/^Файлов:\s*(\d+);\s*папок:\s*(\d+)$/, (m, _d, p) => fmt(p.files_folders_n, m[1], m[2])],
   [/^Файлов:\s*(\d+)$/, (m, _d, p) => fmt(p.files_colon_n, m[1])],
   [/^Установлена KarrentaOS\s+(.+)$/, (m, _d, p) => fmt(p.installed_kos, m[1])],
   [/^Столов:\s*(\d+)$/, (m, _d, p) => fmt(p.spaces_n, m[1])],
   [/^Шаблонов:\s*(\d+)$/, (m, _d, p) => fmt(p.templates_n, m[1])],
-  [/^(.+?)\s*·\s*окон:\s*(\d+)$/, (m, d, p) => fmt(p.windows_n_pair, d[m[1].trim()] || m[1], m[2])],
+  [/^(.+?)\s*·\s*окон:\s*(\d+)$/, (m, _d, p, lang, depth) => fmt(p.windows_n_pair, rec(m[1], lang, depth), m[2])],
   [/^Папки Dock\s*\((\d+)\)$/, (m, _d, p) => fmt(p.dock_folders_n, m[1])],
   [/^Сценариев:\s*(\d+)$/, (m, _d, p) => fmt(p.routines_n, m[1])],
   [/^Каждый день\s+(\d{2}:\d{2})$/, (m, _d, p) => fmt(p.daily_at, m[1])],
   [/^Фокус\s+(\d+)\s*мин$/, (m, _d, p) => fmt(p.focus_n_min, m[1])],
   [/^Запущен сценарий «(.+)»$/, (m, _d, p) => fmt(p.routine_ran, m[1])],
   [/^Орбита\s+(\d+)$/, (m, _d, p) => fmt(p.orbit_n, m[1])],
-  [/^Пространство\s*·\s*(.+)$/, (m, d, p) => fmt(p.space_dot, d[m[1].trim()] || m[1])],
-  [/^Оформление\s*·\s*(.+)$/, (m, d, p) => fmt(p.design_dot, d[m[1].trim()] || m[1])],
+  [/^Пространство\s*·\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.space_dot, rec(m[1], lang, depth))],
+  [/^Оформление\s*·\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.design_dot, rec(m[1], lang, depth))],
   [/^Круг\s*#(\d+)$/, (m, _d, p) => fmt(p.lap_n, m[1])],
   [/^\+(\d+)\s*мин$/, (m, _d, p) => fmt(p.plus_n_min, m[1])],
   [/^Таймер\s*·\s*(\d+)\s*мин$/, (m, _d, p) => fmt(p.timer_n_min, m[1])],
@@ -539,24 +668,80 @@ const DICT_PATTERNS = [
   [/^(\d+)\s*·\s*связей:\s*(\d+)$/, (m, _d, p) => fmt(p.nodes_edges, m[1], m[2])],
   [/^Все\s*\((\d+)\)$/, (m, _d, p) => fmt(p.all_n, m[1])],
   [/^Новых\s*·\s*(\d+)$/, (m, _d, p) => fmt(p.new_n, m[1])],
-  [/^Свойства:\s*(.+)$/, (m, _d, p) => fmt(p.properties_of, m[1])],
+  [/^Свойства:\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.properties_of, rec(m[1], lang, depth))],
   [/^Версий:\s*(\d+)$/, (m, _d, p) => fmt(p.versions_n, m[1])],
   [/^(\d+);\s*символов:\s*(\d+)$/, (m, _d, p) => fmt(p.lines_chars_n, m[1], m[2])],
-  [/^Откатить к\s+(.+)$/, (m, _d, p) => fmt(p.revert_to, m[1])],
-  [/^([0-9.,\s]+(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s*свободно из\s*(.+)$/, (m, _d, p, lang) => fmt(p.free_of_total, translateText(m[1].trim(), lang), translateText(m[2].trim(), lang))],
-  [/^(.+?)\s*\(([0-9\s.,]+)\s*байт\)$/, (m, _d, p, lang) => fmt(p.bytes_paren, translateText(m[1].trim(), lang), m[2])],
-  [/^Отменено:\s*(.+)$/, (m, _d, p) => fmt(p.undone_action, m[1])],
+  [/^Откатить к\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.revert_to, rec(m[1], lang, depth))],
+  [/^([0-9.,\s]+(?:ТБ|ГБ|МБ|КБ|Б|TB|GB|MB|KB|B))\s*свободно из\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.free_of_total, rec(m[1], lang, depth), rec(m[2], lang, depth))],
+  [/^(.+?)\s*\(([0-9\s.,]+)\s*байт\)$/, (m, _d, p, lang, depth) => fmt(p.bytes_paren, rec(m[1], lang, depth), m[2])],
+  [/^Отменено:\s*(.+)$/, (m, _d, p, lang, depth) => fmt(p.undone_action, rec(m[1], lang, depth))],
   // Fallback action target patterns (checked AFTER exact dictionary and specific patterns)
-  [/^Открыть\s+(.+)$/, (m, d, p) => fmt(p.open_target, d[m[1].trim()] || m[1])],
+  [/^Открыть\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.open_target, rec(m[1], lang, depth))],
   [/^Действия с\s+(.+)$/, (m, _d, p) => fmt(p.actions_for, m[1])],
-  [/^Вернуть\s+(.+)$/, (m, d, p) => fmt(p.restore_target, d[m[1].trim()] || m[1])],
-  [/^Удалить\s+(.+)$/, (m, d, p) => fmt(p.delete_target, d[m[1].trim()] || m[1])],
-  [/^Сбросить\s+(.+)$/, (m, d, p) => fmt(p.reset_target, d[m[1].trim()] || m[1])],
+  [/^Вернуть\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.restore_target, rec(m[1], lang, depth))],
+  [/^Удалить\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.delete_target, rec(m[1], lang, depth))],
+  [/^Сбросить\s+(.+)$/, (m, _d, p, lang, depth) => fmt(p.reset_target, rec(m[1], lang, depth))],
   // Generic section header with count: e.g. "Персонализация (3)"
-  [/^(.+?)\s*\((\d+)\)$/, (m, d) => (d[m[1].trim()] ? `${d[m[1].trim()]} (${m[2]})` : m[0])],
+  [/^(.+?)\s*\((\d+)\)$/, (m, _d, _p, lang, depth) => {
+    const inner = rec(m[1], lang, depth);
+    return inner !== m[1].trim() ? `${inner} (${m[2]})` : m[0];
+  }],
 ];
 
-export function translateText(text, lang = getLang()) {
+const COMPOUND_SEPARATORS = [' · ', ' — ', ' | ', ' / ', ', '];
+
+function translateCompound(trimmed, lang, depth) {
+  if (depth >= 4) return undefined;
+
+  // 1. Directional arrow suffix: "Имя ↑" -> "Name ↑"
+  const arrowM = /^(.+?)\s*([↑↓▲▼←→])$/.exec(trimmed);
+  if (arrowM) {
+    const base = translateText(arrowM[1].trim(), lang, depth + 1);
+    if (base !== arrowM[1].trim()) return `${base} ${arrowM[2]}`;
+  }
+
+  // 2. Parenthetical suffix: "Поиск и замена (Ctrl+F / Ctrl+H)", "Плотный (1.3)", "Язык и время (10 языков)"
+  const parenM = /^(.+?)\s*\(([^()]+)\)$/.exec(trimmed);
+  if (parenM) {
+    const rawBase = parenM[1].trim();
+    const rawInner = parenM[2].trim();
+    const tBase = translateText(rawBase, lang, depth + 1);
+    const tInner = translateText(rawInner, lang, depth + 1);
+    if (tBase !== rawBase || tInner !== rawInner) {
+      return `${tBase} (${tInner})`;
+    }
+  }
+
+  // 3. Multi-segment separators (middle dot, em dash, pipe, slash, comma)
+  for (let i = 0; i < COMPOUND_SEPARATORS.length; i++) {
+    const sep = COMPOUND_SEPARATORS[i];
+    if (!trimmed.includes(sep)) continue;
+    const parts = trimmed.split(sep);
+    let changed = false;
+    const mapped = parts.map(part => {
+      const tPart = translateText(part, lang, depth + 1);
+      if (tPart !== part) changed = true;
+      return tPart;
+    });
+    if (changed) return mapped.join(sep);
+  }
+
+  // 4. Colon-space label prefix: "Сортировка: Обновлено / А–Я / Создано" -> split on first ": "
+  const colonIdx = trimmed.indexOf(': ');
+  if (colonIdx > 0 && colonIdx < trimmed.length - 2) {
+    const left = trimmed.slice(0, colonIdx);
+    const right = trimmed.slice(colonIdx + 2);
+    const tLeft = translateText(left, lang, depth + 1);
+    const tRight = translateText(right, lang, depth + 1);
+    if (tLeft !== left || tRight !== right) {
+      return `${tLeft}: ${tRight}`;
+    }
+  }
+
+  return undefined;
+}
+
+export function translateText(text, lang = getLang(), depth = 0) {
   if (lang === 'ru' || typeof text !== 'string' || !text) return text;
   const pack = PACKS[lang];
   if (!pack) return text;
@@ -569,10 +754,17 @@ export function translateText(text, lang = getLang()) {
       const [re, repl] = DICT_PATTERNS[i];
       const match = re.exec(trimmed);
       if (match) {
-        out = repl(match, pack.exact, pack.phrases, lang);
+        out = repl(match, pack.exact, pack.phrases, lang, depth);
         break;
       }
     }
+  }
+  if (out === undefined) {
+    out = translateCompound(trimmed, lang, depth);
+  }
+  if (out === undefined) {
+    const dated = translateRussianDateFragment(trimmed, lang);
+    if (dated !== trimmed) out = dated;
   }
   if (out === undefined || out === trimmed) return text;
 
@@ -587,13 +779,30 @@ const SKIP_TEXT_SELECTOR =
   'script, style, textarea, code, pre, [data-no-i18n], .terminal-output, .ide-code-layer, .ide-highlight, .note-body, .br-frame';
 const SKIP_ATTR_SELECTOR =
   'script, style, code, pre, [data-no-i18n], .terminal-output, .ide-code-layer, .ide-highlight, .br-frame';
-const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label'];
+const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tooltip'];
 const observers = new WeakMap();
 const activeObservers = new Set();
 const originalText = new WeakMap();
 const lastTranslatedText = new WeakMap();
 const originalAttrs = new WeakMap();
 const lastTranslatedAttrs = new WeakMap();
+let originalDocTitle = null;
+let lastTranslatedDocTitle = null;
+
+function translateDocumentTitle(lang = getLang()) {
+  if (typeof document !== 'object' || !document || typeof document.title !== 'string' || !document.title) return;
+  const val = document.title;
+  let source;
+  if (originalDocTitle !== null && lastTranslatedDocTitle === val) {
+    source = originalDocTitle;
+  } else {
+    source = val;
+    originalDocTitle = source;
+  }
+  const next = lang === 'ru' ? source : translateText(source, lang);
+  if (next !== val) document.title = next;
+  lastTranslatedDocTitle = next;
+}
 
 function discardObserverRecords() {
   for (const obs of activeObservers) obs.takeRecords();
@@ -674,6 +883,10 @@ export function translateTree(root) {
   if (lang !== 'ru') {
     if (!PACKS[lang]) return;
     hasTranslatedDom = true;
+  }
+
+  if (typeof document === 'object' && document && (root === document || root === document.body || root === document.documentElement)) {
+    translateDocumentTitle(lang);
   }
 
   if (root.nodeType === 3) {

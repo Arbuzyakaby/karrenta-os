@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   NOTE_TEMPLATES,
   noteMetrics,
+  readingTimeMinutes,
+  checklistStats,
   extractTags,
   extractOutline,
   toggleCheckLine,
@@ -14,6 +17,7 @@ import {
   renderNoteMarkdown,
   exportNoteHtml,
 } from '../web/apps/notes-engine.js';
+import { renderNotesModern } from '../web/apps/notes-modern.js';
 
 test('NOTE_TEMPLATES defines the 5 required Russian templates', () => {
   assert.deepEqual(
@@ -274,4 +278,276 @@ test('exportNoteHtml creates a standalone UTF-8 HTML document with escaped title
   assert.ok(doc.includes('<h1>План &lt;XSS&gt;</h1>'));
   assert.ok(doc.includes('<h2 data-note-line="0">Шаг 1</h2>'));
   assert.ok(!doc.includes('<XSS>'));
+});
+
+test('Notes 3.0 helpers: readingTimeMinutes, checklistStats, heading1 format, and created sort', () => {
+  assert.equal(readingTimeMinutes(''), 1);
+  assert.equal(readingTimeMinutes('слово '.repeat(410)), 2);
+
+  const stats = checklistStats('☐ Один\n☑ Два\n- [x] Три\n```\n☐ В коде\n```');
+  assert.deepEqual(stats, { total: 3, done: 2, pct: 67 });
+
+  assert.equal(applyFormat('Заголовок', 0, 0, 'heading1').value, '# Заголовок');
+  assert.equal(applyFormat('# Заголовок', 0, 0, 'heading1').value, 'Заголовок');
+  assert.equal(applyFormat('## Подзаголовок', 0, 0, 'heading1').value, '# Подзаголовок');
+
+  const sorted = filterAndSortNotes([
+    { id: 'a', title: 'A', body: '', created: 100, updated: 500, pinned: false },
+    { id: 'b', title: 'B', body: '', created: 300, updated: 200, pinned: false },
+    { id: 'p', title: 'P', body: '', created: 50, updated: 50, pinned: true },
+  ], { sort: 'created' });
+  assert.deepEqual(sorted.map(n => n.id), ['p', 'b', 'a']);
+});
+
+test('Notes 3.0 Brandbook UI renders split/focus modes, ribbon, required DOM tokens, and zero legacy code', () => {
+  const note = { id: 'n1', title: 'Стратегия', body: '# Главная\n☐ Задача #важно\n☑ Готово', updated: Date.now(), pinned: true };
+  const baseCtx = {
+    note,
+    all: [note],
+    list: [note],
+    query: '',
+    zen: false,
+    withList: true,
+    saved: 'Сохранено',
+    stats: '5 сл. · 38 симв. · ~1 мин · 1/2 задач',
+    shortTime: () => '12:00',
+    formatDate: () => '30 дек 2026',
+    sidebarOpen: true,
+    templates: NOTE_TEMPLATES,
+    allTags: ['важно'],
+    metrics: noteMetrics(note.body),
+    outline: extractOutline(note.body),
+    previewHtml: renderNoteMarkdown(note.body),
+    matches: [],
+    findIndex: 0,
+    noteState: { view: 'split', filter: 'all', tag: '', sort: 'updated', outlineOpen: true, findOpen: false },
+    metricsOf: noteMetrics,
+    tagsOf: extractTags,
+  };
+
+  const splitHtml = renderNotesModern('mosaic', baseCtx);
+  for (const token of ['mos-notes', 'note-body', 'note-title', 'note-footer', 'note-autosave', 'note-select', 'note-search']) {
+    assert.ok(splitHtml.includes(token), `Missing required token: ${token}`);
+  }
+  assert.ok(splitHtml.includes('Блокнот 3.0'));
+  assert.ok(splitHtml.includes('Правка') && splitHtml.includes('Раздельно') && splitHtml.includes('Чтение') && splitHtml.includes('Фокус'));
+  assert.ok(splitHtml.includes('mos-note-ribbon'), 'Formatting ribbon must render in split mode');
+  assert.ok(splitHtml.includes('data-note-preview'), 'Preview pane must render in split mode');
+  assert.ok(splitHtml.includes('data-action="note-check-line"'), 'Interactive checklist in preview');
+  assert.ok(splitHtml.includes('data-action="note-tag"'), 'Interactive tag filter');
+  assert.ok(splitHtml.includes('note-outline'), 'Outline rail visible when outlineOpen && !zen');
+
+  const previewHtml = renderNotesModern('mosaic', { ...baseCtx, noteState: { ...baseCtx.noteState, view: 'preview' } });
+  assert.ok(!previewHtml.includes('mos-note-ribbon'), 'Formatting ribbon hidden in preview mode');
+  assert.ok(!previewHtml.includes('data-field="note-body"'), 'Editor textarea hidden in preview mode');
+  assert.ok(previewHtml.includes('data-note-preview'), 'Preview pane rendered in preview mode');
+
+  const focusHtml = renderNotesModern('mosaic', { ...baseCtx, zen: true, withList: false });
+  assert.ok(focusHtml.includes('is-zen'));
+  assert.ok(!focusHtml.includes('mos-notes-rail'), 'Focus mode hides sidebar');
+  assert.ok(!focusHtml.includes('note-outline'), 'Focus mode hides outline');
+
+  const notesSrc = fs.readFileSync(new URL('../web/apps/notes.js', import.meta.url), 'utf8');
+  assert.ok(!notesSrc.includes('renderAstraNotes'), 'Legacy renderAstraNotes must be removed');
+  assert.ok(!notesSrc.includes('AIR_FORMATS'), 'Legacy AIR_FORMATS must be removed');
+});
+
+test('Notes 3.0 Rust Engine bridge hydrates render, guards stale responses, toggles checks, exports, and falls back offline', async () => {
+  const { setApi, local } = await import('../web/apps/shared.js');
+  const {
+    renderNotes,
+    bindNoteKeys,
+    updateNote,
+    notesClick,
+    rustNotesState,
+  } = await import('../web/apps/notes.js');
+
+  const note = { id: 'rust-1', title: 'Тест Rust', body: '# Раздел\n☐ Задача 1', updated: Date.now(), pinned: false };
+  const state = { notes: [note], files: [] };
+  const mockApi = {
+    state,
+    isSaved: () => true,
+    persist: () => true,
+    flushWrites: () => Promise.resolve(true),
+    refresh: () => {},
+    toast: () => {},
+    fs: { createNote: () => note, trash: () => {} },
+  };
+  setApi(mockApi);
+  local.notes.selected = 'rust-1';
+  local.notes.view = 'split';
+
+  // 1. Synchronous SSR renderNotes() works with window undefined.
+  const ssrHtml = renderNotes();
+  assert.ok(ssrHtml.includes('data-note-preview'));
+  assert.ok(ssrHtml.includes('Раздел'));
+
+  // Prepare mock DOM root & browser globals.
+  const previewEl = { innerHTML: '' };
+  const statsEl = { textContent: '' };
+  const checkWrap = { hidden: true };
+  const checkFill = { style: { width: '0%' } };
+  const checkLabel = { textContent: '' };
+  const outlineEl = { innerHTML: '' };
+  const bodyEl = { value: note.body };
+  const shellEl = { onkeydown: null };
+  const root = {
+    isConnected: true,
+    querySelector(sel) {
+      if (sel === '[data-note-preview]') return previewEl;
+      if (sel === '[data-note-stats]') return statsEl;
+      if (sel === '[data-note-check-wrap]') return checkWrap;
+      if (sel === '[data-note-check-progress]') return checkFill;
+      if (sel === '[data-note-check-label]') return checkLabel;
+      if (sel === '[data-note-outline-list]') return outlineEl;
+      if (sel === '.note-body') return bodyEl;
+      if (sel === '.mos-notes') return shellEl;
+      return null;
+    },
+    querySelectorAll() { return []; },
+  };
+
+  const origWindow = globalThis.window;
+  const origFetch = globalThis.fetch;
+  const origDocument = globalThis.document;
+  const origCreateObjectURL = globalThis.URL?.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL?.revokeObjectURL;
+
+  const downloads = [];
+  const calls = [];
+  let resolveStaleRender = null;
+  let renderCount = 0;
+
+  try {
+    globalThis.window = {};
+    globalThis.document = {
+      createElement: () => ({
+        click() { downloads.push({ download: this.download, href: this.href }); },
+      }),
+    };
+    globalThis.URL.createObjectURL = blob => {
+      downloads.lastBlob = blob;
+      return 'blob:mock';
+    };
+    globalThis.URL.revokeObjectURL = () => {};
+
+    // Reset rustNotesState for clean test run.
+    Object.assign(rustNotesState, { online: false, checked: false, inflight: false, engine: null, version: null });
+
+    globalThis.fetch = async (url, opts) => {
+      calls.push({ url, method: opts?.method || 'GET', body: opts?.body ? JSON.parse(opts.body) : null });
+      if (url === '/system/notes/status') {
+        return {
+          ok: true,
+          json: async () => ({ ok: true, engine: 'rust-notes-3.0', version: '3.0.0', templates: [] }),
+        };
+      }
+      if (url === '/system/notes/render') {
+        renderCount += 1;
+        const payload = JSON.parse(opts.body);
+        if (renderCount === 1) {
+          // Simulate slow first response that resolves AFTER a newer edit.
+          return await new Promise(resolve => {
+            resolveStaleRender = () => resolve({
+              ok: true,
+              json: async () => ({
+                ok: true,
+                html: '<h1>STALE-RUST-HTML</h1>',
+                words: 99, chars: 99, lines: 1, readingMinutes: 5,
+                checkTotal: 1, checkDone: 0, tags: [], outline: [],
+              }),
+            });
+          });
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            html: `<h1 data-rust="1">${payload.body}</h1>`,
+            words: 4, chars: payload.body.length, lines: 2, readingMinutes: 1,
+            checkTotal: 2, checkDone: 1, tags: ['rust'],
+            outline: [{ level: 1, text: 'Rust Раздел', line: 0 }],
+          }),
+        };
+      }
+      if (url === '/system/notes/toggle-check') {
+        const payload = JSON.parse(opts.body);
+        return {
+          ok: true,
+          json: async () => ({ ok: true, body: payload.body.replace('☐', '☑') }),
+        };
+      }
+      if (url === '/system/notes/export') {
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            filename: 'rust-export.html',
+            mime: 'text/html; charset=utf-8',
+            content: '<!doctype html><h1>Rust Export</h1>',
+          }),
+        };
+      }
+      return { ok: false, status: 404 };
+    };
+
+    // 2. bindNoteKeys probes /system/notes/status and starts initial /system/notes/render.
+    bindNoteKeys(root);
+    await new Promise(r => setTimeout(r, 15));
+    assert.equal(rustNotesState.online, true);
+    assert.equal(rustNotesState.engine, 'rust-notes-3.0');
+    assert.ok(calls.some(c => c.url === '/system/notes/status'));
+    assert.equal(renderCount, 1);
+
+    // 3. Edit note before slow render #1 resolves -> debounced render #2 wins, stale #1 is ignored.
+    updateNote('body', '# Новый текст\n☑ Готово', root);
+    await new Promise(r => setTimeout(r, 160));
+    assert.equal(renderCount, 2);
+    assert.ok(previewEl.innerHTML.includes('data-rust="1"'));
+    assert.equal(checkLabel.textContent, '1 / 2 · 50%');
+    assert.ok(outlineEl.innerHTML.includes('Rust Раздел'));
+
+    // Now resolve stale render #1 and verify it does NOT overwrite previewEl.
+    resolveStaleRender();
+    await new Promise(r => setTimeout(r, 15));
+    assert.ok(!previewEl.innerHTML.includes('STALE-RUST-HTML'));
+    assert.ok(previewEl.innerHTML.includes('data-rust="1"'));
+
+    // 4. Checkbox toggle via POST /system/notes/toggle-check.
+    note.body = '☐ Пункт 1';
+    bodyEl.value = note.body;
+    notesClick('notes', {}, root, 'note-check-line', '0');
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(note.body, '☑ Пункт 1');
+    assert.ok(calls.some(c => c.url === '/system/notes/toggle-check'));
+
+    // 5. Export via POST /system/notes/export.
+    notesClick('notes', {}, root, 'note-export-fmt', 'html');
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(calls.some(c => c.url === '/system/notes/export'));
+    assert.equal(downloads[downloads.length - 1]?.download, 'rust-export.html');
+
+    // 6. Offline fallback: fetch rejects -> toggle-check & export silently fall back to local engine.
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    note.body = '☐ Офлайн задача';
+    bodyEl.value = note.body;
+    notesClick('notes', {}, root, 'note-check-line', '0');
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(note.body, '☑ Офлайн задача');
+    assert.equal(rustNotesState.online, false);
+
+    const beforeDl = downloads.length;
+    notesClick('notes', {}, root, 'note-export-fmt', 'md');
+    assert.equal(downloads.length, beforeDl + 1);
+    assert.ok(downloads[downloads.length - 1].download.endsWith('.md'));
+  } finally {
+    if (origWindow === undefined) delete globalThis.window;
+    else globalThis.window = origWindow;
+    globalThis.fetch = origFetch;
+    if (origDocument === undefined) delete globalThis.document;
+    else globalThis.document = origDocument;
+    if (origCreateObjectURL) globalThis.URL.createObjectURL = origCreateObjectURL;
+    if (origRevokeObjectURL) globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    Object.assign(rustNotesState, { online: false, checked: false, inflight: false, engine: null, version: null });
+  }
 });

@@ -368,10 +368,11 @@ export function completeInput(value, fs, session = {}, appNames = []) {
   return { completed: prefix + completedTok, suggestions: candidates };
 }
 
-export function formatNeofetch({ label = '7.6.0', codename = 'Град Греха', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Web', cpuCores = 0, ramText = '—' } = {}) {
-  const designName = 'Мозаика 7.0';
+export function formatNeofetch({ label = '7.7.0', codename = 'You Will be the Rich', filesCount = 0, cwdPath = '~', os = 'KarrentaOS Desktop', cpuCores = 0, ramText = '—' } = {}) {
+  const designName = 'Мозаика 7.7';
   const rows = [
     ['OS', `KarrentaOS ${label} (${codename})`],
+    ['Студия', 'Karrenta Nova Studios (Минск)'],
     ['Shell', 'krsh 2.0 (Терминал 2.0)'],
     ['Тема', designName],
     ['Среда', os],

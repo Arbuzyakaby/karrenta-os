@@ -90,11 +90,57 @@ pub fn is_newer_version(current: &str, latest: &str) -> bool {
     }
 }
 
+/// Normalizes a digest string like `"sha256:ABCD..."` or raw hex into lowercase 64-char hex.
+pub fn normalize_sha256_digest(raw: &str) -> Option<String> {
+    let hex_part = raw
+        .trim()
+        .strip_prefix("sha256:")
+        .or_else(|| raw.trim().strip_prefix("SHA256:"))
+        .unwrap_or(raw.trim());
+    if hex_part.len() == 64 && hex_part.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Some(hex_part.to_ascii_lowercase())
+    } else {
+        None
+    }
+}
+
+/// Determines whether an update is available:
+/// - `latest > current` → `true`
+/// - `latest == current` and both SHA-256 digests are known and differ → `true` (rebuilt release on same tag)
+/// - otherwise → `false`
+pub fn is_update_available(
+    current: &str,
+    latest: &str,
+    local_exe_sha256: Option<&str>,
+    remote_asset_digest: Option<&str>,
+) -> bool {
+    if is_newer_version(current, latest) {
+        return true;
+    }
+    if parse_semver(current).is_some() && parse_semver(current) == parse_semver(latest) {
+        if let (Some(local), Some(remote)) = (
+            local_exe_sha256.and_then(normalize_sha256_digest),
+            remote_asset_digest.and_then(normalize_sha256_digest),
+        ) {
+            return local != remote;
+        }
+    }
+    false
+}
+
+fn current_exe_sha256() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    let bytes = std::fs::read(exe).ok()?;
+    Some(crate::crypto::sha256_hex(&bytes))
+}
+
 #[derive(Debug, Deserialize)]
 struct GhAsset {
     name: String,
     browser_download_url: String,
     size: u64,
+    #[serde(default)]
+    digest: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -154,7 +200,6 @@ pub async fn check_for_updates(state: &Arc<DesktopState>) -> Result<UpdateProgre
         .map_err(|e| format!("Некорректный JSON от GitHub Releases: {e}"))?;
 
     let latest_version = rel.tag_name.trim().trim_start_matches(['v', 'V']).to_string();
-    let available = is_newer_version(&state.version, &latest_version);
 
     let release_asset = rel
         .assets
@@ -166,6 +211,21 @@ pub async fn check_for_updates(state: &Arc<DesktopState>) -> Result<UpdateProgre
                 .find(|a| a.name.eq_ignore_ascii_case("karrenta-windows.zip"))
         })
         .or_else(|| rel.assets.iter().find(|a| a.name.ends_with(".zip")));
+
+    let local_hash = if release_asset
+        .map(|a| a.name.eq_ignore_ascii_case("KarrentaOS.exe"))
+        .unwrap_or(false)
+    {
+        current_exe_sha256()
+    } else {
+        None
+    };
+    let available = is_update_available(
+        &state.version,
+        &latest_version,
+        local_hash.as_deref(),
+        release_asset.and_then(|a| a.digest.as_deref()),
+    );
 
     let info = UpdateInfo {
         current_version: state.version.clone(),
@@ -492,5 +552,15 @@ mod tests {
         assert!(is_newer_version("7.2.0", "8.0.0"));
         assert!(!is_newer_version("7.2.0", "7.2.0"));
         assert!(!is_newer_version("7.2.0", "7.1.9"));
+    }
+
+    #[test]
+    fn distinguishes_rebuilt_same_version_by_sha256_digest() {
+        let h1 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let h2 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        assert!(is_update_available("7.7.0", "7.7.0", Some(h1), Some(&format!("sha256:{h2}"))));
+        assert!(!is_update_available("7.7.0", "7.7.0", Some(h1), Some(&format!("sha256:{h1}"))));
+        assert!(!is_update_available("7.7.0", "7.7.0", Some(h1), None));
+        assert!(!is_update_available("7.7.0", "7.6.0", Some(h1), Some(&format!("sha256:{h2}"))));
     }
 }

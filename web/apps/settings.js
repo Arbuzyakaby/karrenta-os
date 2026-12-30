@@ -343,9 +343,9 @@ function personalPage(s) {
 }
 
 function aboutPage() {
-  return `<div class="as-about"><div class="as-about-mark" aria-hidden="true">${appIcon('about')}</div><h1>KarrentaOS</h1><span class="as-about-version">${esc(release.label)} · ${esc(release.codename)}</span><p>Ваши приложения и файлы в одном окне браузера.</p></div>
-  ${group('Характеристики', [['Оформление', 'Мозаика 7.1'], ['Ядро настроек', rustSettingsState.online ? 'Rust (/system/settings)' : 'Локальный реестр'], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Хранение', 'KNFS 2 + Rust']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
-  <p class="as-help">© 2026 Karrenta. Выдуманная система, настоящее настроение.</p>`;
+  return `<div class="as-about"><div class="as-about-mark" aria-hidden="true">${appIcon('about')}</div><h1>KarrentaOS</h1><span class="as-about-version">${esc(release.label)} · ${esc(release.codename)}</span><p>Эту псевдо-ОС разрабатывает небольшая команда разработчиков из Минска.</p></div>
+  ${group('Характеристики', [['Студия', 'Karrenta Nova Studios'], ['Город', 'Минск'], ['Оформление', 'Мозаика 7.7'], ['Ядро настроек', rustSettingsState.online ? 'Rust (/system/settings)' : 'Локальный реестр'], ['Версия', release.version], ['Сборка', release.build], ['Канал', release.channel], ['Выпуск', release.releasedAt], ['Хранение', 'KNFS 2 + Rust']].map(([k, v]) => `<div class="as-row as-spec"><span class="as-row-text"><b>${esc(k)}</b></span><span class="as-row-control"><span>${esc(v)}</span></span></div>`).join(''))}
+  <p class="as-help">© 2026 Karrenta Nova Studios · Минск. Эту псевдо-ОС разрабатывает небольшая команда разработчиков из Минска.</p>`;
 }
 
 function updatesPage() {

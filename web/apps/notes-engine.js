@@ -1,4 +1,4 @@
-// KarrentaOS 6.0.0 — Блокнот 2.0: чистое ядро (zero DOM dependencies).
+// KarrentaOS 7.7 — Блокнот 3.0: чистое ядро (zero DOM dependencies).
 
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
@@ -128,6 +128,39 @@ function splitLines(body) {
 }
 
 /**
+ * Estimates reading time in minutes (200 words/min, minimum 1 min).
+ */
+export function readingTimeMinutes(body) {
+  const words = (normalizeText(body).trim().match(/\S+/g) || []).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
+/**
+ * Counts checklist items outside fenced code blocks.
+ */
+export function checklistStats(body) {
+  const rawLines = splitLines(body);
+  let total = 0;
+  let done = 0;
+  let inFence = false;
+  for (const line of rawLines) {
+    if (FENCE_RE.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const m = line.match(CHECK_LINE_RE);
+    if (!m) continue;
+    total++;
+    if (m[2] === '☑' || (m[4] && m[4].toLowerCase() === 'x')) {
+      done++;
+    }
+  }
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return { total, done, pct };
+}
+
+/**
  * Computes word/char/line/reading-time and checklist completion metrics,
  * ignoring fenced code blocks for checklist counting.
  */
@@ -138,24 +171,7 @@ export function noteMetrics(body) {
   const rawLines = splitLines(text);
   const lines = text.length === 0 ? 0 : rawLines.length;
   const minutes = Math.max(1, Math.round(words / 200));
-
-  let checksTotal = 0;
-  let checksDone = 0;
-  let inFence = false;
-  for (const line of rawLines) {
-    if (FENCE_RE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
-    const m = line.match(CHECK_LINE_RE);
-    if (!m) continue;
-    checksTotal++;
-    if (m[2] === '☑' || (m[4] && m[4].toLowerCase() === 'x')) {
-      checksDone++;
-    }
-  }
-  const checksPct = checksTotal ? Math.round((checksDone / checksTotal) * 100) : 0;
+  const { total: checksTotal, done: checksDone, pct: checksPct } = checklistStats(text);
   return { words, chars, lines, minutes, checksTotal, checksDone, checksPct };
 }
 
@@ -290,21 +306,22 @@ export function applyFormat(body, selStart, selEnd, kind) {
   if (kind === 'strike') return wrap('~~');
   if (kind === 'code') return wrap('`');
 
-  if (kind === 'heading') {
+  if (kind === 'heading1' || kind === 'heading') {
+    const prefix = kind === 'heading1' ? '# ' : '## ';
     const b = lineBounds(text, start);
     const line = text.slice(b.start, b.end);
     let nextLine;
     let delta;
-    if (line.startsWith('## ')) {
-      nextLine = line.slice(3);
-      delta = -3;
+    if (line.startsWith(prefix)) {
+      nextLine = line.slice(prefix.length);
+      delta = -prefix.length;
     } else if (/^#{1,3}\s+/.test(line)) {
       const oldPrefix = line.match(/^#{1,3}\s+/)[0];
-      nextLine = '## ' + line.slice(oldPrefix.length);
-      delta = 3 - oldPrefix.length;
+      nextLine = prefix + line.slice(oldPrefix.length);
+      delta = prefix.length - oldPrefix.length;
     } else {
-      nextLine = '## ' + line;
-      delta = 3;
+      nextLine = prefix + line;
+      delta = prefix.length;
     }
     const value = text.slice(0, b.start) + nextLine + text.slice(b.end);
     return {
@@ -446,6 +463,10 @@ export function filterAndSortNotes(notes, { query = '', filter = 'all', tag = ''
     if (sort === 'title') {
       const cmp = String(a.title || '').localeCompare(String(b.title || ''), 'ru', { sensitivity: 'base' });
       if (cmp !== 0) return cmp;
+    }
+    if (sort === 'created') {
+      const diff = (b.created || b.updated || 0) - (a.created || a.updated || 0);
+      if (diff !== 0) return diff;
     }
     return (b.updated || 0) - (a.updated || 0);
   });
@@ -610,7 +631,10 @@ export function renderNoteMarkdown(body) {
         const cm = lines[i].match(CHECK_LINE_RE);
         if (!cm) break;
         const done = cm[2] === '☑' || Boolean(cm[4] && cm[4].toLowerCase() === 'x');
-        items.push(`<button type="button" class="note-md-check" data-action="note-check-line" data-id="${i}" aria-pressed="${done}"${done ? ' data-done="true"' : ''} data-note-line="${i}"><span class="note-md-box" aria-hidden="true">${done ? '✓' : ''}</span><span class="note-md-check-text">${renderInline(cm[5])}</span></button>`);
+        const checkMark = done
+          ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 8.5L6.5 12L13 4.5"/></svg>'
+          : '';
+        items.push(`<button type="button" class="note-md-check" data-action="note-check-line" data-id="${i}" aria-pressed="${done}"${done ? ' data-done="true"' : ''} data-note-line="${i}"><span class="note-md-box" aria-hidden="true">${checkMark}</span><span class="note-md-check-text">${renderInline(cm[5])}</span></button>`);
         i++;
       }
       out.push(`<div class="note-md-checklist">${items.join('')}</div>`);
@@ -702,18 +726,20 @@ export function exportNoteHtml(title, body) {
   pre code { background: none; padding: 0; }
   .note-md-codewrap { position: relative; }
   .note-md-lang { position: absolute; top: 8px; right: 10px; font-size: 11px; text-transform: uppercase; opacity: .65; }
-  blockquote { margin: 1em 0; padding: 10px 16px; border-left: 4px solid #245cce; background: #f3f5f8; border-radius: 0 8px 8px 0; }
-  hr { border: 0; border-top: 1px solid #d7dce6; margin: 1.4em 0; }
+  blockquote { margin: 1em 0; padding: 10px 16px; border-left: 4px solid #EF4444; background: #F5F5F5; }
+  hr { border: 0; border-top: 2px solid #D4D4D4; margin: 1.4em 0; }
   table { border-collapse: collapse; width: 100%; margin: 1em 0; }
-  th, td { border: 1px solid #d7dce6; padding: 8px 12px; text-align: left; }
-  th { background: #f3f5f8; font-weight: 600; }
-  .note-md-checklist { display: flex; flex-direction: column; gap: 6px; margin: .7em 0; }
-  .note-md-check { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; text-align: left; }
-  .note-md-box { width: 18px; height: 18px; border: 2px solid #245cce; border-radius: 4px; display: inline-grid; place-items: center; font-size: 12px; flex: none; }
-  .note-md-check[aria-pressed="true"] .note-md-box { background: #245cce; color: #fff; }
-  .note-md-check[aria-pressed="true"] .note-md-check-text { text-decoration: line-through; opacity: .6; }
-  .note-md-tag { border: 0; background: rgba(36,92,206,.12); color: #245cce; padding: 1px 7px; border-radius: 99px; font: inherit; font-size: .88em; }
-  a { color: #245cce; }
+  th, td { border: 2px solid #D4D4D4; padding: 8px 12px; text-align: left; }
+  th { background: #F5F5F5; font-weight: 700; }
+  .note-md-checklist { display: flex; flex-direction: column; gap: 6px; margin: .85em 0; }
+  .note-md-check { display: flex; align-items: flex-start; gap: 12px; width: 100%; background: #FAFAFA; border: 2px solid #E5E5E5; padding: 8px 12px; font: inherit; color: #0A0A0A; text-align: left; }
+  .note-md-box { width: 20px; height: 20px; border: 2px solid #0A0A0A; background: #FAFAFA; display: inline-grid; place-items: center; flex: none; }
+  .note-md-box svg { width: 14px; height: 14px; display: block; }
+  .note-md-check[aria-pressed="true"] { background: #F5F5F5; border-color: #D4D4D4; box-shadow: inset 4px 0 0 0 #EF4444; }
+  .note-md-check[aria-pressed="true"] .note-md-box { background: #EF4444; border-color: #EF4444; color: #0A0A0A; }
+  .note-md-check[aria-pressed="true"] .note-md-check-text { text-decoration: line-through; text-decoration-thickness: 2px; color: #737373; }
+  .note-md-tag { border: 2px solid #D4D4D4; background: #F5F5F5; color: #0A0A0A; padding: 1px 7px; font: 700 .85em/1.3 monospace; }
+  a { color: #0A0A0A; text-decoration: underline; text-underline-offset: 2px; }
 </style>
 </head>
 <body>

@@ -9,7 +9,7 @@ const manifest = join(root, 'rust', 'Cargo.toml');
 const builtExe = join(root, 'rust', 'target', 'release', 'KarrentaOS.exe');
 const targetExe = join(root, 'KarrentaOS.exe');
 
-console.log('[KarrentaOS 7.6 Sin City] Building KarrentaOS.exe (release, desktop)...');
+console.log('[KarrentaOS 7.7 You Will be the Rich] Building KarrentaOS.exe (release, desktop)...');
 execFileSync(
   'cargo',
   ['build', '--manifest-path', manifest, '--release', '--features', 'desktop', '--bin', 'KarrentaOS'],
@@ -25,4 +25,4 @@ try {
 }
 
 const info = await stat(targetExe);
-console.log(`[KarrentaOS 7.6 Sin City] Ready: ${targetExe} (${(info.size / (1024 * 1024)).toFixed(2)} MB)`);
+console.log(`[KarrentaOS 7.7 You Will be the Rich] Ready: ${targetExe} (${(info.size / (1024 * 1024)).toFixed(2)} MB)`);

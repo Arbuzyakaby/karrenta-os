@@ -1,8 +1,4 @@
-/* Основа 5.4.1 «Впору» — каждое приложение помещается в окно любого размера, от 320 × 300 до всего экрана.
-   Ширина — контейнер app-window, высота — data-vspan окна (xs < 380 px, s < 520 px).
-   Узкое окно (< 600 px) само закрывает боковые шторки: см. narrowApp в apps/index.js. Только раскладка. */
-
-/* Общее: содержимое окна никогда не уезжает вбок — лишняя ширина сжимается, а не прокручивается. */
+/* Основа — адаптивность окон (app-window и data-vspan). */
 #desktop .window .app-content { overflow-x: hidden; }
 
 /* ---------- Проводник ---------- */
@@ -15,84 +11,8 @@
   #desktop .ex-navbtns :is([data-action="file-forward"], [data-action="file-refresh"]) { display: none; }
 }
 
-/* ---------- Браузер ---------- */
-#desktop .browser-workbench, #desktop .browser-toolbar { min-width: 0; }
-#desktop .browser-v3 .address-bar { min-width: 0; }
-@container app-window (max-width: 600px) {
-  #desktop .browser-v3 .browser-toolbar { gap: 2px; padding-left: 6px; padding-right: 6px; }
-  #desktop .browser-v3 .address-bar { margin: 0 2px; }
-  #desktop .browser-home h1 { font-size: clamp(26px, 9cqw, 44px); line-height: 1.05; }
-}
-@container app-window (max-width: 440px) {
-  #desktop .browser-v3 .browser-toolbar :is([data-action="browser-forward"], [data-action="browser-refresh"]) { display: none; }
-  #desktop .browser-v3:not(.no-sidebar) .browser-sidebar { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: min(240px, 80%); }
-  #desktop .browser-v3 { position: relative; }
-}
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .browser-home h1 { font-size: clamp(24px, 6cqw, 40px); }
-
-/* ---------- Галерея ---------- */
-#desktop .air-gallery-bar .air-island { min-width: 0; }
-#desktop .air-gallery-bar .air-island:first-child { flex: 0 1 auto; overflow: hidden; }
-#desktop .air-gallery-title { min-width: 0; }
-@container app-window (max-width: 440px) {
-  #desktop .air-gallery-bar .air-island:last-child :is([data-action="gallery-download"], [data-action="gallery-edit"]) { display: none; }
-  #desktop .air-gallery-bar .air-island:last-child { flex: none; }
-}
-#desktop .window[data-vspan="xs"] .air-gallery-strip { display: none; }
-#desktop .window[data-vspan="xs"] .air-gallery-stage { padding-bottom: var(--kos-space-3); }
-
-/* ---------- Музыка ---------- */
-@container app-window (max-width: 440px) {
-  #desktop .air-music-controls { gap: 4px; }
-  #desktop .air-music-stage { padding-left: 16px; padding-right: 16px; }
-}
-#desktop .window[data-vspan="xs"] .air-music-stage { gap: 8px; padding-top: 12px; padding-bottom: 12px; justify-content: center; }
-#desktop .window[data-vspan="xs"] .air-music-play { width: 52px; height: 52px; }
-#desktop .window[data-vspan="xs"] .air-music-skip { width: 38px; height: 38px; }
-#desktop .window[data-vspan="xs"] .air-music-meta h1 { font-size: 22px; margin: 0; }
-
-/* ---------- Календарь ---------- */
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .air-cal-title .air-kicker { display: none; }
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .air-cal-title h1 { font-size: 26px; }
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .air-cal-cell { min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
-#desktop .window[data-vspan="xs"] .air-cal-head { gap: 8px; padding-top: 10px; padding-bottom: 6px; }
-#desktop .window[data-vspan="xs"] .air-cal-title h1 { font-size: 22px; }
-#desktop .window[data-vspan="xs"] .air-cal-tools { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-#desktop .window[data-vspan="xs"] .air-cal-tools > * { flex: none; }
-
 /* ---------- Блокнот ---------- */
 #desktop .window[data-vspan="xs"] .note-footer { display: none; }
-#desktop .window[data-vspan="xs"] .air-note-bar { padding-top: 6px; padding-bottom: 6px; }
-@container app-window (max-width: 440px) {
-  #desktop .air-note-bar .note-format { display: none; }
-}
-
-/* ---------- Мои планы ---------- */
-@container app-window (max-width: 560px) {
-  #desktop .air-task-new { flex-wrap: wrap; border-radius: 0; padding: 10px 12px; row-gap: 8px; }
-  #desktop .air-task-new input[name="title"] { flex-basis: calc(100% - 40px); }
-  #desktop .air-task-new .primary-button { margin-left: auto; }
-}
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .air-tasks-hero :is(.air-kicker, p) { display: none; }
-#desktop .window[data-vspan="xs"] .air-tasks-hero { padding-top: 8px; padding-bottom: 8px; }
-#desktop .window[data-vspan="xs"] .air-tasks-hero h1 { font-size: 24px; margin: 0; }
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .air-empty-scene { transform: scale(.7); margin: -16px 0; }
-
-/* ---------- Фокус ---------- */
-#desktop .air-focus-modes { max-width: 100%; }
-@container app-window (max-width: 480px) {
-  #desktop .air-focus-modes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
-  #desktop .air-focus-modes button { flex: none; }
-  #desktop .air-focus-modes small { display: none; }
-}
-#desktop .window[data-vspan="xs"] .air-focus-head { display: none; }
-#desktop .window[data-vspan="xs"] .air-focus-dial { width: min(150px, 40cqw); }
-#desktop .window[data-vspan="xs"] .air-focus-dial span { font-size: 34px; }
-#desktop .window[data-vspan="xs"] .air-focus-dial small { display: none; }
-#desktop .window[data-vspan="xs"] .air-focus { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
-
-/* ---------- Корзина и пустые экраны ---------- */
-#desktop .window[data-vspan="xs"] .air-empty-scene { transform: scale(.65); margin: -22px 0; }
 
 /* ---------- Альбом ---------- */
 @container app-window (max-width: 520px) {
@@ -104,97 +24,8 @@
 }
 #desktop .window[data-vspan="xs"] .pa-bar { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
 
-/* ---------- Мост Windows ---------- */
-#desktop .bh-app { overflow-y: auto; overflow-x: hidden; }
-@container app-window (max-width: 480px) {
-  #desktop .bh-planet { width: 78px; font-size: 11px; }
-  #desktop .bh-planet.left { left: 46px; }
-  #desktop .bh-planet.right { right: 46px; }
-  #desktop .bh-free { white-space: nowrap; font-size: 10px; }
-  #desktop .bh-quicks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
-  #desktop .bh-quick { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 11.5px; text-align: center; }
-  #desktop .bh-quick > span { width: 40px; height: 40px; }
-}
-#desktop .bh-head { position: relative; z-index: 4; }
-
 /* ---------- Агент ---------- */
-@container app-window (max-width: 600px) {
-  #desktop .agent-app.with-chats { position: relative; }
-  #desktop .agent-app.with-chats .agent-sidebar { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: min(260px, 82%); }
-  #desktop .agent-keys { display: none; }
-}
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .agent-empty :is(p, .agent-suggestions, .agent-hint) { display: none; }
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .agent-empty h1 { font-size: 24px; }
-#desktop .window[data-vspan="xs"] .agent-empty .agent-emblem { display: none; }
 #desktop .window[data-vspan="xs"] .agent-composer textarea { min-height: 0; max-height: 44px; }
 @container app-window (max-width: 440px) {
   #desktop .agent-composer textarea { max-height: 64px; }
 }
-#desktop .window[data-vspan="xs"] .agent-keys { display: none; }
-
-/* ---------- Калькулятор 2.0 ---------- */
-#desktop .air-calc { gap: var(--kos-space-2); }
-#desktop .air-calc-head { min-width: 0; }
-#desktop .air-calc .calc-modes { min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
-#desktop .air-calc .calc-modes::-webkit-scrollbar { display: none; }
-#desktop .air-calc .calc-modes button { padding: 0 12px; }
-#desktop .air-calc .calc-modes .short { display: none; }
-#desktop .air-calc-actions { display: flex; align-items: center; gap: 4px; flex: none; }
-#desktop .air-calc .calc-angle { height: 30px; padding: 0 10px; font-size: 12px; letter-spacing: .04em; }
-#desktop .air-calc-body { display: flex; flex: 1; min-height: 0; gap: var(--kos-space-4); }
-#desktop .air-calc-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; gap: var(--kos-space-2); }
-#desktop .air-calc-side { display: none; flex: 0 0 clamp(220px, 30cqi, 300px); flex-direction: column; min-height: 0; padding: 14px 10px 10px; box-sizing: border-box; }
-#desktop .air-calc-side header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 8px 8px; }
-#desktop .air-calc-history { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; }
-#desktop .air-calc-history button { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding: 8px 10px; text-align: right; }
-#desktop .air-calc-history small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#desktop .air-calc-history p { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: auto 0; text-align: center; }
-#desktop .air-calc-history p .icon { width: 22px; height: 22px; }
-#desktop .air-calc-screen { flex: 1 1 90px; min-height: 58px; }
-#desktop .air-calc-live { display: block; min-height: 20px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#desktop .air-calc-keys { flex: 1 1 calc(var(--rows) * 54px); min-height: calc(var(--rows) * 28px); max-height: calc(var(--rows) * 66px); grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); grid-auto-rows: unset; gap: clamp(5px, 1.8cqi, 12px); }
-#desktop .air-calc-keys.sci { flex-basis: calc(var(--rows) * 40px); max-height: calc(var(--rows) * 46px); grid-auto-rows: unset; gap: clamp(4px, 1.2cqi, 8px); }
-#desktop .air-calc-keys.prog { max-height: calc(var(--rows) * 56px); gap: clamp(4px, 1.4cqi, 8px); }
-#desktop .air-calc-keys .wide { grid-column: 1 / -1; }
-#desktop .air-calc-keys button:disabled { opacity: .3; pointer-events: none; }
-#desktop .air-calc-bases { display: grid; gap: 2px; flex: none; }
-#desktop .air-calc-bases button { display: flex; align-items: baseline; gap: 12px; min-width: 0; padding: 5px 10px; text-align: left; }
-#desktop .air-calc-bases small { flex: none; width: 30px; }
-#desktop .air-calc-bases b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
-/* Конвертер */
-#desktop .air-calc-conv { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--kos-space-3); overflow-y: auto; }
-#desktop .air-calc-cats { display: flex; gap: 6px; flex: none; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-#desktop .air-calc-cats::-webkit-scrollbar { display: none; }
-#desktop .air-calc-cats .air-pill { flex: none; height: 32px; padding: 0 14px; }
-#desktop .air-calc-conv-card { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 18px; flex: none; }
-#desktop .air-calc-conv-card label { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-#desktop .air-calc-conv-card input { width: 100%; min-width: 0; padding: 0; }
-#desktop .air-calc-conv-card label > b { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#desktop .air-calc-conv-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
-#desktop .air-calc-conv-all button { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 6px; padding: 10px 12px; text-align: left; }
-#desktop .air-calc-conv-all span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@container app-window (min-width: 700px) {
-  #desktop .air-calc:not(.mode-convert) .air-calc-side { display: flex; }
-  #desktop .air-calc-main .air-calc-tape { visibility: hidden; }
-}
-@container app-window (max-width: 470px) {
-  #desktop .air-calc .calc-modes .long { display: none; }
-  #desktop .air-calc .calc-modes .short { display: inline; }
-  #desktop .air-calc .calc-modes button { padding: 0 10px; }
-  #desktop .air-calc-conv-card { grid-template-columns: minmax(0, 1fr); padding: 14px; }
-  #desktop .air-calc-conv-card .calc-swap { justify-self: center; transform: rotate(90deg); }
-}
-#desktop .window:is([data-vspan="xs"], [data-vspan="s"]) .air-calc-tape { visibility: hidden; }
-#desktop .window[data-vspan="xs"] :is(.air-calc-mem, .air-calc-prev) { display: none; }
-#desktop .window[data-vspan="xs"] .air-calc-bases button:not(.selected) { display: none; }
-#desktop .window[data-vspan="xs"] .air-calc-screen { flex-basis: 54px; min-height: 48px; }
-#desktop .window[data-vspan="xs"] .air-calc { padding-top: var(--kos-space-2); padding-bottom: var(--kos-space-2); }
-#desktop .air-calc-screen { flex-grow: 2; }
-#desktop .app-content .air-calc-screen input { flex: none; font-size: clamp(28px, min(calc(600px / var(--len, 8)), 14cqi), 58px); line-height: 1.1; }
-#desktop .window[data-vspan="s"] .app-content .air-calc-screen input { font-size: clamp(24px, min(calc(420px / var(--len, 8)), 11cqi), 40px); }
-#desktop .window[data-vspan="xs"] .app-content .air-calc-screen input { font-size: clamp(22px, min(calc(360px / var(--len, 8)), 10cqi), 32px); }
-#desktop .window[data-vspan="s"] .air-calc-keys { min-height: calc(var(--rows) * 26px); }
-#desktop .window[data-vspan="xs"] .air-calc-keys { min-height: calc(var(--rows) * 24px); gap: 4px; }
-#desktop .window[data-vspan="xs"] .air-calc-live { min-height: 16px; font-size: 14px; }
-#desktop .window[data-vspan="s"] .air-calc-bases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#desktop .window[data-vspan="s"] .air-calc-bases button { padding: 3px 8px; gap: 6px; }
