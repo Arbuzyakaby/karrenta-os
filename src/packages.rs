@@ -394,7 +394,10 @@ impl Store {
         let pkg = self.catalog.get(id)?;
         pkg.verify(&bytes)?;
         let dst = self.destination(id)?;
-        atomic(&dst, &bytes).map_err(|e| e.to_string())?;
+        let already_valid = fs::File::open(&dst).ok().is_some_and(|f| pkg.read(f).is_ok());
+        if !already_valid {
+            atomic(&dst, &bytes).map_err(|e| e.to_string())?;
+        }
         self.activate(id)
     }
     pub fn poll(&mut self) {
@@ -421,6 +424,7 @@ impl Store {
         }
     }
     pub fn render(app: &mut KarrentaApp, ui: &mut egui::Ui, id: AppId) {
+        crate::panels::style(ui,id);
         if id == AppId::Settings {
             crate::apps::render_settings(app, ui)
         } else if let Some(draw) = app.store.renderers.get(&id).copied() {

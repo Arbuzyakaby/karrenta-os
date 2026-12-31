@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — Native Rust GUI Applications (egui · Neubrutalism).
+//! KarrentaOS 8.2 «I Kissed Lstick» — Native Rust GUI Applications (egui · Neubrutalism).
 
 use crate::agent::{render_agent_panel, AgentSource};
 use crate::calc::{convert_unit, evaluate, format_programmer, AngleMode, CalcMode};
@@ -12,11 +12,19 @@ use crate::theme::{ACCENTS, WALLPAPERS};
 use eframe::egui::{self, Color32, RichText, Stroke, Vec2};
 
 pub fn draw_frog_button(app: &mut KarrentaApp, ui: &mut egui::Ui, size: f32) {
+    frog_button(app, ui, size, true);
+}
+
+fn frog_button(app: &mut KarrentaApp, ui: &mut egui::Ui, size: f32, framed: bool) {
     if let Some(tex) = &app.textures.frog {
         let img = egui::Image::new(tex).fit_to_exact_size(Vec2::splat(size));
-        let btn = egui::Button::image(img)
-            .fill(Color32::from_rgb(0x11, 0x17, 0x23))
-            .stroke(Stroke::new(2.0_f32, Color32::from_rgb(0x3A, 0x3A, 0x3A)));
+        let btn = egui::Button::image(img);
+        let btn = if framed {
+            btn.fill(Color32::from_rgb(0x11, 0x17, 0x23))
+                .stroke(Stroke::new(2.0_f32, Color32::from_rgb(0x3A, 0x3A, 0x3A)))
+        } else {
+            btn.fill(Color32::TRANSPARENT).stroke(Stroke::NONE)
+        };
         if ui
             .add(btn)
             .on_hover_text("Лягушка-мастер · Нажмите, чтобы погладить")
@@ -111,7 +119,7 @@ pub fn render_about(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                     ("Доля Web / JS / HTML", "0%".into()),
                     (
                         "Оформление",
-                        "Мозаика 8.1 · Neubrutalism (3px рамки, жёсткие тени)".into(),
+                        "Мозаика 8.2 · Neubrutalism (3px рамки, жёсткие тени)".into(),
                     ),
                     (
                         "Пакеты и оболочка",
@@ -163,7 +171,8 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
     }
     let accent = ACCENTS[app.data.settings.accent_idx % ACCENTS.len()].1;
     ui.horizontal_wrapped(|ui| {
-        if ui.button("+ Новая заметка").clicked() {
+        if crate::canvas::sticker_button(ui, "+ Новая заметка", AppId::Notes, -0.047).clicked()
+        {
             let id = format!(
                 "note_{}",
                 chrono::Local::now().timestamp_nanos_opt().unwrap_or(0)
@@ -178,6 +187,8 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                     updated_at: chrono::Local::now().timestamp(),
                 },
             );
+            app.view.notes_preview = false;
+            app.view.filter.clear();
             app.view.notes_selected = id;
             app.data.save();
         }
@@ -191,7 +202,7 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
             app.view.agent_panel = !app.view.agent_panel;
         }
         ui.separator();
-        draw_frog_button(app, ui, 24.0);
+        frog_button(app, ui, 24.0, ui.visuals().dark_mode);
         if ui.max_rect().width() < 725. {
             return;
         }
@@ -217,6 +228,7 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
     {
         if let Some(first) = app.data.notes.first() {
             app.view.notes_selected = first.id.clone();
+            app.view.notes_preview = !first.body.is_empty();
         }
     }
 
@@ -268,33 +280,66 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                     egui::ScrollArea::vertical()
                         .id_salt("notes_sidebar")
                         .show(ui, |ui| {
-                            let mut notes: Vec<_> = app.data.notes.iter().collect();
-                            notes.sort_by_key(|n| !n.pinned);
+                            ui.add(
+                                egui::TextEdit::singleline(&mut app.view.filter)
+                                    .hint_text("Найти заметку")
+                                    .desired_width(f32::INFINITY),
+                            );
+                            let q = app.view.filter.trim().to_lowercase();
+                            let mut notes: Vec<_> = app
+                                .data
+                                .notes
+                                .iter()
+                                .filter(|n| {
+                                    q.is_empty()
+                                        || n.title.to_lowercase().contains(&q)
+                                        || n.body.to_lowercase().contains(&q)
+                                })
+                                .collect();
+                            notes.sort_by_key(|n| (!n.pinned, std::cmp::Reverse(n.updated_at)));
+                            if notes.is_empty() {
+                                ui.weak("Нет заметок");
+                            }
                             for note in notes {
-                                let active = app.view.notes_selected == note.id;
-                                let prefix = if note.pinned { "★ " } else { "" };
-                                let label = if note.title.trim().is_empty() {
-                                    "(без названия)"
+                                let label = if note.title.is_empty() {
+                                    "Без названия"
                                 } else {
-                                    note.title.as_str()
+                                    &note.title
                                 };
-                                ui.horizontal(|ui| {
-                                    if ui
-                                        .add_sized(
-                                            [ui.available_width() - 38., 32.],
-                                            egui::Button::new(format!("{prefix}{label}"))
-                                                .truncate()
-                                                .selected(active),
-                                        )
-                                        .on_hover_text(label)
-                                        .clicked()
-                                    {
-                                        app.view.notes_selected = note.id.clone();
-                                    }
-                                    if ui.small_button("×").clicked() {
+                                let subtitle = note
+                                    .body
+                                    .lines()
+                                    .find(|l| !l.trim().is_empty())
+                                    .unwrap_or("Пустая заметка")
+                                    .trim_start_matches("# ")
+                                    .chars()
+                                    .take(40)
+                                    .collect::<String>();
+                                let title = if note.pinned {
+                                    format!("★ {label}")
+                                } else {
+                                    label.into()
+                                };
+                                let resp = crate::panels::nav(
+                                    ui,
+                                    AppId::Notes,
+                                    &title,
+                                    &subtitle,
+                                    app.view.notes_selected == note.id,
+                                );
+                                if resp.clicked() {
+                                    app.view.notes_selected = note.id.clone();
+                                }
+                                resp.context_menu(|ui| {
+                                    if ui.button("Удалить заметку").clicked() {
                                         app.view.note_remove = Some(note.id.clone());
+                                        ui.close_menu();
                                     }
                                 });
+                            }
+                            if !app.data.notes.is_empty() && ui.button("Удалить текущую").clicked()
+                            {
+                                app.view.note_remove = Some(app.view.notes_selected.clone());
                             }
                         });
                 },
@@ -313,6 +358,9 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                     if ui
                         .add(
                             egui::TextEdit::singleline(&mut app.data.notes[pos].title)
+                                .font(crate::panels::display(22.))
+                                .frame(false)
+                                .hint_text("Заголовок")
                                 .desired_width((ui.available_width() - 120.).max(95.)),
                         )
                         .changed()
@@ -369,7 +417,11 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                         toggled_line = Some(idx);
                                     }
                                 } else {
-                                    ui.label(line);
+                                    if line.is_empty() {
+                                        ui.add_space(4.);
+                                    } else {
+                                        ui.label(line);
+                                    }
                                 }
                             }
                         });
@@ -381,6 +433,9 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 } else if ui
                     .add(
                         egui::TextEdit::multiline(&mut app.data.notes[pos].body)
+                            .font(egui::FontId::proportional(16.))
+                            .frame(false)
+                            .hint_text("Начните писать…")
                             .id_salt(&app.view.notes_selected)
                             .desired_width(f32::INFINITY)
                             .desired_rows(12),
@@ -399,8 +454,7 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                         metrics.checks_done,
                         metrics.checks_total
                     ))
-                    .small()
-                    .monospace(),
+                    .small(),
                 );
                 if changed {
                     app.data.notes[pos].updated_at = chrono::Local::now().timestamp();
@@ -541,7 +595,31 @@ pub fn render_calculator(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                         46.
                                     },
                                 ],
-                                egui::Button::new(RichText::new(key).size(17.)),
+                                egui::Button::new(
+                                    RichText::new(match key {
+                                        "*" => "×",
+                                        "/" => "÷",
+                                        "<-" => "←",
+                                        _ => key,
+                                    })
+                                    .size(19.)
+                                    .color(
+                                        if matches!(key, "+" | "-" | "*" | "/" | "=") {
+                                            crate::theme::on_accent(crate::canvas::pigment(
+                                                AppId::Calculator,
+                                            ))
+                                        } else {
+                                            ui.visuals().text_color()
+                                        },
+                                    ),
+                                )
+                                .fill(
+                                    if matches!(key, "+" | "-" | "*" | "/" | "=") {
+                                        crate::canvas::pigment(AppId::Calculator)
+                                    } else {
+                                        ui.visuals().panel_fill
+                                    },
+                                ),
                             )
                             .clicked()
                         {
@@ -554,9 +632,10 @@ pub fn render_calculator(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                     match evaluate(&app.view.calc_expr, app.view.calc_angle, ans) {
                                         Ok(res) => {
                                             if !app.view.calc_expr.trim().is_empty() {
-                                                app.view
-                                                    .calc_tape
-                                                    .push(format!("{} = {res}", app.view.calc_expr));
+                                                app.view.calc_tape.push(format!(
+                                                    "{} = {res}",
+                                                    app.view.calc_expr
+                                                ));
                                                 if app.view.calc_tape.len() > 8 {
                                                     app.view.calc_tape.remove(0);
                                                 }
@@ -756,180 +835,327 @@ pub fn render_terminal(app: &mut KarrentaApp, ui: &mut egui::Ui) {
 }
 
 pub fn render_settings(app: &mut KarrentaApp, ui: &mut egui::Ui) {
-    let accent = ACCENTS[app.data.settings.accent_idx % ACCENTS.len()].1;
-    let mut dirty = false;
-    egui::ScrollArea::vertical().show(ui, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .button(if crate::packages::optional().all(|id| app.store.has(id)) {
-                    "Мои приложения…"
-                } else {
-                    "Установить приложения…"
-                })
-                .clicked()
-            {
-                app.store.manual = true;
-            }
-            ui.small(format!(
-                "Установлено {} из {}",
-                app.store.visible().len(),
-                crate::desktop::ALL_APPS.len()
-            ));
-            if app.store.has(AppId::Packages) && ui.button("Менеджер пакетов KPM").clicked() {
-                app.open_app(AppId::Packages);
-            }
-            if ui
-                .selectable_label(app.view.agent_panel, "Агент настроек")
-                .on_hover_text("Синхронизируемый агент с прямым доступом к настройкам")
-                .clicked()
-            {
-                app.view.agent_panel = !app.view.agent_panel;
-            }
-            if app.store.busy() {
-                ui.spinner();
-            } else if !app.store.failures.is_empty() || app.store.problem.is_some() {
-                ui.colored_label(ui.visuals().error_fg_color, "Ошибка установки");
-            }
-        });
-        ui.separator();
-        ui.label(
-            RichText::new("Профиль и оформление")
-                .strong()
-                .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
-        );
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Ваше имя:");
-            if ui
-                .text_edit_singleline(&mut app.data.settings.name)
-                .changed()
-            {
-                dirty = true;
-            }
-        });
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Тема:");
-            if ui
-                .selectable_label(!app.data.settings.dark, "Светлая · Бумага")
-                .clicked()
-            {
-                app.data.settings.dark = false;
-                dirty = true;
-            }
-            if ui
-                .selectable_label(app.data.settings.dark, "Тёмная · Zune Обсидиан")
-                .clicked()
-            {
-                app.data.settings.dark = true;
-                dirty = true;
-            }
-        });
-        ui.add_space(6.0);
-        ui.label(
-            RichText::new("Цвет акцента")
-                .strong()
-                .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
-        );
-        ui.horizontal_wrapped(|ui| {
-            for (i, (label, col)) in ACCENTS.iter().enumerate() {
-                let selected = app.data.settings.accent_idx == i;
-                let stroke_col = if selected {
-                    ui.visuals().text_color()
-                } else {
-                    ui.visuals().widgets.inactive.bg_stroke.color
-                };
-                let btn =
-                    egui::Button::new(RichText::new(*label).color(crate::theme::on_accent(*col)))
-                        .fill(*col)
-                        .stroke(Stroke::new(if selected { 3.0 } else { 1.0_f32 }, stroke_col));
-                if ui.add(btn).clicked() {
-                    app.data.settings.accent_idx = i;
-                    dirty = true;
+    use crate::panels::{display, nav};
+    let tabs = [
+        (AppId::Gallery, "Оформление"),
+        (AppId::Settings, "Рабочий стол"),
+        (AppId::Packages, "Приложения"),
+        (AppId::About, "Профиль и язык"),
+        (AppId::Code, "Агенты и MCP"),
+        (AppId::Terminal, "Терминал"),
+    ];
+    let mut tab = app.view.preferences.min(tabs.len() - 1);
+    let narrow = ui.available_width() < 550.;
+    if narrow {
+        egui::ComboBox::from_id_salt("pages")
+            .selected_text(tabs[tab].1)
+            .show_ui(ui, |ui| {
+                for (i, (_, name)) in tabs.iter().enumerate() {
+                    ui.selectable_value(&mut tab, i, *name);
                 }
-            }
-        });
-        ui.add_space(8.0);
-        ui.label(
-            RichText::new("Обои рабочего стола")
-                .strong()
-                .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
-        );
-        ui.horizontal_wrapped(|ui| {
-            for (id, name) in WALLPAPERS {
-                if ui
-                    .selectable_label(app.data.settings.wallpaper == *id, *name)
-                    .clicked()
-                {
-                    app.data.settings.wallpaper = (*id).to_string();
-                    dirty = true;
-                }
-            }
-        });
-        ui.add_space(8.0);
-        ui.label(
-            RichText::new("Язык названий приложений")
-                .strong()
-                .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
-        );
-        ui.horizontal_wrapped(|ui| {
-            for (code, label) in LANGUAGES {
-                if ui
-                    .selectable_label(app.data.settings.language == *code, *label)
-                    .clicked()
-                {
-                    app.data.settings.language = (*code).to_string();
-                    dirty = true;
-                }
-            }
-        });
-        ui.add_space(8.0);
-        dirty |= ui
-            .checkbox(
-                &mut app.data.settings.still,
-                "Отключить движение обоев и анимацию окон",
-            )
-            .changed();
-        dirty |= ui
-            .checkbox(
-                &mut app.data.settings.no_restore,
-                "Начинать с пустого рабочего стола",
-            )
-            .changed();
-        if ui
-            .checkbox(
-                &mut app.data.settings.show_desktop_frog,
-                "Показывать Лягушку-мастера на рабочем столе",
-            )
-            .changed()
-        {
-            dirty = true;
-        }
-        ui.add_space(6.0);
-        ui.horizontal_wrapped(|ui| {
-            let tty_btn = egui::Button::new(
-                RichText::new("Отключить GUI (только терминал TTY0)")
-                    .strong()
-                    .color(Color32::BLACK),
-            )
-            .fill(Color32::from_rgb(0xFF, 0xEB, 0x3B));
-            if ui.add(tty_btn).clicked() {
-                app.data.settings.terminal_only = true;
-                dirty = true;
-            }
-            ui.small("Вернуться в GUI можно командой `gui on`");
-        });
-        if app.view.agent_panel {
+            });
+    }
+    ui.horizontal_top(|ui| {
+        if !narrow {
+            ui.allocate_ui_with_layout(
+                egui::vec2(180., ui.available_height()),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.horizontal(|ui| {
+                        draw_frog_button(app, ui, 42.);
+                        ui.vertical(|ui| {
+                            ui.add(
+                                egui::Label::new(RichText::new(&app.data.settings.name).strong())
+                                    .truncate(),
+                            );
+                            ui.small(format!("KarrentaOS {VERSION}"));
+                        });
+                    });
+                    ui.add_space(10.);
+                    for (i, (id, name)) in tabs.iter().enumerate() {
+                        if nav(ui, *id, name, "", i == tab).clicked() {
+                            tab = i;
+                        }
+                    }
+                },
+            );
             ui.separator();
-            render_agent_panel(app, ui, AgentSource::Settings, true);
         }
-        ui.separator();
-        ui.horizontal(|ui| {
-            draw_frog_button(app, ui, 36.0);
-            ui.small("Ctrl+J · Агент   Ctrl+Tab · Обзор   Ctrl+Shift+M · Мозаика");
+        app.view.preferences = tab;
+        ui.vertical(|ui| {
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new(tabs[tab].1).font(display(28.)));
+            ui.add_space(6.);
+            egui::ScrollArea::vertical()
+                .id_salt(("preferences", tab))
+                .show(ui, |ui| {
+                    let accent = ACCENTS[app.data.settings.accent_idx % ACCENTS.len()].1;
+                    let mut dirty = false;
+                    match tab {
+                        0 => {
+                            ui.horizontal(|ui| {
+                                let w = (ui.available_width() - 10.) / 2.;
+                                for (dark, label) in [(false, "Светлая"), (true, "Тёмная")]
+                                {
+                                    let (r, resp) = ui.allocate_exact_size(
+                                        egui::vec2(w, 103.),
+                                        egui::Sense::click(),
+                                    );
+                                    let p = ui.painter();
+                                    let ink = if dark { Color32::WHITE } else { Color32::BLACK };
+                                    let bg = if dark {
+                                        Color32::from_rgb(35, 30, 42)
+                                    } else {
+                                        Color32::from_rgb(254, 242, 219)
+                                    };
+                                    p.rect_filled(r, 0., bg);
+                                    let window = egui::Rect::from_min_size(
+                                        r.min + egui::vec2(w * 0.15, 10.),
+                                        egui::vec2(w * 0.7, 55.),
+                                    );
+                                    p.rect_filled(
+                                        window,
+                                        0.,
+                                        if dark {
+                                            Color32::from_gray(13)
+                                        } else {
+                                            Color32::WHITE
+                                        },
+                                    );
+                                    p.rect_filled(
+                                        egui::Rect::from_min_size(
+                                            window.min,
+                                            egui::vec2(window.width() * 0.43, 10.),
+                                        ),
+                                        0.,
+                                        accent,
+                                    );
+                                    for j in 0..3 {
+                                        let y = window.top() + 21. + 10. * j as f32;
+                                        p.hline(
+                                            window.left() + 8.
+                                                ..=window.right() - 12. - j as f32 * 9.,
+                                            y,
+                                            Stroke::new(3_f32, ink.gamma_multiply(0.35)),
+                                        );
+                                    }
+                                    p.text(
+                                        r.center_bottom() - egui::vec2(0., 18.),
+                                        egui::Align2::CENTER_CENTER,
+                                        label,
+                                        egui::FontId::proportional(15.),
+                                        ink,
+                                    );
+                                    if app.data.settings.dark == dark || resp.hovered() {
+                                        p.rect_stroke(
+                                            r,
+                                            0.,
+                                            Stroke::new(
+                                                3_f32,
+                                                crate::canvas::pigment(AppId::Settings),
+                                            ),
+                                            egui::StrokeKind::Inside,
+                                        );
+                                    }
+                                    if resp.clicked() {
+                                        app.data.settings.dark = dark;
+                                        dirty = true;
+                                    }
+                                }
+                            });
+                            ui.add_space(10.);
+                            ui.label(RichText::new("Цвет акцента").strong());
+                            ui.horizontal_wrapped(|ui| {
+                                for (i, (name, c)) in ACCENTS.iter().enumerate() {
+                                    let (r, res) = ui.allocate_exact_size(
+                                        Vec2::splat(32.),
+                                        egui::Sense::click(),
+                                    );
+                                    ui.painter().circle_filled(r.center(), 14., *c);
+                                    ui.painter().circle_stroke(
+                                        r.center(),
+                                        14.,
+                                        Stroke::new(
+                                            1.5_f32,
+                                            ui.visuals().text_color().gamma_multiply(0.6),
+                                        ),
+                                    );
+                                    if i == app.data.settings.accent_idx || res.hovered() {
+                                        ui.painter().circle_stroke(
+                                            r.center(),
+                                            9.,
+                                            Stroke::new(2_f32, crate::theme::on_accent(*c)),
+                                        );
+                                    }
+                                    if res.on_hover_text(*name).clicked() {
+                                        app.data.settings.accent_idx = i;
+                                        dirty = true;
+                                    }
+                                }
+                            });
+                            ui.add_space(10.);
+                            ui.label(RichText::new("Обои").strong());
+                            ui.horizontal_wrapped(|ui| {
+                                for (id, name) in WALLPAPERS {
+                                    if ui
+                                        .selectable_label(app.data.settings.wallpaper == *id, *name)
+                                        .clicked()
+                                    {
+                                        app.data.settings.wallpaper = (*id).into();
+                                        dirty = true;
+                                    }
+                                }
+                            });
+                        }
+                        1 => {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label("Рабочий стол");
+                                for (key, label) in [
+                                    ("graphical", "Только док и окна"),
+                                    ("full", "Ярлыки и виджеты"),
+                                ] {
+                                    if ui
+                                        .selectable_label(
+                                            app.data.settings.install_mode == key,
+                                            label,
+                                        )
+                                        .clicked()
+                                    {
+                                        app.data.settings.install_mode = key.into();
+                                        dirty = true;
+                                    }
+                                }
+                            });
+                            dirty |= ui
+                                .checkbox(
+                                    &mut app.data.settings.still,
+                                    "Отключить движение обоев и анимацию окон",
+                                )
+                                .changed();
+                            dirty |= ui
+                                .checkbox(
+                                    &mut app.data.settings.no_restore,
+                                    "Начинать с пустого рабочего стола",
+                                )
+                                .changed();
+                            if ui
+                                .checkbox(
+                                    &mut app.data.settings.show_desktop_frog,
+                                    "Показывать Лягушку-мастера на рабочем столе",
+                                )
+                                .changed()
+                            {
+                                dirty = true;
+                            }
+                        }
+                        2 => {
+                            ui.horizontal_wrapped(|ui| {
+                                if ui
+                                    .button(
+                                        if crate::packages::optional().all(|id| app.store.has(id)) {
+                                            "Мои приложения…"
+                                        } else {
+                                            "Установить приложения…"
+                                        },
+                                    )
+                                    .clicked()
+                                {
+                                    app.setup_mode = 1;
+                                    app.store.manual = true;
+                                }
+                                ui.small(format!(
+                                    "Установлено {} из {}",
+                                    app.store.visible().len(),
+                                    crate::desktop::ALL_APPS.len()
+                                ));
+                                if app.store.has(AppId::Packages)
+                                    && ui.button("Менеджер пакетов KPM").clicked()
+                                {
+                                    app.open_app(AppId::Packages);
+                                }
+                                if app.store.busy() {
+                                    ui.spinner();
+                                } else if !app.store.failures.is_empty()
+                                    || app.store.problem.is_some()
+                                {
+                                    ui.colored_label(
+                                        ui.visuals().error_fg_color,
+                                        "Ошибка установки",
+                                    );
+                                }
+                            });
+
+                            ui.separator();
+                            let ids = app.store.visible();
+                            for id in ids {
+                                if nav(ui, id, app.app_title(id), "", false).clicked() {
+                                    app.open_app(id);
+                                }
+                            }
+                        }
+                        3 => {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label("Ваше имя:");
+                                if ui
+                                    .text_edit_singleline(&mut app.data.settings.name)
+                                    .changed()
+                                {
+                                    dirty = true;
+                                }
+                            });
+                            ui.label(
+                                RichText::new("Язык названий приложений").strong().color(
+                                    crate::theme::accent_ink(accent, app.data.settings.dark),
+                                ),
+                            );
+                            ui.horizontal_wrapped(|ui| {
+                                for (code, label) in LANGUAGES {
+                                    if ui
+                                        .selectable_label(
+                                            app.data.settings.language == *code,
+                                            *label,
+                                        )
+                                        .clicked()
+                                    {
+                                        app.data.settings.language = (*code).to_string();
+                                        dirty = true;
+                                    }
+                                }
+                            });
+                            ui.add_space(8.0);
+                        }
+                        4 => {
+                            ui.heading("MCP");
+                            crate::mcp::settings(app, ui);
+                            ui.add_space(14.);
+                            ui.separator();
+                            ui.checkbox(&mut app.view.agent_panel, "Искра в настройках");
+                            if app.view.agent_panel {
+                                render_agent_panel(app, ui, AgentSource::Settings, true);
+                            }
+                        }
+                        _ => {
+                            ui.horizontal_wrapped(|ui| {
+                                let tty_btn = egui::Button::new(
+                                    RichText::new("Отключить GUI (только терминал TTY0)")
+                                        .strong()
+                                        .color(crate::theme::on_accent(ACCENTS[0].1)),
+                                )
+                                .fill(ACCENTS[0].1);
+                                if ui.add(tty_btn).clicked() {
+                                    app.data.settings.terminal_only = true;
+                                    dirty = true;
+                                }
+                                ui.small("Вернуться в GUI можно командой `gui on`");
+                            });
+                        }
+                    }
+                    if dirty {
+                        app.data.save();
+                    }
+                });
         });
     });
-    if dirty {
-        app.data.save();
-    }
 }
 
 pub fn render_tasks(app: &mut KarrentaApp, ui: &mut egui::Ui) {
@@ -959,7 +1185,8 @@ pub fn render_tasks(app: &mut KarrentaApp, ui: &mut egui::Ui) {
             )
             .lost_focus()
             && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if (enter || ui.button("Добавить").clicked()) && !app.view.task_draft.trim().is_empty()
+        if (enter || crate::canvas::sticker_button(ui, "Добавить", AppId::Tasks, 0.067).clicked())
+            && !app.view.task_draft.trim().is_empty()
         {
             let text = app.view.task_draft.trim().to_string();
             app.data.tasks.push(crate::knfs::TaskItem {
@@ -977,25 +1204,50 @@ pub fn render_tasks(app: &mut KarrentaApp, ui: &mut egui::Ui) {
     ui.separator();
 
     let mut remove_idx: Option<usize> = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.selectable_value(&mut app.view.task_filter, 0, "Все");
+        ui.selectable_value(
+            &mut app.view.task_filter,
+            1,
+            format!("В работе  {}", total - done),
+        );
+        ui.selectable_value(&mut app.view.task_filter, 2, format!("Готово  {done}"));
+    });
     let mut dirty = false;
     for (i, t) in app.data.tasks.iter_mut().enumerate() {
-        ui.horizontal_wrapped(|ui| {
-            let item = ui.checkbox(&mut t.done, &t.text);
-            if t.id == app.view.task_target {
-                item.clone().highlight();
-                if !item.changed() {
-                    item.scroll_to_me(Some(egui::Align::Center));
-                } else {
-                    app.view.task_target.clear();
-                }
-            }
-            if item.changed() {
-                dirty = true;
-            }
-            if ui.small_button("×").clicked() {
-                remove_idx = Some(i);
-            }
-        });
+        if (app.view.task_filter == 1 && t.done) || (app.view.task_filter == 2 && !t.done) {
+            continue;
+        }
+        egui::Frame::NONE
+            .fill(ui.visuals().panel_fill)
+            .inner_margin(9.)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let label = if t.done {
+                        RichText::new(&t.text).strikethrough().weak()
+                    } else {
+                        RichText::new(&t.text)
+                    };
+                    let item = ui.add_sized(
+                        [ui.available_width() - 36., 30.],
+                        egui::Checkbox::new(&mut t.done, label),
+                    );
+                    if t.id == app.view.task_target {
+                        item.clone().highlight();
+                        if !item.changed() {
+                            item.scroll_to_me(Some(egui::Align::Center));
+                        } else {
+                            app.view.task_target.clear();
+                        }
+                    }
+                    if item.changed() {
+                        dirty = true;
+                    }
+                    if ui.small_button("×").clicked() {
+                        remove_idx = Some(i);
+                    }
+                });
+            });
     }
     if let Some(i) = remove_idx {
         app.data.tasks.remove(i);
@@ -1007,25 +1259,16 @@ pub fn render_tasks(app: &mut KarrentaApp, ui: &mut egui::Ui) {
 }
 
 pub fn render_focus(app: &mut KarrentaApp, ui: &mut egui::Ui) {
-    let accent = ACCENTS[app.data.settings.accent_idx % ACCENTS.len()].1;
     let mins = app.view.focus_remaining / 60;
     let secs = app.view.focus_remaining % 60;
     ui.vertical_centered(|ui| {
-        ui.heading(
-            RichText::new(format!("{mins:02}:{secs:02}"))
-                .monospace()
-                .size(48.0)
-                .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
-        );
-        let frac = 1.0 - (app.view.focus_remaining as f32 / app.view.focus_total.max(1) as f32);
-        let (track, _) =
-            ui.allocate_exact_size(egui::vec2(ui.available_width(), 9.), egui::Sense::hover());
-        ui.painter()
-            .rect_filled(track, 0., ui.visuals().widgets.hovered.bg_fill);
-        ui.painter().rect_filled(
-            egui::Rect::from_min_size(track.min, egui::vec2(track.width() * frac, 9.)),
-            0.,
-            accent,
+        let frac = app.view.focus_remaining as f32 / app.view.focus_total.max(1) as f32;
+        crate::panels::meter(
+            ui,
+            frac,
+            &format!("{mins:02}:{secs:02}"),
+            AppId::Focus,
+            128.,
         );
         ui.add_space(8.0);
         ui.horizontal_wrapped(|ui| {
@@ -1179,7 +1422,8 @@ pub fn render_games(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 "Счёт: {} · Рекорд: {}",
                 app.view.g2048.score, app.data.g2048_best
             ));
-            if ui.button("Новая партия").clicked() {
+            if crate::canvas::sticker_button(ui, "Новая партия", AppId::Games, -0.076).clicked()
+            {
                 app.view.g2048 = crate::games::Game2048::new();
             }
         });
@@ -1299,29 +1543,31 @@ pub fn render_telemetry(app: &mut KarrentaApp, ui: &mut egui::Ui) {
         0.0
     };
 
-    ui.label(
-        RichText::new("Загрузка системы")
-            .strong()
-            .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
-    );
-    ui.add_space(6.0);
-    ui.label(format!("CPU: {cpu:.1}% ({} потоков)", app.sys.cpus().len()));
-    ui.add(
-        egui::ProgressBar::new((cpu / 100.0).clamp(0.0, 1.0))
-            .desired_height(12.)
-            .corner_radius(0.)
-            .fill(accent),
-    );
-    ui.add_space(6.0);
-    ui.label(format!("RAM: {used_mem:.2} / {total_mem:.2} ГБ"));
-    ui.add(
-        egui::ProgressBar::new(mem_pct.clamp(0.0, 1.0))
-            .desired_height(12.)
-            .corner_radius(0.)
-            .fill(accent),
-    );
-    ui.add_space(6.0);
-    ui.label(format!("Открыто окон: {}", app.panes.len()));
+    ui.columns(2, |cols| {
+        cols[0].vertical_centered(|ui| {
+            crate::panels::meter(
+                ui,
+                cpu / 100.,
+                &format!("{cpu:.0}%"),
+                AppId::Telemetry,
+                125.,
+            );
+            ui.label(format!("Процессор · {} потоков", app.sys.cpus().len()));
+        });
+        cols[1].vertical_centered(|ui| {
+            crate::panels::meter(
+                ui,
+                mem_pct,
+                &format!("{:.0}%", mem_pct * 100.),
+                AppId::Gallery,
+                125.,
+            );
+            ui.label(format!("Память · {used_mem:.1} из {total_mem:.1} ГБ"));
+        });
+    });
+    ui.add_space(8.);
+    ui.separator();
+    ui.label(format!("Открыто окон · {}", app.panes.len()));
     ui.small("Процессор за последние 2 минуты");
     let (r, _) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 68.), egui::Sense::hover());

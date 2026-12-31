@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — Native Rust Desktop Shell (Neubrutalism · Mosaic 8.1).
+//! KarrentaOS 8.2 «I Kissed Lstick» — Native Rust Desktop Shell (Neubrutalism · Mosaic 8.2).
 
 use crate::calc::{AngleMode, CalcMode};
 use crate::games::{Game2048, SnakeGame};
@@ -74,6 +74,11 @@ impl AppId {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct View {
+    pub preferences:usize,
+    #[serde(skip)]
+    pub filter:String,
+    pub task_filter:usize,
+    pub file_list:bool,
     pub tabs: Vec<String>,
     pub tab: usize,
     pub preview: bool,
@@ -139,6 +144,7 @@ pub struct View {
 impl Default for View {
     fn default() -> Self {
         Self {
+            preferences:0,filter:String::new(),task_filter:0,file_list:false,
             tabs: vec!["home".into()],
             tab: 0,
             preview: false,
@@ -230,6 +236,7 @@ pub struct KarrentaApp {
     pub agent_open: bool,
     pub agent_draft: String,
     pub setup_mode: usize,
+    pub mcp: crate::mcp::Bridge,
     pub tty_lines: Vec<String>,
     pub tty_cwd: String,
     pub tty_input: String,
@@ -338,6 +345,7 @@ impl KarrentaApp {
             agent_open: false,
             agent_draft: String::new(),
             setup_mode: 1,
+            mcp: Default::default(),
             tty_lines: Vec::new(),
             tty_cwd: "home".into(),
             tty_input: String::new(),
@@ -412,6 +420,50 @@ impl KarrentaApp {
         let p = ui.painter();
         let accent = ACCENTS[self.data.settings.accent_idx % ACCENTS.len()].1;
         match self.data.settings.wallpaper.as_str() {
+            "lipstick" => {
+                let dark = self.data.settings.dark;
+                let bg = crate::canvas::paper(dark);
+                let grid_col = if dark {
+                    Color32::from_rgb(0x21, 0x1F, 0x29)
+                } else {
+                    Color32::from_rgb(0xEC, 0xE6, 0xD6)
+                };
+                p.rect_filled(rect, 0., bg);
+                let step = 48.0;
+                let mut x = rect.min.x;
+                while x < rect.max.x {
+                    p.line_segment(
+                        [Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)],
+                        Stroke::new(1.0_f32, grid_col),
+                    );
+                    x += step;
+                }
+                let mut y = rect.min.y;
+                while y < rect.max.y {
+                    p.line_segment(
+                        [Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)],
+                        Stroke::new(1.0_f32, grid_col),
+                    );
+                    y += step;
+                }
+                let dot_col = if dark {
+                    Color32::from_rgba_unmultiplied(0xFA, 0xF8, 0xF0, 34)
+                } else {
+                    Color32::from_rgba_unmultiplied(0x11, 0x11, 0x11, 36)
+                };
+                let dot_step = 11.0;
+                let mut dy = rect.min.y + 8.0;
+                while dy < rect.max.y {
+                    let frac_y = (dy - rect.min.y) / rect.height().max(1.0);
+                    let start_x = rect.max.x - rect.width() * (0.04 + 0.14 * frac_y);
+                    let mut dx = start_x;
+                    while dx < rect.max.x - 4.0 {
+                        p.circle_filled(Pos2::new(dx, dy), 1.6, dot_col);
+                        dx += dot_step;
+                    }
+                    dy += dot_step;
+                }
+            }
             "neubrutal" => {
                 let dark = self.data.settings.dark;
                 let bg = if dark {

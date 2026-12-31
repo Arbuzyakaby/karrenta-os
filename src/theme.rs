@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — Neubrutalism + Mosaic 8.1 Native Theme, Karrenta TTF Fonts & SVG Rasterizer (resvg).
+//! KarrentaOS 8.2 «I Kissed Lstick» — Neubrutalism + Mosaic 8.2 Native Theme, Karrenta TTF Fonts & SVG Rasterizer (resvg).
 
 use eframe::egui::{
     self, Color32, ColorImage, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke,
@@ -7,17 +7,18 @@ use eframe::egui::{
 use std::sync::Arc;
 
 pub const ACCENTS: &[(&str, Color32)] = &[
-    ("Сигнальный жёлтый", Color32::from_rgb(0xFF, 0xEB, 0x3B)),
-    ("Необрутал Коралл", Color32::from_rgb(0xFF, 0x52, 0x52)),
+    ("Постерный лайм", Color32::from_rgb(0xDA, 0xFA, 0x69)),
+    ("Постерная малина", Color32::from_rgb(0xED, 0x23, 0x58)),
     ("Электрик Синий", Color32::from_rgb(0x21, 0x96, 0xF3)),
     ("Ржавый Rust", Color32::from_rgb(0xEA, 0x58, 0x0C)),
     ("Изумруд Лягушки", Color32::from_rgb(0x16, 0xA3, 0x4A)),
-    ("Zune Маджента", Color32::from_rgb(0xE1, 0x1D, 0x74)),
+    ("Постерная лаванда", Color32::from_rgb(0x9E, 0x8C, 0xFF)),
     ("Монохром", Color32::from_rgb(0xFA, 0xFA, 0xFA)),
 ];
 
 pub const WALLPAPERS: &[(&str, &str)] = &[
     ("neubrutal", "Never Say Karrenta"),
+    ("lipstick", "I Kissed Lstick"),
     ("street", "Weißlaternenstraße"),
     ("rust", "Rust my Soul 7.9"),
     ("frog", "Лягушка-мастер"),
@@ -27,7 +28,7 @@ pub const WALLPAPERS: &[(&str, &str)] = &[
 ];
 
 pub const FROG_SVG: &[u8] = include_bytes!("../assets/frog.svg");
-pub const BANNER_SVG: &[u8] = include_bytes!("../assets/banner-8.1.svg");
+pub const BANNER_SVG: &[u8] = include_bytes!("../assets/banner-8.2.svg");
 
 const FONT_SANS_LATIN: &[u8] = include_bytes!("../assets/fonts/karrenta-sans-latin.ttf");
 const FONT_SANS_CYR: &[u8] = include_bytes!("../assets/fonts/karrenta-sans-cyrillic.ttf");
@@ -66,6 +67,15 @@ pub fn install_karrenta_fonts(ctx: &egui::Context) {
         mono.insert(0, "karrenta_mono_cyr".into());
         mono.insert(0, "karrenta_mono_lat".into());
     }
+    for (name,bytes) in [
+        ("display_lat",include_bytes!("../assets/fonts/karrenta-display-latin.ttf").as_slice()),
+        ("display_cyr",include_bytes!("../assets/fonts/karrenta-display-cyrillic.ttf").as_slice())
+    ] {
+        fonts.font_data.insert(name.into(),Arc::new(FontData::from_static(bytes)));
+    }
+    let mut display=vec!["display_lat".to_string(),"display_cyr".to_string()];
+    display.extend(fonts.families[&FontFamily::Proportional].clone());
+    fonts.families.insert(FontFamily::Name("Karrenta Display".into()),display);
     ctx.set_fonts(fonts);
 }
 
@@ -78,29 +88,29 @@ pub fn apply_mosaic_theme(ctx: &egui::Context, dark: bool, accent_idx: usize) {
     };
 
     let bg = if dark {
-        Color32::from_rgb(0x0D, 0x0D, 0x0D)
+        Color32::from_rgb(0x13, 0x12, 0x17)
     } else {
         Color32::from_rgb(0xFF, 0xFD, 0xF5)
     };
     let surface = if dark {
-        Color32::from_rgb(0x16, 0x16, 0x16)
+        Color32::from_rgb(0x1C, 0x1A, 0x22)
     } else {
-        Color32::from_rgb(0xF6, 0xF3, 0xE7)
+        Color32::from_rgb(0xF5, 0xF1, 0xE3)
     };
     let raised = if dark {
-        Color32::from_rgb(0x24, 0x24, 0x24)
+        Color32::from_rgb(0x28, 0x25, 0x30)
     } else {
-        Color32::from_rgb(0xFF, 0xEB, 0x3B)
+        Color32::from_rgb(0xDA, 0xFA, 0x69)
     };
     let line = if dark {
-        Color32::from_rgb(0x42, 0x42, 0x42)
+        Color32::from_rgb(0x3D, 0x3A, 0x47)
     } else {
-        Color32::from_rgb(0x00, 0x00, 0x00)
+        Color32::from_rgb(0x11, 0x11, 0x11)
     };
     let ink = if dark {
         Color32::from_rgb(0xFA, 0xFA, 0xFA)
     } else {
-        Color32::from_rgb(0x00, 0x00, 0x00)
+        Color32::from_rgb(0x11, 0x11, 0x11)
     };
 
     visuals.window_fill = bg;
@@ -108,7 +118,7 @@ pub fn apply_mosaic_theme(ctx: &egui::Context, dark: bool, accent_idx: usize) {
     visuals.extreme_bg_color = bg;
     visuals.faint_bg_color = surface;
     visuals.window_stroke = Stroke::new(
-        3.0_f32,
+        2.5_f32,
         if dark {
             Color32::from_rgb(0xFA, 0xFA, 0xFA)
         } else {
@@ -351,7 +361,7 @@ pub fn accent_ink(c: Color32, dark: bool) -> Color32 {
         } else {
             c
         }
-    } else if c == Color32::from_rgb(0xFF, 0xEB, 0x3B) || c == Color32::from_rgb(0xFA, 0xFA, 0xFA) {
+    } else if c == Color32::from_rgb(0xDA, 0xFA, 0x69) || c == Color32::from_rgb(0xFA, 0xFA, 0xFA) {
         Color32::from_rgb(0x0A, 0x0A, 0x0A)
     } else {
         c.lerp_to_gamma(Color32::BLACK, 0.32)

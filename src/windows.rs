@@ -116,6 +116,7 @@ pub fn affordance(ui: &mut Ui, r: Rect, key: &str, label: &str, ink: Color32) ->
         .on_hover_cursor(CursorIcon::PointingHand)
         .on_hover_text(label);
     let p = ui.painter();
+    let hovered_close = resp.hovered() && key == "close";
     if resp.hovered() {
         p.rect_filled(
             r,
@@ -123,12 +124,19 @@ pub fn affordance(ui: &mut Ui, r: Rect, key: &str, label: &str, ink: Color32) ->
             if key == "close" {
                 ACCENTS[0].1
             } else {
-                ui.visuals().widgets.hovered.bg_fill
+                Color32::from_rgba_unmultiplied(ink.r(), ink.g(), ink.b(), 36)
             },
         );
     }
     let c = r.center();
-    let st = Stroke::new(1.7_f32, ink);
+    let st = Stroke::new(
+        1.7_f32,
+        if hovered_close {
+            crate::theme::on_accent(ACCENTS[0].1)
+        } else {
+            ink
+        },
+    );
     let line = |x, y, w, h| {
         p.line_segment([c + vec2(x, y), c + vec2(w, h)], st);
     };
@@ -206,14 +214,18 @@ impl KarrentaApp {
                 }
             }
         }
-        let top = self.panes.iter().rposition(|w| !w.minimized);
-        let mut close = None;
+        let top_id = self.panes.iter().rev().find(|w| !w.minimized).map(|w| w.id);
+        let order: Vec<u64> = self.panes.iter().map(|w| w.id).collect();
+        let mut close_id = None;
         let a = ACCENTS[self.data.settings.accent_idx % ACCENTS.len()].1;
-        for i in 0..self.panes.len() {
+        for pane_id in order {
+            let Some(i) = self.panes.iter().position(|w| w.id == pane_id) else {
+                continue;
+            };
             if self.panes[i].minimized {
                 continue;
             }
-            let active = Some(i) == top;
+            let active = Some(pane_id) == top_id;
             self.active = active
                 && !self.start_open
                 && !self.luch_open
@@ -223,9 +235,12 @@ impl KarrentaApp {
             let kind = self.panes[i].kind;
             let r = self.panes[i].rect(s);
             let layer = self.panes[i].layer();
-            let mut mode = self.panes[i].mode;
-            let mut bounds = self.panes[i].bounds;
-            let mut minimize = self.panes[i].minimized;
+            let old_mode = self.panes[i].mode;
+            let old_bounds = self.panes[i].bounds;
+            let old_min = self.panes[i].minimized;
+            let mut mode = old_mode;
+            let mut bounds = old_bounds;
+            let mut minimize = old_min;
             std::mem::swap(&mut self.panes[i].view, &mut self.view);
             Area::new(layer.id)
                 .fixed_pos(r.min)
@@ -242,53 +257,73 @@ impl KarrentaApp {
                     let surface = ui.visuals().panel_fill;
                     let bar = Rect::from_min_size(r.min, vec2(r.width(), 40.));
                     if mode == Layout::Free {
-                        // Neubrutalism hard 4px offset drop shadow (no blur)
-                        ui.ctx()
-                            .layer_painter(layer)
-                            .rect_filled(r.translate(vec2(5., 5.)), 0., Color32::BLACK);
+                        // Editorial Poster hard 5px solid black offset shadow
+                        let shadow = r.translate(vec2(5., 5.));
+                        let painter = ui.ctx().layer_painter(layer);
+                        painter.rect_filled(shadow, 0., Color32::from_rgb(0x11, 0x11, 0x11));
                     }
+                    let bar_fill = if active {
+                        let tint = crate::canvas::pigment(kind);
+                        if tint == Color32::from_rgb(0xFF, 0xFD, 0xF5) {
+                            Color32::from_rgb(0xDA, 0xFA, 0x69)
+                        } else {
+                            tint
+                        }
+                    } else {
+                        surface
+                    };
                     p.rect_filled(r, 0., bg);
-                    p.rect_filled(bar, 0., surface);
-                    p.hline(
-                        r.x_range(),
-                        bar.bottom(),
-                        Stroke::new(2.0_f32, if self.data.settings.dark { Color32::from_gray(72) } else { Color32::BLACK }),
-                    );
+                    p.rect_filled(bar, 0., bar_fill);
+                    let crimson = Color32::from_rgb(0xED, 0x23, 0x58);
+                    let lime = Color32::from_rgb(0xDA, 0xFA, 0x69);
+                    let stripe_col = if bar_fill == crimson { lime } else { crimson };
+                    if active {
+                        // Left poster registration stripe on active window header
+                        p.rect_filled(
+                            Rect::from_min_size(bar.min + vec2(2., 2.), vec2(8., 36.)),
+                            0.,
+                            stripe_col,
+                        );
+                    }
+                    let border_col = if self.data.settings.dark {
+                        if active {
+                            Color32::from_rgb(0xFA, 0xF8, 0xF0)
+                        } else {
+                            Color32::from_gray(88)
+                        }
+                    } else if active {
+                        Color32::from_rgb(0x11, 0x11, 0x11)
+                    } else {
+                        Color32::from_gray(110)
+                    };
+                    p.hline(r.x_range(), bar.bottom(), Stroke::new(2.0_f32, border_col));
                     p.rect_stroke(
                         r,
                         0.,
-                        Stroke::new(
-                            3.0_f32,
-                            if active {
-                                if self.data.settings.dark {
-                                    Color32::from_gray(235)
-                                } else {
-                                    Color32::BLACK
-                                }
-                            } else {
-                                Color32::from_gray(96)
-                            },
-                        ),
+                        Stroke::new(2.5_f32, border_col),
                         StrokeKind::Inside,
-                    );
-                    if active {
-                        p.rect_filled(Rect::from_min_size(r.min, vec2(8., 40.)), 0., a);
-                    }
-                    icon(
-                        &p,
-                        Rect::from_center_size(r.min + vec2(28., 21.), Vec2::splat(21.)),
-                        kind.key(),
-                        ink,
-                        a,
                     );
                     let drag = Rect::from_min_max(bar.min, pos2(bar.right() - 150., bar.bottom()));
                     let label = self.app_title(kind);
+                    let title_color = if active {
+                        crate::theme::on_accent(bar_fill)
+                    } else {
+                        ink
+                    };
+                    let font = FontId::proportional(16.5);
+                    icon(
+                        &p,
+                        Rect::from_center_size(r.min + vec2(28., 21.), Vec2::splat(20.)),
+                        kind.key(),
+                        title_color,
+                        if active { stripe_col } else { a },
+                    );
                     p.with_clip_rect(drag).text(
-                        r.min + vec2(49., 21.),
+                        r.min + vec2(48., 21.),
                         Align2::LEFT_CENTER,
                         label,
-                        FontId::proportional(16.),
-                        ink,
+                        font,
+                        title_color,
                     );
                     let handle = ui.interact(drag, ui.id().with("drag"), Sense::click_and_drag());
                     let control = |i: f32| {
@@ -297,8 +332,9 @@ impl KarrentaApp {
                             vec2(37., 36.),
                         )
                     };
-                    if affordance(ui, control(1.), "close", "Закрыть", ink).clicked() {
-                        close = Some(i)
+                    let ctrl_ink = title_color;
+                    if affordance(ui, control(1.), "close", "Закрыть", ctrl_ink).clicked() {
+                        close_id = Some(pane_id)
                     }
                     let full = mode == Layout::Full;
                     if affordance(
@@ -310,17 +346,17 @@ impl KarrentaApp {
                         } else {
                             "Развернуть"
                         },
-                        ink,
+                        ctrl_ink,
                     )
                     .clicked()
                         || handle.double_clicked()
                     {
                         mode = if full { Layout::Free } else { Layout::Full };
                     }
-                    if affordance(ui, control(3.), "min", "Свернуть", ink).clicked() {
+                    if affordance(ui, control(3.), "min", "Свернуть", ctrl_ink).clicked() {
                         minimize = true;
                     }
-                    if affordance(ui, control(4.), "plus", "Новое окно", ink).clicked() {
+                    if affordance(ui, control(4.), "plus", "Новое окно", ctrl_ink).clicked() {
                         self.open_app(kind)
                     }
                     if let Some(pos) = pointer {
@@ -392,32 +428,41 @@ impl KarrentaApp {
                         }
                     }
                 });
-            let pane = &mut self.panes[i];
-            std::mem::swap(&mut pane.view, &mut self.view);
-            pane.mode = mode;
-            pane.bounds = bounds;
-            pane.minimized = minimize;
-            if self.switch.is_some()
-                || minimize
-                || pane.thumb.is_empty()
-                || ctx.input(|i| i.pointer.any_pressed())
-            {
-                pane.source = Some(r);
-                pane.thumb = ctx.graphics(|g| {
-                    g.get(layer)
-                        .map(|p| p.all_entries().cloned().collect())
-                        .unwrap_or_default()
-                });
+            if let Some(pane) = self.panes.iter_mut().find(|w| w.id == pane_id) {
+                std::mem::swap(&mut pane.view, &mut self.view);
+                if mode != old_mode {
+                    pane.mode = mode;
+                }
+                if bounds != old_bounds {
+                    pane.bounds = bounds;
+                }
+                if minimize != old_min {
+                    pane.minimized = minimize;
+                }
+                if self.switch.is_some()
+                    || pane.minimized
+                    || pane.thumb.is_empty()
+                    || ctx.input(|i| i.pointer.any_pressed())
+                {
+                    pane.source = Some(r);
+                    pane.thumb = ctx.graphics(|g| {
+                        g.get(layer)
+                            .map(|p| p.all_entries().cloned().collect())
+                            .unwrap_or_default()
+                    });
+                }
+            } else {
+                self.view = View::default();
             }
         }
-        if let Some(i) = close {
-            self.panes.remove(i);
-            if let Some(sw) = self.switch {
-                if self.panes.is_empty() {
-                    self.switch = None;
-                } else if sw >= self.panes.len() {
-                    self.switch = Some(self.panes.len() - 1);
-                }
+        if let Some(id) = close_id {
+            self.panes.retain(|p| p.id != id);
+        }
+        if let Some(sw) = self.switch {
+            if self.panes.is_empty() {
+                self.switch = None;
+            } else if sw >= self.panes.len() {
+                self.switch = Some(self.panes.len() - 1);
             }
         }
     }

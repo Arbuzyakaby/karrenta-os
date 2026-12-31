@@ -42,7 +42,7 @@ impl SnakeGame {
             food: (12, 7),
             score: 0,
             over: false,
-            seed: 79_1337,
+            seed: rand::random::<u64>() | 1,
         }
     }
 
@@ -136,7 +136,7 @@ impl Game2048 {
             grid: [[0; 4]; 4],
             score: 0,
             over: false,
-            seed: 204_879,
+            seed: rand::random::<u64>() | 1,
         };
         g.spawn();
         g.spawn();

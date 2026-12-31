@@ -9,7 +9,7 @@ use karrenta_os::{
 
 fn temp_profile(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "kos81-{tag}-{}-{}",
+        "kos82-{tag}-{}-{}",
         std::process::id(),
         chrono::Utc::now().timestamp_nanos_opt().unwrap()
     ));
@@ -18,9 +18,9 @@ fn temp_profile(tag: &str) -> std::path::PathBuf {
 }
 
 #[test]
-fn version_and_codename_are_81_never_say_karrenta() {
-    assert_eq!(VERSION, "8.1.0");
-    assert_eq!(CODENAME, "Never Say Karrenta");
+fn version_and_codename_are_82_i_kissed_lstick() {
+    assert_eq!(VERSION, "8.2.0");
+    assert_eq!(CODENAME, "I Kissed Lstick");
     assert!(karrenta_os::calc::evaluate("10 % 0", karrenta_os::calc::AngleMode::Deg, 0.0).is_err());
 }
 
@@ -56,7 +56,7 @@ fn kpm_package_manager_and_dependencies() {
     assert!(app.data.kpm.is_installed("my-tool"));
 
     let doctor = run_kpm_cli(&mut app, &["doctor"]);
-    assert!(doctor.contains("8.1.0"));
+    assert!(doctor.contains("8.2.0"));
 }
 
 #[test]
@@ -65,9 +65,9 @@ fn extended_krsh_and_tty_only_mode() {
     let ctx = Context::default();
     let mut app = KarrentaApp::inspection(&ctx);
 
-    app.run_terminal_command("write hello.txt Привет 8.1");
+    app.run_terminal_command("write hello.txt Привет 8.2");
     app.run_terminal_command("cat hello.txt");
-    assert!(app.view.term_lines.iter().any(|l| l.contains("Привет 8.1")));
+    assert!(app.view.term_lines.iter().any(|l| l.contains("Привет 8.2")));
 
     app.run_terminal_command("theme light");
     assert!(!app.data.settings.dark);

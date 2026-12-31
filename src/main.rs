@@ -5,6 +5,10 @@ use karrenta_os::soul::{CODENAME, VERSION};
 use karrenta_os::theme::{rasterize_svg, FROG_SVG};
 
 fn main() -> eframe::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--mcp") {
+        karrenta_os::mcp::serve();
+        return Ok(());
+    }
     let Some(table) = option_env!("KOS_BUILD_MANIFEST") else {
         rfd::MessageDialog::new().set_title("KarrentaOS · Сборка").set_description("В этой сборке нет каталога приложений. Соберите KarrentaOS через bundle.ps1 и откройте EXE из target/dist.").show();
         return Ok(());

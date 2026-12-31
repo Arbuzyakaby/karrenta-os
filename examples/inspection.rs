@@ -14,7 +14,15 @@ impl eframe::App for Tour {
             a.serial = 0;
             a.data.settings.dark = true;
             match self.idx {
-                0 => {}
+                0 => {
+                    a.data.settings.dark = false;
+                    a.data.settings.install_mode = "full".into();
+                    a.data.settings.wallpaper = "lipstick".into();
+                    a.open_app(AppId::Notes);
+                }
+                1 if std::env::args().any(|a| a == "edit") => {
+                    a.data.settings.canvas.editing = true;
+                }
                 1..=12 => {
                     a.open_app(ALL_APPS[self.idx - 1]);
                 }
@@ -56,6 +64,13 @@ impl eframe::App for Tour {
                     a.store.skip();
                     a.start_open = true;
                 }
+                24 => {
+                    *a = KarrentaApp::inspection(c);
+                    a.data.settings.install_mode = "full".into();
+                    a.data.settings.wallpaper = "lipstick".into();
+                    a.open_app(AppId::Files);
+                }
+                25 => a.open_app(AppId::Settings),
                 _ => {
                     c.send_viewport_cmd(ViewportCommand::Close);
                     return;
@@ -63,13 +78,19 @@ impl eframe::App for Tour {
             }
         }
         if self.step == 1 {
+            if self.idx == 0 && !a.panes.is_empty() {
+                a.panes[0].bounds = [585., 290., 640., 415.];
+            }
+            if self.idx == 25 {
+                a.panes[0].view.preferences = 4;
+            }
             if (16..=18).contains(&self.idx) {
                 a.tile();
                 if self.idx == 18 {
                     a.switch = Some(0)
                 }
             }
-            if self.idx == 1 || self.idx == 16 {
+            if (self.idx == 1 || self.idx == 16) && !a.panes.is_empty() {
                 a.panes[0].view.files_folder = "docs".into();
                 a.panes[0].view.tabs = vec!["home".into(), "docs".into()];
                 a.panes[0].view.tab = 1;
@@ -103,6 +124,9 @@ impl eframe::App for Tour {
                 self.idx
             ))
             .unwrap();
+            if std::env::args().any(|a| a == "cover" || (a == "edit" && self.idx == 1)) {
+                c.send_viewport_cmd(ViewportCommand::Close);
+            }
             self.idx += 1;
             self.step = 0;
         }

@@ -229,7 +229,9 @@ impl KarrentaApp {
             Action::Run(cmd) => {
                 self.run_terminal_command(&cmd);
                 let term = std::mem::take(&mut self.view);
-                self.launch(AppId::Terminal, term)
+                if !self.data.settings.terminal_only {
+                    self.launch(AppId::Terminal, term)
+                }
             }
             Action::Frog => {
                 self.frog_open = true;

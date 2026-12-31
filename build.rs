@@ -12,7 +12,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/karrenta.ico");
     println!("cargo:rerun-if-changed=assets/frog.svg");
     println!("cargo:rerun-if-changed=assets/banner-8.0.svg");
-    println!("cargo:rerun-if-changed=assets/banner-8.1.svg");
+    println!("cargo:rerun-if-changed=assets/banner-8.2.svg");
 
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         compile_windows_resources(&manifest_dir, &out_dir);

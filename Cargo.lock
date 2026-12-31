@@ -1636,13 +1636,14 @@ dependencies = [
 
 [[package]]
 name = "karrenta-os"
-version = "8.1.0"
+version = "8.2.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "eframe",
  "image",
  "libloading",
+ "rand 0.9.5",
  "reqwest",
  "resvg",
  "rfd",

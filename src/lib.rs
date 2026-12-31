@@ -1,4 +1,6 @@
 pub mod agent;
+pub mod canvas;
+pub mod mcp;
 pub mod apps;
 pub mod calc;
 pub mod code;
@@ -15,6 +17,7 @@ pub mod theme;
 pub mod files;
 pub mod luch;
 pub mod packages;
+pub mod panels;
 pub mod setup;
 pub mod shell;
 pub mod street;

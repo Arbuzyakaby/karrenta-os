@@ -1,8 +1,8 @@
 [package]
 name = "karrenta-os"
-version = "8.1.0"
+version = "8.2.0"
 edition = "2021"
-description = "KarrentaOS 8.1 «Never Say Karrenta» — 100% Pure Native Rust Desktop OS (Neubrutalism)"
+description = "KarrentaOS 8.2 «I Kissed Lstick» — 100% Pure Native Rust Desktop OS (Neubrutalism)"
 authors = ["Karrenta Nova Studios (Minsk)"]
 
 [[bin]]
@@ -10,6 +10,7 @@ name = "KarrentaOS"
 path = "src/main.rs"
 
 [dependencies]
+rand = "0.9"
 sha2 = "0.10"
 libloading = "0.8"
 reqwest = {version = "0.12", default-features = false, features = ["blocking","rustls-tls"]}

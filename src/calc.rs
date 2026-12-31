@@ -21,6 +21,9 @@ pub fn tidy(n: f64) -> Result<String, String> {
     if n.abs() < 1e-13 {
         return Ok("0".into());
     }
+    if n.abs() >= 1e15 || n.abs() < 1e-9 {
+        return Ok(format!("{:.6e}", n));
+    }
     let s = format!("{:.10}", n);
     let trimmed = s.trim_end_matches('0').trim_end_matches('.');
     Ok(if trimmed == "-0" || trimmed.is_empty() {
@@ -118,10 +121,10 @@ fn parse_expr(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Resu
 }
 
 fn parse_term(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Result<f64, String> {
-    let mut lhs = parse_pow(toks, pos, angle, ans)?;
+    let mut lhs = parse_unary(toks, pos, angle, ans)?;
     while let Some(Tok::Op(op @ ('*' | '/' | '%'))) = toks.get(*pos) {
         *pos += 1;
-        let rhs = parse_pow(toks, pos, angle, ans)?;
+        let rhs = parse_unary(toks, pos, angle, ans)?;
         lhs = match op {
             '*' => lhs * rhs,
             '/' => {
@@ -142,17 +145,6 @@ fn parse_term(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Resu
     Ok(lhs)
 }
 
-fn parse_pow(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Result<f64, String> {
-    let base = parse_unary(toks, pos, angle, ans)?;
-    if let Some(Tok::Op('^')) = toks.get(*pos) {
-        *pos += 1;
-        let exp = parse_pow(toks, pos, angle, ans)?;
-        Ok(base.powf(exp))
-    } else {
-        Ok(base)
-    }
-}
-
 fn parse_unary(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Result<f64, String> {
     match toks.get(*pos) {
         Some(Tok::Op('-')) => {
@@ -163,7 +155,18 @@ fn parse_unary(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Res
             *pos += 1;
             parse_unary(toks, pos, angle, ans)
         }
-        _ => parse_postfix(toks, pos, angle, ans),
+        _ => parse_pow(toks, pos, angle, ans),
+    }
+}
+
+fn parse_pow(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Result<f64, String> {
+    let base = parse_postfix(toks, pos, angle, ans)?;
+    if let Some(Tok::Op('^')) = toks.get(*pos) {
+        *pos += 1;
+        let exp = parse_unary(toks, pos, angle, ans)?;
+        Ok(base.powf(exp))
+    } else {
+        Ok(base)
     }
 }
 

@@ -1,7 +1,7 @@
 use crate::{
     desktop::{AppId, KarrentaApp, View},
     knfs::{FileKind, WorkspaceData},
-    theme::{icon, ACCENTS},
+    theme::ACCENTS,
 };
 use base64::Engine;
 use eframe::egui::*;
@@ -80,8 +80,8 @@ fn decode(bytes: &[u8]) -> Result<ColorImage, String> {
         im.as_raw(),
     ))
 }
-fn picture(app: &mut KarrentaApp, ui: &mut Ui, id: &str, max: f32) {
-    let Some(f) = app.data.entry(id) else { return };
+fn thumbnail(app: &mut KarrentaApp, ui: &Ui, id: &str) -> Option<TextureHandle> {
+    let f = app.data.entry(id)?;
     if !app.preview_cache.contains_key(id) {
         let t = match f.asset_key.as_deref() {
             Some("frog") => app.textures.frog.clone(),
@@ -89,10 +89,11 @@ fn picture(app: &mut KarrentaApp, ui: &mut Ui, id: &str, max: f32) {
                 crate::theme::rasterize_svg(include_bytes!("../assets/frog-7.9.svg"), 384, 384)
                     .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR))
             }
-            Some("banner") if f.id == "banner-79" => {
-                crate::theme::rasterize_svg(include_bytes!("../assets/banner-7.9.svg"), 960, 504)
-                    .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR))
-            }
+            Some("banner") if matches!(f.id.as_str(), "banner-79" | "banner-81") => f
+                .bytes()
+                .ok()
+                .and_then(|bytes| crate::theme::rasterize_svg(&bytes, 960, 504))
+                .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR)),
             Some("banner-80") => {
                 crate::theme::rasterize_svg(include_bytes!("../assets/banner-8.0.svg"), 960, 504)
                     .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR))
@@ -105,16 +106,21 @@ fn picture(app: &mut KarrentaApp, ui: &mut Ui, id: &str, max: f32) {
                 .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR)),
         };
         if let Some(t) = t {
-            if app.preview_cache.len() >= 8 {
-                app.preview_cache.clear()
+            if app.preview_cache.len() >= 64 {
+                if let Some(old_key) = app.preview_cache.keys().find(|k| k.as_str() != id).cloned() {
+                    app.preview_cache.remove(&old_key);
+                }
             }
             app.preview_cache.insert(id.into(), t);
         }
     }
-    if let Some(t) = app.preview_cache.get(id) {
+    app.preview_cache.get(id).cloned()
+}
+fn picture(app: &mut KarrentaApp, ui: &mut Ui, id: &str, max: f32) {
+    if let Some(t) = thumbnail(app, ui, id) {
         let size = t.size_vec2();
         let factor = (max / size.y).min(ui.available_width() / size.x).min(1.);
-        ui.add(Image::new(t).fit_to_exact_size(size * factor));
+        ui.add(Image::new(&t).fit_to_exact_size(size * factor));
     } else {
         ui.label("Изображение недоступно");
     }
@@ -134,14 +140,58 @@ pub fn gallery(app: &mut KarrentaApp, ui: &mut Ui) {
     if !list.iter().any(|(id, _)| id == &app.view.gallery_id) {
         app.view.gallery_id = list[0].0.clone()
     }
-    ui.horizontal_wrapped(|ui| {
-        for (id, name) in list {
-            ui.selectable_value(&mut app.view.gallery_id, id, name);
+    let index = list
+        .iter()
+        .position(|(id, _)| id == &app.view.gallery_id)
+        .unwrap_or_default();
+    ui.horizontal(|ui| {
+        if ui.button("<").on_hover_text("Назад").clicked() {
+            app.view.gallery_id = list[(index + list.len() - 1) % list.len()].0.clone();
         }
+        if ui.button(">").on_hover_text("Вперёд").clicked() {
+            app.view.gallery_id = list[(index + 1) % list.len()].0.clone();
+        }
+        ui.small(format!("{} / {}", index + 1, list.len()));
+        ui.add(Label::new(RichText::new(&list[index].1).strong()).truncate());
     });
-    ui.separator();
     let id = app.view.gallery_id.clone();
-    ui.vertical_centered(|ui| picture(app, ui, &id, ui.available_height().max(280.) - 8.));
+    let height = (ui.available_height() - 84.).max(125.);
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), height),
+        Layout::top_down(Align::Center),
+        |ui| picture(app, ui, &id, height),
+    );
+    ScrollArea::horizontal().id_salt("film").show(ui, |ui| {
+        ui.horizontal(|ui| {
+            for (id, name) in list {
+                let (r, resp) = ui.allocate_exact_size(vec2(84., 55.), Sense::click());
+                if ui.is_rect_visible(r) {
+                    ui.painter().rect_filled(r, 0., ui.visuals().panel_fill);
+                    if let Some(t) = thumbnail(app, ui, &id) {
+                        let size = t.size_vec2();
+                        let scale = (76. / size.x).min(47. / size.y);
+                        ui.painter().image(
+                            t.id(),
+                            Rect::from_center_size(r.center(), size * scale),
+                            Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
+                            Color32::WHITE,
+                        );
+                    }
+                    if app.view.gallery_id == id || resp.hovered() {
+                        ui.painter().rect_stroke(
+                            r,
+                            0.,
+                            Stroke::new(2_f32, crate::canvas::pigment(AppId::Gallery)),
+                            StrokeKind::Inside,
+                        );
+                    }
+                }
+                if resp.on_hover_text(name).clicked() {
+                    app.view.gallery_id = id;
+                }
+            }
+        });
+    });
 }
 pub fn open(app: &mut KarrentaApp, id: &str, kind: AppId) {
     let Some(f) = app.data.entry(id) else { return };
@@ -158,6 +208,7 @@ pub fn open(app: &mut KarrentaApp, id: &str, kind: AppId) {
             v.tabs[0] = v.files_folder.clone();
         }
         AppId::Notes if f.kind == FileKind::Text => v.linked = Some(id.into()),
+        AppId::Code if f.kind == FileKind::Text => v.code_file_id = id.into(),
         AppId::Gallery if f.kind == FileKind::Image => v.gallery_id = id.into(),
         _ => return,
     }
@@ -204,6 +255,7 @@ pub fn drop_target(app: &mut KarrentaApp, r: &Response, kind: AppId, folder: Opt
     app.data.save()
 }
 fn navigate(v: &mut View, id: String) {
+    v.filter.clear();
     v.files_folder = id.clone();
     v.tabs[v.tab] = id;
     v.files_selected = None;
@@ -235,7 +287,7 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
         app.view.files_selected = None;
         app.view.preview = false
     }
-    let a = ACCENTS[app.data.settings.accent_idx % ACCENTS.len()].1;
+
     if app.active
         && !ui.ctx().wants_keyboard_input()
         && ui.input(|i| i.key_pressed(Key::Space))
@@ -275,7 +327,7 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
             navigate(&mut app.view, id)
         }
         ui.separator();
-        if ui.button("Импорт").clicked() {
+        if crate::canvas::sticker_button(ui, "Импорт", AppId::Files, 0.054).clicked() {
             if let Some(paths) = rfd::FileDialog::new().pick_files() {
                 for p in paths {
                     match app.data.import(&p, &folder) {
@@ -285,29 +337,38 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
                 }
             }
         }
-        if ui.button("Резервная копия").clicked() {
-            match app.data.backup() {
-                Ok(p) => app.push_toast(format!("Копия сохранена · {}", p.display())),
-                Err(e) => app.push_toast(e),
-            }
-        }
-        if ui.button("Восстановить…").clicked() {
-            let mut dialog = rfd::FileDialog::new().add_filter("KNFS", &["json"]);
-            if let Some(dir) = WorkspaceData::storage_path()
-                .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
-            {
-                dialog = dialog.set_directory(dir);
-            }
-            if let Some(p) = dialog.pick_file() {
-                match WorkspaceData::load_from(&p) {
-                    Ok(ws) => app.restore = Some(ws),
+        ui.menu_button("Копии", |ui| {
+            if ui.button("Резервная копия").clicked() {
+                match app.data.backup() {
+                    Ok(p) => app.push_toast(format!("Копия сохранена · {}", p.display())),
                     Err(e) => app.push_toast(e),
                 }
             }
-        }
+            if ui.button("Восстановить…").clicked() {
+                let mut dialog = rfd::FileDialog::new().add_filter("KNFS", &["json"]);
+                if let Some(dir) = WorkspaceData::storage_path()
+                    .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+                {
+                    dialog = dialog.set_directory(dir);
+                }
+                if let Some(p) = dialog.pick_file() {
+                    match WorkspaceData::load_from(&p) {
+                        Ok(ws) => app.restore = Some(ws),
+                        Err(e) => app.push_toast(e),
+                    }
+                }
+            }
+        });
+        ui.selectable_value(&mut app.view.file_list, false, "Плитки");
+        ui.selectable_value(&mut app.view.file_list, true, "Список");
+        ui.add(
+            TextEdit::singleline(&mut app.view.filter)
+                .desired_width(125.)
+                .hint_text("Поиск в папке"),
+        );
     });
     ui.horizontal_wrapped(|ui| {
-        let home = ui.button("K: /");
+        let home = ui.button("К началу");
         if home.clicked() {
             navigate(&mut app.view, "home".into())
         }
@@ -332,37 +393,45 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
             app.view.favorites = !app.view.favorites;
             app.view.files_selected = None;
         }
-        ui.add(
-            TextEdit::singleline(&mut app.view.files_new_name)
-                .desired_width(if ui.available_width() < 300. {
-                    110.
-                } else {
-                    154.
-                })
-                .hint_text("Имя"),
-        );
-        for (k, name) in [(FileKind::Text, "+ Файл"), (FileKind::Folder, "+ Папка")] {
-            if ui.button(name).clicked() {
-                let name = app.view.files_new_name.trim();
-                if let Err(e) = app.data.check(&folder, name, "") {
-                    app.push_toast(e);
-                    continue;
+        ui.menu_button("+ Создать", |ui| {
+            ui.add(
+                TextEdit::singleline(&mut app.view.files_new_name)
+                    .desired_width(if ui.available_width() < 300. {
+                        110.
+                    } else {
+                        154.
+                    })
+                    .hint_text("Имя"),
+            );
+            for (k, name) in [(FileKind::Text, "+ Файл"), (FileKind::Folder, "+ Папка")] {
+                if ui.button(name).clicked() {
+                    let name = app.view.files_new_name.trim();
+                    if let Err(e) = app.data.check(&folder, name, "") {
+                        app.push_toast(e);
+                        continue;
+                    }
+                    let id = app.data.create_entry(&folder, name, k, "");
+                    select(app, id);
+                    app.view.favorites = false;
+                    app.view.files_new_name.clear();
+                    app.data.save();
+                    ui.close_menu();
                 }
-                let id = app.data.create_entry(&folder, name, k, "");
-                select(app, id);
-                app.view.favorites = false;
-                app.view.files_new_name.clear();
-                app.data.save()
             }
+        });
+        if app.view.favorites {
+            ui.label(RichText::new("Избранное").font(crate::panels::display(18.)));
         }
     });
     ui.separator();
+    let query = app.view.filter.trim().to_lowercase();
     let list: Vec<_> = app
         .data
         .files
         .iter()
         .filter(|f| {
-            app.data.live(&f.id)
+            (query.is_empty() || f.name.to_lowercase().contains(&query))
+                && app.data.live(&f.id)
                 && if app.view.favorites {
                     f.favorite
                 } else {
@@ -381,7 +450,7 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
         let width = if narrow {
             ui.available_width()
         } else {
-            ui.available_width() * 0.39
+            ui.available_width() * 0.44
         };
         let height = if narrow {
             if app.view.files_selected.is_some() {
@@ -404,74 +473,145 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
                 .max_height(h)
                 .show(left, |ui| {
                     if list.is_empty() {
-                        ui.label("Пусто. Перетащите сюда файл.");
+                        ui.label(if query.is_empty() {
+                            "Пусто. Перетащите сюда файл."
+                        } else {
+                            "Ничего не найдено"
+                        });
                     }
-                    for (id, name, k, tag) in list {
-                        let (r, resp) = ui.allocate_exact_size(
-                            vec2(ui.available_width(), 35.),
-                            Sense::click_and_drag(),
-                        );
-                        let resp = resp
-                            .on_hover_cursor(CursorIcon::PointingHand)
-                            .on_hover_text(&name);
-                        if resp.hovered() || app.view.files_selected.as_ref() == Some(&id) {
-                            ui.painter()
-                                .rect_filled(r, 0., ui.visuals().widgets.hovered.bg_fill);
-                        }
-                        let ink = ui.visuals().text_color();
-                        let color = tag.map(|t| ACCENTS[t % ACCENTS.len()].1).unwrap_or(a);
-                        icon(
-                            ui.painter(),
-                            Rect::from_center_size(
-                                r.left_center() + vec2(17., 0.),
-                                Vec2::splat(21.),
-                            ),
-                            match k {
-                                FileKind::Folder => "files",
-                                FileKind::Image => "gallery",
-                                _ => "notes",
-                            },
-                            ink,
-                            color,
-                        );
-                        if tag.is_some() {
-                            ui.painter().rect_filled(
-                                Rect::from_min_size(r.min, vec2(4., 35.)),
-                                0.,
-                                color,
-                            );
-                        }
-                        ui.painter()
-                            .with_clip_rect(ui.clip_rect().intersect(r))
-                            .text(
-                                r.left_center() + vec2(36., 0.),
-                                Align2::LEFT_CENTER,
-                                name,
-                                FontId::proportional(14.),
-                                ink,
-                            );
-                        resp.dnd_set_drag_payload(Drag(id.clone()));
-                        if resp.clicked() {
-                            select(app, id.clone());
-                            resp.surrender_focus()
-                        }
-                        if k == FileKind::Folder {
-                            drop_target(app, &resp, AppId::Files, Some(&id));
-                            if resp.double_clicked() {
-                                navigate(&mut app.view, id)
-                            }
-                        } else if resp.double_clicked() {
-                            open(
-                                app,
-                                &id,
-                                if k == FileKind::Image {
-                                    AppId::Gallery
+                    let width = ui.available_width();
+                    let cols = if app.view.file_list {
+                        1
+                    } else {
+                        (width / 105.).floor().max(1.) as usize
+                    };
+                    let cell_w = (width - 8. * (cols - 1) as f32) / cols as f32;
+                    let grid = !app.view.file_list;
+                    Grid::new("folder-grid")
+                        .num_columns(cols)
+                        .spacing(vec2(8., 7.))
+                        .show(ui, |ui| {
+                            for (i, (id, name, k, tag)) in list.into_iter().enumerate() {
+                                let (r, resp) = ui.allocate_exact_size(
+                                    vec2(cell_w, if grid { 84. } else { 40. }),
+                                    Sense::click_and_drag(),
+                                );
+                                let resp = resp
+                                    .on_hover_cursor(CursorIcon::PointingHand)
+                                    .on_hover_text(&name);
+                                let selected = app.view.files_selected.as_ref() == Some(&id);
+                                let bg = if selected {
+                                    ui.visuals().selection.bg_fill
+                                } else if resp.hovered() {
+                                    ui.visuals().widgets.hovered.bg_fill
                                 } else {
-                                    AppId::Notes
-                                },
-                            )
-                        }
-                    }
+                                    ui.visuals().panel_fill
+                                };
+                                let ink = ui.visuals().text_color();
+                                ui.painter().rect_filled(r, 0., bg);
+                                let center = if grid {
+                                    r.center_top() + vec2(0., 29.)
+                                } else {
+                                    r.left_center() + vec2(22., 0.)
+                                };
+                                let size = if grid { 38. } else { 27. };
+                                let tile = Rect::from_center_size(center, Vec2::splat(size));
+                                if k == FileKind::Image && ui.is_rect_visible(r) {
+                                    if let Some(t) = thumbnail(app, ui, &id) {
+                                        let dim = t.size_vec2();
+                                        ui.painter().image(
+                                            t.id(),
+                                            Rect::from_center_size(
+                                                center,
+                                                dim * (size / dim.max_elem()),
+                                            ),
+                                            Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
+                                            Color32::WHITE,
+                                        );
+                                    } else {
+                                        crate::panels::tile(ui, tile, AppId::Gallery);
+                                    }
+                                } else if k == FileKind::Folder {
+                                    let color = crate::canvas::pigment(AppId::Files);
+                                    ui.painter().rect_filled(
+                                        Rect::from_min_size(
+                                            tile.min + vec2(0., size * 0.12),
+                                            vec2(size * 0.47, size * 0.25),
+                                        ),
+                                        2.,
+                                        color,
+                                    );
+                                    ui.painter().rect_filled(
+                                        Rect::from_min_size(
+                                            tile.min + vec2(0., size * 0.25),
+                                            vec2(size, size * 0.66),
+                                        ),
+                                        2.,
+                                        color,
+                                    );
+                                    ui.painter().hline(
+                                        tile.x_range(),
+                                        center.y - size * 0.08,
+                                        Stroke::new(2_f32, Color32::from_black_alpha(90)),
+                                    );
+                                } else {
+                                    crate::panels::tile(
+                                        ui,
+                                        tile,
+                                        if name.ends_with(".rs") {
+                                            AppId::Code
+                                        } else {
+                                            AppId::Notes
+                                        },
+                                    );
+                                }
+                                if let Some(t) = tag {
+                                    ui.painter().circle_filled(
+                                        r.right_top() + vec2(-8., 8.),
+                                        4.,
+                                        ACCENTS[t % ACCENTS.len()].1,
+                                    );
+                                }
+                                let mut job = text::LayoutJob::simple_singleline(
+                                    name.clone(),
+                                    FontId::proportional(14.),
+                                    ink,
+                                );
+                                job.wrap.max_width = cell_w - if grid { 10. } else { 51. };
+                                job.wrap.max_rows = 1;
+                                job.wrap.break_anywhere = true;
+                                let g = ui.painter().layout_job(job);
+                                let pos = if grid {
+                                    r.center_bottom() - vec2(g.size().x / 2., 27.)
+                                } else {
+                                    r.left_center() + vec2(43., -g.size().y / 2.)
+                                };
+                                ui.painter().galley(pos, g, ink);
+                                if (i + 1) % cols == 0 {
+                                    ui.end_row();
+                                }
+                                resp.dnd_set_drag_payload(Drag(id.clone()));
+                                if resp.clicked() {
+                                    select(app, id.clone());
+                                    resp.surrender_focus()
+                                }
+                                if k == FileKind::Folder {
+                                    drop_target(app, &resp, AppId::Files, Some(&id));
+                                    if resp.double_clicked() {
+                                        navigate(&mut app.view, id)
+                                    }
+                                } else if resp.double_clicked() {
+                                    let target = if k == FileKind::Image {
+                                        AppId::Gallery
+                                    } else if name.ends_with(".rs") && app.store.has(AppId::Code) {
+                                        AppId::Code
+                                    } else {
+                                        AppId::Notes
+                                    };
+                                    open(app, &id, target)
+                                }
+                            }
+                        });
                 });
             drop_target(app, &zone, AppId::Files, Some(&folder));
         });
@@ -480,14 +620,35 @@ pub fn files(app: &mut KarrentaApp, ui: &mut Ui) {
             if let Some(id) = app.view.files_selected.clone() {
                 detail(app, right, &id, false)
             } else {
-                right.heading("KNFS 3.0");
-                right.label(
-                    "Двойной щелчок открывает папку или файл. Пробел включает быстрый просмотр.",
-                );
-                right.separator();
-                right.label(
-                    "Перетащите файл на вкладку, в папку или в окно Блокнота, Галереи или Корзины.",
-                );
+                right.heading("Быстрый доступ");
+                let pins: Vec<_> = app
+                    .data
+                    .files
+                    .iter()
+                    .filter(|f| f.favorite && app.data.live(&f.id))
+                    .take(6)
+                    .map(|f| (f.id.clone(), f.name.clone(), f.kind.clone()))
+                    .collect();
+                if pins.is_empty() {
+                    right.weak("Отметьте файл звёздочкой, чтобы закрепить его здесь.");
+                }
+                for (id, name, k) in pins {
+                    let (app_id, hint) = match k {
+                        FileKind::Folder => (AppId::Files, "Папка"),
+                        FileKind::Image => (AppId::Gallery, "Изображение"),
+                        _ => (AppId::Notes, "Документ"),
+                    };
+                    if crate::panels::nav(right, app_id, &name, hint, false).clicked() {
+                        if k == FileKind::Folder {
+                            navigate(&mut app.view, id)
+                        } else {
+                            if let Some(f) = app.data.entry(&id) {
+                                navigate(&mut app.view, f.parent.clone());
+                            }
+                            select(app, id);
+                        }
+                    }
+                }
             }
         });
     });
@@ -640,7 +801,7 @@ pub fn editor(app: &mut KarrentaApp, ui: &mut Ui, i: usize) {
         let resp = ui.add(
             TextEdit::multiline(&mut text)
                 .id_salt(&f.id)
-                .font(TextStyle::Monospace)
+                .font(FontId::proportional(16.))
                 .desired_width(f32::INFINITY)
                 .desired_rows(9),
         );

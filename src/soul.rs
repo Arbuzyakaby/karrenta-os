@@ -1,6 +1,6 @@
-//! Лягушка-мастер 2.1 и реплики KarrentaOS 8.1 «Never Say Karrenta».
+//! Лягушка-мастер 2.1 и реплики KarrentaOS 8.2 «I Kissed Lstick».
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const CODENAME: &str = "Never Say Karrenta";
+pub const CODENAME: &str = "I Kissed Lstick";
 
 const MORNING_PHRASES: &[&str] = &[
     "Доброе утро. Чистый Rust, ясный день и ноль лишних вкладок.",
@@ -54,7 +54,7 @@ const TRASH_PHRASES: &[&str] = &[
 
 const ABOUT_PHRASES: &[&str] = &[
     "Сделано с любовью небольшой командой из Минска — на 100% чистом Rust.",
-    "Never Say Karrenta — смелый необрутализм, свой KPM и живой терминал.",
+    "Lstick — коротко от Lipstick. А ты уже пробовал двигать фигуры?",
     "0% JS, 0% HTML, 0% CSS, 0 WebView2 — 100% честный Rust и Лягушка-мастер.",
 ];
 
@@ -154,6 +154,7 @@ impl SoulEngine {
         let clean = raw.trim().replace(',', ".").replace(' ', "");
         match clean.as_str() {
             "8.1" | "8.10" => Some("Never Say Karrenta — 8.1! Жёлтый #FFEB3B, жёсткая тень и чистый TTY."),
+            "8.2" | "8.20" => Some("I Kissed Lstick — 8.2! Здесь можно выйти за сетку."),
             "8" | "8.0" => Some("Восемь фонарей, одна улица. Попробуйте погасить все."),
             "42" => Some("Ответ на главный вопрос жизни, вселенной и всего такого."),
             "7.9" | "7.90" => Some("KarrentaOS 7.9 «Rust my Soul» — 100% Pure Rust!"),

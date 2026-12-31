@@ -56,6 +56,7 @@ fn main() {
     app.store.install_selected();
     finish(&mut app);
     assert_eq!(app.store.visible(), ALL_APPS);
+    app.data.settings.install_mode = "full".into();
     for &id in ALL_APPS {
         println!("Rendering {}", id.key());
         app.panes.clear();
@@ -75,5 +76,5 @@ fn main() {
     let app = KarrentaApp::with_catalog(&ctx, catalog);
     assert!(!app.store.first && !app.store.busy());
     assert_eq!(app.store.visible(), ALL_APPS);
-    println!("Verified selective installation, all 12 panels and two restarts");
+    println!("Verified selective installation, all 14 apps and two restarts");
 }

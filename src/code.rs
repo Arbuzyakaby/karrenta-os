@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — Native Rust Code Editor («Код») with Synced Agent.
+//! KarrentaOS 8.2 «I Kissed Lstick» — Native Rust Code Editor («Код») with Synced Agent.
 
 use crate::agent::{render_agent_panel, AgentSource};
 use crate::desktop::KarrentaApp;
@@ -42,7 +42,9 @@ pub fn analyze_code(filename: &str, content: &str) -> Vec<String> {
         "Rust" => {
             let fns: Vec<&str> = content
                 .lines()
-                .filter(|l| l.trim_start().starts_with("fn ") || l.trim_start().starts_with("pub fn "))
+                .filter(|l| {
+                    l.trim_start().starts_with("fn ") || l.trim_start().starts_with("pub fn ")
+                })
                 .map(|l| l.trim())
                 .collect();
             let structs = content
@@ -91,7 +93,10 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
         .map(|f| (f.id.clone(), f.name.clone()))
         .collect();
 
-    if !text_files.iter().any(|(id, _)| id == &app.view.code_file_id) {
+    if !text_files
+        .iter()
+        .any(|(id, _)| id == &app.view.code_file_id)
+    {
         app.view.code_file_id = text_files
             .iter()
             .find(|(_, n)| n.ends_with(".rs"))
@@ -102,7 +107,7 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
 
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            RichText::new("КОД 8.1")
+            RichText::new("Проект")
                 .strong()
                 .monospace()
                 .color(accent_ink(accent, dark)),
@@ -112,7 +117,9 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 .hint_text("new_file.rs")
                 .desired_width(135.0),
         );
-        if ui.button("+ Файл").clicked() {
+        if crate::canvas::sticker_button(ui, "+ Файл", crate::desktop::AppId::Code, -0.086)
+            .clicked()
+        {
             let name = app.view.code_new_name.trim().to_string();
             let folder = if app.data.live("projects") {
                 "projects"
@@ -122,13 +129,15 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
             match app.data.check(folder, &name, "") {
                 Ok(()) => {
                     let starter = if name.ends_with(".rs") {
-                        "fn main() {\n    println!(\"Never Say Karrenta 8.1\");\n}\n"
+                        "fn main() {\n    println!(\"I Kissed Lstick 8.2\");\n}\n"
                     } else if name.ends_with(".json") {
-                        "{\n  \"os\": \"KarrentaOS\",\n  \"version\": \"8.1.0\"\n}\n"
+                        "{\n  \"os\": \"KarrentaOS\",\n  \"version\": \"8.2.0\"\n}\n"
                     } else {
                         ""
                     };
-                    let id = app.data.create_entry(folder, &name, FileKind::Text, starter);
+                    let id = app
+                        .data
+                        .create_entry(folder, &name, FileKind::Text, starter);
                     app.view.code_file_id = id;
                     app.view.code_new_name.clear();
                     app.data.save();
@@ -138,7 +147,7 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
         }
         if let Some(f) = app.data.entry(&app.view.code_file_id).cloned() {
             let run_btn = egui::Button::new(
-                RichText::new("▶ Проверить / Запустить")
+                RichText::new("Проверить код")
                     .strong()
                     .color(on_accent(accent)),
             )
@@ -175,19 +184,22 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 egui::vec2(sw, avail_h),
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
-                    ui.label(RichText::new("ФАЙЛЫ KNFS").small().strong());
+                    ui.label(RichText::new("Файлы").font(crate::panels::display(18.)));
                     egui::ScrollArea::vertical()
                         .id_salt("code_files")
                         .show(ui, |ui| {
                             for (id, name) in &text_files {
                                 let active = &app.view.code_file_id == id;
-                                if ui
-                                    .add_sized(
-                                        [ui.available_width(), 28.0],
-                                        egui::Button::new(name).truncate().selected(active),
-                                    )
-                                    .clicked()
+                                if crate::panels::nav(
+                                    ui,
+                                    crate::desktop::AppId::Code,
+                                    name,
+                                    detect_language(name),
+                                    active,
+                                )
+                                .clicked()
                                 {
+                                    app.view.code_output.clear();
                                     app.view.code_file_id = id.clone();
                                 }
                             }
@@ -202,8 +214,8 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
         } else {
             0.0
         };
-        let editor_w = (ui.available_width() - agent_w - if show_agent { 16.0 } else { 0.0 })
-            .max(220.0);
+        let editor_w =
+            (ui.available_width() - agent_w - if show_agent { 16.0 } else { 0.0 }).max(220.0);
 
         ui.allocate_ui_with_layout(
             egui::vec2(editor_w, avail_h),
@@ -243,8 +255,16 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                     });
 
                     let mut text = app.data.files[pos].content.clone();
-                    let editor_h = (avail_h - if app.view.code_output.is_empty() { 64.0 } else { 155.0 }).max(140.0);
-                    egui::ScrollArea::vertical()
+                    let editor_h = (avail_h
+                        - if app.view.code_output.is_empty() {
+                            64.0
+                        } else {
+                            155.0
+                        })
+                    .max(140.0);
+                    let max_cols = text.lines().map(|l| l.chars().count()).max().unwrap_or(0);
+                    let content_w = ((max_cols as f32 * 9.0) + 40.0).max(editor_w - 48.0);
+                    egui::ScrollArea::both()
                         .id_salt("code_editor_scroll")
                         .max_height(editor_h)
                         .show(ui, |ui| {
@@ -253,17 +273,20 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                     .map(|n| format!("{n:>3}"))
                                     .collect::<Vec<_>>()
                                     .join("\n");
-                                ui.label(
-                                    RichText::new(nums)
-                                        .monospace()
-                                        .color(ui.visuals().weak_text_color()),
-                                );
+                                ui.vertical(|ui| {
+                                    ui.add_space(4.0);
+                                    ui.label(
+                                        RichText::new(nums)
+                                            .monospace()
+                                            .color(ui.visuals().weak_text_color()),
+                                    );
+                                });
                                 let resp = ui.add(
                                     egui::TextEdit::multiline(&mut text)
                                         .id_salt(("code_ed", &app.view.code_file_id))
                                         .font(egui::TextStyle::Monospace)
                                         .code_editor()
-                                        .desired_width(f32::INFINITY)
+                                        .desired_width(content_w)
                                         .desired_rows(14),
                                 );
                                 if resp.changed() {
@@ -272,6 +295,9 @@ pub fn render_code(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                     app.view.last_edit = Some(fid);
                                     app.data.files[pos].edit(text, fresh);
                                     app.data.save();
+                                }
+                                if resp.lost_focus() {
+                                    app.view.last_edit = None;
                                 }
                             });
                         });

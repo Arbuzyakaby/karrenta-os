@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+<title>KarrentaOS 8.2 — I Kissed Lstick (Editorial Poster)</title>
+<defs>
+ <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" stroke="#EAE4D3" stroke-width="1.5"/></pattern>
+ <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1.8" fill="#111111" fill-opacity="0.24"/></pattern>
+</defs>
+<rect width="1200" height="630" fill="#FFFDF5"/>
+<rect width="1200" height="630" fill="url(#grid)"/>
+<!-- Editorial right-margin halftone wedge -->
+<path d="M1040 0H1200V561H860Z" fill="url(#dots)"/>
+<!-- Top-left K brand mark -->
+<g transform="translate(52 40)" fill="#111111" font-weight="bold" font-family="Arial, sans-serif">
+ <rect x="5" y="5" width="54" height="54" fill="#111111"/>
+ <rect width="54" height="54" fill="#DAFA69" stroke="#111111" stroke-width="3"/>
+ <path d="M12 11h7v32h-7ZM22 27L35 11h8L30 27l14 16h-9Z" fill="#111111"/>
+ <rect x="39" y="10" width="7" height="7" fill="#ED2358"/>
+ <text x="72" y="39" font-size="34" letter-spacing="-1">KarrentaOS</text>
+ <rect x="278" y="11" width="74" height="32" fill="#111111"/>
+ <text x="292" y="34" font-size="22" font-family="Consolas, monospace" fill="#DAFA69">8.2</text>
+</g>
+<!-- Editorial Poster two-line title -->
+<g font-family="Arial, sans-serif" font-weight="900" letter-spacing="-6">
+ <g transform="translate(52 138)">
+  <rect x="8" y="8" width="560" height="148" fill="#111111"/>
+  <rect width="560" height="148" fill="#DAFA69" stroke="#111111" stroke-width="4"/>
+  <rect x="4" y="4" width="14" height="140" fill="#ED2358"/>
+  <text x="36" y="118" font-size="126" fill="#111111">I Kissed</text>
+ </g>
+ <g transform="translate(52 308)">
+  <rect x="8" y="8" width="490" height="148" fill="#9E8CFF" stroke="#111111" stroke-width="4"/>
+  <rect width="490" height="148" fill="#111111"/>
+  <text x="30" y="118" font-size="132" fill="#FFFDF5">Lstick</text>
+  <path d="M24 164Q180 150 456 160" stroke="#ED2358" stroke-width="9" stroke-linecap="round"/>
+ </g>
+</g>
+<!-- Editorial Poster OS Window Preview -->
+<g transform="translate(658 84)">
+ <rect x="10" y="10" width="474" height="366" fill="#111111"/>
+ <rect width="474" height="366" fill="#FFFDF5" stroke="#111111" stroke-width="4"/>
+ <!-- Window header with crimson registration stripe -->
+ <rect width="474" height="44" fill="#DAFA69" stroke="#111111" stroke-width="4"/>
+ <rect x="4" y="4" width="10" height="36" fill="#ED2358"/>
+ <text x="28" y="29" fill="#111111" font-family="Consolas, monospace" font-size="20" font-weight="bold">Editorial Poster · 8.2</text>
+ <path d="M376 28h16M408 15h14v14h-14zM439 14l14 14m0-14l-14 14" stroke="#111111" stroke-width="3.5"/>
+ <!-- Mini app tiles inside preview -->
+ <g transform="translate(26 70)">
+  <rect x="4" y="4" width="66" height="66" fill="#111111"/>
+  <rect width="66" height="66" fill="#9E8CFF" stroke="#111111" stroke-width="3"/>
+  <path d="M16 46V22h16l6 6h12v18Z" stroke="#111111" stroke-width="3.5" fill="none"/>
+ </g>
+ <g transform="translate(114 70)">
+  <rect x="4" y="4" width="66" height="66" fill="#111111"/>
+  <rect width="66" height="66" fill="#DAFA69" stroke="#111111" stroke-width="3"/>
+  <path d="M20 18h26v30H20ZM26 27h14M26 35h14" stroke="#111111" stroke-width="3.5" fill="none"/>
+ </g>
+ <g transform="translate(202 70)">
+  <rect x="4" y="4" width="66" height="66" fill="#111111"/>
+  <rect width="66" height="66" fill="#ED2358" stroke="#111111" stroke-width="3"/>
+  <path d="M20 18h26v30H20ZM25 27h16" stroke="#111111" stroke-width="3.5" fill="none"/>
+ </g>
+ <g transform="translate(290 70)">
+  <rect x="4" y="4" width="66" height="66" fill="#111111"/>
+  <rect width="66" height="66" fill="#FFFDF5" stroke="#111111" stroke-width="3"/>
+  <path d="M18 22l12 11-12 11M34 44h14" stroke="#111111" stroke-width="3.5" fill="none"/>
+ </g>
+ <!-- Mini editorial card -->
+ <g transform="translate(26 164)">
+  <rect x="5" y="5" width="330" height="164" fill="#111111"/>
+  <rect width="330" height="164" fill="#FFFDF5" stroke="#111111" stroke-width="3"/>
+  <rect x="14" y="14" width="302" height="30" fill="#DAFA69"/>
+  <text x="24" y="35" fill="#111111" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Мои планы</text>
+  <rect x="20" y="58" width="12" height="12" stroke="#111111" stroke-width="2"/>
+  <text x="42" y="70" fill="#111111" font-family="Arial, sans-serif" font-size="15">Открыть менеджер пакетов</text>
+  <rect x="20" y="84" width="12" height="12" stroke="#111111" stroke-width="2"/>
+  <text x="42" y="96" fill="#111111" font-family="Arial, sans-serif" font-size="15">Познакомиться с «Искрой»</text>
+  <rect x="14" y="114" width="302" height="30" fill="#9E8CFF"/>
+  <text x="24" y="135" fill="#111111" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Файлы · KNFS 3.0</text>
+ </g>
+</g>
+<!-- Frog Master Mascot -->
+<g transform="translate(998 370) scale(.69)" fill="none">
+<g stroke="#0A0A0A" stroke-width="6" stroke-linejoin="miter">
+  <g id="feet" fill="#16A34A">
+    <path d="M92 159a31 31 0 0 0-22 53H54v19h61v-47Z"/>
+    <path d="M172 159a31 31 0 0 1 22 53h21v19h-60v-47Z"/>
+    <path d="M68 231v-9m14 9v-9m102 9v-9m14 9v-9"/>
+  </g>
+  <g id="body">
+    <path fill="#16A34A" d="M89 133h83l18 72-20 23H92l-19-23Z"/>
+    <path fill="#D6F38A" stroke="none" d="M99 223v-32a30 30 0 0 1 60 0v32Z"/>
+    <path fill="#73DB68" d="M158 165h34v67h-45v-14l11-8Z"/>
+    <path d="M163 231v-10m14 10v-10"/>
+  </g>
+  <g id="scarf" fill="#ED2358">
+    <path d="m177 147 61 24-13 25-54-35Z"/>
+    <path d="M78 135h114v25H78z"/>
+    <path fill="#FAFAFA" stroke="none" d="m211 164 7 3-9 15-6-4Z"/>
+  </g>
+  <g id="head">
+    <path fill="#73DB68" d="M51 89a37 37 0 0 1 37-37h86a37 37 0 0 1 37 37v45l-11 11H62l-11-11Z"/>
+    <path fill="#D6F38A" stroke="none" d="M54 115h154v18l-9 9H63l-9-9Z"/>
+    <path fill="#16A34A" stroke="none" d="M179 56a34 34 0 0 1 29 33v26h-19V86Z"/>
+    <g fill="#FAFAFA"><circle cx="84" cy="85" r="26"/><circle cx="174" cy="85" r="26"/></g>
+    <g fill="#0A0A0A" stroke="none">
+      <path d="M72 76h19v23H72zm90 0h19v23h-19zM118 103h6v6h-6zm14 0h6v6h-6z"/>
+      <path fill="#FAFAFA" d="M74 78h6v6h-6zm90 0h6v6h-6z"/>
+    </g>
+    <path d="M79 117v7h98v-7"/>
+  </g>
+  <g id="cap">
+    <path d="M133 39V19"/>
+    <path fill="#16A34A" d="M132 28h-9a18 18 0 0 1-18-18h9a18 18 0 0 1 18 18Z"/>
+    <path fill="#73DB68" d="M133 28v-2a22 22 0 0 1 22-22h11a24 24 0 0 1-24 24Z"/>
+    <path fill="#242424" d="M96 60V49l14-14h44l12 12v13Z"/>
+    <path fill="#ED2358" stroke="none" d="M124 42h13v13h-13z"/>
+    <path fill="#525252" d="M80 55h86v12H80z"/>
+  </g>
+  <g id="wrench">
+    <path fill="#D4D4D4" d="M28 148 13 142 6 120l6-12 11 19 13-7-10-19 14 2 15 16-6 19 37 66-20 11Z"/>
+    <path fill="#73DB68" d="M50 168h31v13h10v20H50l-7-16Z"/>
+    <path d="M47 181h17m-17 10h17"/>
+  </g>
+</g>
+</g>
+<!-- Bottom Editorial Ticker Bar -->
+<path d="M0 561H1200V630H0Z" fill="#111111"/>
+<g font-family="Consolas, monospace" font-weight="bold" font-size="22" fill="#FFFDF5">
+ <text x="43" y="604" fill="#DAFA69">MOSAIC 8.2</text>
+ <text x="227" y="604">MCP</text>
+ <text x="326" y="604">KPM</text>
+ <text x="426" y="604">KRSH 4.0</text>
+ <text x="590" y="604">100% NATIVE RUST</text>
+ <text x="874" y="604" fill="#ED2358">KARRENTA NOVA STUDIOS</text>
+</g>
+<path d="M194 581l-9 29m107-29-9 29m108-29-9 29m178-29-9 29m297-29-9 29" stroke="#9E8CFF" stroke-width="5"/>
+<rect x="3" y="3" width="1194" height="624" stroke="#111111" stroke-width="6"/>
+</svg>

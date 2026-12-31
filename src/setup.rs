@@ -7,11 +7,11 @@ use crate::{
 };
 use eframe::egui::*;
 
-const INK: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
+const INK: Color32 = Color32::from_rgb(0x11, 0x11, 0x11);
 const PAPER: Color32 = Color32::from_rgb(0xFF, 0xFD, 0xF5);
-const YELLOW: Color32 = Color32::from_rgb(0xFF, 0xEB, 0x3B);
-const CORAL: Color32 = Color32::from_rgb(0xFF, 0x52, 0x52);
-const BLUE: Color32 = Color32::from_rgb(0x21, 0x96, 0xF3);
+const YELLOW: Color32 = Color32::from_rgb(0xDA, 0xFA, 0x69);
+const CORAL: Color32 = Color32::from_rgb(0xED, 0x23, 0x58);
+const BLUE: Color32 = Color32::from_rgb(0x9E, 0x8C, 0xFF);
 
 fn mb(bytes: u64) -> String {
     format!("{:.1} МБ", bytes as f64 / 1e6).replace('.', ",")
@@ -37,7 +37,7 @@ fn button(ui: &mut Ui, r: Rect, name: &str, text: &str, primary: bool) -> bool {
         Align2::CENTER_CENTER,
         text,
         FontId::proportional(15.5),
-        INK,
+        crate::theme::on_accent(fill),
     );
     response.clicked()
 }
@@ -88,7 +88,7 @@ impl KarrentaApp {
             if let Some(texture) = &self.textures.frog {
                 p.image(
                     texture.id(),
-                    block(670., 10., 84., 84.),
+                    block(682., 8., 72., 72.),
                     Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
                     Color32::WHITE,
                 );
@@ -99,19 +99,19 @@ impl KarrentaApp {
                 (
                     0usize,
                     "Минимальная (TTY)",
-                    "Ядро + krsh + KNFS + KPM · Без Мозаики · Лягушка в терминале",
+                    "Только терминал, без окон",
                     BLUE,
                 ),
                 (
                     1usize,
-                    "Графическая",
-                    "Ядро + krsh + KNFS + KPM + Мозаика · Приложения на выбор",
+                    "Графическая · выборочная",
+                    "Док и окна · свои приложения",
                     YELLOW,
                 ),
                 (
                     2usize,
-                    "Полная",
-                    "Ядро + krsh + KNFS + KPM + Мозаика · Все 14 приложений",
+                    "Полная · рабочий стол",
+                    "Ярлыки, виджеты и все 14 приложений",
                     CORAL,
                 ),
             ];
@@ -141,8 +141,8 @@ impl KarrentaApp {
                     Stroke::new(if active { 2.5_f32 } else { 1.5_f32 }, INK),
                     StrokeKind::Inside,
                 );
-                let fg = if active && idx == 0 {
-                    Color32::WHITE
+                let fg = if active {
+                    crate::theme::on_accent(accent_col)
                 } else {
                     INK
                 };
@@ -156,13 +156,13 @@ impl KarrentaApp {
                 p.text(
                     r.min + vec2(10., 37.),
                     Align2::LEFT_CENTER,
-                    desc.chars().take(34).collect::<String>(),
+                    desc,
                     FontId::proportional(10.5),
                     fg,
                 );
                 if resp.clicked() && !busy {
                     self.setup_mode = idx;
-                    if idx == 0 {
+                    if idx != 2 {
                         self.store.selection.clear();
                     } else if idx == 2 {
                         self.store.selection.clear();
@@ -180,8 +180,14 @@ impl KarrentaApp {
                     ("Ядро Карренты", "✓ Включено"),
                     ("Терминал krsh 4.0", "✓ Включён (основной экран TTY0)"),
                     ("Файловая система KNFS", "✓ Включена"),
-                    ("Пакетный менеджер KPM", "✓ Включён (kpm install / remove / verify)"),
-                    ("Графическая оболочка Мозаика", "— Отключена (включается командой `gui on`)"),
+                    (
+                        "Пакетный менеджер KPM",
+                        "✓ Включён (kpm install / remove / verify)",
+                    ),
+                    (
+                        "Графическая оболочка Мозаика",
+                        "— Отключена (включается командой `gui on`)",
+                    ),
                     ("Приложения (.kosapp)", "Вручную через `kpm install <имя>`"),
                     ("Лягушка-мастер 2.1", "В терминале (ASCII + команды `frog`)"),
                 ];
@@ -213,7 +219,8 @@ impl KarrentaApp {
                         66.,
                     );
                     let installed = self.store.has(id);
-                    let enabled = !busy && !installed && self.store.problem.is_none();
+                    let enabled =
+                        self.setup_mode == 1 && !busy && !installed && self.store.problem.is_none();
                     let mut hover = false;
                     if enabled {
                         let mut resp = ui
@@ -302,7 +309,11 @@ impl KarrentaApp {
                     let check = r.right_center() - vec2(15., 0.);
                     if selected || installed {
                         if selected {
-                            p.rect_filled(Rect::from_center_size(check, Vec2::splat(16.)), 0., YELLOW);
+                            p.rect_filled(
+                                Rect::from_center_size(check, Vec2::splat(16.)),
+                                0.,
+                                YELLOW,
+                            );
                         }
                         p.line(
                             vec![
@@ -323,6 +334,9 @@ impl KarrentaApp {
                 }
             }
 
+            if self.setup_mode == 2 && !busy {
+                self.store.selection.extend(available.iter().copied());
+            }
             // Bottom bar
             if let Some(e) = &self.store.problem {
                 let resp = ui.interact(
@@ -331,7 +345,13 @@ impl KarrentaApp {
                     Sense::hover(),
                 );
                 resp.on_hover_text(e);
-                label(24., 498., 15., "Не удалось сохранить список приложений", INK);
+                label(
+                    24.,
+                    498.,
+                    15.,
+                    "Не удалось сохранить список приложений",
+                    INK,
+                );
             } else if busy {
                 let done = self.store.total - self.store.remaining();
                 label(
@@ -343,17 +363,34 @@ impl KarrentaApp {
                 );
                 p.rect_filled(block(24., 506., 440., 6.), 0., Color32::from_gray(197));
                 p.rect_filled(
-                    block(24., 506., 440. * done as f32 / self.store.total.max(1) as f32, 6.),
+                    block(
+                        24.,
+                        506.,
+                        440. * done as f32 / self.store.total.max(1) as f32,
+                        6.,
+                    ),
                     0.,
                     CORAL,
                 );
-            } else if self.setup_mode != 0 && !available.is_empty() {
+            } else if self.setup_mode == 2 {
+                label(
+                    24.,
+                    498.,
+                    14.,
+                    "Свободная раскладка · все приложения включены",
+                    INK,
+                );
+            } else if self.setup_mode == 1 && !available.is_empty() {
                 let all = count == available.len();
                 if button(
                     ui,
                     block(24., 476., 156., 44.),
                     "all",
-                    if all { "Снять выбор" } else { "Выбрать все" },
+                    if all {
+                        "Снять выбор"
+                    } else {
+                        "Выбрать все"
+                    },
                     false,
                 ) {
                     self.store.selection.clear();
@@ -380,6 +417,7 @@ impl KarrentaApp {
                 && !busy
                 && self.store.problem.is_none();
             if install
+                && self.setup_mode == 1
                 && button(
                     ui,
                     block(404., 476., 130., 44.),
@@ -392,6 +430,12 @@ impl KarrentaApp {
             }
             let action = if self.setup_mode == 0 && !busy {
                 "Запустить TTY0"
+            } else if self.setup_mode == 2 && !busy {
+                if install {
+                    "Установить всё"
+                } else {
+                    "Открыть полный стол"
+                }
             } else if install {
                 "Установить"
             } else if busy {
@@ -407,18 +451,28 @@ impl KarrentaApp {
                     self.data.settings.install_mode = "minimal".into();
                     self.data.save();
                     self.store.skip();
-                } else if install {
+                } else if install || (self.setup_mode == 2 && !busy) {
                     self.data.settings.terminal_only = false;
                     self.data.settings.install_mode = if self.setup_mode == 2 {
+                        if self.data.settings.wallpaper == "neubrutal" {
+                            self.data.settings.wallpaper = "lipstick".into();
+                        }
                         "full".into()
                     } else {
                         "graphical".into()
                     };
                     self.data.save();
-                    self.store.install_selected();
-                    self.store.manual = true;
+                    if install {
+                        self.store.install_selected();
+                        self.store.manual = true;
+                    } else {
+                        self.store.skip();
+                    }
                 } else {
                     self.data.settings.terminal_only = false;
+                    if self.setup_mode == 1 {
+                        self.data.settings.install_mode = "graphical".into();
+                    }
                     self.data.save();
                     self.store.skip();
                 }

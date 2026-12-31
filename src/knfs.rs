@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 — Native Rust KNFS 3 (Karrenta Native File System) + persistent workspace state.
+//! KarrentaOS 8.2 — Native Rust KNFS 3 (Karrenta Native File System) + persistent workspace state.
 
 use crate::agent::AgentState;
 use crate::kpm::KpmState;
@@ -49,6 +49,8 @@ pub struct UserSettings {
     pub terminal_only: bool,
     #[serde(default)]
     pub install_mode: String,
+    #[serde(default)]
+    pub canvas: crate::canvas::Canvas,
     pub name: String,
     pub dark: bool,
     pub accent_idx: usize,
@@ -65,10 +67,11 @@ impl Default for UserSettings {
             no_restore: false,
             terminal_only: false,
             install_mode: "graphical".into(),
+            canvas: Default::default(),
             name: "Гость".into(),
-            dark: true,
+            dark: false,
             accent_idx: 0,
-            wallpaper: "neubrutal".into(),
+            wallpaper: "lipstick".into(),
             language: "ru".into(),
             show_desktop_frog: true,
         }
@@ -105,17 +108,17 @@ impl Default for WorkspaceData {
             tasks: vec![
                 TaskItem {
                     id: "t1".into(),
-                    text: "Осмотреться в KarrentaOS 8.1 «Never Say Karrenta»".into(),
+                    text: "Осмотреться в KarrentaOS 8.2 «I Kissed Lstick»".into(),
                     done: true,
                 },
                 TaskItem {
                     id: "t2".into(),
-                    text: "Попробовать менеджер пакетов KPM и режим TTY (gui off)".into(),
+                    text: "Открыть менеджер пакетов".into(),
                     done: false,
                 },
                 TaskItem {
                     id: "t3".into(),
-                    text: "Пообщаться с синхронизированным агентом «Искра»".into(),
+                    text: "Познакомиться с «Искрой»".into(),
                     done: false,
                 },
             ],
@@ -135,7 +138,7 @@ pub fn default_files() -> Vec<FsEntry> {
             name: "Улица.txt".into(),
             kind: FileKind::Text,
             parent: "docs".into(),
-            content: "Добро пожаловать в KarrentaOS 8.0 «Weißlaternenstraße»!\n\nОткройте этот файл в Блокноте. Изменения появятся и здесь. По кнопке «История» можно вернуть предыдущую версию.\n\nПопробуйте команды rust, love, frog и soul в Терминале, а также погладьте Лягушку-мастера!".into(),
+            content: "Добро пожаловать в KarrentaOS 8.2 «I Kissed Lstick»!\n\nОткройте этот файл в Блокноте. Изменения появятся и здесь. По кнопке «История» можно вернуть предыдущую версию.\n\nПопробуйте команды rust, love, frog и soul в Терминале, а также погладьте Лягушку-мастера!".into(),
             asset_key: None,
             favorite: true,
             deleted: false,
@@ -145,7 +148,7 @@ pub fn default_files() -> Vec<FsEntry> {
             name: "main.rs".into(),
             kind: FileKind::Text,
             parent: "projects".into(),
-            content: "fn main() {\n    println!(\"KarrentaOS 8.0 — Weißlaternenstraße (0% Web, 100% Trust)\");\n}\n".into(),
+            content: "fn main() {\n    println!(\"KarrentaOS 8.2 — I Kissed Lstick (0% Web, 100% Trust)\");\n}\n".into(),
             asset_key: None,
             favorite: false,
             deleted: false,
@@ -161,8 +164,8 @@ pub fn default_files() -> Vec<FsEntry> {
             deleted: false,
         },
         FsEntry {tag:None,history:vec![],
-            id: "banner-81".into(),
-            name: "Never Say Karrenta 8.1.svg".into(),
+            id: "banner-82".into(),
+            name: "I Kissed Lstick 8.2.svg".into(),
             kind: FileKind::Image,
             parent: "pictures".into(),
             content: String::new(),
@@ -421,7 +424,7 @@ impl WorkspaceData {
                 deleted: false,
             });
         }
-        if !data.files.iter().any(|f| f.id == "banner-81") {
+        if !data.files.iter().any(|f| f.id == "banner-82") {
             let mut poster = default_files().pop().unwrap();
             if !data.live("pictures") {
                 poster.parent = "home".into()
@@ -498,6 +501,7 @@ impl FsEntry {
             Some("banner") if self.id == "banner-79" => {
                 Ok(include_bytes!("../assets/banner-7.9.svg").to_vec())
             }
+            Some("banner") if self.id == "banner-81" => Ok(include_bytes!("../assets/banner-8.1.svg").to_vec()),
             Some("banner-80") => Ok(include_bytes!("../assets/banner-8.0.svg").to_vec()),
             Some("banner") => Ok(crate::theme::BANNER_SVG.to_vec()),
             Some("binary") => base64::engine::general_purpose::STANDARD

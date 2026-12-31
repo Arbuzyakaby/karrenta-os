@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 — Native Rust Localization (11 languages, zero JSON/JS).
+//! KarrentaOS 8.2 — Native Rust Localization (11 languages, zero JSON/JS).
 
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("ru", "Русский"),

@@ -101,16 +101,53 @@ impl KarrentaApp {
                                 self.dismiss();self.store.manual=true;
                             }});
                         ui.separator();
-                        for row in self.store.visible().chunks(3){
-                            ui.horizontal(|ui|{for &id in row{
-                                let (r,resp)=ui.allocate_exact_size(vec2(156.,77.),Sense::click());
-                                let p=ui.painter();let ink=ui.visuals().text_color();
-                                p.rect_filled(r,0.,if resp.hovered(){ui.visuals().widgets.hovered.bg_fill}else{ui.visuals().panel_fill});
-                                icon(p,Rect::from_center_size(r.min+vec2(26.,24.),Vec2::splat(25.)),id.key(),ink,a);
-                                p.text(r.left_bottom()+vec2(12.,-10.),Align2::LEFT_BOTTOM,self.app_title(id),FontId::proportional(15.),ink);
-                                if resp.on_hover_cursor(CursorIcon::PointingHand).clicked(){self.open_app(id)}
-                            }});
-                        }
+                        ScrollArea::vertical()
+                            .id_salt("launcher_apps")
+                            .max_height((s.height() - 148.).max(180.))
+                            .show(ui, |ui| {
+                                for row in self.store.visible().chunks(3) {
+                                    ui.horizontal(|ui| {
+                                        for &id in row {
+                                            let (r, resp) = ui
+                                                .allocate_exact_size(vec2(156., 72.), Sense::click());
+                                            let p = ui.painter();
+                                            let ink = ui.visuals().text_color();
+                                            p.rect_filled(
+                                                r,
+                                                0.,
+                                                if resp.hovered() {
+                                                    ui.visuals().widgets.hovered.bg_fill
+                                                } else {
+                                                    ui.visuals().panel_fill
+                                                },
+                                            );
+                                            icon(
+                                                p,
+                                                Rect::from_center_size(
+                                                    r.min + vec2(26., 24.),
+                                                    Vec2::splat(25.),
+                                                ),
+                                                id.key(),
+                                                ink,
+                                                a,
+                                            );
+                                            p.text(
+                                                r.left_bottom() + vec2(12., -10.),
+                                                Align2::LEFT_BOTTOM,
+                                                self.app_title(id),
+                                                FontId::proportional(15.),
+                                                ink,
+                                            );
+                                            if resp
+                                                .on_hover_cursor(CursorIcon::PointingHand)
+                                                .clicked()
+                                            {
+                                                self.open_app(id)
+                                            }
+                                        }
+                                    });
+                                }
+                            });
                     }
                     _=>{
                         ui.horizontal(|ui|{ui.heading("Окна");if ui.button("Разложить мозаикой").clicked(){self.tile();self.dismiss()}});
@@ -180,6 +217,7 @@ impl KarrentaApp {
 }
 impl KarrentaApp {
     pub fn frame_ui(&mut self, ctx: &Context) {
+        crate::mcp::poll(self,ctx);
         apply_mosaic_theme(ctx, self.data.settings.dark, self.data.settings.accent_idx);
         let a = ACCENTS[self.data.settings.accent_idx % ACCENTS.len()].1;
         if self.store.busy() {
@@ -250,7 +288,7 @@ impl KarrentaApp {
         }
         self.ticks(ctx);
         TopBottomPanel::bottom("dock")
-            .frame(Frame::NONE.fill(ctx.style().visuals.panel_fill))
+            .frame(Frame::NONE.fill(Color32::from_rgb(0x11, 0x11, 0x11)))
             .exact_height(56.)
             .show(ctx, |ui| self.dock(ui, a));
         let s = CentralPanel::default()
@@ -298,13 +336,13 @@ fn tool(ui: &mut Ui, r: Rect, key: &str, hint: &str, active: bool, a: Color32) -
         .on_hover_text(hint);
     let p = ui.painter();
     if active || res.hovered() {
-        p.rect_filled(r.shrink(2.), 0., ui.visuals().widgets.hovered.bg_fill);
+        p.rect_filled(r.shrink(2.), 0., Color32::from_rgb(0x26, 0x26, 0x2C));
     }
     icon(
         p,
         Rect::from_center_size(r.center(), Vec2::splat(22.)),
         key,
-        ui.visuals().text_color(),
+        Color32::from_rgb(0xFA, 0xF8, 0xF0),
         a,
     );
     res
@@ -384,6 +422,8 @@ impl KarrentaApp {
                 && !self.luch_open
                 && !self.start_open
                 && !self.frog_open
+                && !self.agent_open
+                && self.restore.is_none()
                 && self.switch.is_none()
             {
                 if self.last_snake.elapsed() >= Duration::from_millis(160) {
@@ -406,11 +446,12 @@ impl KarrentaApp {
         let s = ui.max_rect();
         let y = s.center().y;
         let p = ui.painter().clone();
-        let ink = ui.visuals().text_color();
+        let ink = Color32::from_rgb(0xFA, 0xF8, 0xF0);
+        let lime = Color32::from_rgb(0xDA, 0xFA, 0x69);
         p.hline(
             s.x_range(),
             s.top() + 1.,
-            Stroke::new(2_f32, ui.visuals().widgets.inactive.bg_stroke.color),
+            Stroke::new(2_f32, Color32::from_rgb(0x2A, 0x28, 0x32)),
         );
         let rect = |x, w| Rect::from_center_size(pos2(x, y), vec2(w, 46.));
         let start = rect(34., 52.);
@@ -418,21 +459,38 @@ impl KarrentaApp {
             .interact(start, Id::new("start"), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
             .on_hover_text("Пуск");
+        let active_start = r.hovered() || self.start_open;
+        let start_box = start.shrink(4.);
         p.rect_filled(
-            start.shrink(2.),
+            start_box,
             0.,
-            if r.hovered() || self.start_open {
-                a
+            if active_start {
+                lime
             } else {
-                Color32::from_gray(10)
+                Color32::from_rgb(0x11, 0x11, 0x11)
             },
         );
+        p.rect_stroke(
+            start_box,
+            0.,
+            Stroke::new(2.0_f32, lime),
+            StrokeKind::Inside,
+        );
+        let start_fg = if active_start {
+            Color32::from_rgb(0x11, 0x11, 0x11)
+        } else {
+            ink
+        };
         icon(
             &p,
-            Rect::from_center_size(start.center(), Vec2::splat(26.)),
+            Rect::from_center_size(start.center(), Vec2::splat(24.)),
             "about",
-            Color32::WHITE,
-            a,
+            start_fg,
+            if active_start {
+                Color32::from_rgb(0xED, 0x23, 0x58)
+            } else {
+                lime
+            },
         );
         if r.clicked() {
             let open = !self.start_open;
@@ -493,9 +551,13 @@ impl KarrentaApp {
                 self.push_toast("Открытых окон пока нет".into())
             }
         }
-        let width = ((s.width() - 440.) / 14.).clamp(30., 50.);
         let visible = self.store.visible();
-        let origin = ((s.width() - width * visible.len() as f32) * 0.5).max(198.);
+        let center_avail = (s.width() - 424.).max(26.);
+        let width = (center_avail / visible.len().max(1) as f32).clamp(24., 50.);
+        let strip_w = width * visible.len() as f32;
+        let origin = ((s.width() - strip_w) * 0.5)
+            .min(s.right() - 216. - strip_w)
+            .max(198.);
         for (i, &id) in visible.iter().enumerate() {
             let x = origin + (i as f32 + 0.5) * width;
             let found = self
@@ -505,14 +567,20 @@ impl KarrentaApp {
                 .or_else(|| self.panes.iter().rposition(|w| w.kind == id));
             let top = self.panes.iter().rposition(|w| !w.minimized);
             let active = found.is_some() && top == found;
-            let resp = tool(ui, rect(x, width), id.key(), self.app_title(id), active, a);
+            let raw_tint = crate::canvas::pigment(id);
+            let tint = if raw_tint == Color32::from_rgb(0xFF, 0xFD, 0xF5) {
+                lime
+            } else {
+                raw_tint
+            };
+            let resp = tool(ui, rect(x, width), id.key(), self.app_title(id), active, tint);
             if let Some(j) = found {
                 let n = self.panes.iter().filter(|w| w.kind == id).count().min(4);
                 for k in 0..n {
                     let l = x + (k as f32 - (n as f32 - 1.) * 0.5) * 9. - 3.5;
                     p.line_segment(
                         [pos2(l, y + 20.), pos2(l + 7., y + 20.)],
-                        Stroke::new(3_f32, if self.panes[j].minimized { ink } else { a }),
+                        Stroke::new(3_f32, if self.panes[j].minimized { ink } else { tint }),
                     );
                 }
             }
@@ -615,8 +683,10 @@ impl KarrentaApp {
         } else {
             self.draw_wallpaper(ui, s)
         }
+        let full = self.data.settings.install_mode == "full";
+        if full { crate::canvas::desktop(self,ui,s); }
         let light = self.data.settings.wallpaper == "editorial"
-            || (self.data.settings.wallpaper == "grid" || self.data.settings.wallpaper == "neubrutal")
+            || (self.data.settings.wallpaper == "lipstick" || self.data.settings.wallpaper == "grid" || self.data.settings.wallpaper == "neubrutal")
                 && !self.data.settings.dark;
         let c = if light {
             Color32::BLACK
@@ -663,6 +733,11 @@ impl KarrentaApp {
             FontId::proportional(20. * scale),
             c,
         );
+        if full {
+            let at = |u,v| pos2(x+u*scale,y+v*scale);
+            p.line(vec![at(-6.,138.),at(88.,131.),at(188.,134.),at(267.,126.),at(178.,139.)],
+                Stroke::new(5.*scale,Color32::from_rgb(237,35,88)));
+        }
         p.text(
             pos2(x - 6. * scale, y + 17. * scale),
             Align2::LEFT_TOP,

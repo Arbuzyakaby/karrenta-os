@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — Synchronized Native Agent («Искра»).
+//! KarrentaOS 8.2 «I Kissed Lstick» — Synchronized Native Agent («Искра»).
 //! One persistent conversation synchronized live across Desktop, Notes, Settings, Code, and Terminal.
 
 use crate::calc::{evaluate, AngleMode};
@@ -147,6 +147,20 @@ pub fn ask_agent(app: &mut KarrentaApp, source: AgentSource, raw: &str) -> Strin
     reply
 }
 
+fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    let mut s_chars = s.char_indices();
+    for p_ch in prefix.chars() {
+        let (_, s_ch) = s_chars.next()?;
+        if !s_ch.to_lowercase().eq(p_ch.to_lowercase()) {
+            return None;
+        }
+    }
+    match s_chars.next() {
+        Some((idx, _)) => Some(&s[idx..]),
+        None => Some(""),
+    }
+}
+
 fn process_prompt(
     app: &mut KarrentaApp,
     source: AgentSource,
@@ -180,10 +194,9 @@ fn process_prompt(
     }
 
     // Direct terminal command execution via agent
-    if let Some(cmd) = prompt
-        .strip_prefix("/run ")
-        .or_else(|| prompt.strip_prefix("выполни "))
-        .or_else(|| prompt.strip_prefix("run "))
+    if let Some(cmd) = strip_prefix_ci(prompt, "/run ")
+        .or_else(|| strip_prefix_ci(prompt, "выполни "))
+        .or_else(|| strip_prefix_ci(prompt, "run "))
     {
         let out = crate::terminal::execute_and_capture(app, cmd.trim());
         return (
@@ -198,6 +211,42 @@ fn process_prompt(
         let parts: Vec<&str> = prompt.split_whitespace().collect();
         let out = run_kpm_cli(app, &parts[1..]);
         return (out, Some("kpm".into()), None);
+    }
+    if let Some(pkg) = strip_prefix_ci(prompt, "установи ").map(str::trim).filter(|s| !s.is_empty()) {
+        let out = run_kpm_cli(app, &["install", pkg]);
+        return (out, Some(format!("kpm install {pkg}")), None);
+    }
+
+    // Focus timer
+    if let Some(rest) = strip_prefix_ci(prompt, "таймер ")
+        .or_else(|| strip_prefix_ci(prompt, "timer "))
+    {
+        if let Some(mins) = rest
+            .split_whitespace()
+            .next()
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|m| (1..=1440).contains(m))
+        {
+            if app.store.has(AppId::Focus) {
+                let v = crate::desktop::View {
+                    focus_total: mins * 60,
+                    focus_remaining: mins * 60,
+                    focus_running: true,
+                    ..Default::default()
+                };
+                app.launch(AppId::Focus, v);
+                return (
+                    format!("Запустил таймер фокуса на {mins} мин."),
+                    Some(format!("focus({mins}m)")),
+                    None,
+                );
+            }
+            return (
+                "Приложение «Фокус» не установлено. Установите через `kpm install focus`.".into(),
+                None,
+                None,
+            );
+        }
     }
 
     // GUI / TTY toggle
@@ -219,7 +268,7 @@ fn process_prompt(
         app.data.settings.terminal_only = false;
         app.data.save();
         return (
-            "Графическая оболочка Мозаика 8.1 снова активна!".into(),
+            "Графическая оболочка Мозаика 8.2 снова активна!".into(),
             Some("gui = on".into()),
             None,
         );
@@ -230,7 +279,7 @@ fn process_prompt(
         app.data.settings.dark = false;
         app.data.save();
         return (
-            "Включена светлая тема (Neubrutalism Paper).".into(),
+            "Включена светлая тема (Editorial Poster).".into(),
             Some("theme = light".into()),
             None,
         );
@@ -241,33 +290,42 @@ fn process_prompt(
         app.data.settings.dark = true;
         app.data.save();
         return (
-            "Включена тёмная тема (Obsidian Brutal).".into(),
+            "Включена тёмная тема (Editorial Dark).".into(),
             Some("theme = dark".into()),
             None,
         );
     }
-    if lower.contains("жёлт") || lower.contains("желт") || lower.contains("yellow") {
+    if lower.contains("лайм") || lower.contains("жёлт") || lower.contains("желт") || lower.contains("yellow") || lower.contains("lime") {
         app.data.settings.accent_idx = 0;
         app.data.save();
         return (
-            "Акцент переключён на Сигнальный жёлтый (#FFEB3B).".into(),
-            Some("accent = #FFEB3B".into()),
+            "Акцент переключён на Постерный лайм (#DAFA69).".into(),
+            Some("accent = #DAFA69".into()),
             None,
         );
     }
-    if lower.contains("красн") || lower.contains("коралл") || lower.contains("red") {
+    if lower.contains("малин") || lower.contains("красн") || lower.contains("коралл") || lower.contains("red") {
         app.data.settings.accent_idx = 1;
         app.data.save();
         return (
-            "Акцент переключён на Необрутал Коралл (#FF5252).".into(),
-            Some("accent = #FF5252".into()),
+            "Акцент переключён на Постерную малину (#ED2358).".into(),
+            Some("accent = #ED2358".into()),
+            None,
+        );
+    }
+    if lower.contains("лаванд") || lower.contains("фиолет") || lower.contains("lavender") {
+        app.data.settings.accent_idx = 2;
+        app.data.save();
+        return (
+            "Акцент переключён на Постерную лаванду (#9E8CFF).".into(),
+            Some("accent = #9E8CFF".into()),
             None,
         );
     }
     if lower.contains("синий") || lower.contains("син") && lower.contains("акцент")
         || lower.contains("blue")
     {
-        app.data.settings.accent_idx = 2;
+        app.data.settings.accent_idx = 3;
         app.data.save();
         return (
             "Акцент переключён на Электрик Синий (#2196F3).".into(),
@@ -276,10 +334,16 @@ fn process_prompt(
         );
     }
     if lower.contains("обои") || lower.contains("wallpaper") {
-        let wall = if lower.contains("street") || lower.contains("улиц") || lower.contains("фонар") {
+        let wall = if lower.contains("lipstick") || lower.contains("lstick") || lower.contains("помад") {
+            "lipstick"
+        } else if lower.contains("street") || lower.contains("улиц") || lower.contains("фонар") {
             "street"
         } else if lower.contains("frog") || lower.contains("лягуш") {
             "frog"
+        } else if lower.contains("obsidian") || lower.contains("обсидиан") {
+            "obsidian"
+        } else if lower.contains("editorial") || lower.contains("бумаг") {
+            "editorial"
         } else if lower.contains("grid") || lower.contains("сетк") {
             "grid"
         } else if lower.contains("rust") {
@@ -297,11 +361,11 @@ fn process_prompt(
     }
 
     // Create note
-    if let Some(rest) = lower
-        .strip_prefix("новая заметка ")
-        .or_else(|| lower.strip_prefix("/note "))
+    if let Some(title) = strip_prefix_ci(prompt, "новая заметка ")
+        .or_else(|| strip_prefix_ci(prompt, "/note "))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
     {
-        let title = prompt[prompt.len() - rest.len()..].trim();
         let id = format!(
             "note_{}",
             chrono::Local::now().timestamp_nanos_opt().unwrap_or(0)
@@ -326,27 +390,25 @@ fn process_prompt(
     }
 
     // Create task
-    if let Some(rest) = lower
-        .strip_prefix("задача ")
-        .or_else(|| lower.strip_prefix("добавь задачу "))
+    if let Some(text) = strip_prefix_ci(prompt, "задача ")
+        .or_else(|| strip_prefix_ci(prompt, "добавь задачу "))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
     {
-        let text = prompt[prompt.len() - rest.len()..].trim();
-        if !text.is_empty() {
-            app.data.tasks.push(TaskItem {
-                id: format!(
-                    "t_{}",
-                    chrono::Local::now().timestamp_nanos_opt().unwrap_or(0)
-                ),
-                text: text.to_string(),
-                done: false,
-            });
-            app.data.save();
-            return (
-                format!("Добавил задачу «{text}» в «Мои планы»."),
-                Some(format!("tasks.add({text})")),
-                None,
-            );
-        }
+        app.data.tasks.push(TaskItem {
+            id: format!(
+                "t_{}",
+                chrono::Local::now().timestamp_nanos_opt().unwrap_or(0)
+            ),
+            text: text.to_string(),
+            done: false,
+        });
+        app.data.save();
+        return (
+            format!("Добавил задачу «{text}» в «Мои планы»."),
+            Some(format!("tasks.add({text})")),
+            None,
+        );
     }
 
     // Context-aware Notes assistance
@@ -355,13 +417,23 @@ fn process_prompt(
         || lower.contains("чеклист")
         || lower.contains("конспект")
     {
+        let active_note_id = if source == AgentSource::Desktop {
+            app.panes
+                .iter()
+                .rev()
+                .find(|p| p.kind == AppId::Notes && !p.view.notes_selected.is_empty())
+                .map(|p| p.view.notes_selected.clone())
+                .unwrap_or_else(|| app.view.notes_selected.clone())
+        } else {
+            app.view.notes_selected.clone()
+        };
         if lower.contains("чеклист") || lower.contains("список") {
             let snip = "\n- [ ] Сформулировать цель\n- [ ] Разбить на 3 шага\n- [ ] Проверить итог\n";
             if let Some(n) = app
                 .data
                 .notes
                 .iter_mut()
-                .find(|n| n.id == app.view.notes_selected)
+                .find(|n| n.id == active_note_id)
             {
                 n.body.push_str(snip);
                 n.updated_at = chrono::Local::now().timestamp();
@@ -379,12 +451,7 @@ fn process_prompt(
                 Some(snip.to_string()),
             );
         }
-        if let Some(n) = app
-            .data
-            .notes
-            .iter()
-            .find(|n| n.id == app.view.notes_selected)
-        {
+        if let Some(n) = app.data.notes.iter().find(|n| n.id == active_note_id) {
             let m = analyze_note(&n.body);
             return (
                 format!(
@@ -406,9 +473,9 @@ fn process_prompt(
     {
         if lower.contains("шаблон") || lower.contains("snippet") || lower.contains("функц") {
             let snip = if lower.contains("json") {
-                "{\n  \"name\": \"karrenta-app\",\n  \"version\": \"8.1.0\",\n  \"style\": \"neubrutalism\"\n}\n"
+                "{\n  \"name\": \"karrenta-app\",\n  \"version\": \"8.2.0\",\n  \"style\": \"neubrutalism\"\n}\n"
             } else {
-                "\npub fn greet(user: &str) -> String {\n    format!(\"Never Say Karrenta, {user}!\")\n}\n"
+                "\npub fn greet(user: &str) -> String {\n    format!(\"I Kissed Lstick, {user}!\")\n}\n"
             };
             return (
                 format!("Сгенерировал фрагмент:\n```\n{}\n```\nНажми «Вставить в код», чтобы добавить его в открытый файл.", snip.trim()),
@@ -416,7 +483,17 @@ fn process_prompt(
                 Some(snip.to_string()),
             );
         }
-        if let Some(f) = app.data.entry(&app.view.code_file_id) {
+        let active_code_id = if source == AgentSource::Desktop {
+            app.panes
+                .iter()
+                .rev()
+                .find(|p| p.kind == AppId::Code && !p.view.code_file_id.is_empty())
+                .map(|p| p.view.code_file_id.clone())
+                .unwrap_or_else(|| app.view.code_file_id.clone())
+        } else {
+            app.view.code_file_id.clone()
+        };
+        if let Some(f) = app.data.entry(&active_code_id) {
             let lang = detect_language(&f.name);
             let report = analyze_code(&f.name, &f.content).join("\n");
             return (
@@ -453,7 +530,7 @@ fn process_prompt(
                 if app.data.settings.terminal_only {
                     "TTY (только терминал)"
                 } else {
-                    "Мозаика 8.1 (Neubrutalism)"
+                    "Мозаика 8.2 (Neubrutalism)"
                 }
             ),
             Some("sys.status".into()),

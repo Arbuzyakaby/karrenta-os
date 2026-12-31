@@ -1,4 +1,4 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — krsh 4.0 Extended System Shell & Pure TTY Mode.
+//! KarrentaOS 8.2 «I Kissed Lstick» — krsh 4.0 Extended System Shell & Pure TTY Mode.
 
 use crate::agent::{ask_agent, AgentSource};
 use crate::calc::{evaluate, AngleMode};
@@ -14,7 +14,7 @@ use eframe::egui::{self, Color32, RichText, Stroke};
 
 const FROG_ASCII: &str = "\
       @..@        Лягушка-мастер 2.1 (TTY)\n\
-     (----)       KarrentaOS 8.1 «Never Say Karrenta»\n\
+     (----)       KarrentaOS 8.2 «I Kissed Lstick»\n\
     ( >__< )      100% Native Rust · 0% Web\n\
     ^^ ~~ ^^";
 
@@ -28,31 +28,28 @@ pub const COMMANDS: &[&str] = &[
 ];
 
 pub fn execute_and_capture(app: &mut KarrentaApp, raw: &str) -> String {
-    let before = app.view.term_lines.len();
-    run_command(app, raw);
-    if app.view.term_lines.len() > before + 1 {
-        app.view.term_lines[before + 1..].join("\n")
-    } else {
-        "OK".into()
-    }
+    dispatch(app, raw, true)
 }
 
 pub fn run_command(app: &mut KarrentaApp, raw: &str) {
+    dispatch(app, raw, false);
+}
+
+fn dispatch(app: &mut KarrentaApp, raw: &str, capture: bool) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return;
+        return String::new();
     }
-    if app.view.term_history.last().map(|s| s.as_str()) != Some(trimmed) {
+    if !capture && app.view.term_history.last().map(|s| s.as_str()) != Some(trimmed) {
         app.view.term_history.push(trimmed.to_string());
         if app.view.term_history.len() > 100 {
             app.view.term_history.remove(0);
         }
     }
-    app.view.term_hist_pos = None;
-
-    app.view
-        .term_lines
-        .push(format!("rust@karrenta:/{}$ {trimmed}", app.view.term_cwd));
+    if !capture {
+        app.view.term_hist_pos = None;
+        app.view.term_lines.push(format!("rust@karrenta:/{}$ {trimmed}", app.view.term_cwd));
+    }
 
     let tokens: Vec<&str> = trimmed.split_whitespace().collect();
     let cmd = tokens.first().copied().unwrap_or("").to_ascii_lowercase();
@@ -67,7 +64,7 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
         "help" => help_text(args.first().copied()),
         "clear" | "cls" => {
             app.view.term_lines.clear();
-            return;
+            return String::new();
         }
         "pwd" => format!("/{}", app.view.term_cwd),
         "whoami" => format!(
@@ -85,7 +82,7 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
                 if app.data.settings.terminal_only {
                     "TTY0 (без GUI)"
                 } else {
-                    "Мозаика 8.1"
+                    "Мозаика 8.2"
                 }
             )
         }
@@ -320,7 +317,11 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
                 let cwd = app.view.term_cwd.clone();
                 match app.data.check(&cwd, args[1], "") {
                     Ok(()) => {
-                        app.data.create_entry(&cwd, args[1], src.kind, &src.content);
+                        let new_id =
+                            app.data.create_entry(&cwd, args[1], src.kind, &src.content);
+                        if let Some(dst) = app.data.files.iter_mut().find(|f| f.id == new_id) {
+                            dst.asset_key = src.asset_key;
+                        }
                         app.data.save();
                         format!("Скопировано: {} -> {}", args[0], args[1])
                     }
@@ -433,14 +434,14 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
             "on" | "enable" | "1" => {
                 app.data.settings.terminal_only = false;
                 app.data.save();
-                "GUI Мозаика 8.1 включён.".into()
+                "GUI Мозаика 8.2 включён.".into()
             }
             _ => format!(
                 "GUI сейчас: {} (используйте `gui on` или `gui off`)",
                 if app.data.settings.terminal_only {
                     "OFF (TTY-only)"
                 } else {
-                    "ON (Мозаика 8.1)"
+                    "ON (Мозаика 8.2)"
                 }
             ),
         },
@@ -451,7 +452,7 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
                 "Переключено в режим TTY0 (GUI полностью отключён). Введите `gui on` для возврата."
                     .into()
             } else {
-                "Возврат в графическую среду Мозаика 8.1.".into()
+                "Возврат в графическую среду Мозаика 8.2.".into()
             }
         }
 
@@ -802,7 +803,7 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
         "neofetch" => format!(
             "  ╔════════════╗   OS     : KarrentaOS {VERSION} ({CODENAME})\n  \
              ║  ██  ███   ║   Core   : 100% Native Rust (0% Web / 0% JS)\n  \
-             ║  ██ ██     ║   Style  : Neubrutalism · Mosaic 8.1\n  \
+             ║  ██ ██     ║   Style  : Neubrutalism · Mosaic 8.2\n  \
              ║  ████      ║   Shell  : krsh 4.0 ({})\n  \
              ║  ██ ██  ■  ║   KPM    : {} модулей .kosapp · {} пакетов\n  \
              ╚════════════╝   Soul   : {} фраз · Agent Sync ON",
@@ -820,8 +821,8 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
             app.panes.len(),
             app.data.files.len()
         ),
-        "rust" => "[T]RUST MY SOUL — 100% чистый Rust, 0 байт JS/HTML/CSS/WebView2. Never Say Karrenta!".into(),
-        "never" => "Never Say Karrenta — KarrentaOS 8.1 · Neubrutalism, KPM, krsh 4.0 и синхронизированный агент.".into(),
+        "rust" => "[T]RUST MY SOUL — 100% чистый Rust, 0 байт JS/HTML/CSS/WebView2. I Kissed Lstick!".into(),
+        "never" => "I Kissed Lstick — KarrentaOS 8.2 · Neubrutalism, KPM, krsh 4.0 и синхронизированный агент.".into(),
         "love" => {
             let (cnt, msg) = app.soul.send_love();
             format!("♥ [{cnt}] {msg}")
@@ -846,11 +847,12 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
         "reboot" => {
             app.panes.clear();
             app.dismiss();
-            "Сеанс окон сброшен. Ядро KarrentaOS 8.1 работает штатно.".into()
+            "Сеанс окон сброшен. Ядро KarrentaOS 8.2 работает штатно.".into()
         }
         _ => format!("Неизвестная команда: {cmd}. Введите help."),
     };
 
+    if capture { return out; }
     for l in out.lines() {
         app.view.term_lines.push(l.to_string());
     }
@@ -858,6 +860,7 @@ pub fn run_command(app: &mut KarrentaApp, raw: &str) {
         let drain = app.view.term_lines.len() - 260;
         app.view.term_lines.drain(0..drain);
     }
+    String::new()
 }
 
 fn build_tree(app: &KarrentaApp, parent: &str, prefix: &str, out: &mut Vec<String>, depth: usize) {
@@ -890,7 +893,7 @@ fn help_text(topic: Option<&str>) -> String {
         Some("win") => "Окна: ps / windows, open <app>, close <id|all>, min <id>, max <id>, snap <id> <left|right|full|free>, tile".into(),
         Some("kpm") => "Менеджер пакетов KPM: kpm help | list | installed | search <q> | info <pkg> | install <pkg|all> | remove <pkg> | update | upgrade | verify | doctor | create <name>".into(),
         Some("agent") => "Агент «Искра»: agent <вопрос> | ask <вопрос> (диалог синхронизируется с Десктопом, Блокнотом, Настройками и Кодом)".into(),
-        _ => "krsh 4.0 — Расширенное управление KarrentaOS 8.1\n\
+        _ => "krsh 4.0 — Расширенное управление KarrentaOS 8.2\n\
               Разделы справки: help fs | help sys | help win | help kpm | help agent\n\
               Быстрые команды:\n\
                 kpm list / kpm install <pkg>  — менеджер пакетов KPM\n\

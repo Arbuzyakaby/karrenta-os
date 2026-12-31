@@ -1,9 +1,9 @@
-//! KarrentaOS 8.1 «Never Say Karrenta» — Karrenta Package Manager (KPM 1.0).
+//! KarrentaOS 8.2 «I Kissed Lstick» — Karrenta Package Manager (KPM 1.0).
 //! Unified manager for native `.kosapp` system applications AND KPM registry packages.
 
 use crate::desktop::{AppId, KarrentaApp, ALL_APPS};
 use crate::packages::optional;
-use crate::theme::{accent_ink, icon, on_accent, ACCENTS};
+use crate::theme::{accent_ink, on_accent, ACCENTS};
 use eframe::egui::{self, Color32, RichText, Stroke, Vec2};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -50,15 +50,15 @@ pub const KPM_REGISTRY: &[KpmCatalogEntry] = &[
     },
     KpmCatalogEntry {
         name: "neubrutal-kit",
-        version: "8.1.0",
+        version: "8.2.0",
         category: "theme",
         size_kb: 96,
         deps: &[],
-        description: "Пакет оформления Neubrutalism 8.1: палитра #FFEB3B / #FF5252 / #2196F3 и жёсткие тени.",
+        description: "Пакет оформления Neubrutalism 8.2: палитра #FFEB3B / #FF5252 / #2196F3 и жёсткие тени.",
     },
     KpmCatalogEntry {
         name: "agent-spark",
-        version: "8.1.0",
+        version: "8.2.0",
         category: "agent",
         size_kb: 240,
         deps: &["krsh-core"],
@@ -98,11 +98,11 @@ pub const KPM_REGISTRY: &[KpmCatalogEntry] = &[
     },
     KpmCatalogEntry {
         name: "minsk-wallpapers",
-        version: "8.1.0",
+        version: "8.2.0",
         category: "media",
         size_kb: 310,
         deps: &[],
-        description: "Коллекция векторных обоев Karrenta Nova Studios: Never Say Karrenta и Weißlaternenstraße.",
+        description: "Коллекция векторных обоев Karrenta Nova Studios: I Kissed Lstick и Weißlaternenstraße.",
     },
     KpmCatalogEntry {
         name: "frog-ascii-pack",
@@ -532,7 +532,7 @@ pub fn run_kpm_cli(app: &mut KarrentaApp, args: &[&str]) -> String {
                 ALL_APPS.len(),
                 kpm_ok,
                 fails,
-                if app.data.settings.terminal_only { "TTY (только терминал)" } else { "Мозаика 8.1 GUI" },
+                if app.data.settings.terminal_only { "TTY (только терминал)" } else { "Мозаика 8.2 GUI" },
                 app.data.files.len()
             )
         }
@@ -560,7 +560,7 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
     let ink = ui.visuals().text_color();
 
     ui.horizontal_wrapped(|ui| {
-        ui.heading(RichText::new("KPM · Менеджер пакетов").strong());
+        ui.heading(RichText::new("Библиотека").strong());
         ui.label(
             RichText::new(format!(
                 "Модули: {}/{} · Пакеты: {}",
@@ -594,7 +594,7 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
 
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(&mut app.view.kpm_tab, 0, "Системные .kosapp");
+        ui.selectable_value(&mut app.view.kpm_tab, 0, "Приложения");
         ui.selectable_value(&mut app.view.kpm_tab, 1, "Реестр KPM");
         ui.selectable_value(&mut app.view.kpm_tab, 2, "Установленные");
         ui.add(
@@ -609,7 +609,7 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
     egui::ScrollArea::vertical().show(ui, |ui| {
         if app.view.kpm_tab == 0 || app.view.kpm_tab == 2 {
             ui.label(
-                RichText::new("СИСТЕМНЫЕ ПРИЛОЖЕНИЯ (.KOSAPP)")
+                RichText::new("Приложения")
                     .small()
                     .strong()
                     .color(accent_ink(accent, dark)),
@@ -635,13 +635,13 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 };
                 egui::Frame::NONE
                     .fill(frame_bg)
-                    .stroke(Stroke::new(2.0_f32, if installed { accent } else { ink }))
+                    .stroke(Stroke::new(1.0_f32, ink.gamma_multiply(0.12)))
                     .inner_margin(8.0)
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let (r, _) =
-                                ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::hover());
-                            icon(ui.painter(), r, id.key(), ink, accent);
+                                ui.allocate_exact_size(Vec2::splat(38.0), egui::Sense::hover());
+                            crate::panels::tile(ui,r,id);
                             ui.vertical(|ui| {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(title).strong());
@@ -665,7 +665,7 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
                                     if id == AppId::Settings {
-                                        ui.label(RichText::new("ЯДРО").monospace().small());
+                                        ui.label(RichText::new("Встроено").small());
                                     } else if pending {
                                         ui.label("Загрузка…");
                                     } else if installed {
@@ -733,7 +733,7 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 };
                 egui::Frame::NONE
                     .fill(frame_bg)
-                    .stroke(Stroke::new(2.0_f32, if installed { accent } else { ink }))
+                    .stroke(Stroke::new(1.0_f32, ink.gamma_multiply(0.12)))
                     .inner_margin(8.0)
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -794,6 +794,63 @@ pub fn render_packages(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                                                 }
                                                 Err(e) => app.push_toast(e),
                                             }
+                                        }
+                                    }
+                                },
+                            );
+                        });
+                    });
+                ui.add_space(4.0);
+            }
+            let customs: Vec<_> = app
+                .data
+                .kpm
+                .installed
+                .values()
+                .filter(|p| {
+                    p.custom
+                        && (q.is_empty()
+                            || p.name.contains(&q)
+                            || p.description.to_lowercase().contains(&q))
+                })
+                .cloned()
+                .collect();
+            for custom in customs {
+                let frame_bg = if dark {
+                    Color32::from_rgb(0x16, 0x16, 0x16)
+                } else {
+                    Color32::WHITE
+                };
+                egui::Frame::NONE
+                    .fill(frame_bg)
+                    .stroke(Stroke::new(1.0_f32, ink.gamma_multiply(0.12)))
+                    .inner_margin(8.0)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new(&custom.name).monospace().strong());
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "v{} · локальный",
+                                            custom.version
+                                        ))
+                                        .monospace()
+                                        .small(),
+                                    );
+                                });
+                                ui.label(RichText::new(&custom.description).small());
+                            });
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui.button("Удалить").clicked() {
+                                        match app.data.kpm.remove_registry_pkg(&custom.name) {
+                                            Ok(msg) => {
+                                                app.data.save();
+                                                app.push_toast(msg);
+                                            }
+                                            Err(e) => app.push_toast(e),
                                         }
                                     }
                                 },
