@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1280 672" fill="none">
+  <title>KarrentaOS 8.1 — Never Say Karrenta</title>
+  <!-- Warm Neubrutalist Paper Base -->
+  <rect width="1280" height="672" fill="#FFFDF5"/>
+  <!-- Swiss/Brutalist Grid -->
+  <g stroke="#E6E1CF" stroke-width="2">
+    <path d="M160 0V672M320 0V672M480 0V672M640 0V672M800 0V672M960 0V672M1120 0V672"/>
+    <path d="M0 112H1280M0 224H1280M0 336H1280M0 448H1280M0 560H1280"/>
+  </g>
+  <!-- Right Geometric Neubrutalism Poster Blocks with Hard Offset Shadows -->
+  <!-- Electric Blue Block -->
+  <rect x="782" y="74" width="430" height="250" fill="#000000"/>
+  <rect x="770" y="62" width="430" height="250" fill="#2196F3" stroke="#000000" stroke-width="5"/>
+  <!-- Coral Red Block -->
+  <rect x="852" y="348" width="360" height="236" fill="#000000"/>
+  <rect x="840" y="336" width="360" height="236" fill="#FF5252" stroke="#000000" stroke-width="5"/>
+  <!-- Electric Yellow Accent Card -->
+  <rect x="692" y="246" width="310" height="176" fill="#000000"/>
+  <rect x="680" y="234" width="310" height="176" fill="#FFEB3B" stroke="#000000" stroke-width="5"/>
+  <!-- Terminal & KPM Mini Badges inside Right Cards -->
+  <g font-family="Consolas, monospace" font-weight="bold">
+    <text x="798" y="114" font-size="22" fill="#FFFFFF">KRSH 4.0 // TTY-READY</text>
+    <text x="798" y="152" font-size="18" fill="#000000">$ kpm install code agent</text>
+    <text x="798" y="182" font-size="18" fill="#000000">$ gui off  # pure terminal</text>
+    <text x="708" y="294" font-size="30" fill="#000000">NEUBRUTALISM</text>
+    <text x="708" y="336" font-size="20" fill="#000000">SYNCED AGENT · KPM</text>
+    <text x="708" y="372" font-size="18" fill="#000000">100% NATIVE RUST</text>
+    <text x="868" y="476" font-size="24" fill="#000000">0% WEB / 0% JS</text>
+    <text x="868" y="514" font-size="20" fill="#FFFFFF">KARRENTA NOVA STUDIOS</text>
+    <text x="868" y="544" font-size="18" fill="#000000">MINSK · EDITION 8.1</text>
+  </g>
+  <!-- Left Hero Lockup -->
+  <!-- Monolith-K Mark with Hard Offset Shadow -->
+  <rect x="64" y="64" width="60" height="60" fill="#FFEB3B" stroke="#000000" stroke-width="4"/>
+  <g transform="translate(56 56)">
+    <rect width="60" height="60" fill="#000000"/>
+    <path d="M14 13h7.5v34H14V13Zm10.3 17 14.1-17h8.4L33.3 29.8 48.3 47h-8.6L24.3 30Z" fill="#FAFAFA"/>
+    <rect x="45" y="13" width="7.5" height="7.5" fill="#FF5252"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="bold" fill="#000000">
+    <text x="138" y="102" font-size="36">KarrentaOS</text>
+    <!-- Giant 8.1 with Yellow Offset Pill -->
+    <rect x="64" y="164" width="320" height="168" fill="#000000"/>
+    <rect x="54" y="154" width="320" height="168" fill="#FFEB3B" stroke="#000000" stroke-width="5"/>
+    <text x="78" y="286" font-size="144" letter-spacing="-6" fill="#000000">8.1</text>
+    <text x="54" y="406" font-size="56" letter-spacing="-1">Never Say</text>
+    <text x="54" y="472" font-size="56" letter-spacing="-1" fill="#FF5252">Karrenta</text>
+  </g>
+  <!-- Bottom Strip -->
+  <rect x="54" y="544" width="580" height="64" fill="#000000"/>
+  <rect x="48" y="538" width="580" height="64" fill="#FFFFFF" stroke="#000000" stroke-width="4"/>
+  <g font-family="Consolas, monospace" font-weight="bold" fill="#000000">
+    <text x="70" y="578" font-size="19" letter-spacing="1">MOSAIC 8.1 · KPM · KRSH 4.0 · SYNCED AGENT</text>
+  </g>
+  <!-- Thick Outer Border -->
+  <rect x="3" y="3" width="1274" height="666" stroke="#000000" stroke-width="6"/>
+</svg>

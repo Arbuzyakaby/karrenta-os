@@ -1,5 +1,6 @@
-//! KarrentaOS 8.0 «Weißlaternenstraße» — All 12 Native Rust GUI Applications (egui).
+//! KarrentaOS 8.1 «Never Say Karrenta» — Native Rust GUI Applications (egui · Neubrutalism).
 
+use crate::agent::{render_agent_panel, AgentSource};
 use crate::calc::{convert_unit, evaluate, format_programmer, AngleMode, CalcMode};
 use crate::desktop::{AppId, KarrentaApp};
 use crate::games::Dir;
@@ -110,7 +111,11 @@ pub fn render_about(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                     ("Доля Web / JS / HTML", "0%".into()),
                     (
                         "Оформление",
-                        "Мозаика 8.0 (0px, 2px рамки, без теней)".into(),
+                        "Мозаика 8.1 · Neubrutalism (3px рамки, жёсткие тени)".into(),
+                    ),
+                    (
+                        "Пакеты и оболочка",
+                        "KPM 1.0 · krsh 4.0 (TTY-режим) · Агент «Искра» (SYNC)".into(),
                     ),
                     (
                         "Шрифты",
@@ -178,6 +183,13 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
         }
         ui.selectable_value(&mut app.view.notes_preview, false, "Правка");
         ui.selectable_value(&mut app.view.notes_preview, true, "Чтение");
+        if ui
+            .selectable_label(app.view.agent_panel, "Агент")
+            .on_hover_text("Синхронизируемый агент с контекстом заметки")
+            .clicked()
+        {
+            app.view.agent_panel = !app.view.agent_panel;
+        }
         ui.separator();
         draw_frog_button(app, ui, 24.0);
         if ui.max_rect().width() < 725. {
@@ -323,9 +335,10 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 if app.view.notes_preview {
                     let body_clone = app.data.notes[pos].body.clone();
                     let mut toggled_line: Option<usize> = None;
+                    let read_h = (ui.available_height() - 48.0).max(200.0);
                     egui::ScrollArea::vertical()
                         .id_salt("notes_read")
-                        .max_height(260.0)
+                        .max_height(read_h)
                         .show(ui, |ui| {
                             for (idx, line) in body_clone.lines().enumerate() {
                                 let t = line.trim_start();
@@ -396,6 +409,11 @@ pub fn render_notes(app: &mut KarrentaApp, ui: &mut egui::Ui) {
             }
         });
     });
+
+    if app.view.agent_panel {
+        ui.separator();
+        render_agent_panel(app, ui, AgentSource::Notes, true);
+    }
 
     if let Some(id) = delete_id {
         app.data.notes.retain(|n| n.id != id);
@@ -635,9 +653,44 @@ pub fn render_calculator(app: &mut KarrentaApp, ui: &mut egui::Ui) {
 
 pub fn render_terminal(app: &mut KarrentaApp, ui: &mut egui::Ui) {
     let accent = ACCENTS[app.data.settings.accent_idx % ACCENTS.len()].1;
+    ui.horizontal_wrapped(|ui| {
+        ui.label(
+            RichText::new("krsh 4.0")
+                .monospace()
+                .strong()
+                .color(crate::theme::accent_ink(accent, app.data.settings.dark)),
+        );
+        if ui.small_button("help").clicked() {
+            app.run_terminal_command("help");
+        }
+        if ui.small_button("kpm list").clicked() {
+            app.run_terminal_command("kpm list");
+        }
+        if ui
+            .small_button("Только TTY (gui off)")
+            .on_hover_text("Полностью отключить GUI и оставить только терминал")
+            .clicked()
+        {
+            app.run_terminal_command("gui off");
+        }
+        if ui
+            .selectable_label(app.view.agent_panel, "Агент")
+            .on_hover_text("Синхронизируемый агент в терминале")
+            .clicked()
+        {
+            app.view.agent_panel = !app.view.agent_panel;
+        }
+    });
+    ui.separator();
+    let feed_h = if app.view.agent_panel {
+        (ui.available_height() * 0.44).max(140.0)
+    } else {
+        (ui.available_height() - 48.0).max(180.0)
+    };
     egui::ScrollArea::vertical()
+        .id_salt("term_output")
         .stick_to_bottom(true)
-        .max_height(260.0)
+        .max_height(feed_h)
         .show(ui, |ui| {
             for line in &app.view.term_lines {
                 ui.label(RichText::new(line).monospace());
@@ -658,6 +711,33 @@ pub fn render_terminal(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 .font(egui::TextStyle::Monospace)
                 .desired_width((ui.available_width() - 65.0).max(130.)),
         );
+        if resp.has_focus() {
+            if ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) && !app.view.term_history.is_empty()
+            {
+                let next = match app.view.term_hist_pos {
+                    None => app.view.term_history.len() - 1,
+                    Some(p) => p.saturating_sub(1),
+                };
+                app.view.term_hist_pos = Some(next);
+                app.view.term_input = app.view.term_history[next].clone();
+            }
+            if ui.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
+                if let Some(p) = app.view.term_hist_pos {
+                    if p + 1 < app.view.term_history.len() {
+                        app.view.term_hist_pos = Some(p + 1);
+                        app.view.term_input = app.view.term_history[p + 1].clone();
+                    } else {
+                        app.view.term_hist_pos = None;
+                        app.view.term_input.clear();
+                    }
+                }
+            }
+            if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Tab)) {
+                if let Some(done) = crate::terminal::autocomplete(app, &app.view.term_input) {
+                    app.view.term_input = done;
+                }
+            }
+        }
         let run = (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
             || ui.button("Ввод").clicked();
         if run {
@@ -669,6 +749,10 @@ pub fn render_terminal(app: &mut KarrentaApp, ui: &mut egui::Ui) {
             resp.request_focus();
         }
     });
+    if app.view.agent_panel {
+        ui.separator();
+        render_agent_panel(app, ui, AgentSource::Terminal, true);
+    }
 }
 
 pub fn render_settings(app: &mut KarrentaApp, ui: &mut egui::Ui) {
@@ -691,6 +775,16 @@ pub fn render_settings(app: &mut KarrentaApp, ui: &mut egui::Ui) {
                 app.store.visible().len(),
                 crate::desktop::ALL_APPS.len()
             ));
+            if app.store.has(AppId::Packages) && ui.button("Менеджер пакетов KPM").clicked() {
+                app.open_app(AppId::Packages);
+            }
+            if ui
+                .selectable_label(app.view.agent_panel, "Агент настроек")
+                .on_hover_text("Синхронизируемый агент с прямым доступом к настройкам")
+                .clicked()
+            {
+                app.view.agent_panel = !app.view.agent_panel;
+            }
             if app.store.busy() {
                 ui.spinner();
             } else if !app.store.failures.is_empty() || app.store.problem.is_some() {
@@ -809,10 +903,28 @@ pub fn render_settings(app: &mut KarrentaApp, ui: &mut egui::Ui) {
         {
             dirty = true;
         }
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            let tty_btn = egui::Button::new(
+                RichText::new("Отключить GUI (только терминал TTY0)")
+                    .strong()
+                    .color(Color32::BLACK),
+            )
+            .fill(Color32::from_rgb(0xFF, 0xEB, 0x3B));
+            if ui.add(tty_btn).clicked() {
+                app.data.settings.terminal_only = true;
+                dirty = true;
+            }
+            ui.small("Вернуться в GUI можно командой `gui on`");
+        });
+        if app.view.agent_panel {
+            ui.separator();
+            render_agent_panel(app, ui, AgentSource::Settings, true);
+        }
         ui.separator();
         ui.horizontal(|ui| {
             draw_frog_button(app, ui, 36.0);
-            ui.small("Ctrl + Tab  ·  обзор окон      Ctrl + Shift + M  ·  мозаика");
+            ui.small("Ctrl+J · Агент   Ctrl+Tab · Обзор   Ctrl+Shift+M · Мозаика");
         });
     });
     if dirty {
@@ -1236,8 +1348,10 @@ pub fn render(app: &mut KarrentaApp, ui: &mut egui::Ui, id: AppId) {
         AppId::About => render_about(app, ui),
         AppId::Files => crate::files::files(app, ui),
         AppId::Notes => render_notes(app, ui),
+        AppId::Code => crate::code::render_code(app, ui),
         AppId::Calculator => render_calculator(app, ui),
         AppId::Terminal => render_terminal(app, ui),
+        AppId::Packages => crate::kpm::render_packages(app, ui),
         AppId::Settings => render_settings(app, ui),
         AppId::Tasks => render_tasks(app, ui),
         AppId::Focus => render_focus(app, ui),

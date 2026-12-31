@@ -15,15 +15,23 @@ impl KarrentaApp {
         if self.switch.is_some() && self.panes.is_empty() {
             self.switch = None
         }
-        if restore || self.start_open || self.luch_open || self.frog_open || self.switch.is_some() {
+        if restore
+            || self.start_open
+            || self.luch_open
+            || self.frog_open
+            || self.agent_open
+            || self.switch.is_some()
+        {
             let (key, anchor, offset, w) = if restore {
                 ("restore", Align2::CENTER_CENTER, vec2(0., 0.), 430.)
             } else if self.luch_open {
                 ("luch", Align2::CENTER_TOP, vec2(0., s.height() * 0.1), 592.)
+            } else if self.agent_open {
+                ("agent", Align2::RIGHT_BOTTOM, vec2(-12., -68.), 440.)
             } else if self.frog_open {
                 ("journal", Align2::RIGHT_BOTTOM, vec2(-10., -66.), 360.)
             } else if self.start_open {
-                ("launcher", Align2::LEFT_BOTTOM, vec2(10., -66.), 486.)
+                ("launcher", Align2::LEFT_BOTTOM, vec2(10., -66.), 506.)
             } else {
                 (
                     "overview",
@@ -44,10 +52,11 @@ impl KarrentaApp {
                     });
             }
             let res=Area::new(Id::new(key)).order(Order::Foreground).anchor(anchor,offset).fade_in(!self.data.settings.still).show(ctx,|ui|{
-            Frame::NONE.fill(ui.visuals().window_fill).stroke(Stroke::new(2_f32,ui.visuals().text_color())).inner_margin(16).show(ui,|ui|{
+            let frame_res = Frame::NONE.fill(ui.visuals().window_fill).stroke(Stroke::new(3_f32,if self.data.settings.dark { Color32::WHITE } else { Color32::BLACK })).inner_margin(16).show(ui,|ui|{
                 ui.set_width(w);
                 match key{
                     "luch"=>self.luch(ui),
+                    "agent"=>crate::agent::render_agent_panel(self, ui, crate::agent::AgentSource::Desktop, false),
                     "restore"=>{
                         ui.heading("Заменить данные профиля?");
                         let ws=self.restore.as_ref().unwrap();
@@ -86,7 +95,8 @@ impl KarrentaApp {
                         for e in &self.data.journal.finds{ui.label(format!("+  {e}"));}
                     }
                     "launcher"=>{
-                        ui.horizontal(|ui|{ui.heading("KarrentaOS");ui.monospace("8.0");ui.separator();if ui.button("Луч     Ctrl + Space").clicked(){self.search()}
+                        ui.horizontal_wrapped(|ui|{ui.heading("KarrentaOS");ui.monospace(crate::soul::VERSION);ui.separator();if ui.button("Луч  Ctrl+Space").clicked(){self.search()}
+                            if ui.button("Агент  Ctrl+J").clicked(){self.dismiss();self.agent_open=true;}
                             if crate::packages::optional().any(|id|!self.store.has(id)) && ui.button("Установить приложения…").clicked(){
                                 self.dismiss();self.store.manual=true;
                             }});
@@ -127,6 +137,11 @@ impl KarrentaApp {
                     }
                 }
             });
+            // Hard Neubrutalist offset shadow along bottom & right edges
+            let r = frame_res.response.rect;
+            let p = ui.painter();
+            p.rect_filled(Rect::from_min_max(pos2(r.right(), r.top() + 5.), pos2(r.right() + 5., r.bottom() + 5.)), 0., Color32::BLACK);
+            p.rect_filled(Rect::from_min_max(pos2(r.left() + 5., r.bottom()), pos2(r.right() + 5., r.bottom() + 5.)), 0., Color32::BLACK);
         }).response;
             if !restore
                 && ctx.input(|i| {
@@ -193,8 +208,18 @@ impl KarrentaApp {
             self.setup(ctx);
             return;
         }
+        if self.data.settings.terminal_only {
+            self.ticks(ctx);
+            crate::terminal::render_tty_mode(self, ctx);
+            return;
+        }
         if self.restore.is_none() && ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::Space)) {
             self.search()
+        }
+        if self.restore.is_none() && ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::J)) {
+            let open = !self.agent_open;
+            self.dismiss();
+            self.agent_open = open;
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::CTRL | Modifiers::SHIFT, Key::M)) {
             self.tile()
@@ -468,7 +493,7 @@ impl KarrentaApp {
                 self.push_toast("Открытых окон пока нет".into())
             }
         }
-        let width = ((s.width() - 400.) / 12.).clamp(32., 53.);
+        let width = ((s.width() - 440.) / 14.).clamp(30., 50.);
         let visible = self.store.visible();
         let origin = ((s.width() - width * visible.len() as f32) * 0.5).max(198.);
         for (i, &id) in visible.iter().enumerate() {
@@ -526,6 +551,20 @@ impl KarrentaApp {
         let right = s.right();
         if tool(
             ui,
+            rect(right - 188., 40.),
+            "agent",
+            "Агент «Искра» (SYNC)   Ctrl + J",
+            self.agent_open,
+            a,
+        )
+        .clicked()
+        {
+            let open = !self.agent_open;
+            self.dismiss();
+            self.agent_open = open;
+        }
+        if tool(
+            ui,
             rect(right - 148., 40.),
             "theme",
             "Сменить тему",
@@ -577,7 +616,8 @@ impl KarrentaApp {
             self.draw_wallpaper(ui, s)
         }
         let light = self.data.settings.wallpaper == "editorial"
-            || self.data.settings.wallpaper == "grid" && !self.data.settings.dark;
+            || (self.data.settings.wallpaper == "grid" || self.data.settings.wallpaper == "neubrutal")
+                && !self.data.settings.dark;
         let c = if light {
             Color32::BLACK
         } else {

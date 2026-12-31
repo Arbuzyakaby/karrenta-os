@@ -18,6 +18,7 @@ pub enum Action {
     Note(String),
     Task(String),
     Frog,
+    Agent,
     Color(Color32, String),
     Setting,
 }
@@ -62,6 +63,7 @@ pub fn parse(input: &str) -> Option<Action> {
         }
         "светлая тема" | "light" => return Some(Action::Theme(false)),
         "лягушка" | "frog" => return Some(Action::Frog),
+        "агент" | "искра" | "agent" => return Some(Action::Agent),
         _ => {}
     }
     let n = q.trim_start_matches(|c: char| c.is_ascii_digit()).trim();
@@ -112,6 +114,7 @@ impl KarrentaApp {
                 }
                 .into(),
                 Frog => "Дневник Лягушки-мастера".into(),
+                Agent => "Агент «Искра» (синхронизировано)".into(),
                 _ => String::new(),
             };
             list.push((title, "Действие", act));
@@ -141,6 +144,7 @@ impl KarrentaApp {
                 ("Тёмная тема", Theme(true)),
                 ("Светлая тема", Theme(false)),
                 ("Лягушка-мастер", Frog),
+                ("Агент «Искра»", Agent),
             ] {
                 if name.to_lowercase().replace('ё', "е").contains(&q_norm)
                     && !list.iter().any(|(_, _, a)| a == &act)
@@ -231,6 +235,9 @@ impl KarrentaApp {
                 self.frog_open = true;
                 self.discover("Нашли меня через «Луч»")
             }
+            Action::Agent => {
+                self.agent_open = true;
+            }
         }
     }
     pub fn luch(&mut self, ui: &mut Ui) {
@@ -315,6 +322,7 @@ impl KarrentaApp {
                             Action::Timer(_) => "focus",
                             Action::Run(_) => "terminal",
                             Action::Copy(_) => "calculator",
+                            Action::Agent => "agent",
                             _ => "settings",
                         },
                         ink,

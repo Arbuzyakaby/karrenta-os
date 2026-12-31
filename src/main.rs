@@ -37,11 +37,22 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
+    let tty_arg = std::env::args()
+        .skip(1)
+        .any(|a| matches!(a.as_str(), "--tty" | "--no-gui" | "--terminal-only" | "-t"));
+
     // SAFETY: bundle.ps1 supplies hashes of the modules built with this host.
     let catalog = unsafe { karrenta_os::packages::Catalog::from_build(table) };
     eframe::run_native(
         "KarrentaOS",
         options,
-        Box::new(move |cc| Ok(Box::new(KarrentaApp::with_catalog(&cc.egui_ctx, catalog)))),
+        Box::new(move |cc| {
+            let mut app = KarrentaApp::with_catalog(&cc.egui_ctx, catalog);
+            if tty_arg {
+                app.data.settings.terminal_only = true;
+                app.store.skip();
+            }
+            Ok(Box::new(app))
+        }),
     )
 }

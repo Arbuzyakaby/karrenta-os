@@ -1,11 +1,15 @@
+pub mod agent;
 pub mod apps;
 pub mod calc;
+pub mod code;
 pub mod desktop;
 pub mod games;
 pub mod i18n;
 pub mod knfs;
+pub mod kpm;
 pub mod notes;
 pub mod soul;
+pub mod terminal;
 pub mod theme;
 
 pub mod files;

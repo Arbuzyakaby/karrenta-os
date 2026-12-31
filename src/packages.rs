@@ -91,7 +91,7 @@ impl Catalog {
         }
         let client = reqwest::blocking::Client::builder()
             .https_only(!cfg!(test))
-            .user_agent("KarrentaOS/8.0")
+            .user_agent(concat!("KarrentaOS/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(60))
             .build()
@@ -259,6 +259,69 @@ impl Store {
     }
     pub fn size(&self, id: AppId) -> u64 {
         self.catalog.get(id).map(|p| p.size).unwrap_or_default()
+    }
+    pub fn sha256(&self, id: AppId) -> Option<&str> {
+        self.catalog.get(id).ok().map(|p| p.sha256.as_str())
+    }
+    pub fn install_one(&mut self, id: AppId) -> Result<(), String> {
+        if id == AppId::Settings {
+            return Ok(());
+        }
+        if self.has(id) {
+            return Err("Приложение уже установлено".into());
+        }
+        if self.busy() {
+            return Err("Дождитесь завершения текущей установки".into());
+        }
+        if self.problem.is_some() {
+            return Err("Хранилище приложений недоступно".into());
+        }
+        self.start(vec![id]);
+        Ok(())
+    }
+    pub fn install_all(&mut self) -> Result<usize, String> {
+        if self.busy() {
+            return Err("Дождитесь завершения текущей установки".into());
+        }
+        let missing: Vec<AppId> = optional().filter(|id| !self.has(*id)).collect();
+        let count = missing.len();
+        if count > 0 {
+            self.start(missing);
+        }
+        Ok(count)
+    }
+    pub fn uninstall(&mut self, id: AppId) -> Result<(), String> {
+        if id == AppId::Settings {
+            return Err("Настройки встроены в ядро и не могут быть удалены".into());
+        }
+        if !self.has(id) && !self.record.chosen.contains(&id) {
+            return Err("Приложение не установлено".into());
+        }
+        self.renderers.remove(&id);
+        self.record.chosen.retain(|x| *x != id);
+        self.record.versions.remove(id.key());
+        self.failures.remove(&id);
+        write_record(&self.path, &self.record)?;
+        if let Ok(dst) = self.destination(id) {
+            let _ = fs::remove_file(dst);
+        }
+        Ok(())
+    }
+    pub fn verify_installed(&self) -> Vec<(AppId, Result<String, String>)> {
+        optional()
+            .filter(|id| self.has(*id))
+            .map(|id| {
+                let res = match (self.catalog.get(id), self.destination(id)) {
+                    (Ok(pkg), Ok(path)) if path.is_file() => match fs::File::open(&path) {
+                        Ok(f) => pkg.read(f).map(|_| pkg.sha256[..16].to_string()),
+                        Err(e) => Err(e.to_string()),
+                    },
+                    (Ok(pkg), _) => Ok(format!("fixture:{}", &pkg.sha256[..12])),
+                    (Err(_), _) => Ok("builtin/fixture".into()),
+                };
+                (id, res)
+            })
+            .collect()
     }
     fn destination(&self, id: AppId) -> Result<PathBuf, String> {
         Ok(self

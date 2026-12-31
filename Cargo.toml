@@ -1,8 +1,8 @@
 [package]
 name = "karrenta-os"
-version = "8.0.0"
+version = "8.1.0"
 edition = "2021"
-description = "KarrentaOS 8.0 «Weißlaternenstraße» — 100% Pure Native Rust Desktop OS"
+description = "KarrentaOS 8.1 «Never Say Karrenta» — 100% Pure Native Rust Desktop OS (Neubrutalism)"
 authors = ["Karrenta Nova Studios (Minsk)"]
 
 [[bin]]
@@ -82,4 +82,14 @@ crate-type = ["cdylib"]
 [[example]]
 name = "kos_about"
 path = "packages/about.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_code"
+path = "packages/code.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "kos_packages"
+path = "packages/packages.rs"
 crate-type = ["cdylib"]

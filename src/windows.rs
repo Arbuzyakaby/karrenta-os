@@ -30,12 +30,14 @@ impl Pane {
     pub fn new(id: u64, kind: AppId, view: View, screen: Rect) -> Self {
         let [w, h] = match kind {
             AppId::Files => [806., 506.],
-            AppId::Notes => [795., 494.],
+            AppId::Notes => [820., 504.],
+            AppId::Code => [880., 540.],
+            AppId::Packages => [740., 510.],
             AppId::Games => [408., 475.],
             AppId::Calculator => [466., 493.],
             AppId::Gallery => [676., 488.],
-            AppId::Terminal => [655., 398.],
-            AppId::Settings => [637., 538.],
+            AppId::Terminal => [720., 440.],
+            AppId::Settings => [740., 560.],
             AppId::About => [640., 558.],
             AppId::Focus => [436., 285.],
             AppId::Telemetry => [500., 338.],
@@ -216,6 +218,7 @@ impl KarrentaApp {
                 && !self.start_open
                 && !self.luch_open
                 && !self.frog_open
+                && !self.agent_open
                 && self.switch.is_none();
             let kind = self.panes[i].kind;
             let r = self.panes[i].rect(s);
@@ -238,32 +241,38 @@ impl KarrentaApp {
                     let bg = ui.visuals().window_fill;
                     let surface = ui.visuals().panel_fill;
                     let bar = Rect::from_min_size(r.min, vec2(r.width(), 40.));
+                    if mode == Layout::Free {
+                        // Neubrutalism hard 4px offset drop shadow (no blur)
+                        ui.ctx()
+                            .layer_painter(layer)
+                            .rect_filled(r.translate(vec2(5., 5.)), 0., Color32::BLACK);
+                    }
                     p.rect_filled(r, 0., bg);
                     p.rect_filled(bar, 0., surface);
                     p.hline(
                         r.x_range(),
                         bar.bottom(),
-                        Stroke::new(1_f32, ui.visuals().widgets.inactive.bg_stroke.color),
+                        Stroke::new(2.0_f32, if self.data.settings.dark { Color32::from_gray(72) } else { Color32::BLACK }),
                     );
                     p.rect_stroke(
                         r,
                         0.,
                         Stroke::new(
-                            2_f32,
+                            3.0_f32,
                             if active {
                                 if self.data.settings.dark {
-                                    Color32::from_gray(183)
+                                    Color32::from_gray(235)
                                 } else {
-                                    ink
+                                    Color32::BLACK
                                 }
                             } else {
-                                Color32::from_gray(91)
+                                Color32::from_gray(96)
                             },
                         ),
                         StrokeKind::Inside,
                     );
                     if active {
-                        p.rect_filled(Rect::from_min_size(r.min, vec2(6., 40.)), 0., a);
+                        p.rect_filled(Rect::from_min_size(r.min, vec2(8., 40.)), 0., a);
                     }
                     icon(
                         &p,
@@ -403,6 +412,13 @@ impl KarrentaApp {
         }
         if let Some(i) = close {
             self.panes.remove(i);
+            if let Some(sw) = self.switch {
+                if self.panes.is_empty() {
+                    self.switch = None;
+                } else if sw >= self.panes.len() {
+                    self.switch = Some(self.panes.len() - 1);
+                }
+            }
         }
     }
 }

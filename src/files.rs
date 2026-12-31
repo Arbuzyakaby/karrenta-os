@@ -89,11 +89,15 @@ fn picture(app: &mut KarrentaApp, ui: &mut Ui, id: &str, max: f32) {
                 crate::theme::rasterize_svg(include_bytes!("../assets/frog-7.9.svg"), 384, 384)
                     .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR))
             }
-            Some("banner") if f.id != "banner-79" => app.textures.banner.clone(),
-            Some("banner") => {
+            Some("banner") if f.id == "banner-79" => {
                 crate::theme::rasterize_svg(include_bytes!("../assets/banner-7.9.svg"), 960, 504)
                     .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR))
             }
+            Some("banner-80") => {
+                crate::theme::rasterize_svg(include_bytes!("../assets/banner-8.0.svg"), 960, 504)
+                    .map(|im| ui.ctx().load_texture(id, im, TextureOptions::LINEAR))
+            }
+            Some("banner") => app.textures.banner.clone(),
             _ => f
                 .bytes()
                 .and_then(|b| decode(&b))

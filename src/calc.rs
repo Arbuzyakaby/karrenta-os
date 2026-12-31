@@ -130,7 +130,12 @@ fn parse_term(toks: &[Tok], pos: &mut usize, angle: AngleMode, ans: f64) -> Resu
                 }
                 lhs / rhs
             }
-            '%' => lhs % rhs,
+            '%' => {
+                if rhs.abs() < 1e-15 {
+                    return Err("Деление на ноль".into());
+                }
+                lhs % rhs
+            }
             _ => unreachable!(),
         };
     }

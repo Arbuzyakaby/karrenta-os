@@ -1,9 +1,9 @@
-//! KarrentaOS 8.0 «Weißlaternenstraße» — Native Rust Desktop Shell (Mosaic 8.0).
+//! KarrentaOS 8.1 «Never Say Karrenta» — Native Rust Desktop Shell (Neubrutalism · Mosaic 8.1).
 
-use crate::calc::{evaluate, AngleMode, CalcMode};
+use crate::calc::{AngleMode, CalcMode};
 use crate::games::{Game2048, SnakeGame};
 use crate::i18n::tr;
-use crate::knfs::{FileKind, WorkspaceData};
+use crate::knfs::WorkspaceData;
 use crate::packages::{Catalog, Store};
 use crate::soul::{SoulEngine, CODENAME, VERSION};
 use crate::theme::{
@@ -20,8 +20,10 @@ use sysinfo::System;
 pub enum AppId {
     Files,
     Notes,
+    Code,
     Calculator,
     Terminal,
+    Packages,
     Tasks,
     Focus,
     Games,
@@ -35,8 +37,10 @@ pub enum AppId {
 pub const ALL_APPS: &[AppId] = &[
     AppId::Files,
     AppId::Notes,
+    AppId::Code,
     AppId::Calculator,
     AppId::Terminal,
+    AppId::Packages,
     AppId::Tasks,
     AppId::Focus,
     AppId::Games,
@@ -52,8 +56,10 @@ impl AppId {
         match self {
             AppId::Files => "files",
             AppId::Notes => "notes",
+            AppId::Code => "code",
             AppId::Calculator => "calculator",
             AppId::Terminal => "terminal",
+            AppId::Packages => "packages",
             AppId::Tasks => "tasks",
             AppId::Focus => "focus",
             AppId::Games => "games",
@@ -106,6 +112,19 @@ pub struct View {
     pub term_cwd: String,
     pub term_input: String,
     pub term_lines: Vec<String>,
+    pub term_history: Vec<String>,
+    #[serde(skip)]
+    pub term_hist_pos: Option<usize>,
+
+    pub code_file_id: String,
+    pub code_new_name: String,
+    #[serde(skip)]
+    pub code_output: Vec<String>,
+
+    pub kpm_query: String,
+    pub kpm_tab: usize,
+
+    pub agent_panel: bool,
 
     pub task_draft: String,
 
@@ -154,9 +173,20 @@ impl Default for View {
             term_cwd: "home".into(),
             term_input: String::new(),
             term_lines: vec![
-                format!("KarrentaOS {VERSION} «{CODENAME}» — krsh 3.0 (100% Native Rust)"),
-                "Введите help, neofetch, rust, love, frog или soul.".into(),
+                format!("KarrentaOS {VERSION} «{CODENAME}» — krsh 4.0 (100% Native Rust)"),
+                "Введите help, kpm list, gui off, agent <вопрос>, neofetch, frog или rust.".into(),
             ],
+            term_history: Vec::new(),
+            term_hist_pos: None,
+
+            code_file_id: "manifesto".into(),
+            code_new_name: String::new(),
+            code_output: Vec::new(),
+
+            kpm_query: String::new(),
+            kpm_tab: 0,
+
+            agent_panel: false,
 
             task_draft: String::new(),
 
@@ -197,6 +227,15 @@ pub struct KarrentaApp {
     pub start_open: bool,
     pub luch_open: bool,
     pub luch_query: String,
+    pub agent_open: bool,
+    pub agent_draft: String,
+    pub setup_mode: usize,
+    pub tty_lines: Vec<String>,
+    pub tty_cwd: String,
+    pub tty_input: String,
+    pub tty_history: Vec<String>,
+    pub tty_hist_pos: Option<usize>,
+    pub started_at: Instant,
     pub toast: Option<(String, Instant)>,
 
     pub sys: System,
@@ -296,6 +335,15 @@ impl KarrentaApp {
             start_open: false,
             luch_open: false,
             luch_query: String::new(),
+            agent_open: false,
+            agent_draft: String::new(),
+            setup_mode: 1,
+            tty_lines: Vec::new(),
+            tty_cwd: "home".into(),
+            tty_input: String::new(),
+            tty_history: Vec::new(),
+            tty_hist_pos: None,
+            started_at: Instant::now(),
             toast: None,
 
             sys,
@@ -322,6 +370,7 @@ impl KarrentaApp {
         self.start_open = false;
         self.luch_open = false;
         self.frog_open = false;
+        self.agent_open = false;
         self.switch = None;
         self.switch_keyboard = false;
     }
@@ -356,104 +405,80 @@ impl KarrentaApp {
     }
 
     pub fn run_terminal_command(&mut self, raw: &str) {
-        self.view
-            .term_lines
-            .push(format!("rust@karrenta:/{}$ {raw}", self.view.term_cwd));
-        let mut parts = raw.split_whitespace();
-        let cmd = parts.next().unwrap_or("").to_ascii_lowercase();
-        let rest: String = parts.collect::<Vec<_>>().join(" ");
-
-        if !self.data.live(&self.view.term_cwd) {
-            self.view.term_cwd = "home".into()
-        }
-        if matches!(cmd.as_str(), "mkdir" | "touch") {
-            if let Err(msg) = self.data.check(&self.view.term_cwd, &rest, "") {
-                self.view.term_lines.push(msg);
-                return;
-            }
-        }
-        let out = match cmd.as_str() {
-            "help" => "Команды: help, ls, cd <dir>, pwd, cat <file>, mkdir <name>, touch <name>, calc <expr>, date, whoami, neofetch, sysinfo, rust, love, frog, soul, clear".into(),
-            "clear" => {
-                self.view.term_lines.clear();
-                return;
-            }
-            "pwd" => format!("/{}", self.view.term_cwd),
-            "whoami" => format!("{} (KarrentaOS 8.0 Pure Rust)", self.data.settings.name),
-            "date" => chrono::Local::now().format("%d.%m.%Y %H:%M:%S").to_string(),
-            "ls" => {
-                let items: Vec<String> = self.data.list_folder(&self.view.term_cwd).iter().map(|f| f.name.clone()).collect();
-                if items.is_empty() { "(пусто)".into() } else { items.join("   ") }
-            }
-            "cd" => {
-                if rest==".." {self.view.term_cwd=self.data.entry(&self.view.term_cwd).map(|f|f.parent.clone()).unwrap_or("home".into());format!("/{}", self.view.term_cwd)}
-                else if rest.is_empty() || rest == "~" || rest == "/" {
-                    self.view.term_cwd = "home".into();
-                    "/home".into()
-                } else if let Some(f) = self.data.files.iter().find(|f| self.data.live(&f.id) && f.kind == FileKind::Folder && (f.id == rest || f.name.to_lowercase()==rest.to_lowercase())) {
-                    self.view.term_cwd = f.id.clone();
-                    format!("/{}", self.view.term_cwd)
-                } else {
-                    format!("Папка не найдена: {rest}")
-                }
-            }
-            "cat" => {
-                if let Some(f) = self.data.files.iter().find(|f| !f.deleted && f.parent == self.view.term_cwd && f.name.to_lowercase()==rest.to_lowercase()) {
-                    if f.kind==FileKind::Text{f.content.clone()}else{"Это не текстовый файл".into()}
-                } else {
-                    format!("Файл не найден: {rest}")
-                }
-            }
-            "mkdir" if !rest.is_empty() => {
-                let cwd = self.view.term_cwd.clone();
-                self.data.create_entry(&cwd, &rest, FileKind::Folder, "");
-                self.data.save();
-                format!("Создана папка: {rest}")
-            }
-            "touch" if !rest.is_empty() => {
-                let cwd = self.view.term_cwd.clone();
-                self.data.create_entry(&cwd, &rest, FileKind::Text, "");
-                self.data.save();
-                format!("Создан файл: {rest}")
-            }
-            "calc" => evaluate(&rest, AngleMode::Deg, 0.0).unwrap_or_else(|e| format!("Ошибка: {e}")),
-            "neofetch" => format!(
-                "  ╔════════════╗   OS     : KarrentaOS {VERSION} ({CODENAME})\n  ║  ██  ███   ║   Core   : 100% Native Rust (0% Web / 0% JS)\n  ║  ██ ██     ║   GUI    : Mosaic 8.0 (eframe / egui / resvg)\n  ║  ████      ║   Studio : Karrenta Nova Studios (Минск)\n  ║  ██ ██  ●  ║   Files  : {} объектов KNFS\n  ╚════════════╝   Soul   : {} тёплых фраз",
-                self.data.files.len(),
-                SoulEngine::total_phrases()
-            ),
-            "sysinfo" => format!(
-                "CPU: {:.1}% ({} потоков) | RAM: {:.2}/{:.2} ГБ",
-                self.sys.global_cpu_usage(),
-                self.sys.cpus().len(),
-                self.sys.used_memory() as f64 / 1e9,
-                self.sys.total_memory() as f64 / 1e9
-            ),
-            "rust" => "[T]RUST MY SOUL — 100% чистый Rust, 0 байт JS/HTML/CSS/WebView2. Доверь душу ядру!".into(),
-            "love" => {
-                let (cnt, msg) = self.soul.send_love();
-                format!("♥ [{cnt}] {msg}")
-            }
-            "frog" => {
-                let (q, rank, pets) = self.soul.pet_frog();
-                format!("Лягушка-мастер (поглаживаний: {pets} · {rank}): «{q}»")
-            }
-            "soul" => format!("♥ {}", self.soul.next_phrase("desktop")),
-            _ => format!("Неизвестная команда: {cmd}. Введите help."),
-        };
-        for l in out.lines() {
-            self.view.term_lines.push(l.to_string());
-        }
-        if self.view.term_lines.len() > 160 {
-            let drain = self.view.term_lines.len() - 160;
-            self.view.term_lines.drain(0..drain);
-        }
+        crate::terminal::run_command(self, raw);
     }
 
     pub fn draw_wallpaper(&self, ui: &egui::Ui, rect: Rect) {
         let p = ui.painter();
         let accent = ACCENTS[self.data.settings.accent_idx % ACCENTS.len()].1;
         match self.data.settings.wallpaper.as_str() {
+            "neubrutal" => {
+                let dark = self.data.settings.dark;
+                let bg = if dark {
+                    Color32::from_rgb(0x11, 0x11, 0x11)
+                } else {
+                    Color32::from_rgb(0xFF, 0xFD, 0xF5)
+                };
+                let grid_col = if dark {
+                    Color32::from_rgb(0x22, 0x22, 0x22)
+                } else {
+                    Color32::from_rgb(0xE8, 0xE2, 0xCE)
+                };
+                p.rect_filled(rect, 0.0, bg);
+                let step = 56.0;
+                let mut x = rect.min.x;
+                while x < rect.max.x {
+                    p.line_segment(
+                        [Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)],
+                        Stroke::new(1.5_f32, grid_col),
+                    );
+                    x += step;
+                }
+                let mut y = rect.min.y;
+                while y < rect.max.y {
+                    p.line_segment(
+                        [Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)],
+                        Stroke::new(1.5_f32, grid_col),
+                    );
+                    y += step;
+                }
+                // Neubrutalist geometric poster cards on right half with hard 6px black offset shadows
+                let blocks = [
+                    (
+                        Rect::from_min_size(
+                            Pos2::new(rect.min.x + rect.width() * 0.62, rect.min.y + rect.height() * 0.10),
+                            Vec2::new(rect.width() * 0.30, rect.height() * 0.34),
+                        ),
+                        Color32::from_rgb(0x21, 0x96, 0xF3),
+                    ),
+                    (
+                        Rect::from_min_size(
+                            Pos2::new(rect.min.x + rect.width() * 0.68, rect.min.y + rect.height() * 0.49),
+                            Vec2::new(rect.width() * 0.25, rect.height() * 0.30),
+                        ),
+                        Color32::from_rgb(0xFF, 0x52, 0x52),
+                    ),
+                    (
+                        Rect::from_min_size(
+                            Pos2::new(rect.min.x + rect.width() * 0.55, rect.min.y + rect.height() * 0.34),
+                            Vec2::new(rect.width() * 0.22, rect.height() * 0.24),
+                        ),
+                        Color32::from_rgb(0xFF, 0xEB, 0x3B),
+                    ),
+                ];
+                let border = if dark { Color32::WHITE } else { Color32::BLACK };
+                for (r, fill) in blocks {
+                    p.rect_filled(r.translate(Vec2::splat(7.0)), 0.0, Color32::BLACK);
+                    p.rect_filled(r, 0.0, fill);
+                    p.rect_stroke(r, 0.0, Stroke::new(3.5_f32, border), egui::StrokeKind::Inside);
+                }
+                // Bold bottom-left brand stripe
+                p.rect_filled(
+                    Rect::from_min_size(Pos2::new(rect.min.x, rect.min.y), Vec2::new(10.0, rect.height())),
+                    0.0,
+                    accent,
+                );
+            }
             "editorial" => {
                 p.rect_filled(rect, 0.0, Color32::from_rgb(0xFA, 0xFA, 0xFA));
                 p.rect_filled(

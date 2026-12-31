@@ -146,12 +146,13 @@ fn tiling_and_session() {
         .enumerate()
         .map(|(i, id)| Pane::new(i as u64 + 1, *id, View::default(), s))
         .collect();
+    let n = ALL_APPS.len();
     for (i, p) in panes.iter_mut().enumerate() {
-        p.mode = Layout::Grid(i, 12);
+        p.mode = Layout::Grid(i, n);
         assert!(s.contains_rect(p.rect(s)))
     }
-    for i in 0..12 {
-        for j in i + 1..12 {
+    for i in 0..n {
+        for j in i + 1..n {
             assert!(!panes[i].rect(s).intersects(panes[j].rect(s)))
         }
     }
@@ -206,7 +207,7 @@ fn native_pointer_and_keyboard() {
     assert!(app.start_open);
     click(&mut app, 85., 772.);
     assert!(app.luch_open);
-    click(&mut app, 347., 772.);
+    click(&mut app, 315., 772.);
     assert_eq!(app.panes[0].kind, AppId::Files);
     click(&mut app, 910., 121.);
     assert_eq!(app.panes.len(), 2);
@@ -278,6 +279,8 @@ fn native_pointer_and_keyboard() {
         Some("readme")
     );
     app.panes.clear();
+    app.data.settings.wallpaper = "street".into();
+    frame(&mut app, vec![]);
     for f in [0.068, 0.121, 0.19, 0.275, 0.395, 0.546, 0.746, 1.] {
         let pos = pos2(1280. * (0.346 + 0.452 * f), 744. * (0.64 - 0.432 * f));
         frame(&mut app, vec![Event::PointerMoved(pos)]);
@@ -303,10 +306,10 @@ fn native_pointer_and_keyboard() {
     for _ in 0..3 {
         frame(&mut app, vec![])
     }
-    assert_eq!(app.panes.len(), 12);
+    assert_eq!(app.panes.len(), ALL_APPS.len());
     eframe::App::on_exit(&mut app, None);
     let restored = KarrentaApp::inspection(&Context::default());
-    assert_eq!(restored.panes.len(), 12);
+    assert_eq!(restored.panes.len(), ALL_APPS.len());
     assert_eq!(restored.data.settings.lamps, 255);
 }
 

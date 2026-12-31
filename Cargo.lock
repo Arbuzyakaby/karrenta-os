@@ -1636,7 +1636,7 @@ dependencies = [
 
 [[package]]
 name = "karrenta-os"
-version = "8.0.0"
+version = "8.1.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",

@@ -1,4 +1,4 @@
-//! KarrentaOS 8.0 «Weißlaternenstraße» — Mosaic 8.0 Native Theme, Karrenta TTF Fonts & SVG Rasterizer (resvg).
+//! KarrentaOS 8.1 «Never Say Karrenta» — Neubrutalism + Mosaic 8.1 Native Theme, Karrenta TTF Fonts & SVG Rasterizer (resvg).
 
 use eframe::egui::{
     self, Color32, ColorImage, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke,
@@ -7,15 +7,17 @@ use eframe::egui::{
 use std::sync::Arc;
 
 pub const ACCENTS: &[(&str, Color32)] = &[
-    ("Сигнальный красный", Color32::from_rgb(0xEF, 0x44, 0x44)),
+    ("Сигнальный жёлтый", Color32::from_rgb(0xFF, 0xEB, 0x3B)),
+    ("Необрутал Коралл", Color32::from_rgb(0xFF, 0x52, 0x52)),
+    ("Электрик Синий", Color32::from_rgb(0x21, 0x96, 0xF3)),
     ("Ржавый Rust", Color32::from_rgb(0xEA, 0x58, 0x0C)),
-    ("Zune Маджента", Color32::from_rgb(0xE1, 0x1D, 0x74)),
     ("Изумруд Лягушки", Color32::from_rgb(0x16, 0xA3, 0x4A)),
-    ("Кобальт", Color32::from_rgb(0x25, 0x63, 0xEB)),
+    ("Zune Маджента", Color32::from_rgb(0xE1, 0x1D, 0x74)),
     ("Монохром", Color32::from_rgb(0xFA, 0xFA, 0xFA)),
 ];
 
 pub const WALLPAPERS: &[(&str, &str)] = &[
+    ("neubrutal", "Never Say Karrenta"),
     ("street", "Weißlaternenstraße"),
     ("rust", "Rust my Soul 7.9"),
     ("frog", "Лягушка-мастер"),
@@ -25,7 +27,7 @@ pub const WALLPAPERS: &[(&str, &str)] = &[
 ];
 
 pub const FROG_SVG: &[u8] = include_bytes!("../assets/frog.svg");
-pub const BANNER_SVG: &[u8] = include_bytes!("../assets/banner-8.0.svg");
+pub const BANNER_SVG: &[u8] = include_bytes!("../assets/banner-8.1.svg");
 
 const FONT_SANS_LATIN: &[u8] = include_bytes!("../assets/fonts/karrenta-sans-latin.ttf");
 const FONT_SANS_CYR: &[u8] = include_bytes!("../assets/fonts/karrenta-sans-cyrillic.ttf");
@@ -76,29 +78,29 @@ pub fn apply_mosaic_theme(ctx: &egui::Context, dark: bool, accent_idx: usize) {
     };
 
     let bg = if dark {
-        Color32::from_rgb(0x0A, 0x0A, 0x0A)
+        Color32::from_rgb(0x0D, 0x0D, 0x0D)
     } else {
-        Color32::from_rgb(0xFA, 0xFA, 0xFA)
+        Color32::from_rgb(0xFF, 0xFD, 0xF5)
     };
     let surface = if dark {
-        Color32::from_rgb(0x14, 0x14, 0x14)
+        Color32::from_rgb(0x16, 0x16, 0x16)
     } else {
-        Color32::from_rgb(0xF5, 0xF5, 0xF5)
+        Color32::from_rgb(0xF6, 0xF3, 0xE7)
     };
     let raised = if dark {
-        Color32::from_rgb(0x1F, 0x1F, 0x1F)
+        Color32::from_rgb(0x24, 0x24, 0x24)
     } else {
-        Color32::from_rgb(0xE5, 0xE5, 0xE5)
+        Color32::from_rgb(0xFF, 0xEB, 0x3B)
     };
     let line = if dark {
-        Color32::from_rgb(0x2E, 0x2E, 0x2E)
+        Color32::from_rgb(0x42, 0x42, 0x42)
     } else {
-        Color32::from_rgb(0xD4, 0xD4, 0xD4)
+        Color32::from_rgb(0x00, 0x00, 0x00)
     };
     let ink = if dark {
         Color32::from_rgb(0xFA, 0xFA, 0xFA)
     } else {
-        Color32::from_rgb(0x0A, 0x0A, 0x0A)
+        Color32::from_rgb(0x00, 0x00, 0x00)
     };
 
     visuals.window_fill = bg;
@@ -106,9 +108,9 @@ pub fn apply_mosaic_theme(ctx: &egui::Context, dark: bool, accent_idx: usize) {
     visuals.extreme_bg_color = bg;
     visuals.faint_bg_color = surface;
     visuals.window_stroke = Stroke::new(
-        2.0_f32,
+        3.0_f32,
         if dark {
-            Color32::from_rgb(0x3A, 0x3A, 0x3A)
+            Color32::from_rgb(0xFA, 0xFA, 0xFA)
         } else {
             ink
         },
@@ -117,31 +119,31 @@ pub fn apply_mosaic_theme(ctx: &egui::Context, dark: bool, accent_idx: usize) {
     visuals.menu_corner_radius = CornerRadius::ZERO;
     visuals.window_shadow = egui::Shadow::NONE;
     visuals.popup_shadow = egui::Shadow::NONE;
-    visuals.selection.stroke = Stroke::new(1.5_f32, ink);
+    visuals.selection.stroke = Stroke::new(2.0_f32, ink);
 
     let zero = CornerRadius::ZERO;
     visuals.widgets.noninteractive.corner_radius = zero;
     visuals.widgets.noninteractive.bg_fill = surface;
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, line);
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.5_f32, line);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, ink);
 
     visuals.widgets.inactive.corner_radius = zero;
     visuals.widgets.inactive.bg_fill = surface;
     visuals.widgets.inactive.weak_bg_fill = surface;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.5_f32, line);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(2.0_f32, line);
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, ink);
 
     visuals.widgets.hovered.corner_radius = zero;
     visuals.widgets.hovered.bg_fill = raised;
     visuals.widgets.hovered.weak_bg_fill = raised;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(2.0_f32, accent);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(2.5_f32, if dark { accent } else { ink });
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, ink);
 
     visuals.widgets.active.corner_radius = zero;
-    visuals.widgets.active.bg_fill = raised;
-    visuals.widgets.active.weak_bg_fill = raised;
-    visuals.widgets.active.bg_stroke = Stroke::new(2.0_f32, accent);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.5_f32, ink);
+    visuals.widgets.active.bg_fill = accent;
+    visuals.widgets.active.weak_bg_fill = accent;
+    visuals.widgets.active.bg_stroke = Stroke::new(2.5_f32, ink);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.5_f32, on_accent(accent));
     visuals.selection.bg_fill = if dark {
         Color32::from_gray(68)
     } else {
@@ -194,10 +196,11 @@ pub fn load_embedded_textures(ctx: &egui::Context) -> EmbeddedTextures {
     EmbeddedTextures { frog, banner }
 }
 pub fn on_accent(c: Color32) -> Color32 {
-    if c == ACCENTS[4].1 || c == ACCENTS[2].1 {
-        Color32::WHITE
-    } else {
+    let luma = 0.299 * c.r() as f32 + 0.587 * c.g() as f32 + 0.114 * c.b() as f32;
+    if luma >= 145.0 {
         Color32::BLACK
+    } else {
+        Color32::WHITE
     }
 }
 use egui::{pos2, Painter, Rect};
@@ -308,6 +311,22 @@ pub fn icon(p: &Painter, r: Rect, key: &str, c: Color32, a: Color32) {
             line(&[(12, 4), (12, 20)]);
             line(&[(12, 12), (21, 12)])
         }
+        "code" => {
+            line(&[(8, 7), (3, 12), (8, 17)]);
+            line(&[(16, 7), (21, 12), (16, 17)]);
+            line(&[(14, 5), (10, 19)]);
+            dot(19., 5.)
+        }
+        "packages" => {
+            line(&[(3, 8), (12, 3), (21, 8), (21, 17), (12, 22), (3, 17), (3, 8)]);
+            line(&[(3, 8), (12, 13), (21, 8)]);
+            line(&[(12, 13), (12, 22)]);
+            dot(12., 7.5)
+        }
+        "agent" => {
+            line(&[(12, 2), (15, 9), (22, 12), (15, 15), (12, 22), (9, 15), (2, 12), (9, 9), (12, 2)]);
+            dot(12., 12.)
+        }
         "theme" => {
             ring(12., 12., 9.);
             for x in 0..8 {
@@ -327,14 +346,14 @@ pub fn icon(p: &Painter, r: Rect, key: &str, c: Color32, a: Color32) {
 
 pub fn accent_ink(c: Color32, dark: bool) -> Color32 {
     if dark {
-        if c == ACCENTS[4].1 || c == ACCENTS[2].1 {
-            c.lerp_to_gamma(Color32::WHITE, 0.3)
+        if on_accent(c) == Color32::WHITE {
+            c.lerp_to_gamma(Color32::WHITE, 0.25)
         } else {
             c
         }
-    } else if c == ACCENTS[5].1 {
+    } else if c == Color32::from_rgb(0xFF, 0xEB, 0x3B) || c == Color32::from_rgb(0xFA, 0xFA, 0xFA) {
         Color32::from_rgb(0x0A, 0x0A, 0x0A)
     } else {
-        c.lerp_to_gamma(Color32::BLACK, 0.35)
+        c.lerp_to_gamma(Color32::BLACK, 0.32)
     }
 }

@@ -1,5 +1,7 @@
-//! KarrentaOS 8.0 — Native Rust KNFS 3 (Karrenta Native File System) + persistent workspace state.
+//! KarrentaOS 8.1 — Native Rust KNFS 3 (Karrenta Native File System) + persistent workspace state.
 
+use crate::agent::AgentState;
+use crate::kpm::KpmState;
 use crate::notes::{default_notes, Note};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -43,6 +45,10 @@ pub struct UserSettings {
     pub lamps: u8,
     #[serde(default)]
     pub no_restore: bool,
+    #[serde(default)]
+    pub terminal_only: bool,
+    #[serde(default)]
+    pub install_mode: String,
     pub name: String,
     pub dark: bool,
     pub accent_idx: usize,
@@ -57,10 +63,12 @@ impl Default for UserSettings {
             still: false,
             lamps: 0,
             no_restore: false,
+            terminal_only: false,
+            install_mode: "graphical".into(),
             name: "Гость".into(),
             dark: true,
             accent_idx: 0,
-            wallpaper: "street".into(),
+            wallpaper: "neubrutal".into(),
             language: "ru".into(),
             show_desktop_frog: true,
         }
@@ -71,6 +79,10 @@ impl Default for UserSettings {
 pub struct WorkspaceData {
     #[serde(default)]
     pub journal: Journal,
+    #[serde(default)]
+    pub kpm: KpmState,
+    #[serde(default)]
+    pub agent: AgentState,
     pub settings: UserSettings,
     pub files: Vec<FsEntry>,
     pub notes: Vec<Note>,
@@ -81,25 +93,29 @@ pub struct WorkspaceData {
 
 impl Default for WorkspaceData {
     fn default() -> Self {
+        let mut kpm = KpmState::default();
+        kpm.ensure_defaults();
         Self {
             journal: Journal::default(),
+            kpm,
+            agent: AgentState::default(),
             settings: UserSettings::default(),
             files: default_files(),
             notes: default_notes(),
             tasks: vec![
                 TaskItem {
                     id: "t1".into(),
-                    text: "Осмотреться в нативной KarrentaOS 8.0".into(),
+                    text: "Осмотреться в KarrentaOS 8.1 «Never Say Karrenta»".into(),
                     done: true,
                 },
                 TaskItem {
                     id: "t2".into(),
-                    text: "Погладить Лягушку-мастера".into(),
+                    text: "Попробовать менеджер пакетов KPM и режим TTY (gui off)".into(),
                     done: false,
                 },
                 TaskItem {
                     id: "t3".into(),
-                    text: "Запустить команду rust в Терминале".into(),
+                    text: "Пообщаться с синхронизированным агентом «Искра»".into(),
                     done: false,
                 },
             ],
@@ -145,8 +161,8 @@ pub fn default_files() -> Vec<FsEntry> {
             deleted: false,
         },
         FsEntry {tag:None,history:vec![],
-            id: "banner-80".into(),
-            name: "Weißlaternenstraße 8.0.svg".into(),
+            id: "banner-81".into(),
+            name: "Never Say Karrenta 8.1.svg".into(),
             kind: FileKind::Image,
             parent: "pictures".into(),
             content: String::new(),
@@ -335,7 +351,7 @@ impl WorkspaceData {
             if !folders.contains(&f.parent) {
                 f.parent = "home".into()
             }
-            f.tag = f.tag.filter(|&t| t < 6);
+            f.tag = f.tag.filter(|&t| t < crate::theme::ACCENTS.len());
         }
         let parents: std::collections::HashMap<_, _> = data
             .files
@@ -388,6 +404,24 @@ impl WorkspaceData {
             }
         }
         if !data.files.iter().any(|f| f.id == "banner-80") {
+            data.files.push(FsEntry {
+                tag: None,
+                history: vec![],
+                id: "banner-80".into(),
+                name: data.unique(
+                    if data.live("pictures") { "pictures" } else { "home" },
+                    "Weißlaternenstraße 8.0.svg",
+                    "",
+                ),
+                kind: FileKind::Image,
+                parent: if data.live("pictures") { "pictures" } else { "home" }.into(),
+                content: String::new(),
+                asset_key: Some("banner-80".into()),
+                favorite: true,
+                deleted: false,
+            });
+        }
+        if !data.files.iter().any(|f| f.id == "banner-81") {
             let mut poster = default_files().pop().unwrap();
             if !data.live("pictures") {
                 poster.parent = "home".into()
@@ -395,6 +429,7 @@ impl WorkspaceData {
             poster.name = data.unique(&poster.parent, &poster.name, "");
             data.files.push(poster)
         }
+        data.kpm.ensure_defaults();
         Ok(data)
     }
     pub fn write_to(&self, p: &std::path::Path) -> std::io::Result<()> {
@@ -463,6 +498,7 @@ impl FsEntry {
             Some("banner") if self.id == "banner-79" => {
                 Ok(include_bytes!("../assets/banner-7.9.svg").to_vec())
             }
+            Some("banner-80") => Ok(include_bytes!("../assets/banner-8.0.svg").to_vec()),
             Some("banner") => Ok(crate::theme::BANNER_SVG.to_vec()),
             Some("binary") => base64::engine::general_purpose::STANDARD
                 .decode(&self.content)

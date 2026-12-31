@@ -55,12 +55,12 @@ fn first_run_clicks_and_restored_session_cannot_bypass_selection() {
     click(&mut app, &ctx, pos2(120., 188.));
     assert_eq!(app.store.selection.len(), 1);
     assert!(app.store.selection.contains(&AppId::Files));
-    click(&mut app, &ctx, pos2(118., 482.));
-    assert_eq!(app.store.selection.len(), 11);
+    click(&mut app, &ctx, pos2(118., 496.));
+    assert_eq!(app.store.selection.len(), 13);
     assert!(!app.store.selection.contains(&AppId::Settings));
-    click(&mut app, &ctx, pos2(118., 482.));
+    click(&mut app, &ctx, pos2(118., 496.));
     assert!(app.store.selection.is_empty());
-    click(&mut app, &ctx, pos2(671., 482.));
+    click(&mut app, &ctx, pos2(671., 496.));
     assert!(!app.store.first && !app.store.manual && !app.store.busy());
     assert!(!dir.join("Apps").exists());
     drop(app);
